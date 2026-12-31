@@ -1,3 +1,4 @@
+import nlp from 'compromise';
 import places from '../../src/data/places.json';
 import { Doc, tokens } from '../../src/lib/cluster';
 import { BEFORE, points, whole } from '../../src/lib/explain';
@@ -38,7 +39,7 @@ export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' 
 const LAND = '(?:US|U\\.S\\.|UK|U\\.K\\.|UN|U\\.N\\.|EU|\\p{Lu}\\p{Ll}{2,}(?:an|ian|ese|ish|ch|ic|eli|aqi|ani|udi|emi|ati|aiti|ab))';
 const RANK = '(?:[Ff]ormer|[Aa]cting|[Dd]eputy|[Vv]ice|[Pp]rime|[Ff]oreign|[Dd]efen[cs]e|[Ii]nterior|[Ff]inance|[Jj]ustice|[Hh]ealth|[Ee]nergy|[Ee]nvironment|[Tt]rade|[Cc]rown|[Ss]upreme|[Oo]pposition|[Mm]ilitary|[Aa]rmy|[Pp]olice|[Cc]oalition|[Rr]ebel|[Pp]arty|[Hh]ouse|[Cc]hief|[Ee]xecutive|[Aa]ttorney|[Ii]nterim|[Oo]utgoing|[Ii]ncoming)';
 const POST = '(?:[Pp]resident|[Mm]inister|[Ss]ecretary(?: of (?:State|Defense|War)|[- ][Gg]eneral)?|[Gg]eneral|[Kk]ing|[Qq]ueen|[Pp]rince(?:ss)?|[Ll]eader|[Cc]hief|[Gg]overnor|[Mm]ayor|[Ss]enator|[Cc]hancellor|[Pp]ope|[Jj]udge|[Jj]ustice|[Ss]peaker|[Cc]oach|[Cc]aptain|[Mm]anager|[Ss]triker|[Ss]inger|[Aa]ctor|[Aa]ctress|[Dd]irector|[Ss]pokes(?:man|woman|person)|CEO|[Bb]illionaire|[Cc]ommander|[Aa]mbassador|[Pp]rosecutor|[Oo]fficer|[Aa]yatollah)';
-const NAME = "\\p{Lu}[\\p{L}\\p{M}'’.-]+(?:\\s+(?:(?:bin|bint|al|de|da|del|van|von|der|el|ben|ibn|abu)\\s+)*\\p{Lu}[\\p{L}\\p{M}'’.-]+){0,3}";
+const NAME = "\\p{Lu}[\\p{L}\\p{M}'’.-]+(?:\\s+(?:(?:bin|bint|al|de|da|do|dos|das|del|la|las|los|le|di|du|van|von|der|den|ter|el|ben|ibn|abu)\\s+)*\\p{Lu}[\\p{L}\\p{M}'’.-]+){0,3}";
 const TITLED = new RegExp(`((?:${LAND}\\s+)?(?:${RANK}\\s+){0,3}${POST})\\s+(${NAME})`, 'gu'), PERSON = new RegExp(`(?<=(?:^|\\s)[\\p{Ll}\\d][^\\s]*\\s)(${NAME})`, 'gu');
 const DAY = '(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)', MONTH = '(?:January|February|March|April|May|June|July|August|September|October|November|December)';
 const NO_NAME = new RegExp(`^(${DAY}|${MONTH}|The|This|That|In|On|At|A|An|But|And|God|Christmas|New Year|Boxing Day|Covid|AI|I|North|South|East|West|Middle East|Read|According|Photo|News|Reuters|AFP|AP|Associated Press|Agence France|Bloomberg|Xinhua|Anadolu|Getty)\\b`);
@@ -52,35 +53,105 @@ const CROWD = /\b((?:at least|more than|about|around|nearly|almost|some|over|up 
 const flat = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z ]/g, '');
 const GROUPS = /\b(UN|EU|NATO|WHO|IMF|ICC|FBI|CIA|ICE|IDF|FIFA|UEFA|NASA|OPEC\+?|G7|G20|BRICS|Hamas|Hezbollah|Houthis?|Taliban|Kremlin|Pentagon|White House|Supreme Court|Security Council|Congress|Senate|Knesset|Federal Reserve|Fed|European Commission|World Bank|Red Cross|Boko Haram|Islamic State|al-Shabaab|RSF|M23)\b/g;
 
-/** The people and groups that most reports name, with what they are. */
-export function whoIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: Set<string>): string | undefined {
-  const by = new Map<string, { full: string; docs: Set<number>; roles: Map<string, number>; group: boolean }>();
-  const add = (name: string, i: number, role?: string, group = false) => {
-    const bare = name.replace(/['’]s?$/, '').replace(/[.,]+$/, '').trim(), full = group ? bare.replace(/^Houthi$/, 'Houthis') : bare.replace(POSTS, '').replace(/\s\p{Lu}\.(?=\s)/u, ''), key = group ? full : flat(full.split(/\s+/).slice(-1)[0]);
-    if (full.length < 2 || NO_NAME.test(full) || media.has(flat(full)) || (!group && (THING.test(full) || full.length < 4 || /\d|-$|-(made|led|based|backed|occupied|administered|born)\b/.test(full) || (placesIn(full).length > 0 && !LEADER.test(full))))) return;
-    const x = by.get(key) ?? { full, docs: new Set<number>(), roles: new Map<string, number>(), group };
-    if (full.split(' ').length > x.full.split(' ').length && full.split(' ').length < 4) x.full = full;
+/** "Luca de Meo, chief executive of Kering" and "Endrick, 20". */
+const APPOSED = new RegExp(`(${NAME}),\\s+(?:the\\s+|a\\s+|an\\s+)?((?:[\\p{L}’'-]+\\s+){0,3}?(?:${POST}|chief executive|co-founder|founder|chair(?:man|woman)?))\\b`, 'gu');
+const SPEAKS = '(?:said|says|told|tells|added|wrote|writes|announced|warned|argued|explained|tweeted|insisted|admitted|denied|vowed|urged|died|was born|scored|won|resigned)';
+const GROUP_END = /\b(Party|Council|Committee|Commission|Ministry|Department|Authority|Agency|Association|Union|Federation|League|Forces?|Army|Navy|Guard|Police|Court|Parliament|Assembly|Senate|Congress|Bank|Group|Company|Corporation|Corp|Inc|Airlines?|Airways|Foundation|Institute|Organi[sz]ation|Movement|Front|Coalition|Board|Bureau|Administration|Government|Crescent|Cross)$/;
+/** Things, plans and laws that no one could call a "who". */
+const NOBODY = /\b(System|Programme|Program|Platform|Project|Plan|Law|Code|Gazette|Throne|Place|Conference|Summit|Festival|Cup|Slam|Tour|Show|Series|Film|Album|Awards?|Honou?rs?|Conditions|Extension|Corridor|Development|Affairs|Resources|Benefits?|Tax|Allowance|Wallet|Agenda|Economy|Technology|Transformation|Partnership|Biosphere|Building|Station|Theatre|Museum|Market|Mandarin|English|Greek|War|Crisis|Storm|Hurricane|Typhoon|Cyclone|El Ni[ñn]o|La Ni[ñn]a|Artemis|Virgin|Press|Media|Unit|Act|Bill|Mark|Parade|GDP|CPI|FDI|AI|HBO|Potter|Division|Mounds|Monument|Canyon|Forest|Europe|Africa|Asia|Buddhist|Catholic|Muslim|Christian|Jewish|Islamic|Democratic|Republican|National|Federal|Chairman|MS)\b|^\S*(ism|ness|tion|ment|ity|ics|ance|ence)$/;
+/** Whoever does something in a headline without a name: "Al Jazeera cameraman", "Kering CEO", "Rwanda's youth". */
+const FOLK = /\b(man|woman|men|women|boys?|girls?|teen(?:ager)?s?|youths?|child(?:ren)?|babies|baby|people|students?|pupils|teachers?|police|officers?|troops|soldiers?|officials?|governments?|ministers?|ministry|presidents?|premier|leaders?|king|queen|princes?|princess|judges?|court|lawmakers?|MPs?|parliament|party|parties|workers?|unions?|farmers?|miners?|migrants?|refugees|residents|villagers|protesters|survivors|families|doctors?|nurses?|patients?|scientists?|researchers?|astronomers|experts?|analysts?|economists|investors|traders|voters?|democrats|republicans|activists?|journalists?|reporters?|cameram[ae]n|photographer|author|writer|poet|singer|rapper|actor|actress|star|coach|captain|striker|midfielder|goalkeeper|players?|team|club|fans|tourists?|travellers?|travelers?|passengers|pilots?|drivers?|captain|crew|sailors?|fishermen|hackers?|gunm[ae]n|attackers?|suspects?|militants?|rebels?|insurgents|jihadists|militia|army|military|navy|coalition|forces|authorities|bishops?|archbishop|priests?|cardinal|pope|imam|monks?|billionaires?|businessman|businesswoman|entrepreneurs?|CEO|boss|chief|director|governor|mayor|senators?|ambassador|envoy|diplomats?|spokesman|spokeswoman|commissioner|prosecutors?|lawyers?|employees|staff|customers|users|shoppers|sellers|millers|parents|mothers?|fathers?|sons?|daughters?|brothers?|sisters?|widow|husband|wife|couple|twins|victims?|campaigners?|critics|minorit(?:y|ies)|Arabs|Christians|Muslims|Jews|Palestinians?|Israelis?|Ukrainians?|Russians?|Koreans?|Americans?|Haitians?|Kenyans?|Nigerians?)$/i;
+const FULL: Record<string, string> = Object.assign(Object.create(null), { trump: 'Donald Trump', biden: 'Joe Biden', vance: 'JD Vance', rubio: 'Marco Rubio', putin: 'Vladimir Putin', zelensky: 'Volodymyr Zelensky', zelenskyy: 'Volodymyr Zelensky', xi: 'Xi Jinping', modi: 'Narendra Modi', netanyahu: 'Benjamin Netanyahu', erdogan: 'Recep Tayyip Erdoğan', macron: 'Emmanuel Macron', merz: 'Friedrich Merz', starmer: 'Keir Starmer', milei: 'Javier Milei', lula: 'Luiz Inácio Lula da Silva', musk: 'Elon Musk', messi: 'Lionel Messi', ronaldo: 'Cristiano Ronaldo', hasina: 'Sheikh Hasina' });
+/** A name that ran on into the next sentence ends at the full stop, and "Dr" is no part of it. */
+const cleanName = (t: string) => t.replace(/[:;,].*$/, '').replace(/^Kim Jong$/, 'Kim Jong Un').replace(/(?<!\b(?:\p{Lu}|Jr|Sr|St|Mt|Dr))\.\s.*$/u, '').replace(/['’]s?$/, '').replace(/[.,-]+$/, '').replace(/^(?:Dr|Mr|Mrs|Ms|Sir|Dame|Lady|Lord|Sheikh|Prof(?:essor)?)\.?\s+(?=\p{Lu}[^\s]*\s)/u, '').replace(/^(?:Mr|Mrs|Ms)\.?\s+/, '').trim();
+const isPerson = (full: string, text: string) => full.includes(' ') && !THING.test(full) && !GROUP_END.test(full) && !NOBODY.test(full) && !/\d/.test(full) && (nlp(full).people().found || nlp(full.split(' ')[0]).has('#FirstName') || new RegExp(`${full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')},? ${SPEAKS}\\b`).test(text));
+
+interface Name { full: string; docs: Set<number>; roles: Map<string, number>; forms: Map<string, number> }
+/** Everybody whom the reports name in full, by their last name. */
+function namesIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: Set<string>, headline: string): Map<string, Name> {
+  const by = new Map<string, Name>(), all = docs.map((d) => d.summary.slice(0, 1600)).join(' '), inHead = new Set((headline.match(/\p{Lu}[\p{L}\p{M}-]+/gu) ?? []).map(flat));
+  const add = (raw: string, i: number, role?: string) => {
+    const full = cleanName(cleanName(raw).replace(POSTS, '')).replace(/\s\p{Lu}\.(?=\s)/u, ''), parts = full.split(/\s+/), key = flat(/^[IVX]+$|^(Jr|Sr)$/.test(parts[parts.length - 1]) && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1]);
+    if (full.length < 4 || key.length < 2 || NO_NAME.test(full) || /^St\.? /.test(full) || media.has(flat(full)) || /-(made|led|based|backed|occupied|administered|controlled|held|ruled|run|born|charged)\b/.test(full) || /['’]s\s/.test(full) || (placesIn(full).length && !LEADER.test(full))) return;
+    const thing = THING.test(full) || GROUP_END.test(full) || NOBODY.test(full);
+    if (thing || !(role || isPerson(full, all) || (inHead.has(key) && full.includes(' ')))) return;
+    const x = by.get(key) ?? { full, docs: new Set<number>(), roles: new Map<string, number>(), forms: new Map<string, number>() };
+    // The way most reports write the name, and a full name before a last name alone.
+    if (parts.length > 1 && parts.length < 6) x.forms.set(full, (x.forms.get(full) ?? 0) + (bareText(full) !== full ? 3 : 1));
+    x.full = [...x.forms].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0] ?? FULL[key] ?? x.full;
     x.docs.add(i);
     if (role) x.roles.set(role, (x.roles.get(role) ?? 0) + 1);
     by.set(key, x);
   };
   docs.forEach((d, i) => {
-    const text = `${d.summary}`.slice(0, 1600);
+    const text = d.summary.slice(0, 1600);
     for (const m of text.matchAll(TITLED)) add(m[2], i, m[1].replace(/U\.S\./, 'US').replace(/U\.K\./, 'UK').replace(/U\.N\./, 'UN'));
+    for (const m of text.matchAll(APPOSED)) if (m[1].includes(' ')) add(m[1], i, m[2].replace(/^\p{Ll}/u, (c) => c.toUpperCase()));
     for (const m of text.matchAll(PERSON)) if (m[1].includes(' ')) add(m[1], i);
-    for (const m of `${d.title}. ${text}`.matchAll(GROUPS)) add(m[1], i, undefined, true);
-    // A title often has the last name alone.
-    for (const w of d.title.match(/\p{Lu}[\p{L}'’-]{3,}/gu) ?? []) { const x = by.get(flat(w.replace(/['’]s$/, ''))); if (x && !x.group) x.docs.add(i); }
+    for (const p of nlp(d.title).people().out('array') as string[]) if (/^\p{Lu}[^\s]+\s\p{Lu}/u.test(p)) add(p, i);
   });
-  const need = Math.max(1, docs.length * 0.3), list = [...by.values()].filter((x) => x.docs.size >= need && (x.group || x.roles.size || x.full.includes(' '))).sort((a, b) => b.docs.size - a.docs.size || Number(a.group) - Number(b.group)).slice(0, 3);
+  return by;
+}
+/** "Leader Chuck Schumer" does not say of what. */
+const VAGUE = /^(leader|chief|executive|director|secretary|founder|star|general|chair(man|woman)?|party leader|former|minister|spokes(man|woman|person))$/i;
+const withRole = (x: Name) => { const role = [...x.roles].filter(([r]) => !VAGUE.test(r)).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0]; return role && !flat(x.full).includes(flat(role)) ? `${role.replace(/^\p{Ll}/u, (c) => c.toUpperCase())} ${x.full}` : x.full; };
+const THE = /^(UN|EU|Kremlin|Pentagon|White House|Supreme Court|Security Council|Fed|Federal Reserve|European Commission|World Bank|Red Cross|Taliban|Senate|Houthis?)$/;
+
+/** "Trump", "Auckland" and "Real Madrid" lead to a country as well, but they are none. */
+const isLand = (t: string) => { const iso = placesIn(t)[0], a = flat(t), b = iso ? flat(countryName(iso)) : ''; return !!iso && (b.startsWith(a) || a.startsWith(b) || /^(america|britain|turkey|turkiye|holland|uae|bosnia|burma|congo|drc|dr congo|ivory coast|cape verde|swaziland|vatican|saudi|czech republic|north korea|south korea|east timor)$/.test(a)); };
+/**
+ * Who the news is about: those whom the headline names, with their full names and offices from the reports.
+ * When it names nobody, whoever acts in it, or how many people the reports speak of. A name from somewhere in the text would only mislead.
+ */
+export function whoIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: Set<string>, headline = docs[0]?.title ?? ''): string | undefined {
+  const names = namesIn(docs, media, headline), all = docs.map((d) => d.summary.slice(0, 1200)).join(' ');
+  const has = (w: string, before = '[\\p{Ll}\\d,’\')] ') => new RegExp(`${before}${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'u').test(all);
+  let head = headline.replace(/[‘’]/g, "'").replace(/[“”"]/g, '').replace(/\s+/g, ' ');
+  const long = head.match(/[\p{L}]{4,}/gu) ?? [];
+  // Where every word has a capital, only those keep it that have one in the middle of a sentence as well.
+  if (long.length > 2 && long.filter((x) => /^\p{Lu}/u.test(x)).length > long.length * 0.8) head = head.split(' ').map((w, i) => (!i || w.slice(1) !== w.slice(1).toLowerCase() || has(w.replace(/[^\p{L}\p{M}-]+$|'s?$/gu, '')) || names.has(flat(w.replace(/'s?[,:]?$/, ''))) || placesIn(w).length ? w : w.toLowerCase())).join(' ');
+  const found: { text: string; at: number }[] = [], told = (t: string) => found.some((x) => flat(x.text).includes(flat(t)) || flat(t).includes(flat(x.text)));
+  const put = (text: string, at: number) => { if (text && !told(text)) found.push({ text, at }); };
+  // Whoever acts: the words before the first verb, without "In Yemen," or "Nigeria:" in front.
+  const lead = /^(?:(?:In|After|As|Amid|With|Despite|Following|At|On|From)\b[^,:]{2,70},\s+|[\p{L} .&-]{2,24}:\s+)/u.exec(head)?.[0] ?? '', main = head.slice(lead.length), doc = nlp(main);
+  const verbs = doc.verbs().eq(0) as unknown as { subjects(): { out(kind: 'array'): string[] } };
+  const who = (verbs.subjects().out('array')[0] ?? '').replace(/[,:;–-]+$/, '').replace(/\s'.*$/, '').trim(), starts = !!who && wordCount(who) <= 7 && main.toLowerCase().startsWith(who.toLowerCase().slice(0, 12));
+  const bare = who.replace(/^(the|a|an)\s+/i, '').replace(/\s(?:responding|fighting|seeking|trying|working|living|travelling|traveling|accused|charged|held|caught|trapped|killed|injured|wounded|found)\b.*$/, ''), ones = bare.split(' ');
+  const named = (word: string) => { const x = names.get(flat(word)); return x && (x.docs.size > 1 || docs.length < 4 || x.roles.size) ? x : undefined; };
+  let folk = '';
+  if (starts && FOLK.test(bare) && !/^(his|her|their|its|this|these|those|what|how|why|when|who)\b/i.test(bare) && !ones.some((w) => named(w.replace(/'s?$/, '')) && !/'s?$/.test(w))) {
+    // "Kering CEO", whom the reports call "Luca de Meo, chief executive".
+    const boss = /\b(ceo|boss|chief executive|chief)$/i, post = new RegExp(`(?:${POST}|boss|chief executive)$`, 'u').test(bare), last = flat(ones[ones.length - 1]);
+    const holder = post ? [...names.values()].filter((x) => [...x.roles.keys()].some((r) => (boss.test(bare) ? boss.test(r) : flat(r).split(' ').slice(-1)[0] === last))).sort((a, b) => b.docs.size - a.docs.size)[0] : undefined;
+    folk = holder ? `${bare} ${holder.full}` : ones.length === 1 && !/s$|police|people|troops|men$|women$/i.test(bare) ? `${/^(government|parliament|court|party|coalition|military|army|navy|ministry|militia|crew|staff|team|club|king|queen|pope)$/i.test(bare) ? 'the' : /^[aeiou]/i.test(bare) ? 'an' : 'a'} ${bare.toLowerCase()}` : bare.replace(/\bEx-\p{Lu}/u, (c) => c.toLowerCase());
+    if (ones.length > 1 || holder || /^(Democrats|Republicans|Palestinians?|Israelis?|Ukrainians?|Russians?|Christians|Muslims|Jews)$/.test(bare)) put(folk, 0);
+  } else if (starts && /^(\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Dozens of|Hundreds of|Thousands of)\s+\p{Lu}\p{L}+s$/u.test(bare)) put(bare, 0);
+  for (const m of head.matchAll(/\p{Lu}[\p{L}\p{M}'-]+/gu)) {
+    const word = flat(m[0].replace(/'s?$/, '')), x = named(word);
+    if (x) put(withRole(x), m.index);
+    else if (FULL[word] && !names.has(word)) put(FULL[word], m.index);
+  }
+  // A full name in the headline itself needs no report to confirm it.
+  for (const p of doc.people().out('array') as string[]) { const full = cleanName(p); if (/^\p{Lu}[^\s]+\s(?:\S+\s)?\p{Lu}[^\s]+$/u.test(full) && isPerson(full, all) && !placesIn(full).length && !nlp(full).has('#Place')) put(full, Math.max(0, head.indexOf(full))); }
+  if (starts && !folk) {
+    const parts = bare.split(/,? and |, /), lands = parts.map((p) => (/^US$|^U\.S\.$/.test(p) ? 'US' : /^UK$|^U\.K\.$/.test(p) ? 'GB' : wordCount(p) <= 3 && !/'s?$/.test(p) && !GROUP_END.test(p) && !/(an|ian|ish|ese|ch|i)$/.test(p) && isLand(p) ? placesIn(p)[0] : undefined));
+    if (lands.length < 4 && lands.every((iso) => iso && iso !== 'UN')) lands.forEach((iso, i) => put(countryName(iso!), i));
+    // A company or another name: the reports write it with a capital in the middle of a sentence too, and never without.
+    else if (/^\p{Lu}/u.test(bare) && ones.length <= 5 && (GROUP_END.test(bare) || (!placesIn(bare).length && !NOBODY.test(bare) && !THING.test(bare))) && !NO_NAME.test(bare) && !media.has(flat(bare)) && ones.every((w) => /^(\p{Lu}|of$|and$|&$|de$|la$|the$)/u.test(w)) && (has(bare) || (has(bare, '') && !all.includes(bare.toLowerCase())))) put(GROUPS.test(bare) && THE.test(bare) ? `the ${bare}` : bare, 0);
+  }
+  GROUPS.lastIndex = 0;
+  for (const m of head.matchAll(GROUPS)) put(THE.test(m[1]) ? `the ${m[1]}` : m[1].replace(/^Houthi$/, 'the Houthis'), m.index);
+  if (!found.length && folk) put(folk, 0);
+  const list = found.sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 3);
   if (!list.length) {
     const crowd = new Map<string, number>();
     for (const d of docs) { const m = [...`${d.title}. ${sentences(d.summary)[0] ?? ''}`.matchAll(CROWD)][0]; if (m) { const t = m[0].toLowerCase(); crowd.set(t, (crowd.get(t) ?? 0) + 1); } }
     const most = [...crowd].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0];
-    return most && most[1] >= Math.max(1, docs.length * 0.12) ? `${most[0].charAt(0).toUpperCase()}${most[0].slice(1)}` : undefined;
+    if (most && most[1] >= Math.max(1, docs.length * 0.12)) return `${most[0].charAt(0).toUpperCase()}${most[0].slice(1)}`;
+    const main = [...names.values()].filter((x) => x.roles.size && x.docs.size >= Math.max(2, docs.length * 0.4)).sort((a, b) => b.docs.size - a.docs.size)[0];
+    return main && withRole(main);
   }
-  const say = list.map((x) => { const role = [...x.roles].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0]; return role ? `${role.replace(/^\p{Ll}/u, (c) => c.toUpperCase())} ${x.full}` : x.group && /^(UN|EU|Kremlin|Pentagon|White House|Supreme Court|Security Council|Fed|Federal Reserve|European Commission|World Bank|Red Cross|Taliban|Senate|Houthis?)$/.test(x.full) ? `the ${x.full}` : x.full; });
-  const line = say.length > 1 ? `${say.slice(0, -1).join(', ')} and ${say[say.length - 1]}` : say[0];
+  const line = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0];
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
@@ -101,6 +172,8 @@ export function whenIn(docs: Pick<Doc, 'summary' | 'published'>[]): string | und
         const near = s.slice(Math.max(0, m.index - 34), m.index);
         if (AHEAD.test(near)) continue;
         const day = new Date(d.published), back = (day.getUTCDay() - DAYS.indexOf(m[1]) + 7) % 7;
+        // "Snow is expected on Friday", written on a Thursday, speaks of tomorrow.
+        if (back > 4 && !/\b(last|since)\s*$/i.test(near)) continue;
         const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - back), weight = i ? 0.5 : 1;
         votes.set(at, (votes.get(at) ?? 0) + weight);
         all += weight;
@@ -118,6 +191,20 @@ const townsOf = (iso: string) => {
 };
 /** Capitals that papers use for a government, and towns that are also something else. */
 const NOT_THERE = /^(washington|moscow|beijing|london|paris|brussels|tehran|delhi|new delhi|berlin|tokyo|kyiv|jerusalem|ankara|police|central|victoria|of|santa|san|same|born|male|bath|reading|sale|march|hope|nice|mobile|orange|independence|liberty|union|enterprise|columbia|gary|clinton|kent|lincoln|jackson|hamilton|wellington)$/;
+/** Other countries have small towns with these names. */
+const STATES = /^(florida|california|texas|georgia|colorado|montana|nevada|virginia|carolina|maryland|indiana|dakota|oregon|alabama|arizona|delaware|louisiana|kansas|iowa|idaho|utah|maine)$/;
+const bareText = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '');
+/** Vladimir Putin, González Colón, Trinidad and Tobago: there the town is only a part of a name. */
+function stands(proper: string, name: string): boolean {
+  const t = bareText(proper), n = bareText(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  for (const m of t.matchAll(new RegExp(`(?<![\\p{L}-])${n}(?![\\p{L}-])`, 'gu'))) {
+    const last = /([\p{L}.'’-]+)["“”‘’'(]?\s+$/u.exec(t.slice(0, m.index))?.[1] ?? '', next = /^\s+([\p{L}'’-]+)/u.exec(t.slice(m.index + m[0].length))?.[1] ?? '';
+    const before = /^\p{Lu}/u.test(last) && !/^(In|At|Near|From|To|Of|The|And|Outside|Around|Central|Greater|North|South|East|West|Northern|Southern|Eastern|Western|Downtown|Police|Mayor|Governor|Old|New)$/i.test(last) && !/[.:]$/.test(last) && !placesIn(last).length;
+    const after = (/^\p{Lu}/u.test(next) && !/^(Police|Province|State|City|County|District|Region|Governor|Mayor|Court|Airport|Hospital|University|Port|Prison|Stadium|Zoo|Road|Street|Bridge|On|In|And|To|As|After|For|By|With|At|Is|Has|Will|Says|Set|Amid|Over)$/i.test(next)) || (/^and$/.test(next) && /^\s+and\s+Tobago/.test(t.slice(m.index + m[0].length)));
+    if (!before && !after) return true;
+  }
+  return false;
+}
 /** Places that are no country and no town. */
 const WATERS = /\b(Red Sea|Black Sea|Baltic Sea|North Sea|Caspian Sea|South China Sea|East China Sea|Mediterranean(?: Sea)?|Caribbean Sea|Arabian Sea|Persian Gulf|Gulf of (?:Aden|Mexico|Oman|Guinea|Thailand)|Strait of Hormuz|Taiwan Strait|Bab el-Mandeb|English Channel|Suez Canal|Panama Canal|Gaza City|Gaza Strip|Gaza|West Bank|Golan Heights|Crimea|Donbas|Darfur|Kordofan|Tigray|Kashmir|Sinai|Siberia|Greenland|Antarctica|the Arctic|Himalayas?|Balkans|Sahel|Kivu|Amazon rainforest)\b/;
 export function whereIn(docs: Pick<Doc, 'title' | 'summary'>[], lands: string[]): string | undefined {
@@ -125,7 +212,7 @@ export function whereIn(docs: Pick<Doc, 'title' | 'summary'>[], lands: string[])
   for (const d of docs) {
     const text = ` ${flat(`${d.title} . ${d.summary.slice(0, 700)}`)} `, proper = `${d.title} ${d.summary.slice(0, 700)}`;
     for (const iso of lands.slice(0, 3)) for (const [key, name] of townsOf(iso)) {
-      if (!text.includes(` ${key} `) || !proper.normalize('NFD').replace(/\p{M}/gu, '').includes(name.normalize('NFD').replace(/\p{M}/gu, ''))) continue;
+      if (!text.includes(` ${key} `) || (iso !== 'US' && STATES.test(key)) || !stands(proper, name)) continue;
       const x = n.get(`${iso} ${key}`) ?? { name, iso, docs: 0 };
       // "In London" is a place. "London says" is a government.
       x.docs += NOT_THERE.test(key) ? (new RegExp(`\\b(in|near|outside|around|central|across|from) (central |southern |northern |eastern |western |downtown )?${name}\\b`).test(proper) ? 0.8 : 0) : 1;
@@ -137,7 +224,7 @@ export function whereIn(docs: Pick<Doc, 'title' | 'summary'>[], lands: string[])
   for (const d of docs) { const m = WATERS.exec(d.title)?.[1]; if (m) named.set(m, (named.get(m) ?? 0) + 1); }
   const water = [...named].sort((a, b) => b[1] - a[1])[0];
   if (water && water[1] >= docs.length * 0.3 && water[1] > (best?.docs ?? 0) * 0.8 && water[0] !== country) return country && !country.includes(water[0]) ? `${water[0]}, ${countryName(lands[0])}` : water[0];
-  if (best && best.docs >= Math.max(0.8, docs.length * 0.22)) return countryName(best.iso) === best.name ? best.name : `${best.name}, ${countryName(best.iso)}`;
+  if (best && best.docs >= Math.max(0.8, Math.min(4, docs.length * 0.22))) return countryName(best.iso) === best.name ? best.name : `${best.name}, ${countryName(best.iso)}`;
   return country || undefined;
 }
 
@@ -229,7 +316,9 @@ const HOW: [RegExp, number][] = [
   [/\b(veered|plunged|overturned|derailed|collided|collapsed|ploughed|plowed|skidded|swept (away|through)|spread (to|through|from)|leaked|ignited|caught fire|broke into|stormed|smuggled|hacked|disguised|hid(den)?|lured|dug|tunnel|gunmen|on foot|by (car|boat|sea|air|night|text|phone|email|letter|video)|step by step|in stages|in exchange for|in return for)\b/i, 1.8],
   [/\b(carried out|took place when|began when|happened when|started when|broke (out|in) when|opened fire|vote of \d|voted \d+|\d+ (votes )?to \d+|signed (a|an|the)|issued (a|an)|launched (a|an)|fired (a|\w+)|rammed|struck when|crashed (into|when|after)|used (a|an|the))\b/i, 1.8],
 ];
-export const howsIn = (list: Piece[]) => list.map((p) => ({ p, n: points(p.s, HOW) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
+/** A sentence that leans on the one before it, or that tells who somebody is, does not say how it happened. */
+const LEANS = /^(Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
+export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: points(p.s, HOW) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
 
 // ---- All of it ----
 
@@ -255,7 +344,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 1;
+const REASONS = 40, RULE = 2;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** An article did not answer in time, so it gets another try. */ again?: true }
@@ -282,7 +371,7 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const shown = new Set([s.summary, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), s.known?.why?.text ?? ''].flatMap((t) => sentences(t)));
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown) : [];
     const what = whatIn(s, docs), how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text]) : undefined;
-    const who = whoIn(docs, media), where = whereIn(docs, s.countries), when = whenIn(docs) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
+    const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = whenIn(docs) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
     kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
     if (how) n.how++; if (whys.length) n.why++; n.steps[whys.length]++;
     if (settings.show) log(`Whys | ${s.headline} | WHO ${who ?? '-'} | WHEN ${when} | WHERE ${where ?? '-'} | HOW ${how ? `${how.s} (${how.outlet})` : '-'} | ${whys.map((x, k) => `${k + 1}. ${x.s} (${x.outlet})`).join(' ')}`);

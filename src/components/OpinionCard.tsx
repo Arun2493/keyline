@@ -46,7 +46,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
   const foot = item.other?.text ?? about?.text ?? report?.text ?? point ?? word?.meaning;
   // The one thing to remember stands right under the headline. A sentence of the piece itself stands in quotation marks.
   const main = item.takeaway ?? cleanStart(pointIn(item.summary, item.headline)), say = item.quoted ? `“${tr(main)}”` : main;
-  const whole = item.quoted ? item.summary : without(item.summary, main), brief = shorten(whole, 26);
+  const whole = without(item.summary, main), brief = shorten(whole, 26);
   const text = (x: number, body: string) => lines(item.headline, x * 1.72 * k, width, 'serifMedium', true) * x * 1.88 * k + (main ? lines(say, x * 1.04 * k, width - 34, 'semi') * x * 1.42 * k + x * 1.36 * k + 36 : 0) + (body ? lines(body, x * k, width, 'serif') * x * 1.42 * k + 10 : 0) + 30;
   const under = (x: number) => (foot ? lines(foot, x * k, width - 32, 'semi') * x * 1.36 * k + x * 1.4 * k + 38 + (item.other ? x * 1.5 * k + 10 : 0) : 0);
   const sizes = [20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 14.5, 13.5, 12.5, 11.8], room = height - HEAD - FOOT;

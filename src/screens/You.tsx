@@ -12,12 +12,12 @@ import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
 import { StoryThumb } from '../components/StoryPicture';
 import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
-import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL } from '../config';
+import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
 import { allOf, storyOf } from '../lib/all';
 import { findFeed, readMine } from '../lib/edition';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
 import { tr } from '../lib/lang';
-import { reportMistake } from '../lib/links';
+import { CONTACT } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
 import { allowed, example, plan } from '../lib/reminders';
@@ -145,7 +145,7 @@ export function You() {
       <Row icon="newspaper" title="News sites" note="See who we read, or add a site of your own" onPress={() => setPage('sites')} /><Line1 />
       <Row icon="info" title={`How ${APP_NAME} works`} onPress={() => setPage('how')} /><Line1 />
       <Row icon="user" title="Privacy" note="No account, no ads, no tracking" onPress={() => setPage('privacy')} /><Line1 />
-      <Row icon="mail" title="Contact us" note={PREVIEW ? 'Your own address goes here' : SUPPORT_EMAIL} onPress={() => void reportMistake()} />
+      <Row icon="mail" title="Contact us" note="Help, questions and mistakes" href={CONTACT} />
       <Note>{`${APP_NAME} is published by ${PUBLISHER_NAME}.`}</Note>
 
       <Sheet open={page === 'saved'} onClose={() => setPage(null)} title="Saved for later" tall>{s.saved.map((x) => <SavedRow key={x.id} x={x} onOpen={() => setPage(null)} />)}</Sheet>
@@ -303,7 +303,7 @@ function Privacy() {
       <P>To show the news and read it aloud, your phone downloads text, photos and sound from the internet. Like any website, those servers can see your IP address. For the weather, it asks a weather service about the places you chose.</P>
       <P>If you let the app find your place, the phone tells it roughly where you are. The app looks for the nearest town on the phone, keeps only that town, and never sends your position to anyone. A weather service is asked for the weather of the town. The news of that area comes from our website, and on a phone sometimes directly from a few news sites there. You can forget your place at any time under You. When you open an article, X or a search, you are on that company’s site and its own rules apply.</P>
       <P>Reminders are made on your phone. No message leaves it.</P>
-      {PREVIEW ? null : <P>{`Questions: ${SUPPORT_EMAIL}. The full policy is at ${SITE_URL}/privacy.html`}</P>}
+      {PREVIEW ? null : <P>{`Questions? Tap “Contact us” under You. The full policy is at ${SITE_URL}/privacy.html`}</P>}
     </>
   );
 }

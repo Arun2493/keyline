@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "ios": {
-      "bundleIdentifier": "com.arunmurali.keyline",
+      "bundleIdentifier": "com.keylinestudio.keyline",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -61,7 +61,7 @@
       }
     },
     "android": {
-      "package": "com.arunmurali.keyline",
+      "package": "com.keylinestudio.keyline",
       "adaptiveIcon": {
         "backgroundColor": "#1B3BD6",
         "foregroundImage": "./assets/android-icon-foreground.png",

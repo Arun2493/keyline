@@ -36,6 +36,8 @@ export const settings = {
   out: env.SITE_DIR || 'site',
   cache: env.CACHE_DIR || 'newsroom/.cache',
   web: 'newsroom/web',
+  /** Where the translators lie. */
+  tongues: env.TONGUES_DIR || `${env.HOME}/keyline-tongues`,
   /** Where the small model lies that tells what a text is about. */
   meaning: env.MEANING_DIR || `${env.HOME}/keyline-meaning`,
   /** Storms, floods, fires and more from GDACS, NASA and USGS, for the page "Earth now". */

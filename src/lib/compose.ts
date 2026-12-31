@@ -72,7 +72,10 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const near = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
   const { why, before, facts, points } = isParty(lead.title) ? { why: undefined, before: undefined, facts: [], points: [] } : explain(near, lead, text);
   const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
-  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, nations === 1 ? lead.country : undefined, outlets > 1 || !!lead.home);
+  // A place that one paper on the edge of the story names, and no other, is not where it happened.
+  const own = placesIn(lead.title, summary), told = docs.slice(0, 5).map((d) => ({ title: d.title, at: placesIn(d.title) }));
+  const titles = told.filter((x, i) => !x.at.length || !i || x.at.some((iso) => own.includes(iso) || told.some((y, k) => k !== i && y.at.includes(iso)))).map((x) => x.title);
+  const places = placesOf(lead.title, `${summary} ${titles.join(' ')}`, nations === 1 ? lead.country : undefined, outlets > 1 || !!lead.home);
   const votes = new Map<string, number>();
   for (const d of docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];

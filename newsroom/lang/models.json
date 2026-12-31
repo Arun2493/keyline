@@ -1,0 +1,95 @@
+{
+ "engine": {
+  "npm": "@browsermt/bergamot-translator",
+  "version": "0.4.9",
+  "sum": "sha512-bNuuCwM/JnsIYQCKXcYKFT4Qc5vLMoB8Nbvz8ReIgs7xzebK8Sa+R8iEK8mLvNBe/WaZ6zrPaUQilLsRT/ea8Q=="
+ },
+ "tongues": {
+  "ar": {
+   "npm": "@langle/mt-en-ar",
+   "version": "2026.1125.0",
+   "sum": "sha512-wKXpyQEnSYZVxclOzNC100l1Ik7CFdP0le3w82RNeMwvbOTgA2TOPjkcMMxjdmM2e5HtnA+6TkR0su3VsMu+aw=="
+  },
+  "bn": {
+   "npm": "@langle/mt-en-bn",
+   "version": "2026.1207.0",
+   "sum": "sha512-CKu7GC2us9u/TxxgO2PtW0oZP6MIJGzXzcrNrARjG40DtcHWa64yJ3JiK5gAQM4G9B1qHG7GGuJtW0jJj4AZ6Q=="
+  },
+  "de": {
+   "npm": "@langle/mt-en-de",
+   "version": "2026.1125.0",
+   "sum": "sha512-3SGhBDR0vod6+U154loid4RVpKb0eabWuqPIWz+40cNuMamu9MXXGp/GAqLiCPqBWmom6akYfohprEB75QIoYA=="
+  },
+  "es": {
+   "npm": "@langle/mt-en-es",
+   "version": "2026.1125.0",
+   "sum": "sha512-wyzrSYpWoafl8HbR1KrItP7TyP2cYZ24MGGopswQtyxYBFw3b3ycaXbEYVu5YyjpaoYvPhfvaqar0HZ02/LEPg=="
+  },
+  "fr": {
+   "npm": "@langle/mt-en-fr",
+   "version": "2026.1125.0",
+   "sum": "sha512-dArLzsmd/Oz49r1cnZlGrdr3TJqbAQQ4adZjNLTblaEHVVVd9c7x+Vh044k9F+dxSVcckX9ncPyiLAv/Xf+t0A=="
+  },
+  "hi": {
+   "npm": "@langle/mt-en-hi",
+   "version": "2026.1125.0",
+   "sum": "sha512-HXsbY4z46epyKU7+xR8gIl4/X6kj9EqxvWf9/M3Ns+0CYmFTKgtJmAZ3OZSf+/RKSJR+K5Ead2bD2WljcWJLFA=="
+  },
+  "id": {
+   "npm": "@langle/mt-en-id",
+   "version": "2026.1125.0",
+   "sum": "sha512-RIH+9qvcMZ7neHN64T0s11s4iEWcF46Wkey3fctC/Y0aMnDW0hJZZAAh9jOUwleI0RDCcymBaFrGh9dwB+UYGA=="
+  },
+  "ja": {
+   "npm": "@langle/mt-en-ja",
+   "version": "2026.1125.0",
+   "sum": "sha512-sm75e4t/Np2LhH8cuYdpLqbFXZUYp/QAPU2FTVpcUk2ZjnK3ok7AvblP3ngx+vSZCVza/mWJtbLi7vrpg5/UMA=="
+  },
+  "pt": {
+   "npm": "@langle/mt-en-pt",
+   "version": "2026.1125.0",
+   "sum": "sha512-xRGG8iVxRe8h9ndq3KYFwzo7SCcB/PQJIY4eQrxfpfU6L/uq0iVj/Tctw6u3jYZ0Os9sbVfYTnUplnbF1smzcQ=="
+  },
+  "ru": {
+   "npm": "@langle/mt-en-ru",
+   "version": "2026.1125.0",
+   "sum": "sha512-MNOywVLAA4xZp2WJN+pf7KoKSl4quZZ4OQo7Wussm2uxh3u80sWsp6yC2qsEvEHk7P+5fNn9BjuF6D48MJXqtw=="
+  },
+  "ta": {
+   "npm": "@langle/mt-en-ta",
+   "version": "2026.1207.0",
+   "sum": "sha512-pPwYOMlPo+A7axHENnchm4GkPetL/ve052UMFg86GW3rQmzBlJpKswNaxUmwMe6LWxM5TxXOgdiwT21a+aNilw=="
+  },
+  "te": {
+   "npm": "@langle/mt-en-te",
+   "version": "2026.1207.0",
+   "sum": "sha512-Js91jeIiTG3yKVlAmjPv2ZroJ67D8cSPQKEZulELGoncN0iorC+rbheTFnuLdVobxwrYCQQrCVvMQV2hQTxpYg=="
+  },
+  "zh": {
+   "npm": "@langle/mt-en-zh",
+   "version": "2026.1125.0",
+   "sum": "sha512-OfAbTM5oh4Ti6c5S7Stubx0dC+aVtc03bXeKRyik99x/u2S7BjmX6NJPMhWeOxSyRc/n4xBuMUpr6cn0US43xg=="
+  },
+  "ml": {
+   "mozilla": "e7957fc407441a5e3e35bbcbf9d60d9b35764618",
+   "folder": "models/tiny/enml",
+   "files": {
+    "model": {
+     "name": "model.enml.intgemm.alphas.bin",
+     "sha256": "276ea5a40a974ac039ff83e0594986a8110820602eedff616838e8914e2e6d91",
+     "size": 12570038
+    },
+    "lex": {
+     "name": "lex.50.50.enml.s2t.bin",
+     "sha256": "f8b294d0a490b8dfd60d300cc6688eef6fcb5f519f9b17ac05c137bb20bfc804",
+     "size": 1275347
+    },
+    "vocab": {
+     "name": "vocab.enml.spm",
+     "sha256": "388cfec515765b48792a0be3fb383f9dc6aefbd646c1e09ec3440fc8ce18a6df",
+     "size": 454768
+    }
+   }
+  }
+ }
+}

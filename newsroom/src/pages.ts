@@ -62,7 +62,7 @@ ${head}</head>
 <main>
 ${body}
 <footer>
-<p>${esc(settings.app)} is published by ${esc(settings.publisher)}. Contact: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></p>
+<p>${esc(settings.app)} is published by ${esc(settings.publisher)}.</p>
 <p><a href="${up || './'}">Home</a>, <a href="${up}support.html">Help and contact</a>, <a href="${up}privacy.html">Privacy</a></p>
 </footer>
 </main>
@@ -86,7 +86,7 @@ ${top.map((s) => `<li class="story"><b><a href="s/${esc(s.id)}.html">${esc(s.hea
 export function supportPage(e: Edition): string {
   return page(`Help and contact, ${settings.app}`, `How to reach the people behind ${settings.app}, report a mistake and get help.`, `
 <h1>Help and contact</h1>
-<p>Write to <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>.</p>
+<p>${esc(settings.app)} is published by ${esc(settings.publisher)}. Write to <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>.</p>
 <h2>Report a mistake</h2>
 <p>Open the story, tap the list button, then tap “Report a mistake”. Or write to us with the headline. If something is wrong, we correct the story or take it down.</p>
 <h2>For news outlets</h2>
@@ -122,7 +122,7 @@ export function privacyPage(): string {
 <h2>Children</h2>
 <p>The app is made for a general audience. It does not knowingly collect data from anyone, and that includes children.</p>
 <h2>Changes and questions</h2>
-<p>If this policy changes, the new version is on this page with a new date. Questions: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>.</p>
+<p>If this policy changes, the new version is on this page with a new date. Questions: see <a href="support.html">Help and contact</a>.</p>
 <p style="color:var(--soft)">In force since ${POLICY_DATE}.</p>`);
 }
 
@@ -168,7 +168,7 @@ export function viewPage(o: Opinion, ours: boolean): string {
 ${top}
 <p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(', '))}</p>
 <h1 class="story">${esc(o.headline)}</h1>
-${o.takeaway ? `<h2>Key takeaway</h2>\n<p class="big"><mark>${esc(o.quoted ? `“${o.takeaway}”` : o.takeaway)}</mark></p>\n` : ''}${o.quoted || !o.takeaway || without(o.summary, o.takeaway) ? `<p class="big">${esc(o.quoted || !o.takeaway ? o.summary : without(o.summary, o.takeaway))}</p>` : ''}
+${o.takeaway ? `<h2>Key takeaway</h2>\n<p class="big"><mark>${esc(o.quoted ? `“${o.takeaway}”` : o.takeaway)}</mark></p>\n` : ''}${!o.takeaway || without(o.summary, o.takeaway) ? `<p class="big">${esc(o.takeaway ? without(o.summary, o.takeaway) : o.summary)}</p>` : ''}
 <p><a class="open" href="${esc(webLink(o.url) ?? '../app/')}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
 <p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
 <p class="small">${esc(day(o.publishedAt))}</p>`, { up: '../', head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut(o.summary), undefined, ours) });

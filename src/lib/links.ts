@@ -41,9 +41,13 @@ export const xSearch = (q: string) => `https://x.com/search?q=${encodeURICompone
 export const newsSearch = (q: string) => `https://news.google.com/search?q=${encodeURIComponent(q)}`;
 export const factSearch = (q: string) => `https://toolbox.google.com/factcheck/explorer/search/${encodeURIComponent(q)}`;
 
+/** The page that says how to reach us. No address stands in the app itself. */
+export const CONTACT = `${SITE_URL}/support.html`;
 export async function reportMistake(x?: Story | Opinion) {
   const subject = encodeURIComponent(`${APP_NAME}: a mistake${x ? ` in "${x.headline}"` : ''}`);
   const body = encodeURIComponent(x ? `Story: ${x.id}\n\nWhat is wrong:\n` : '');
-  if (Platform.OS === 'web') return useStore.getState().say(PREVIEW ? 'In the phone app this opens an email to you, the publisher.' : `Write to ${SUPPORT_EMAIL}`);
-  await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() => useStore.getState().say(`Write to ${SUPPORT_EMAIL}`));
+  if (PREVIEW) return useStore.getState().say('In the phone app this opens an email to you, the publisher.');
+  // A browser may have no mail program, so there the page with the address opens.
+  if (Platform.OS === 'web') { globalThis.open?.(CONTACT, '_blank', 'noopener'); return; }
+  await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() => openLink(CONTACT));
 }

@@ -44,7 +44,7 @@ for (const w of Object.keys(WORDS)) { const parts = w.split(' '); LONGEST.set(pa
 const MAYBE: Record<string, (x: { word: string; last: string; next: string; all: string; loud: boolean }) => string | undefined> = {
   chad: ({ next, loud }) => (/^(Kelly|Smith|Johnson|Kroeger|Wolf|Daybell|Reed|Michael|Hurley|Boyd|Mendes|Le|Baker|Brown|White|Lindberg|Ochocinco)\b/.test(next) || (!loud && surname(next)) ? undefined : 'TD'),
   jordan: ({ last, next, loud }) => (/^(Love|Clarkson|Thompson|Davis|Walker|Stolz|Ayew|Brown|Smith|Addison|Mailata|Larmour|Cox|Nobbs|Thomas|Neely)\b/.test(next) || /^(Vernon|Barbara|DeAndre|Eddie|Montell|Neil|Kevin|Alexis)$/.test(last) || (!loud && surname(next)) ? undefined : 'JO'),
-  georgia: ({ all }) => (/\b(atlanta|savannah|augusta|macon|fulton county|kemp|ossoff|warnock|peach state|bulldogs|alabama|florida|carolina|tennessee|governor|sheriff|counties|state senat\w+|general assembly|republicans?|democrats?|trump|u\.s\.|gop|georgia (tech|state|power|southern|voters?|election board|secretary of state|supreme court|teen|high school|football|runoff))(?![\w])/i.test(all) && !/\b(tbilisi|georgian|caucasus|abkhazia|ossetia|batumi|armenia|azerbaijan|black sea|european union)\b/i.test(all) ? 'US' : 'GE'),
+  georgia: ({ all }) => (/\b(state of georgia|ocmulgee|national parks?|atlanta|savannah|augusta|macon|fulton county|kemp|ossoff|warnock|peach state|bulldogs|alabama|florida|carolina|tennessee|governor|sheriff|counties|state senat\w+|general assembly|republicans?|democrats?|trump|u\.s\.|gop|georgia (tech|state|power|southern|voters?|election board|secretary of state|supreme court|teen|high school|football|runoff))(?![\w])/i.test(all) && !/\b(tbilisi|georgian|caucasus|abkhazia|ossetia|batumi|armenia|azerbaijan|black sea|european union)\b/i.test(all) ? 'US' : 'GE'),
   guinea: () => 'GN',
   jersey: ({ word, next, loud }) => (!loud && word === 'Jersey' && !/^(City|Shore|Boys|Turnpike|Number|No|Mike|Devils)\b/.test(next) ? 'JE' : undefined),
   // Only with its accent, or it is a class reunion.
@@ -73,6 +73,9 @@ export const placesOf = (title: string, body: string, paper?: string, sure = fal
 /** Countries a text talks about, most mentioned first. */
 export function placesIn(title: string, body = ''): string[] {
   const score = new Map<string, number>(), all = `${title} ${body}`;
+  // Who is named in full once is meant by the last name alone as well: "Lyon has 562 wickets". The town of Lyon has none.
+  const people = new Set<string>(), words = all.normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}'-]+/gu) ?? [];
+  words.forEach((x, i) => { const w = x.toLowerCase().replace(/'s$/, ''); if (FAMILY.has(w) && (GIVEN.has((words[i - 1] ?? '').toLowerCase()) || (w === 'lyon' && /\b(spinner|wickets?|Ashes|Test (series|squad|match))\b/.test(all)))) people.add(w); });
   const scan = (s: string, weight: number) => {
     const text = s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, '').match(/[\p{L}\p{M}.'-]+/gu) ?? [];
     const w = text.map((x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
@@ -87,7 +90,7 @@ export function placesIn(title: string, body = ''): string[] {
       }
       // Not a place but somebody with its name. Then the word counts for nothing.
       const one = w[i].replace(/[.,'-]+$/, '');
-      if (iso && n === 1 && ((FAMILY.has(one) && GIVEN.has(w[i - 1] ?? '') && /^\p{Lu}/u.test(text[i])) || (one === w[i] && FIRST[one]?.test(text[i + 1] ?? '')))) continue;
+      if (iso && n === 1 && ((FAMILY.has(one) && /^\p{Lu}/u.test(text[i]) && (GIVEN.has(w[i - 1] ?? '') || people.has(one))) || (one === w[i] && FIRST[one]?.test(text[i + 1] ?? '')))) continue;
       if (iso) i += n - 1;
       else {
         const word = w[i].replace(/[.,'-]+$/, '');

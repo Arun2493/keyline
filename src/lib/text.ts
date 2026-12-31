@@ -75,6 +75,9 @@ export function shorten(s: string, max = 60): string {
     if (wordCount(out) + wordCount(part) > max) break;
     out = out ? `${out} ${part}` : part;
   }
+  // A speech that was cut in the middle: “Do not threaten us. Its first words alone say nothing.
+  const open = (out.match(/“/g)?.length ?? 0) - (out.match(/”/g)?.length ?? 0), last = sentences(out);
+  if (open > 0 && last.length > 1 && last[last.length - 1].includes('“')) { const less = last.slice(0, -1).join(' '); if (wordCount(less) >= 12) return less; }
   if (wordCount(out) >= 8) return out;
   return `${s.split(/\s+/).slice(0, max).join(' ').replace(/[,;:–—-]+$/, '')}…`;
 }
@@ -158,7 +161,7 @@ const KICKER = /^(breaking( news)?|exclusive|just in|updated?|latest|developing|
 /** "TRM TOP STORIES | Highlights ..." and "Angola: Angola 2027 ..." */
 const SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/, TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
 export function tidyTitle(title: string, outlet = ''): string {
-  let t = title.replace(SHOUT, '').replace(KICKER, '').replace(TWICE, '');
+  let t = title.replace(/<!\[CDATA\[|\]\]>/g, '').trim().replace(SHOUT, '').replace(KICKER, '').replace(TWICE, '');
   // "... Temporarily Suspends Sales | Lovin Malta"
   const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
   if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
@@ -173,7 +176,8 @@ export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]
 
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
-  let t = withStops(noPlace(s.trim()));
+  // Two paragraphs that lost the space between them: "... intelligence.Incoming House ..."
+  let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, '').trim().replace(/([\p{Ll}\d]{3}[.!?][”"’)]?)(?=\p{Lu}\p{Ll})/gu, '$1 ')));
   const news = sentences(t).filter((x) => !CAPTION.test(x)).join(' ');
   if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
   const open = !/[.!?…]["”’')\]]*$/.test(t);
