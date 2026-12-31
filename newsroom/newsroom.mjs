@@ -9338,9 +9338,9 @@ async function readOnlyGuard(state, shown) {
     return names2;
   };
   const dirs = [];
-  let top;
+  let top2;
   try {
-    top = await namesOf((await walkTrusted(state.top)).places[0]);
+    top2 = await namesOf((await walkTrusted(state.top)).places[0]);
     for (const path3 of state.readOnly) {
       const { places, ups } = await walkTrusted(path3);
       for (const place2 of places)
@@ -9351,7 +9351,7 @@ async function readOnlyGuard(state, shown) {
   } catch {
     throw new SecureFSError("read-only", shown, { detail: "a read-only directory could not be resolved" });
   }
-  const real = [top];
+  const real = [top2];
   return async (names2, entry, whole2) => {
     const last = names2.length;
     if (last > 0)
@@ -9585,8 +9585,8 @@ var init_node3 = __esm({
       static async locate(dirs, path3, options) {
         const names2 = splitPath(path2.resolve(dirs[0]?.value ?? path2.sep, path3));
         for (const dir of dirs) {
-          for (const top of [dir.value, await fsp.realpath(dir.value).catch(() => dir.value)]) {
-            const prefix = splitPath(top);
+          for (const top2 of [dir.value, await fsp.realpath(dir.value).catch(() => dir.value)]) {
+            const prefix = splitPath(top2);
             if (startsWith(names2, prefix)) {
               return { root: _Root.at(dir, options), path: names2.slice(prefix.length).join("/") };
             }
@@ -11803,17 +11803,17 @@ async function bashOutput(opts) {
   const { stdout, stderr, exitCode, savedOutput } = opts;
   const [first, second] = exitCode === 0 ? [stdout, stderr] : [stderr, stdout];
   const whole2 = first + (stderr && "\n") + second;
-  const cut2 = opts.cut || Buffer.byteLength(whole2) >= BASH_SAVED_OUTPUT_BYTES;
-  if (!cut2 && whole2.length <= BASH_OUTPUT_LIMIT)
+  const cut3 = opts.cut || Buffer.byteLength(whole2) >= BASH_SAVED_OUTPUT_BYTES;
+  if (!cut3 && whole2.length <= BASH_OUTPUT_LIMIT)
     return whole2.replace(/\n+$/, "");
   const kept = whole2.slice(0, BASH_OUTPUT_LIMIT).replace(/[\ud800-\udbff]$/, "");
   let cutLines = 1;
   for (let at = whole2.indexOf("\n", kept.length); at >= 0; at = whole2.indexOf("\n", at + 1))
     cutLines++;
-  const saved = await savedOutput.replace(whole2, cut2);
+  const saved = await savedOutput.replace(whole2, cut3);
   return `${kept}
 
-... [${cut2 ? "at least " : ""}${cutLines} lines truncated] ${saved}...`;
+... [${cut3 ? "at least " : ""}${cutLines} lines truncated] ${saved}...`;
 }
 function betaBashTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -12092,7 +12092,7 @@ function betaGlobTool(ctx) {
       }
       const { root, path: rel } = await locate(ctx, searchPath || ".");
       const { value: real } = await root.pathForSubprocess(rel);
-      const top = searchPath ? real : path2.resolve(ctx.workdir);
+      const top2 = searchPath ? real : path2.resolve(ctx.workdir);
       const normalized = path2.posix.normalize(pattern.replaceAll("\\", "/"));
       const [named2] = normalized.match(/^([^*?[{(/]+\/)*/);
       const patterns = parseGlob(normalized.slice(named2.length));
@@ -12107,7 +12107,7 @@ function betaGlobTool(ctx) {
         const file2 = path2.posix.relative(dir, entry.path);
         const partsLeft = patterns.flatMap((parts2) => unmatchedParts(parts2, file2.split("/")));
         if (entry.kind === "file" && partsLeft.includes(0)) {
-          matches.push({ path: path2.join(top, named2, file2), mtimeNs: entry.mtimeNs });
+          matches.push({ path: path2.join(top2, named2, file2), mtimeNs: entry.mtimeNs });
         }
         if (matches.length === WALK_MAX_ENTRIES)
           return "stop";
@@ -12529,7 +12529,7 @@ command timed out after ${timeoutMs / 1e3}s
           __classPrivateFieldSet(this, _SavedOutput_liveDirs, liveDirs, "f");
         }
         /** Resolves with the sentence that names the file, which is empty if it could not be written. */
-        replace(text3, cut2) {
+        replace(text3, cut3) {
           const saved = this.remove().then(async () => {
             const tmp = Root.at(TrustedPath.trust(os.tmpdir()), ROOT_OPTIONS2);
             __classPrivateFieldSet(this, _SavedOutput_root, await tmp.createRoot(`bash-output-${crypto.randomUUID()}`), "f");
@@ -12538,7 +12538,7 @@ command timed out after ${timeoutMs / 1e3}s
             const file2 = `${crypto.randomUUID()}.txt`;
             const bytes = Buffer.alloc(Math.min(Buffer.byteLength(text3), BASH_SAVED_OUTPUT_BYTES));
             await __classPrivateFieldGet(this, _SavedOutput_root, "f").write(file2, bytes.subarray(0, bytes.write(text3)), { ifExists: "refuse" });
-            const what = cut2 ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
+            const what = cut3 ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
             const where = path2.join(__classPrivateFieldGet(this, _SavedOutput_dir, "f"), file2);
             return `${what} saved to: ${where} \u2014 use read with view_range to read specific portions. `;
           });
@@ -40375,8 +40375,8 @@ function finish(docs, weights) {
 function rank(clusters, now2) {
   for (const c2 of clusters) {
     const age = Math.max(0, now2 - c2.newest) / 36e5;
-    const top = Math.max(...c2.docs.map((d) => 1 - d.depth));
-    c2.score = Math.log2(1 + c2.outlets) + 1.3 * Math.log2(1 + c2.countries) + 0.8 * top - age / 9;
+    const top2 = Math.max(...c2.docs.map((d) => 1 - d.depth));
+    c2.score = Math.log2(1 + c2.outlets) + 1.3 * Math.log2(1 + c2.countries) + 0.8 * top2 - age / 9;
   }
   return clusters.sort((a, b2) => b2.score - a.score);
 }
@@ -40673,11 +40673,11 @@ var VIEWS = [
   ["culture", /\b(festivals?|museums?|novel(s|ists?)?|authors?|books?|poe(ts?|try)|painters?|artists?|exhibitions?|heritage|cuisine|food|fashion|temples?|monuments?|languages?|histor(y|ians?|ical)|awards?|litera(ture|ry)|writers?|theatre|religio(n|us)|church|clergy|christmas|santa claus|hind(us?|utva)|mosque|education|schools?|universit(y|ies)|students?|scholarships?|child(hood|care)|marriage|parent(s|ing|hood)|teenagers?|masculinity|beauty|pleasure|friendship|travel(l?ers?)?|architecture|philosoph(y|ers?|ical)|cultur(es?|al)|nostalgia|traditions?)\b/gi]
 ];
 function viewTopic(title, body) {
-  let best = "world", top = 1;
+  let best = "world", top2 = 1;
   for (const [t, re2] of VIEWS) {
     const n = 2 * (title.match(re2)?.length ?? 0) + (body.match(re2)?.length ?? 0);
-    if (n > top) {
-      top = n;
+    if (n > top2) {
+      top2 = n;
       best = t;
     }
   }
@@ -40949,12 +40949,12 @@ function explain(docs, lead, shown) {
   };
   const fresh2 = (s) => used.every((u) => shared(s, u) <= 0.4 && !alike2(s, u));
   const take = (score, least, ok = () => true) => {
-    let best, top = least - 1e-3;
+    let best, top2 = least - 1e-3;
     for (const x of all) {
       if (!ok(x.d) || !fresh2(x.s)) continue;
       const v = score(x.s);
-      if (v > top + (best ? 0.2 : 0)) {
-        top = v;
+      if (v > top2 + (best ? 0.2 : 0)) {
+        top2 = v;
         best = x;
       }
     }
@@ -41063,7 +41063,7 @@ function pickKeyline(text3, weights) {
     if (wordCount(s) <= 16) pieces.push(s.replace(/[.!?…]+["”’]?$/, ""));
     for (const clause of s.split(/(?:[,;:]\s|\s[–—-]\s)/)) pieces.push(clause.replace(/[.!?…]+["”’]?$/, ""));
   }
-  let best = "", top = -1;
+  let best = "", top2 = -1;
   for (const p of pieces) {
     const clean = p.trim();
     const n = wordCount(clean);
@@ -41071,8 +41071,8 @@ function pickKeyline(text3, weights) {
     let sum = 0;
     for (const t of new Set(tokens(clean))) sum += weights.get(t) ?? 0.05;
     const score = sum / Math.pow(n, 0.55);
-    if (score > top) {
-      top = score;
+    if (score > top2) {
+      top2 = score;
       best = clean;
     }
   }
@@ -41449,17 +41449,17 @@ function dayIn(text3, at) {
 function dayRecap(stories, now2) {
   const pool = once(stories.filter((s) => now2 - when(s) < DAY2).sort((a, b2) => weight(b2) - weight(a)));
   if (!pool.length) return void 0;
-  const top = pool[0], taken = /* @__PURE__ */ new Set([top.id]);
+  const top2 = pool[0], taken = /* @__PURE__ */ new Set([top2.id]);
   const lines = [];
   for (const { key } of REGIONS) {
-    const s = pool.find((x) => !taken.has(x.id) && partOf(x) === key) ?? (partOf(top) === key ? top : void 0);
+    const s = pool.find((x) => !taken.has(x.id) && partOf(x) === key) ?? (partOf(top2) === key ? top2 : void 0);
     if (s) {
       taken.add(s.id);
       lines.push({ region: key, text: lineOf(s), storyId: s.id });
     }
   }
   lines.sort((a, b2) => weight(pool.find((s) => s.id === b2.storyId)) - weight(pool.find((s) => s.id === a.storyId)));
-  return { date: new Date(now2).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : "", lines, numbers: numbersIn(pool, taken) };
+  return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : "", lines, numbers: numbersIn(pool, taken) };
 }
 function weekRecap(stories, now2) {
   const pool = once(stories.filter((s) => now2 - when(s) < 7 * DAY2));
@@ -41656,8 +41656,8 @@ var Claude = class {
     this.state = state;
     this.at = at;
     this.client = settings.hasWriter ? new Anthropic({ maxRetries: 6, timeout: 12e4 }) : null;
-    const day2 = utcDay(at);
-    if (state.spent.day !== day2) state.spent = { day: day2, usd: 0 };
+    const day3 = utcDay(at);
+    if (state.spent.day !== day3) state.spent = { day: day3, usd: 0 };
     const left = Math.max(0, settings.dailyUsd - state.spent.usd), hours = 24 - new Date(at).getUTCHours();
     this.limit = Object.keys(state.briefs).length < 15 ? settings.dailyUsd : state.spent.usd + Math.min(left, left / hours * 4);
   }
@@ -42503,9 +42503,9 @@ function cleanAid(aid, ok) {
   }
   if (aid.kind === "bars") {
     const items = aid.items.map((i) => ({ label: noStop(tidy(i.label)), value: +i.value, shown: tidy(i.shown) })).filter((i) => i.label && i.label.length <= 34 && Number.isFinite(i.value) && i.value >= 0 && i.shown && i.shown.length <= 16);
-    const top = Math.max(...items.map((i) => i.value));
+    const top2 = Math.max(...items.map((i) => i.value));
     const note = tidy(aid.note);
-    return items.length >= 2 && items.length <= 5 && top > 0 && items.every((i) => ok(i.shown)) ? { kind: "bars", title, items, ...note && wordCount(note) <= 18 ? { note } : {} } : void 0;
+    return items.length >= 2 && items.length <= 5 && top2 > 0 && items.every((i) => ok(i.shown)) ? { kind: "bars", title, items, ...note && wordCount(note) <= 18 ? { note } : {} } : void 0;
   }
   return void 0;
 }
@@ -43069,8 +43069,8 @@ async function findEvents(news, claude, state, at, log2) {
   for (const a of news) if (a.lang !== "en") byLang.set(a.lang, [...byLang.get(a.lang) ?? [], a]);
   const foreign = [];
   for (const [lang, list3] of byLang) {
-    const top = rank(group(list3), at).slice(0, /^(es|fr|de|pt|ar|zh|ru)/.test(lang) ? 12 : 6);
-    for (const c2 of top) {
+    const top2 = rank(group(list3), at).slice(0, /^(es|fr|de|pt|ar|zh|ru)/.test(lang) ? 12 : 6);
+    for (const c2 of top2) {
       const m = articles(c2);
       const rep = m.find((a) => state.gists[a.id]) ?? [...m].sort((a, b2) => Math.min(b2.summary.length, 300) - Math.min(a.summary.length, 300) || a.depth - b2.depth)[0];
       foreign.push({ rep, members: m, score: c2.score });
@@ -43092,8 +43092,8 @@ async function findEvents(news, claude, state, at, log2) {
     const outlets = new Set(all.map((a) => a.outlet)).size;
     const nations = new Set(all.map((a) => a.country).filter(Boolean)).size;
     const age = Math.max(0, at - c2.newest) / HOUR;
-    const top = Math.max(...all.map((a) => 1 - a.depth));
-    return { all, cluster: c2, outlets, nations, score: Math.log2(1 + outlets) + 1.3 * Math.log2(1 + nations) + 0.8 * top - age / 9 };
+    const top2 = Math.max(...all.map((a) => 1 - a.depth));
+    return { all, cluster: c2, outlets, nations, score: Math.log2(1 + outlets) + 1.3 * Math.log2(1 + nations) + 0.8 * top2 - age / 9 };
   }).sort((a, b2) => b2.score - a.score);
   log2(`${pool.length} articles in ${byLang.size + 1} languages make ${events2.length} events, ${events2.filter((e) => e.outlets > 1).length} with more than one outlet`);
   return events2;
@@ -43220,13 +43220,13 @@ function join3(a, b2) {
 }
 function known2(e, state, at) {
   const ids = new Set(e.all.map((a) => a.id));
-  let best, top = 0;
+  let best, top2 = 0;
   for (const b2 of Object.values(state.briefs)) {
     if (at - b2.wroteAt > 72 * HOUR) continue;
     const both2 = b2.articles.filter((x) => ids.has(x)).length;
     const share = both2 / Math.min(ids.size, b2.articles.length);
-    if (both2 && share >= 0.34 && share * both2 > top) {
-      top = share * both2;
+    if (both2 && share >= 0.34 && share * both2 > top2) {
+      top2 = share * both2;
       best = b2;
     }
   }
@@ -43407,21 +43407,19 @@ ${a.summary}`, [a.published, at], go === 1);
   return ["opinion", "magazine"].flatMap((k) => takeTurns(out.filter((o) => o.kind === "Magazine" === (k === "magazine")), 3, settings.opinions));
 }
 
+// src/lib/address.ts
+var INSIDE = /(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|private|onion|arpa|\d+|0x[0-9a-f]*)$/i;
+function webLink(raw) {
+  if (typeof raw !== "string" || raw.length > 2e3) return void 0;
+  const url = raw.trim(), host = /^https?:\/\/([^\s/?#\\@:[\]"'<>%]+)(?::\d{1,5})?(?:[/?#]|$)/i.exec(url)?.[1].replace(/\.$/, "");
+  return host && host.includes(".") && !INSIDE.test(host) && !/[\u0000-\u001f\u007f]/.test(url) ? url : void 0;
+}
+
 // newsroom/src/pages.ts
 var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var MARK = { world: "#FFE84D", business: "#FFC46B", tech: "#8BE6FF", science: "#CFC3FF", health: "#FFB5D5", climate: "#B6F07A", sport: "#FFAF9B", culture: "#F0B6FF", entertainment: "#86F2C6" };
 var POLICY_DATE = "30 December 2026";
-var page = (title, about, body) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(about)}">
-<link rel="icon" href="app/icon.png">
-<style>
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
+var pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.ttf); font-weight: 700; font-display: swap; }
 @font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.ttf); font-weight: 800; font-display: swap; }
 :root { color-scheme: light dark; --bg: #fff; --ink: #000; --soft: #5b5f66; --line: #dcdfe4; --pen: #1b3bd6; }
@@ -43442,30 +43440,54 @@ li.story b { display: block; font-weight: 700; font-size: 20px; line-height: 1.3
 li.story span { color: var(--soft); font-size: 16px; }
 li.story i { font-style: normal; font-weight: 700; color: #000; padding: 1px 6px; margin-right: 8px; }
 footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; color: var(--soft); font-size: 16px; }
-</style>
-</head>
+.top { font-weight: 800; font-size: 20px; margin: 0 0 22px; }
+.top a { color: var(--ink); text-decoration: none; background: linear-gradient(#ffe84d, #ffe84d) 0 78% / 100% 34% no-repeat; }
+@media (prefers-color-scheme: dark) { .top a { background: none; } }
+.photo { margin: 0 0 20px; }
+.photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--line); }
+.photo figcaption, .small { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.tag i { font-style: normal; font-weight: 700; color: #000; padding: 2px 7px; margin-right: 9px; }
+h1.story { font-size: clamp(28px, 7.4vw, 42px); line-height: 1.12; margin: 0 0 14px; }
+.story a { color: var(--ink); text-decoration: none; }
+.story a:hover { text-decoration: underline; }
+.big { font-size: 21px; line-height: 1.5; }
+.from { list-style: none; margin: 0; padding: 0; }
+.from li { border-top: 1px solid var(--line); padding: 12px 0; }
+.from b { display: block; font-size: 16px; }
+`;
+var page = (title, about, body, { up = "", head = "" } = {}) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(about)}">
+<link rel="icon" href="${up}app/icon.png">
+<link rel="stylesheet" href="${up}page.css">
+${head}</head>
 <body>
 <main>
 ${body}
 <footer>
 <p>${esc(settings.app)} is published by ${esc(settings.publisher)}. Contact: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></p>
-<p><a href="./">Home</a>, <a href="support.html">Help and contact</a>, <a href="privacy.html">Privacy</a></p>
+<p><a href="${up || "./"}">Home</a>, <a href="${up}support.html">Help and contact</a>, <a href="${up}privacy.html">Privacy</a></p>
 </footer>
 </main>
 </body>
 </html>
 `;
 function homePage(e, hasWeb) {
-  const top = e.stories.slice(0, 12);
+  const top2 = e.stories.slice(0, 12);
   return page(`${settings.app}, the world\u2019s news in plain words`, "The important news and editorials from around the world, in plain words, updated all through the day.", `
 <h1>The world\u2019s news, in <mark>plain words</mark></h1>
 <p>${esc(settings.app)} reads news sites around the world all through the day. It shows you what matters, what it means, and who reports it.</p>
 ${hasWeb ? '<p><a class="open" href="app/">Read it now</a></p>' : ""}
 <h2>Right now</h2>
 <ol>
-${top.map((s) => `<li class="story"><b>${esc(s.headline)}</b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(""))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ""}</span></li>`).join("\n")}
+${top2.map((s) => `<li class="story"><b><a href="s/${esc(s.id)}.html">${esc(s.headline)}</a></b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(""))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ""}</span></li>`).join("\n")}
 </ol>
-<p style="color:var(--soft)">Updated ${esc(new Date(e.generatedAt).toLocaleString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))} UTC.</p>`);
+<p style="color:var(--soft)">Updated ${esc(new Date(e.generatedAt).toLocaleString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }))} UTC.</p>`, { head: preview("", `${settings.app}, the world\u2019s news in plain words`, "What matters today, what it means, and who reports it.", void 0, true, "website") });
 }
 function supportPage(e) {
   return page(`Help and contact, ${settings.app}`, `How to reach the people behind ${settings.app}, report a mistake and get help.`, `
@@ -43508,6 +43530,55 @@ function privacyPage() {
 <p>If this policy changes, the new version is on this page with a new date. Questions: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>.</p>
 <p style="color:var(--soft)">In force since ${POLICY_DATE}.</p>`);
 }
+var cut2 = (t, n = 200) => t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}\u2026` : t;
+var preview = (path3, title, about, picture, ours, type = "article") => `${ours ? "" : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${esc(`${settings.site}/${path3}`)}">
+<meta property="og:type" content="${type}">
+<meta property="og:site_name" content="${esc(settings.app)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(about)}">
+<meta property="og:url" content="${esc(`${settings.site}/${path3}`)}">
+<meta property="og:image" content="${esc(picture ?? `${settings.site}/app/share.png`)}">
+<meta name="twitter:card" content="summary_large_image">
+`;
+var appPreview = () => preview("app/", settings.app, "The world\u2019s news in plain words. See what matters, what it means, and who reports it.", void 0, true, "website");
+var top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
+var day2 = (iso) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+function storyPage(s, now2, ours) {
+  const picture = webLink(s.picture?.url), why = s.why ? { text: s.why, by: "" } : s.known?.why, i = s.keyline ? s.summary.indexOf(s.keyline) : -1;
+  const text3 = i < 0 ? esc(s.summary) : `${esc(s.summary.slice(0, i))}<mark>${esc(s.keyline)}</mark>${esc(s.summary.slice(i + s.keyline.length))}`;
+  const from = s.sources.filter((r) => webLink(r.url)).slice(0, 6);
+  return page(`${s.headline} | ${settings.app}`, cut2(s.summary), `
+${top}
+${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption>${esc(s.picture.credit)}</figcaption></figure>` : ""}
+<p class="tag"><i style="background:${MARK[s.topic] ?? MARK.world}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place)}</p>
+<h1 class="story">${esc(s.headline)}</h1>
+<p class="big">${text3}</p>
+${why ? `<h2>Why it matters</h2>
+<p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ""}</p>` : ""}
+<p><a class="open" href="../app/${now2 ? `?s=${esc(s.id)}` : ""}">${now2 ? "Open the story in the app" : "See the news of today"}</a></p>
+<h2>Who reports it</h2>
+<ul class="from">
+${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || "Read the report")}</a></li>`).join("\n")}
+</ul>
+<p class="small">${s.outlets > 1 ? `${s.outlets} outlets in ${s.nations} ${s.nations === 1 ? "country" : "countries"}, ` : ""}${esc(day2(s.updatedAt ?? s.publishedAt))}</p>`, { up: "../", head: preview(`s/${s.id}.html`, s.headline, cut2(s.summary), picture, ours) });
+}
+function viewPage(o, ours) {
+  return page(`${o.headline} | ${settings.app}`, cut2(o.summary), `
+${top}
+<p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(", "))}</p>
+<h1 class="story">${esc(o.headline)}</h1>
+<p class="big">${esc(o.summary)}</p>
+<p><a class="open" href="${esc(webLink(o.url) ?? "../app/")}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
+<p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
+<p class="small">${esc(day2(o.publishedAt))}</p>`, { up: "../", head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut2(o.summary), void 0, ours) });
+}
+function gonePage() {
+  const home = `${new URL(settings.site).pathname.replace(/\/+$/, "")}/`;
+  return page(`Not here any more, ${settings.app}`, "This page is gone. The news of today is one tap away.", `
+<h1>This page is gone</h1>
+<p>Shared stories stay for about a week. The news of today is one tap away.</p>
+<p><a class="open" href="${esc(home)}app/">See the news of today</a></p>`, { up: home });
+}
 
 // newsroom/src/facts.ts
 async function writeFacts(list3, claude, state, at, log2) {
@@ -43538,14 +43609,6 @@ ${a.summary}`;
 // newsroom/src/pictures.ts
 import { mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync4, rmSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join4 } from "node:path";
-
-// src/lib/address.ts
-var INSIDE = /(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|private|onion|arpa|\d+|0x[0-9a-f]*)$/i;
-function webLink(raw) {
-  if (typeof raw !== "string" || raw.length > 2e3) return void 0;
-  const url = raw.trim(), host = /^https?:\/\/([^\s/?#\\@:[\]"'<>%]+)(?::\d{1,5})?(?:[/?#]|$)/i.exec(url)?.[1].replace(/\.$/, "");
-  return host && host.includes(".") && !INSIDE.test(host) && !/[\u0000-\u001f\u007f]/.test(url) ? url : void 0;
-}
 
 // newsroom/src/net.ts
 async function bodyOf(res, most) {
@@ -48285,8 +48348,8 @@ async function makeWeek(state, claude, at, log2, hidden = /* @__PURE__ */ new Se
 // newsroom/src/xposts.ts
 async function addPosts(stories, claude, state, at, log2) {
   if (!settings.xToken || !claude.client) return;
-  const day2 = utcDay(at);
-  if (state.x.day !== day2) state.x = { day: day2, stories: 0 };
+  const day3 = utcDay(at);
+  if (state.x.day !== day3) state.x = { day: day3, stories: 0 };
   for (const s of stories.slice(0, 12)) {
     if (state.x.stories >= settings.xStoriesADay) return;
     if (s.posts || s.nations < 3) continue;
@@ -48435,14 +48498,14 @@ function everyCountry(lands, stories, state, at, gone, log2) {
 }
 function report(edition, feeds) {
   const say = (t) => console.log(`  ${calm(t)}`);
-  const cut2 = (t, n = 170) => t.length > n ? `${t.slice(0, n)}...` : t;
+  const cut3 = (t, n = 170) => t.length > n ? `${t.slice(0, n)}...` : t;
   const tell = (s) => {
     const k = s.known;
     const days = Math.round((settings.now() - Date.parse(s.updatedAt ?? s.publishedAt)) / 864e5);
     say(`- [${s.topic}] ${s.countries.join(" ") || "no country"} | ${s.headline}${days > 4 ? ` (${days} days old)` : ""}`);
-    say(`  text: ${cut2(s.summary)}`);
+    say(`  text: ${cut3(s.summary)}`);
     if (s.why || k?.why) say(`  why: ${s.why || `${k.why.text} (${k.why.by})`}`);
-    for (const c2 of k?.context ?? []) say(`  context: ${cut2(c2.text)} (${c2.by === "Wikipedia" ? decodeURIComponent(c2.url.split("/").pop() ?? "") : c2.by})`);
+    for (const c2 of k?.context ?? []) say(`  context: ${cut3(c2.text)} (${c2.by === "Wikipedia" ? decodeURIComponent(c2.url.split("/").pop() ?? "") : c2.by})`);
     for (const f of k?.facts ?? []) say(`  fact: ${f.text} (${f.by})`);
     for (const x of s.points) say(`  others: ${x}`);
   };
@@ -48542,7 +48605,28 @@ async function publish(edition, state, reports, at) {
   put("index.html", homePage(edition, existsSync2(settings.web)));
   put("privacy.html", privacyPage());
   put("support.html", supportPage(edition));
-  if (existsSync2(settings.web)) cpSync(settings.web, join6(out, "app"), { recursive: true });
+  put("404.html", gonePage());
+  put("page.css", pageCss);
+  sharedPages(edition, stories, state, put);
+  if (!existsSync2(settings.web)) return;
+  cpSync(settings.web, join6(out, "app"), { recursive: true });
+  const start = join6(out, "app", "index.html");
+  writeFileSync4(start, readFileSync6(start, "utf8").replace("</head>", () => `${appPreview()}</head>`));
+}
+function sharedPages(edition, stories, state, put) {
+  mkdirSync4(join6(settings.out, "s"), { recursive: true });
+  const ours = edition.mode === "newsroom", now2 = [...stories, ...edition.lands ?? []], here = new Set(now2.map((s) => s.id)), done = /* @__PURE__ */ new Set();
+  const add = (id, make) => {
+    if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try {
+      put(`s/${id}.html`, make());
+      done.add(id);
+    } catch (e) {
+      log(`Page for ${id}: ${e.message}`);
+    }
+  };
+  for (const s of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b2) => b2.story)]) add(s.id, () => storyPage(s, here.has(s.id), ours));
+  for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
+  log(`Pages for shared stories: ${done.size}`);
 }
 function summary(reports) {
   const file2 = process.env.GITHUB_STEP_SUMMARY;

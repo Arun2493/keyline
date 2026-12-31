@@ -1,5 +1,6 @@
 import { countryName } from '../../src/lib/geo';
-import type { Edition } from '../../src/types';
+import { webLink } from '../../src/lib/address';
+import type { Edition, Opinion, Story } from '../../src/types';
 import { settings } from './settings';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -7,17 +8,8 @@ const MARK: Record<string, string> = { world: '#FFE84D', business: '#FFC46B', te
 /** Changes only when the policy itself changes. */
 const POLICY_DATE = '30 December 2026';
 
-const page = (title: string, about: string, body: string) => `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(about)}">
-<link rel="icon" href="app/icon.png">
-<style>
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
+/** The look of every page. It is a file of its own, because there is a page for every story. */
+export const pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.ttf); font-weight: 700; font-display: swap; }
 @font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.ttf); font-weight: 800; font-display: swap; }
 :root { color-scheme: light dark; --bg: #fff; --ink: #000; --soft: #5b5f66; --line: #dcdfe4; --pen: #1b3bd6; }
@@ -38,14 +30,39 @@ li.story b { display: block; font-weight: 700; font-size: 20px; line-height: 1.3
 li.story span { color: var(--soft); font-size: 16px; }
 li.story i { font-style: normal; font-weight: 700; color: #000; padding: 1px 6px; margin-right: 8px; }
 footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; color: var(--soft); font-size: 16px; }
-</style>
-</head>
+.top { font-weight: 800; font-size: 20px; margin: 0 0 22px; }
+.top a { color: var(--ink); text-decoration: none; background: linear-gradient(#ffe84d, #ffe84d) 0 78% / 100% 34% no-repeat; }
+@media (prefers-color-scheme: dark) { .top a { background: none; } }
+.photo { margin: 0 0 20px; }
+.photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: var(--line); }
+.photo figcaption, .small { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.tag i { font-style: normal; font-weight: 700; color: #000; padding: 2px 7px; margin-right: 9px; }
+h1.story { font-size: clamp(28px, 7.4vw, 42px); line-height: 1.12; margin: 0 0 14px; }
+.story a { color: var(--ink); text-decoration: none; }
+.story a:hover { text-decoration: underline; }
+.big { font-size: 21px; line-height: 1.5; }
+.from { list-style: none; margin: 0; padding: 0; }
+.from li { border-top: 1px solid var(--line); padding: 12px 0; }
+.from b { display: block; font-size: 16px; }
+`;
+
+const page = (title: string, about: string, body: string, { up = '', head = '' } = {}) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(about)}">
+<link rel="icon" href="${up}app/icon.png">
+<link rel="stylesheet" href="${up}page.css">
+${head}</head>
 <body>
 <main>
 ${body}
 <footer>
 <p>${esc(settings.app)} is published by ${esc(settings.publisher)}. Contact: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a></p>
-<p><a href="./">Home</a>, <a href="support.html">Help and contact</a>, <a href="privacy.html">Privacy</a></p>
+<p><a href="${up || './'}">Home</a>, <a href="${up}support.html">Help and contact</a>, <a href="${up}privacy.html">Privacy</a></p>
 </footer>
 </main>
 </body>
@@ -60,9 +77,9 @@ export function homePage(e: Edition, hasWeb: boolean): string {
 ${hasWeb ? '<p><a class="open" href="app/">Read it now</a></p>' : ''}
 <h2>Right now</h2>
 <ol>
-${top.map((s) => `<li class="story"><b>${esc(s.headline)}</b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(''))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ''}</span></li>`).join('\n')}
+${top.map((s) => `<li class="story"><b><a href="s/${esc(s.id)}.html">${esc(s.headline)}</a></b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(''))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ''}</span></li>`).join('\n')}
 </ol>
-<p style="color:var(--soft)">Updated ${esc(new Date(e.generatedAt).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} UTC.</p>`);
+<p style="color:var(--soft)">Updated ${esc(new Date(e.generatedAt).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))} UTC.</p>`, { head: preview('', `${settings.app}, the world’s news in plain words`, 'What matters today, what it means, and who reports it.', undefined, true, 'website') });
 }
 
 export function supportPage(e: Edition): string {
@@ -106,4 +123,61 @@ export function privacyPage(): string {
 <h2>Changes and questions</h2>
 <p>If this policy changes, the new version is on this page with a new date. Questions: <a href="mailto:${esc(settings.email)}">${esc(settings.email)}</a>.</p>
 <p style="color:var(--soft)">In force since ${POLICY_DATE}.</p>`);
+}
+
+const cut = (t: string, n = 200) => (t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t);
+/** What WhatsApp and others show under a link. Words that are not ours stay out of the search engines. */
+const preview = (path: string, title: string, about: string, picture: string | undefined, ours: boolean, type = 'article') => `${ours ? '' : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${esc(`${settings.site}/${path}`)}">
+<meta property="og:type" content="${type}">
+<meta property="og:site_name" content="${esc(settings.app)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(about)}">
+<meta property="og:url" content="${esc(`${settings.site}/${path}`)}">
+<meta property="og:image" content="${esc(picture ?? `${settings.site}/app/share.png`)}">
+<meta name="twitter:card" content="summary_large_image">
+`;
+/** The same for a link to the app itself. */
+export const appPreview = () => preview('app/', settings.app, 'The world’s news in plain words. See what matters, what it means, and who reports it.', undefined, true, 'website');
+const top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** The page behind a shared story: its picture, what happened, who reports it, and the way into the app. `now` says if the app has it. */
+export function storyPage(s: Story, now: boolean, ours: boolean): string {
+  const picture = webLink(s.picture?.url), why = s.why ? { text: s.why, by: '' } : s.known?.why, i = s.keyline ? s.summary.indexOf(s.keyline) : -1;
+  const text = i < 0 ? esc(s.summary) : `${esc(s.summary.slice(0, i))}<mark>${esc(s.keyline)}</mark>${esc(s.summary.slice(i + s.keyline.length))}`;
+  const from = s.sources.filter((r) => webLink(r.url)).slice(0, 6);
+  return page(`${s.headline} | ${settings.app}`, cut(s.summary), `
+${top}
+${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption>${esc(s.picture!.credit)}</figcaption></figure>` : ''}
+<p class="tag"><i style="background:${MARK[s.topic] ?? MARK.world}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place)}</p>
+<h1 class="story">${esc(s.headline)}</h1>
+<p class="big">${text}</p>
+${why ? `<h2>Why it matters</h2>\n<p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ''}</p>` : ''}
+<p><a class="open" href="../app/${now ? `?s=${esc(s.id)}` : ''}">${now ? 'Open the story in the app' : 'See the news of today'}</a></p>
+<h2>Who reports it</h2>
+<ul class="from">
+${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || 'Read the report')}</a></li>`).join('\n')}
+</ul>
+<p class="small">${s.outlets > 1 ? `${s.outlets} outlets in ${s.nations} ${s.nations === 1 ? 'country' : 'countries'}, ` : ''}${esc(day(s.updatedAt ?? s.publishedAt))}</p>`, { up: '../', head: preview(`s/${s.id}.html`, s.headline, cut(s.summary), picture, ours) });
+}
+
+/** The page behind a shared editorial or magazine piece. */
+export function viewPage(o: Opinion, ours: boolean): string {
+  return page(`${o.headline} | ${settings.app}`, cut(o.summary), `
+${top}
+<p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(', '))}</p>
+<h1 class="story">${esc(o.headline)}</h1>
+<p class="big">${esc(o.summary)}</p>
+<p><a class="open" href="${esc(webLink(o.url) ?? '../app/')}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
+<p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
+<p class="small">${esc(day(o.publishedAt))}</p>`, { up: '../', head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut(o.summary), undefined, ours) });
+}
+
+/** Shared stories stay for about a week. After that the link leads here. */
+export function gonePage(): string {
+  const home = `${new URL(settings.site).pathname.replace(/\/+$/, '')}/`;
+  return page(`Not here any more, ${settings.app}`, 'This page is gone. The news of today is one tap away.', `
+<h1>This page is gone</h1>
+<p>Shared stories stay for about a week. The news of today is one tap away.</p>
+<p><a class="open" href="${esc(home)}app/">See the news of today</a></p>`, { up: home });
 }

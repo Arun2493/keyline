@@ -1,10 +1,11 @@
 import { Linking, Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
-import { APP_NAME, PREVIEW, SUPPORT_EMAIL } from '../config';
+import { APP_NAME, PREVIEW, SITE_URL, SUPPORT_EMAIL } from '../config';
 import { isStory, useStore } from '../store';
 import type { Opinion, Story } from '../types';
 import { webLink } from './address';
+import { storyOf } from './all';
 import { countryName } from './geo';
 
 /** Opens the outlet's own page, with its own ads and rules, in the phone's browser view. */
@@ -14,16 +15,19 @@ export function openLink(raw: string) {
   WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() => Linking.openURL(url).catch(() => {}));
 }
 
+/** A shared story opens in Keyline, and the link shows its picture and headline. What has no page there leads to the outlet. */
+function linkTo(x: Story | Opinion): string {
+  const e = useStore.getState().edition, here = isStory(x) ? !!storyOf(e, x.id) : !!e?.opinions.some((o) => o.id === x.id);
+  return here && !PREVIEW && !/YOURNAME/i.test(SITE_URL) ? `${SITE_URL}/s/${x.id}.html` : (isStory(x) ? x.sources[0]?.url : x.url) ?? SITE_URL;
+}
 export async function shareItem(x: Story | Opinion) {
-  const url = isStory(x) ? x.sources[0]?.url : x.url;
-  const line = x.keyline ? x.keyline.replace(/^./, (m) => m.toUpperCase()) : x.summary;
-  const message = `${x.headline}\n\n${line}.\n\n${url ?? ''}\n\nFrom ${APP_NAME}`;
-  if (Platform.OS === 'web') {
-    await Clipboard.setStringAsync(message).catch(() => {});
-    useStore.getState().say('Copied. Paste it anywhere to share.');
-  } else {
-    await Share.share({ message }).catch(() => {});
-  }
+  const url = linkTo(x), message = `${x.headline}\n${url}`;
+  if (Platform.OS !== 'web') return void (await Share.share({ message }).catch(() => {}));
+  // A browser on a phone has the same share sheet as an app. On a computer the text is copied.
+  const phone = globalThis.navigator as { share?: (d: { title: string; text: string; url: string }) => Promise<void> } | undefined;
+  if (phone?.share) return void (await phone.share({ title: x.headline, text: x.headline, url }).catch(() => {}));
+  await Clipboard.setStringAsync(message).catch(() => {});
+  useStore.getState().say('Copied. Paste it anywhere to share.');
 }
 
 const STOP = /^(the|a|an|and|or|of|in|on|at|to|for|from|with|its|his|her|their|new|says?|will|most|how|why|what|two|first|as|by|is|are|be|up|out|into|after|over|it|not|no)$/i;

@@ -17,7 +17,7 @@ import { addBackground } from './background';
 import { addContext } from './context';
 import { applyCorrections, readCorrections, skipped } from './corrections';
 import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from './desk';
-import { homePage, privacyPage, supportPage } from './pages';
+import { appPreview, gonePage, homePage, pageCss, privacyPage, storyPage, supportPage, viewPage } from './pages';
 import { writeFacts } from './facts';
 import { addPictures, copyPictures } from './pictures';
 import { FeedReport, readAll, SourceRow } from './read';
@@ -240,7 +240,23 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   put('index.html', homePage(edition, existsSync(settings.web)));
   put('privacy.html', privacyPage());
   put('support.html', supportPage(edition));
-  if (existsSync(settings.web)) cpSync(settings.web, join(out, 'app'), { recursive: true });
+  put('404.html', gonePage());
+  put('page.css', pageCss);
+  sharedPages(edition, stories, state, put);
+  if (!existsSync(settings.web)) return;
+  cpSync(settings.web, join(out, 'app'), { recursive: true });
+  const start = join(out, 'app', 'index.html');
+  writeFileSync(start, readFileSync(start, 'utf8').replace('</head>', () => `${appPreview()}</head>`));
+}
+
+/** A page for every story and every view, so that a shared link shows what it is about and leads into the app. */
+function sharedPages(edition: Edition, stories: Story[], state: State, put: (name: string, text: string) => void) {
+  mkdirSync(join(settings.out, 's'), { recursive: true });
+  const ours = edition.mode === 'newsroom', now = [...stories, ...(edition.lands ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
+  const add = (id: string, make: () => string) => { if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try { put(`s/${id}.html`, make()); done.add(id); } catch (e) { log(`Page for ${id}: ${(e as Error).message}`); } };
+  for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, here.has(s.id), ours));
+  for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
+  log(`Pages for shared stories: ${done.size}`);
 }
 
 function summary(reports: FeedReport[]) {

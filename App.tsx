@@ -20,7 +20,9 @@ import { StorySheet } from './src/components/StorySheet';
 import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
+import { storyOf } from './src/lib/all';
 import { refresh } from './src/lib/edition';
+import { sharedStory } from './src/lib/entry';
 import { refreshNear } from './src/lib/near';
 import { listenForTaps, plan } from './src/lib/reminders';
 import { refreshWeather } from './src/lib/weather';
@@ -70,6 +72,12 @@ function Shell() {
   useEffect(() => {
     const update = async () => { await followMe(); await Promise.allSettled([refresh(), refreshWeather(), refreshNear()]); await plan(); };
     void update();
+    const shared = sharedStory();
+    if (shared) void refresh().then(() => {
+      const s = useStore.getState();
+      if (storyOf(s.edition, shared)) s.set({ tab: 'today', visit: undefined, unread: false, jump: shared });
+      else s.say('That story is not in the news of today any more.');
+    });
     void startHourly();
     const stopTaps = listenForTaps();
     const timer = setInterval(update, CHECK_EVERY_MIN * 60000);
