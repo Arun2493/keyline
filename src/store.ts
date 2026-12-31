@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
 import { allOf, storyOf } from './lib/all';
 import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
+import type { Played, Streak } from './lib/game';
 import { tr } from './lib/lang';
 import { now } from './lib/time';
 import { isSoft, TOPICS, topicName } from './lib/topics';
@@ -111,6 +112,10 @@ interface State {
   recapText?: boolean;
   /** The recap that plays as a film of pictures right now. */
   reel?: 'day' | 'week';
+  /** The map game is open, what the player tried today, and how many days in a row. */
+  playing?: boolean;
+  played?: Played;
+  streak?: Streak;
   /** The picture the film opens with, when it was playing in the page before. */
   reelAt?: string;
   set: (p: Partial<State>) => void;
@@ -208,7 +213,7 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         edition: s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText,
+        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;

@@ -46,6 +46,21 @@ export function Language({ open, onClose }: { open: boolean; onClose: () => void
   );
 }
 
+/** The same at the top of Today, so nobody has to look for it. */
+export function LanguageButton() {
+  const [open, setOpen] = useState(false), lang = useStore((s) => s.settings.lang), now = tongueOf(lang ?? wanted());
+  if (!useTongues().length) return null;
+  return (
+    <>
+      <Press label={`Language: ${now?.name ?? 'English'}`} onPress={() => { tick(); setOpen(true); }} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="languages" size={22} />
+        <Txt asIs size={11} lh={13} font="bold" maxFontSizeMultiplier={1.05}>{(now?.code ?? 'en').toUpperCase()}</Txt>
+      </Press>
+      <Language open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 /** The way to the languages. It names the one that is on in that language, so nobody gets lost. */
 export function LanguageRow() {
   const [open, setOpen] = useState(false), lang = useStore((s) => s.settings.lang);

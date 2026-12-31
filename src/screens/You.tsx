@@ -275,7 +275,7 @@ function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
 const P = ({ children }: { children: React.ReactNode }) => <Txt size={17} lh={26} style={{ paddingBottom: 14 }}>{children}</Txt>;
 function How() {
   // Without a writer the stories are in the words of the outlets. What stands here has to fit the edition on this phone.
-  const mode = useStore((x) => x.edition?.mode), ai = PREVIEW || mode === 'newsroom', voices = PREVIEW || !!EDITION_URL;
+  const mode = useStore((x) => x.edition?.mode), many = useStore((x) => !!x.edition?.tongues?.length), ai = PREVIEW || mode === 'newsroom', voices = PREVIEW || !!EDITION_URL;
   return (
     <>
       <P>All through the day we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
@@ -285,6 +285,7 @@ function How() {
         : <P>The words on each story come from the outlets named on it. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0). Tap the list button to read the full reports on the outlets’ own sites.</P>}
       {PREVIEW ? <P>This preview is one fixed edition, written by Claude on 30 December 2026 from the outlets listed on each story.</P> : null}
       <P>Editorials and magazine pieces are opinions. They have their own pages and colours so you can always tell them from news. Where we can, we show the other side.</P>
+      {many ? <P>Other languages are translated by a computer with the free models of Firefox. Mistakes are possible, so the list button on a story shows the original.</P> : null}
       {voices ? <P>The voices that read the stories are made by a computer. They are from Kokoro, which everybody may use.</P> : null}
       <P>We name who pays for an outlet when we are sure: a government, a public broadcaster, a non-profit or a private owner.</P>
       {ai ? <P>Photos come from Wikimedia Commons under free licences, with the photographer’s name on each. A line on every photo says what it shows, because many come from an archive and not from the event itself. When no photo fits a story, you see a drawing.</P>

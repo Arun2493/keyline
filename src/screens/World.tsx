@@ -3,6 +3,7 @@ import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DotMap, MAP_SHAPE, QUIET, RegionMap } from '../components/DotMap';
+import { GameDoor } from '../components/Game';
 import { LeadCard } from '../components/LeadCard';
 import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
@@ -95,6 +96,7 @@ export function World() {
             ) : (
               <>
                 {continents.length > 1 && inside ? <Button onPress={() => { tick(); set({ tab: 'today', visit: places, unread: false }); }} style={{ marginTop: 14 }}>{`Swipe through these ${inside}`}</Button> : null}
+                {continents.length ? null : <GameDoor style={{ marginTop: 16 }} />}
                 {shown.map((r) => <Continent key={r.key} region={r.key} name={r.name} list={r.list} many={!chosen} alone={!!one} width={W - 44} onOpen={(id) => open(id, r.key)} />)}
               </>
             )}

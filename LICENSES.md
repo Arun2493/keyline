@@ -187,6 +187,10 @@ SOFTWARE.
 - Maps: `src/data/maps.json` is made from [Natural Earth](https://www.naturalearthdata.com), public domain.
 - Towns: `src/data/places.json` and `newsroom/web/places.json` are made from [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We kept some of the towns and fields, and corrected a few old spellings.
 
+## Translations
+
+The newsroom translates with the [Bergamot translator](https://github.com/browsermt/bergamot-translator) and the [models of Firefox](https://github.com/mozilla/firefox-translations-models), both by Mozilla and its partners, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). It downloads them when it runs. They are not in this repository. `newsroom/lang/models.json` says which ones, with a checksum for each.
+
 ## Context under the stories
 
 Without a key for Claude, the newsroom puts the first lines of an article from [Wikipedia](https://en.wikipedia.org) under a story, with a link to the article and its authors. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We take out names in other scripts and how to say them, and leave out what is too long.

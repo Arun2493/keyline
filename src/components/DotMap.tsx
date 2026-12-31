@@ -63,17 +63,19 @@ const nearest = (m: Grid, x: number, y: number, ok: (iso: string) => boolean = (
 };
 
 /** One part of the world with all its countries. Those in the news are black. The land around it is faint. */
-export function RegionMap({ region, lit, width, height, middle, onCountry }: { region: Region; lit: string[]; width: number; height: number; middle?: boolean; onCountry?: (iso: string) => void }) {
+export function RegionMap({ region, lit, wrong, width, height, middle, onCountry }: { region: Region; lit: string[]; /** Countries that were tried in the map game and are not the right one. */ wrong?: string[]; width: number; height: number; middle?: boolean; onCountry?: (iso: string) => void }) {
   const m = maps.parts[region];
   const key = lit.join();
   const l = useMemo(() => {
     const set = new Set(lit), here = (iso: string) => regionOf(iso) === region;
     return layers(m, (d) => d.of.some((iso) => set.has(iso) && here(iso)), (d) => d.of.some(here));
   }, [region, key]);
+  const missed = useMemo(() => (wrong?.length ? dotsOf(m).filter((d) => d.of.some((iso) => wrong.includes(iso))).map((d) => `M${d.x + 0.5} ${d.y + 0.5}h.01`).join('') : ''), [region, wrong?.join()]);
   const map = (
     <Svg width={width} height={height} viewBox={`0 0 ${m.cols} ${m.rows}`} preserveAspectRatio={middle ? 'xMidYMid meet' : 'xMaxYMid meet'}>
       <Dots d={l.far} color={FAR} size={0.8} />
       <Dots d={l.off} color={QUIET} size={0.8} />
+      <Dots d={missed} color="#CB3427" size={0.98} />
       <Dots d={l.on} color="#000000" size={0.98} />
     </Svg>
   );

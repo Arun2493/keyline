@@ -51,6 +51,14 @@ const LETTERS = /[A-Za-z]/;
 const gap = () => (words && /^(zh|ja)$/.test(words.code) ? '' : ' ');
 const known = (text: string): string | undefined => words!.ui.get(text) ?? words!.lines.get(hash(text));
 
+/** A text with a name or a number in it: "{#} h ago". */
+function fill(text: string): string | undefined {
+  if (text.length < 260) for (const s of words!.slots) {
+    const m = s.re.exec(text);
+    if (m) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
+  }
+  return undefined;
+}
 function look(text: string): string | undefined {
   const w = words!, whole = known(text);
   if (whole) return whole;
@@ -61,14 +69,20 @@ function look(text: string): string | undefined {
     const out = list.map((x) => (LETTERS.test(x) ? look(x) : x));
     if (out.every(Boolean)) return out.join(gap());
   }
-  if (text.length < 260) for (const s of w.slots) {
-    const m = s.re.exec(text);
-    if (m) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
-  }
-  // "Nairobi, Kenya" and "Kenya, Uganda"
+  const slot = fill(text);
+  if (slot) return slot;
+  // "Ukraine and Russia", when both of them are known.
+  const pair = text.length < 70 ? /^(.+?) and (.+)$/.exec(text) : null, two = pair && [w.ui.get(pair[1]), w.ui.get(pair[2])], and = w.ui.get('{} and {}');
+  if (two?.[0] && two[1] && and) return and.replace('{1}', () => two[0]!).replace('{2}', () => two[1]!);
+  // "Asia: the headline." and "37 flights set to take off", as the pages of the recap say it
+  const named = /^([^:.]{3,34}): (.+)$/.exec(text), before = named && w.ui.get(named[1]), after = before && look(named![2]);
+  if (after) return `${before}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${after}`;
+  const sum = /^(\D?[\d.,]+[%°]?) (.{12,})$/.exec(text), rest = sum && known(sum[2]);
+  if (rest) return `${sum![1]} ${rest}`;
+  // "Nairobi, Kenya" and "Opinion, Kenya, 2 h ago"
   const parts = text.split(', ');
   if (parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40)) {
-    const out = parts.map((p) => w.ui.get(p));
+    const out = parts.map((p) => w.ui.get(p) ?? fill(p));
     if (out.some(Boolean)) return parts.map((p, i) => out[i] ?? p).join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ');
   }
   return undefined;

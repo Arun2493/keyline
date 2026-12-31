@@ -1,7 +1,7 @@
 import type { KeptWs } from './ws';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DayRecap, EarthEvent, FactCheck, Opinion, Story, WeekRecap } from '../../src/types';
+import type { DayRecap, EarthEvent, FactCheck, Game, Opinion, Story, WeekRecap } from '../../src/types';
 import { settings } from './settings';
 
 /** What we remember about a story but do not send to phones. */
@@ -22,6 +22,8 @@ export interface Brief {
 }
 export interface State {
   version: 1;
+  /** The map game of the day, and the countries of the last ones, so they do not come again too soon. */
+  game?: { game: Game; past: string[] };
   briefs: Record<string, Brief>;
   opinions: Record<string, { opinion: Opinion | null; at: number }>;
   /** English headline and gist of articles in other languages. */

@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Headline, Line, Opinion, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Game, Headline, Line, Opinion, Round, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -59,6 +59,12 @@ export const soundStories = (x: unknown): Story[] => list<Story>(x, () => true).
  * What comes over the internet is looked at before the app keeps it. A part that is broken or leads somewhere strange is left out,
  * so one bad story can never take the app down, not even when somebody changed the file on its way.
  */
+/** The map game is all there or not there at all. */
+function soundGame(x: unknown): Game | undefined {
+  const g = x as Game | undefined;
+  const rounds = list<Round>(g?.rounds, (r) => is(r.id) && is(r.iso) && !!COUNTRIES[r.iso] && is(r.text) && is(r.headline) && is(r.outlet) && !!webLink(r.url));
+  return g && is(g.day) && Number.isFinite(g.n) && rounds.length === 5 ? { day: g.day, n: g.n, rounds } : undefined;
+}
 export function soundEdition(raw: unknown): Edition {
   const e = raw as Edition;
   if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.stories) || !day(e.generatedAt)) throw new Error('Unknown edition format');
@@ -77,6 +83,7 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.earth ? { earth: list<EarthEvent>(e.earth, (x) => is(x.kind) && is(x.title) && Number.isFinite(x.lat) && Number.isFinite(x.lng) && day(x.at)) } : {}),
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
     ...(e.big ? { big: soundNews(e.big) } : {}),
+    ...(soundGame(e.game) ? { game: soundGame(e.game) } : {}),
     ...(e.tongues ? { tongues: list<string>(e.tongues, is) } : {}),
   };
 }

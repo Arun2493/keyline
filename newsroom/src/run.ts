@@ -28,6 +28,7 @@ import { addPoints } from './point';
 import { FeedReport, readAll, SourceRow } from './read';
 import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
+import { gameFor } from './game';
 import { settings } from './settings';
 import { Brief, loadState, Own, saveState, State } from './state';
 import { addWs } from './ws';
@@ -103,6 +104,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
   await addPoints(edition.opinions, state, at, log);
   edition.big = addBigNews(edition.stories, state, at);
+  edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   const earth = await nature;
   if (earth?.length) edition.earth = earth;
   // Phones read a few sites by themselves, so they need to know this too.

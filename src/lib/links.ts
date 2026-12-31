@@ -20,12 +20,14 @@ function linkTo(x: Story | Opinion): string {
   const e = useStore.getState().edition, here = isStory(x) ? !!storyOf(e, x.id) : !!e?.opinions.some((o) => o.id === x.id);
   return here && !PREVIEW && !/YOURNAME/i.test(SITE_URL) ? `${SITE_URL}/s/${x.id}.html` : (isStory(x) ? x.sources[0]?.url : x.url) ?? SITE_URL;
 }
-export async function shareItem(x: Story | Opinion) {
-  const url = linkTo(x), message = `${x.headline}\n${url}`;
+export const shareItem = (x: Story | Opinion) => shareText(x.headline, linkTo(x));
+/** Any text with a link to it. */
+export async function shareText(text: string, url: string) {
+  const message = `${text}\n${url}`;
   if (Platform.OS !== 'web') return void (await Share.share({ message }).catch(() => {}));
   // A browser on a phone has the same share sheet as an app. On a computer the text is copied.
   const phone = globalThis.navigator as { share?: (d: { title: string; text: string; url: string }) => Promise<void> } | undefined;
-  if (phone?.share) return void (await phone.share({ title: x.headline, text: x.headline, url }).catch(() => {}));
+  if (phone?.share) return void (await phone.share({ title: text.split('\n')[0], text, url }).catch(() => {}));
   await Clipboard.setStringAsync(message).catch(() => {});
   useStore.getState().say('Copied. Paste it anywhere to share.');
 }

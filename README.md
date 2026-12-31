@@ -22,6 +22,8 @@ npm install
 npm start               run the app on your phone with a development build
 npm run check           check the types
 npm run newsroom:build  after a change in newsroom/src or src/lib
+npx esbuild newsroom/src/translate.ts --bundle --platform=node --format=esm --target=node22 --outfile=newsroom/translate.mjs
+                        the translator, after a change in it or in src/lib
 npm run feeds           which news sites answer right now
 ```
 

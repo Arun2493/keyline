@@ -174,6 +174,20 @@ jobs:
         run: |
           python newsroom/voice/record.py --minutes 15
 
+      # The news and the app in fourteen more languages, with the free translators of Firefox. They run right here, and no text is sent anywhere.
+      # If any of this fails, the edition goes out in English, and a language that is not ready is not offered.
+      - name: Get the translators
+        continue-on-error: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
+        with:
+          path: ~/keyline-tongues
+          key: tongues-${{ hashFiles('newsroom/lang/models.json') }}
+
+      - name: Put it into more languages
+        continue-on-error: true
+        timeout-minutes: 18
+        run: node newsroom/translate.mjs 13
+
       # Also after a failed run, so nothing that was already written and paid for is lost.
       - name: Remember it for the next run
         if: ${{ !cancelled() && !inputs.try }}

@@ -22,7 +22,8 @@ import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
 import { refresh } from './src/lib/edition';
-import { sharedStory } from './src/lib/entry';
+import { sharedGame, sharedStory } from './src/lib/entry';
+import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
 import { bigNews, listenForTaps, plan } from './src/lib/reminders';
 import { speakUp } from './src/lib/tongue';
@@ -75,6 +76,7 @@ function Shell() {
     void speakUp();
     void update();
     const shared = sharedStory();
+    if (sharedGame()) void refresh().then(() => useStore.getState().set({ playing: true }));
     if (shared) void refresh().then(() => {
       const s = useStore.getState();
       if (storyOf(s.edition, shared)) s.set({ tab: 'today', visit: undefined, unread: false, jump: shared });
@@ -91,6 +93,7 @@ function Shell() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const s = useStore.getState();
       if (s.reel) { s.set({ reel: undefined }); return true; }
+      if (s.playing) { s.set({ playing: false }); return true; }
       if (s.tab !== 'today') { s.set({ tab: s.tab === 'you' ? s.from ?? 'today' : 'today' }); return true; }
       if (s.visit || s.unread) { s.set({ visit: undefined, unread: false }); return true; }
       return false;
@@ -108,6 +111,7 @@ function Shell() {
           {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
         </View>
         <TabBar />
+        <Safe what="extra"><Game /></Safe>
         {reel ? <Safe key={reel} what="extra"><Reel kind={reel} /></Safe> : null}
         <Alert />
         <Toast />

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GameDoor } from '../components/Game';
 import { Me } from '../components/Me';
 import { Film, useHasFilm } from '../components/Reel';
 import { MAX_WIDTH } from '../components/Sheet';
@@ -205,6 +206,7 @@ function DayBody() {
   if (!day) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>Your recap fills up as the day goes on. Come back this evening.</Txt>;
   return (
     <>
+      <GameDoor style={{ marginTop: 22 }} />
       {watch ? null : <><H>Part by part</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 6 }}>
         {day.lines.map((l, i) => <PartTile key={l.region} name={regionName(l.region)} text={l.text} story={edition?.stories.find((s) => s.id === l.storyId)} wide={i === 0 || (day.lines.length % 2 === 0 && i === day.lines.length - 1)} onPress={() => open(l.storyId)} />)}

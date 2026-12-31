@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, hasNews } from '../components/Bell';
 import { Choose } from '../components/Choose';
 import { Deck, DeckHandle } from '../components/Deck';
+import { LanguageButton, useTongues } from '../components/Language';
 import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
 import { Search } from '../components/Search';
@@ -17,6 +18,7 @@ import { Button, Icon, Line1, Press, tick, TopicTag, Txt } from '../components/u
 import { PREVIEW } from '../config';
 import { allOf } from '../lib/all';
 import { refresh } from '../lib/edition';
+import { finished } from '../lib/game';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
 import { openLand } from '../lib/land';
@@ -46,7 +48,7 @@ export function Today({ visible }: { visible: boolean }) {
   const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | null>(null);
   const [pulling, setPulling] = useState(false);
   const [room, setRoom] = useState(0);
-  const narrow = useWindowDimensions().width < 350;
+  const wide = useWindowDimensions().width, narrow = wide < 350;
 
   // The order is fixed while you read. It changes with a new choice, or when you ask for the new stories.
   const [built, setBuilt] = useState<{ key: string; list: Story[] }>({ key: '', list: [] });
@@ -116,7 +118,8 @@ export function Today({ visible }: { visible: boolean }) {
             </Txt>
           </View>
         </View>
-        <Outside />
+        <Outside narrow={wide < 380} />
+        <LanguageButton />
         <Press label={player.on ? 'Stop reading aloud' : 'Read aloud'} selected={player.on} disabled={!list.length}
           onPress={() => { tick(); player.on ? stopListening() : listen(list, Math.min(at, list.length - 1), goTo); }}
           style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: player.on ? c.ink : 'transparent' }}>
@@ -173,8 +176,10 @@ export function Today({ visible }: { visible: boolean }) {
 }
 
 /** The weather where the reader is. A tap opens the page about that place. */
-function Outside() {
-  const { set, settings } = useStore(), home = useStore(homeOf), w = useStore((s) => (s.home ? s.weather[s.home] : undefined));
+function Outside({ narrow }: { narrow: boolean }) {
+  const { set, settings } = useStore(), many = useTongues().length > 0, home = useStore(homeOf), w = useStore((s) => (s.home ? s.weather[s.home] : undefined));
+  // "Near you" is also the second of the coloured tabs, so on a small screen the button for the language gets this space.
+  if (many && (narrow || !home)) return null;
   if (!home) {
     return <Press label="Set your place, for its news and weather" onPress={() => { tick(); set({ tab: 'world', world: 'near' }); }} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Icon name="map-pin" size={23} /></Press>;
   }
@@ -250,7 +255,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
         </Txt>
       </View>
       <View style={{ gap: 10 }}>
-        {edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
+        {edition?.game && !finished(edition.game, all.played) ? <Button icon="globe" onPress={() => { tick(); set({ playing: true }); }} kind="ink">Play today’s game</Button> : edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
         {left && left < list.length ? <Button onPress={() => set({ unread: true })} kind="line">Show what is left</Button> : null}
         {after ? <End onPress={() => set({ visit: [after], unread: false })}>{`Go on with ${sectionName(after)}`}</End> : null}
         {visit || unread ? <End onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</End>

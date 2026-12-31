@@ -240,6 +240,10 @@ export interface WeekRecap {
   quiz?: Question[];
 }
 
+/** One question of the daily map game: a headline with "this country" where the name stood. */
+export interface Round { id: string; iso: string; text: string; headline: string; outlet: string; url: string }
+/** The same five questions for everybody, all day long. */
+export interface Game { day: string; n: number; rounds: Round[] }
 export interface Edition {
   version: 1;
   generatedAt: string;
@@ -257,6 +261,8 @@ export interface Edition {
   earth?: EarthEvent[];
   /** The big news of the last week, the newest first. */
   big?: BigNews[];
+  /** Where did it happen? Five headlines of the day, for the map. */
+  game?: Game;
   /** Languages besides English that this edition can be read in. Their words are in lang/<code>.json. */
   tongues?: string[];
   /** Sites that phones leave out as well: a host such as "example.com" for an outlet that asked for it, or the address of a local feed that is gone. */

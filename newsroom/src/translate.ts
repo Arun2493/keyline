@@ -15,13 +15,13 @@ import { COUNTRIES, countryName, inCountry } from '../../src/lib/geo';
 import { TONGUES } from '../../src/lib/lang';
 import { hash, sentences } from '../../src/lib/text';
 import type { Edition, Opinion, Story } from '../../src/types';
-import { calm } from './net';
-import { settings } from './settings';
 
 interface NpmModel { npm: string; version: string; sum: string }
 interface FileModel { mozilla: string; folder: string; files: Record<string, { name: string; sha256: string; size: number }> }
-const HOME = settings.tongues;
-const log = (t: string) => console.log(calm(t));
+/** This program needs to know only where things lie. It holds no names, no keys and no addresses. */
+const HOME = process.env.TONGUES_DIR || `${process.env.HOME}/keyline-tongues`, SITE = process.env.SITE_DIR || 'site', CACHE = process.env.CACHE_DIR || 'newsroom/.cache';
+/** GitHub reads "::" at the start of a line and "##[" anywhere as an order. */
+const log = (t: string) => console.log(t.replace(/\s+/g, ' ').replace(/##\[/g, '# [').replace(/^\s*::/, ': :'));
 
 // ---- The models ----
 
@@ -106,13 +106,14 @@ async function work() {
 export function linesOf(e: Edition, more: Story[] = []): string[] {
   const out = new Set<string>(), add = (...texts: (string | undefined | null)[]) => { for (const t of texts) if (t && /[A-Za-z]{2}/.test(t) && t.length < 900) for (const s of [t, ...sentences(t)]) if (s === t ? sentences(t).length < 2 : true) out.add(s.trim()); };
   const lead = (s: { headline: string; summary: string }) => add(s.headline, s.summary);
-  const rest = (s: Story) => { const k = s.known; add(s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
+  const rest = (s: Story) => { const k = s.known, ws = s.ws ?? {}; add(ws.what?.text, ws.who?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
   const behind = (o: Opinion) => add(...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
+  for (const r of e.game?.rounds ?? []) add(r.text, r.headline);
   e.stories.forEach(lead);
   if (e.day) add(e.day.lead, ...e.day.lines.map((l) => l.text), ...e.day.numbers.map((n) => n.label));
   e.stories.forEach(rest);
-  e.opinions.forEach(lead);
+  for (const o of e.opinions) { add(o.takeaway); lead(o); }
   for (const f of e.facts ?? []) add(f.claim, f.truth);
   if (e.week) add(e.week.lead, ...e.week.threads.flatMap((t) => [t.title, ...t.steps.map((x) => x.text)]), ...e.week.more.map((m) => m.text), ...e.week.numbers.map((n) => n.label));
   for (const c of e.coming ?? []) add(c.text, c.when);
@@ -145,6 +146,9 @@ export function sound(from: string, to: string, code: string): boolean {
   const have = numbers(t).join(' ');
   return numbers(from).every((x) => have.includes(x) || ((code === 'zh' || code === 'ja') && x.length > 3 && x !== '' && !/^(19|20)\d\d$/.test(x)) || (x.length === 1 && n > 3));
 }
+/** Chinese has its own comma, colon and marks. The model often leaves the English ones. */
+const WIDE: Record<string, string> = { ',': '，', ':': '：', ';': '；', '?': '？', '!': '！' };
+export const dress = (t: string, code: string) => (code === 'zh' ? t.replace(/(?<=[\u4e00-\u9fff”’》）])\s*([,:;?!])\s*|\s*([,:;?!])\s*(?=[\u4e00-\u9fff“‘《（])/g, (m, a, b) => WIDE[a ?? b] ?? m) : t);
 /** The full stop that we added goes away again. */
 const undot = (from: string, to: string) => (/[.?!…]["”’')\]]*$/.test(from) ? to : to.replace(/\s*[.。।]$/, ''));
 
@@ -188,7 +192,7 @@ const AT_HOME: Record<string, string[]> = { hi: ['IN'], ta: ['IN', 'LK'], te: ['
 type Kept = Record<string, [string, number]>;
 
 export async function translate(minutes: number) {
-  const started = Date.now(), until = started + minutes * 60000, { out, cache } = settings, keep = join(cache, 'lang');
+  const started = Date.now(), until = started + minutes * 60000, out = SITE, keep = join(CACHE, 'lang');
   const e = JSON.parse(readFileSync(join(out, 'edition.json'), 'utf8')) as Edition, hour = Math.floor(Date.now() / 3.6e6);
   const { engine: base, tongues } = JSON.parse(readFileSync('newsroom/lang/models.json', 'utf8')) as { engine: NpmModel; tongues: Record<string, NpmModel | FileModel> };
   const keys = JSON.parse(readFileSync('newsroom/lang/keys.json', 'utf8')) as string[], only = process.env.TONGUES?.split(',');
@@ -205,11 +209,12 @@ export async function translate(minutes: number) {
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, 'utf8')) as Record<string, string>, ui = { ...namesFor(code), ...own };
     // What the app itself says and nobody has translated by hand. A text with a name or a number in it needs a hand.
     const lines = linesOf(e, (AT_HOME[code] ?? []).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
-    const all = [...new Set([...lines, ...app])], need = all.filter((t) => !kept[hash(t)]);
+    // The words of the app come first. A page with half of its buttons in English looks broken.
+    const all = [...new Set([...app, ...lines])], need = all.filter((t) => !kept[hash(t)]);
     let made = 0, bad = 0;
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {
       const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map(whole) });
-      part.forEach((t, n) => { const x = undot(t, got[n]?.replace(/\s+/g, ' ').trim() ?? ''), ok = sound(t, x, code); kept[hash(t)] = [ok ? x : '', hour]; if (ok) made++; else bad++; });
+      part.forEach((t, n) => { const x = dress(undot(t, got[n]?.replace(/\s+/g, ' ').trim() ?? ''), code), ok = sound(t, x, code); kept[hash(t)] = [ok ? x : '', hour]; if (ok) made++; else bad++; });
     }
     const table: Record<string, string> = {};
     for (const t of all) { const k = kept[hash(t)]; if (k) { k[1] = hour; if (k[0]) table[hash(t)] = k[0]; } }
