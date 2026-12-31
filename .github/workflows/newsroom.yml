@@ -1,12 +1,13 @@
-# The newsroom. Once an hour it reads the news sites, makes the edition, reads it aloud and puts it online.
+# The newsroom. About once an hour it reads the news sites, makes the edition, reads it aloud and puts it online.
 # Start it by hand: Actions, Newsroom, Run workflow.
 # Switch the site on first: Settings, Pages, Source: GitHub Actions. Until then every run stops after a few seconds.
 name: Newsroom
 
 on:
   schedule:
-    # Not at minute 0: GitHub is busiest then, and runs start late or not at all.
-    - cron: '23 * * * *'
+    # GitHub leaves out many of its timed runs, most of all at minute 0. So its timer knocks six times an hour.
+    # While the edition is still fresh, a run stops after a few seconds, so there is one edition an hour and not six.
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -18,30 +19,42 @@ concurrency:
 
 jobs:
   ready:
-    name: See if the site is switched on
+    name: See if it is time for a new edition
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pages: read
+      deployments: read
     outputs:
-      site: ${{ steps.look.outputs.site }}
+      go: ${{ steps.look.outputs.go }}
     steps:
-      - name: Ask GitHub Pages
+      - name: Ask GitHub
         id: look
         env:
           GH_TOKEN: ${{ github.token }}
+          FRESH_MINUTES: 45
         run: |
           source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || source=none
-          if [ "$source" = workflow ]; then
-            echo "site=on" >> "$GITHUB_OUTPUT"
-          else
+          if [ "$source" != workflow ]; then
             echo "::warning title=The site is not switched on::Open Settings, Pages, and choose GitHub Actions as the source. The next run then makes the first edition."
+            exit 0
           fi
+          # A run that somebody starts by hand always makes an edition.
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].created_at // empty') || last=
+            seconds=$(date -d "${last:-1970-01-01T00:00:00Z}" +%s) || seconds=0
+            age=$(( ($(date +%s) - seconds) / 60 ))
+            if [ "$age" -lt "$FRESH_MINUTES" ]; then
+              echo "The edition is $age minutes old. A new one can wait."
+              exit 0
+            fi
+          fi
+          echo "go=yes" >> "$GITHUB_OUTPUT"
 
   edition:
     name: Make the edition
     needs: ready
-    if: needs.ready.outputs.site == 'on'
+    if: needs.ready.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     permissions:
