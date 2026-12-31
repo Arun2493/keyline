@@ -62,7 +62,7 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
   const near = c.docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
   const { why, before, facts, points } = isParty(lead.title) ? { why: undefined, before: undefined, facts: [], points: [] } : explain(near, lead, text);
   const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
-  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined, c.outlets > 1);
+  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined, c.outlets > 1 || !!lead.home);
   const votes = new Map<string, number>();
   for (const d of c.docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
@@ -172,8 +172,8 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number): Sto
   const by = new Map<string, { c: Cluster; points: number }[]>();
   for (const c of ranked) {
     const d = c.docs[0];
-    if (now - c.newest > 72 * 3.6e6 || wordCount(d.summary) < 12) continue;
-    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1)[0];
+    if (now - c.newest > 120 * 3.6e6 || wordCount(d.summary) < 12) continue;
+    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1 || !!d.home)[0];
     if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
     const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
     if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;

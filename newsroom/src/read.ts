@@ -3,12 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Doc } from '../../src/lib/cluster';
 import { decodeBody, parseFeed } from '../../src/lib/rss';
+import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
 import { languageOf, splitWords } from './language';
 import { settings } from './settings';
 import type { State } from './state';
 
-export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact' }
+export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact'; /** It writes about its own country, also when it does not name it. */ home?: boolean }
 /** An article as the newsroom sees it. `lang` is a language code, "en" for English. */
 export interface Article extends Doc { lang: string; kind?: SourceRow['kind'] }
 export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
@@ -90,7 +91,8 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
-      const maxAge = s.kind === 'fact' ? 21 * 24 : s.kind ? 7 * 24 : 40;
+      // In a small country few papers write in English, and not every day.
+      const maxAge = s.kind === 'fact' ? 21 * 24 : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);
@@ -107,7 +109,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
         if (old) { if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {
           id, title: it.title, summary: lang === 'en' ? fromPaper(it.summary, it.title, outlet) : it.summary, outlet, country: s.country, url: it.link, published,
-          depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined,
+          depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined, home: s.home,
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
         all.set(id, a);

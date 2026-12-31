@@ -274,7 +274,7 @@ function How() {
   const mode = useStore((x) => x.edition?.mode), ai = PREVIEW || mode === 'newsroom', voices = PREVIEW || !!EDITION_URL;
   return (
     <>
-      <P>Every hour we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
+      <P>All through the day we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
       <P>No outlet speaks alone for the world. Among the big stories, at most one in five may come from a single outlet, and no outlet may be the only source of more than two. Exceptions are quiet parts of the world where only one outlet reports.</P>
       <P>Every country also gets a story of its own, as long as a paper there writes in English or others report from it. In quiet countries that is often one paper. Its name stands on the story.</P>
       {ai ? <P>AI then writes each story in plain words, using only what the listed outlets report. AI can make mistakes. Tap the list button on any story to read the original reports.</P>

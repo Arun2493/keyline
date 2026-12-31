@@ -40423,10 +40423,11 @@ var MAYBE = {
 };
 var surname = (w) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
 var LARGE = new Set("US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH VN DE FR IT ES PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA IL IR SA AE QA EG ZA NG KE GH ET MA BR MX AR CO CL VA".split(" "));
+var isLarge = (iso) => LARGE.has(iso);
 var HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
-var placesOf = (title, body, paper, several = false) => {
+var placesOf = (title, body, paper, sure = false) => {
   const found = placesIn(title, body);
-  return found.length || !paper || LARGE.has(paper) && !several || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+  return found.length || !paper || LARGE.has(paper) && !sure || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 function placesIn(title, body = "") {
   const score = /* @__PURE__ */ new Map(), all = `${title} ${body}`;
@@ -40774,7 +40775,7 @@ function shorten(s, max = 60) {
   if (wordCount(out) >= 8) return out;
   return `${s.split(/\s+/).slice(0, max).join(" ").replace(/[,;:–—-]+$/, "")}\u2026`;
 }
-var DAY = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:, \\d{4})?";
+var DAY = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:,? \\d{4})?";
 var PLACE_FIRST = new RegExp([
   // MOSCOW, December 31. /TASS/. Russia ...
   `^[A-Z][\\p{L}.'\u2019 -]{2,28}, ${DAY}\\.? ?/[A-Z]{2,12}/\\.?\\s*`,
@@ -40785,6 +40786,10 @@ var PLACE_FIRST = new RegExp([
   // RIYADH — A projectile ... and ALBAWABA - Italian ...
   `^[A-Z][A-Z.'\u2019 -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
   `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[\u2014\u2013]|-{1,2})\\s*`,
+  // BEIJING/TAIPEI, Dec 31 - Chinese ... and by our Correspondent Roseau, Dominica – December 31 2026 – Dominican ...
+  `^[A-Z][A-Z.'\u2019 -]{2,28}/[A-Z][A-Z.'\u2019 /-]{2,28}(?:, ${DAY})?\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
+  `^[Bb]y (?:our|a|the) (?:\\p{L}+ )?[Cc]orrespondent\\s+`,
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\p{Lu}[\\p{L}.'\u2019 -]{2,24}\\s?[\u2014\u2013-]\\s?${DAY}\\s?[\u2014\u2013-]\\s?`,
   // Dec 31 - Revelers ... and Tehran, IRNA – Seven tankers ... and Santo Domingo.- President ...
   `^${DAY}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
   `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, [A-Z]{2,12}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
@@ -40899,7 +40904,7 @@ var shared = (a, b2) => {
   for (const t of A) if (B.has(t)) n++;
   return n / Math.max(1, Math.min(A.size, B.size));
 };
-var PROMO = new RegExp("https?:|\\bwww\\.|@|\\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|in short:|appeared first|^by \\p{Lu}|here(\u2019|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\\b", "iu");
+var PROMO = new RegExp("https?:|\\bwww\\.|@|\\b(photo|image|watch|video|in short|read also|see also|also read):|^by \\p{Lu}|\\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|appeared first|here(\u2019|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\\b", "iu");
 var QUOTE = /^["“‘']/;
 var whole = (s) => {
   const n = wordCount(s);
@@ -41085,7 +41090,7 @@ function storyFrom(c2, used = /* @__PURE__ */ new Map()) {
   const near2 = c2.docs.length > 3 ? docs.filter((d) => d === lead || core.get(d) >= most * 0.42) : docs;
   const { why, before, facts, points: points2 } = isParty(lead.title) ? { why: void 0, before: void 0, facts: [], points: [] } : explain(near2, lead, text3);
   const known3 = { ...why ? { why } : {}, ...before ? { context: [before] } : {}, ...facts.length ? { facts } : {} };
-  const places = placesOf(lead.title, `${summary2} ${docs.slice(0, 5).map((d) => d.title).join(" ")}`, c2.countries === 1 ? lead.country : void 0, c2.outlets > 1);
+  const places = placesOf(lead.title, `${summary2} ${docs.slice(0, 5).map((d) => d.title).join(" ")}`, c2.countries === 1 ? lead.country : void 0, c2.outlets > 1 || !!lead.home);
   const votes = /* @__PURE__ */ new Map();
   for (const d of c2.docs) if (d.topic && d.topic !== "world") votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b2) => b2[1] - a[1])[0];
@@ -41171,8 +41176,8 @@ function landsFrom(ranked, stories, now2) {
   const by = /* @__PURE__ */ new Map();
   for (const c2 of ranked) {
     const d = c2.docs[0];
-    if (now2 - c2.newest > 72 * 36e5 || wordCount(d.summary) < 12) continue;
-    const land2 = placesOf(d.title, d.summary, c2.countries === 1 ? d.country : void 0, c2.outlets > 1)[0];
+    if (now2 - c2.newest > 120 * 36e5 || wordCount(d.summary) < 12) continue;
+    const land2 = placesOf(d.title, d.summary, c2.countries === 1 ? d.country : void 0, c2.outlets > 1 || !!d.home)[0];
     if (!land2 || !COUNTRIES[land2] || (has2.get(land2) ?? 0) >= least(land2)) continue;
     const topic2 = guessTopic(d.title, d.summary, d.topic), named2 = placesIn(d.title)[0];
     if (topic2 === "entertainment" || isParty(d.title) || c2.docs.every((x) => NO_NEWS.test(x.title))) continue;
@@ -43391,11 +43396,11 @@ ${body}
 `;
 function homePage(e, hasWeb) {
   const top = e.stories.slice(0, 12);
-  return page(`${settings.app}, the world\u2019s news in plain words`, "The important news and editorials from around the world, in plain words, updated every hour.", `
+  return page(`${settings.app}, the world\u2019s news in plain words`, "The important news and editorials from around the world, in plain words, updated all through the day.", `
 <h1>The world\u2019s news, in <mark>plain words</mark></h1>
-<p>${esc(settings.app)} reads news sites around the world every hour. It shows you what matters, what it means, and who reports it.</p>
+<p>${esc(settings.app)} reads news sites around the world all through the day. It shows you what matters, what it means, and who reports it.</p>
 ${hasWeb ? '<p><a class="open" href="app/">Read it now</a></p>' : ""}
-<h2>This hour</h2>
+<h2>Right now</h2>
 <ol>
 ${top.map((s) => `<li class="story"><b>${esc(s.headline)}</b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(""))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ""}</span></li>`).join("\n")}
 </ol>
@@ -43410,7 +43415,7 @@ function supportPage(e) {
 <h2>For news outlets</h2>
 <p>We link to your own report from every story that uses it. If you do not want to be included, write to us and we will remove your site.</p>
 <h2>How stories are made</h2>
-<p>Every hour a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString("en-GB")} recent articles from ${e.counts.outlets.toLocaleString("en-GB")} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
+<p>All through the day a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString("en-GB")} recent articles from ${e.counts.outlets.toLocaleString("en-GB")} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
 ${e.mode === "direct" ? "<p>The words on each story come from the outlet named under it.</p>" : "<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>"}
 <h2>Common questions</h2>
 <p><b>No reminders?</b> Open You, then Reminders, and check that the recap is on. Then check that your phone allows notifications for ${esc(settings.app)}.</p>
@@ -48018,7 +48023,7 @@ async function readAll(sources, state, at, log2) {
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s.lang);
-      const maxAge = s.kind === "fact" ? 21 * 24 : s.kind ? 7 * 24 : 40;
+      const maxAge = s.kind === "fact" ? 21 * 24 : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);
@@ -48049,7 +48054,8 @@ async function readAll(sources, state, at, log2) {
           author: it.author,
           lang,
           kind: s.kind,
-          magazine: s.kind === "magazine" || void 0
+          magazine: s.kind === "magazine" || void 0,
+          home: s.home
         };
         if (lang !== "en") a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
         all.set(id, a);

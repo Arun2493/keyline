@@ -31,7 +31,7 @@ const shared = (a: string, b: string) => {
   return n / Math.max(1, Math.min(A.size, B.size));
 };
 /** A site that speaks about itself, or sends the reader somewhere. */
-const PROMO = /https?:|\bwww\.|@|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|in short:|appeared first|^by \p{Lu}|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
+const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|see also|also read):|^by \p{Lu}|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|appeared first|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
 /** Somebody's own words are not a fact and do not explain what came before. */
 const QUOTE = /^["“‘']/;
 /** A whole sentence that makes sense on its own. A question is not a fact. */

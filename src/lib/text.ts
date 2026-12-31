@@ -79,7 +79,7 @@ export function shorten(s: string, max = 60): string {
   return `${s.split(/\s+/).slice(0, max).join(' ').replace(/[,;:–—-]+$/, '')}…`;
 }
 
-const DAY = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:, \\d{4})?';
+const DAY = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:,? \\d{4})?';
 const PLACE_FIRST = new RegExp([
   // MOSCOW, December 31. /TASS/. Russia ...
   `^[A-Z][\\p{L}.'’ -]{2,28}, ${DAY}\\.? ?/[A-Z]{2,12}/\\.?\\s*`,
@@ -90,6 +90,10 @@ const PLACE_FIRST = new RegExp([
   // RIYADH — A projectile ... and ALBAWABA - Italian ...
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:—–]|-{1,2})\\s+`,
   `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+  // BEIJING/TAIPEI, Dec 31 - Chinese ... and by our Correspondent Roseau, Dominica – December 31 2026 – Dominican ...
+  `^[A-Z][A-Z.'’ -]{2,28}/[A-Z][A-Z.'’ /-]{2,28}(?:, ${DAY})?\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:—–]|-{1,2})\\s+`,
+  `^[Bb]y (?:our|a|the) (?:\\p{L}+ )?[Cc]orrespondent\\s+`,
+  `^\\p{Lu}[\\p{L}.'’ -]{2,28}, \\p{Lu}[\\p{L}.'’ -]{2,24}\\s?[—–-]\\s?${DAY}\\s?[—–-]\\s?`,
   // Dec 31 - Revelers ... and Tehran, IRNA – Seven tankers ... and Santo Domingo.- President ...
   `^${DAY}\\s?(?:[—–]|-{1,2})\\s+`,
   `^\\p{Lu}[\\p{L}.'’ -]{2,28}, [A-Z]{2,12}\\s?(?:[—–]|-{1,2})\\s+`,

@@ -281,7 +281,7 @@ function WeekBody() {
   const { edition, set } = useStore(), week = useWeek(), watch = useWatch('week');
   const has = (id?: string) => !!id && !!edition?.stories.some((s: Story) => s.id === id);
   const open = (id?: string) => { if (id && has(id)) { tick(); set({ tab: 'today', jump: id }); } };
-  if (!week) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>The week recap needs a few days of news. It grows every hour and is complete on Sunday.</Txt>;
+  if (!week) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>The week recap needs a few days of news. It grows with every edition and is complete on Sunday.</Txt>;
   // The first four are in the film.
   const more = watch ? week.more.slice(4) : week.more;
   return (

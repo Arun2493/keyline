@@ -16,6 +16,8 @@ export interface Doc {
   picture?: string;
   author?: string;
   magazine?: boolean;
+  /** From a page about the paper's own country, so a text without a place is about home. */
+  home?: boolean;
   /** Title and summary split into words, for languages written without spaces. */
   key?: [string, string];
 }

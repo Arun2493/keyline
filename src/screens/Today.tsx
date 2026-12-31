@@ -225,7 +225,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
       <View style={{ gap: height < 500 ? 8 : 14, paddingTop: height < 500 ? 0 : 20 }}>
         <Txt size={height < 500 ? 32 : 46} lh={height < 500 ? 35 : 48} font="extra" tight color="#000000">{!left ? 'You are up to date.' : part ? 'That is all for now.' : 'That is the edition.'}</Txt>
         <Txt size={19} lh={27} font="medium" color="#000000">
-          {list.length} {list.length === 1 ? 'story' : 'stories'} from {places} {places === 1 ? 'country' : 'countries'}. {left ? `You still have ${left} to read.` : 'You have read them all.'} {PREVIEW ? 'This preview stays the same. The real app updates every hour.' : 'The next update comes within the hour.'}
+          {list.length} {list.length === 1 ? 'story' : 'stories'} from {places} {places === 1 ? 'country' : 'countries'}. {left ? `You still have ${left} to read.` : 'You have read them all.'} {PREVIEW ? 'This preview stays the same. The real app updates every hour.' : 'New stories keep coming in.'}
         </Txt>
       </View>
       <View style={{ gap: 10 }}>
@@ -251,7 +251,7 @@ function Empty({ onChoose }: { onChoose: () => void }) {
   const { c } = useTheme();
   const { load, progress, set, picks, visit, unread } = useStore();
   const waiting = load === 'loading' || load === 'idle';
-  let title = 'Nothing here yet', text = visit || !picks.length ? 'The next edition comes within the hour.' : `Nothing about ${choiceList(picks)} in this edition. The next one comes within the hour.`;
+  let title = 'Nothing here yet', text = visit || !picks.length ? 'The next edition is on its way.' : `Nothing about ${choiceList(picks)} in this edition. The next one may have more.`;
   if (waiting) {
     title = 'Reading the world’s news';
     text = progress.total ? `${progress.done} of ${progress.total} news sites checked` : 'This takes a few seconds.';

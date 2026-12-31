@@ -52,12 +52,13 @@ const surname = (w: string) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|Pre
 
 /** In these countries so much happens, and so many papers write about the rest of the world, that a text without a place can be about anything. */
 const LARGE = new Set('US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH VN DE FR IT ES PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA IL IR SA AE QA EG ZA NG KE GH ET MA BR MX AR CO CL VA'.split(' '));
+export const isLarge = (iso: string) => LARGE.has(iso);
 const HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
 /** The countries of a story. A small country's own paper rarely names it: "Prime minister opens new school" is about home. */
-export const placesOf = (title: string, body: string, paper?: string, several = false): string[] => {
+export const placesOf = (title: string, body: string, paper?: string, sure = false): string[] => {
   const found = placesIn(title, body);
   // When two papers of a large country report something and nobody abroad does, it is about home as well.
-  return found.length || !paper || (LARGE.has(paper) && !several) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+  return found.length || !paper || (LARGE.has(paper) && !sure) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 
 /** Countries a text talks about, most mentioned first. */

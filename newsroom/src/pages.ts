@@ -53,11 +53,11 @@ ${body}
 
 export function homePage(e: Edition, hasWeb: boolean): string {
   const top = e.stories.slice(0, 12);
-  return page(`${settings.app}, the world’s news in plain words`, 'The important news and editorials from around the world, in plain words, updated every hour.', `
+  return page(`${settings.app}, the world’s news in plain words`, 'The important news and editorials from around the world, in plain words, updated all through the day.', `
 <h1>The world’s news, in <mark>plain words</mark></h1>
-<p>${esc(settings.app)} reads news sites around the world every hour. It shows you what matters, what it means, and who reports it.</p>
+<p>${esc(settings.app)} reads news sites around the world all through the day. It shows you what matters, what it means, and who reports it.</p>
 ${hasWeb ? '<p><a class="open" href="app/">Read it now</a></p>' : ''}
-<h2>This hour</h2>
+<h2>Right now</h2>
 <ol>
 ${top.map((s) => `<li class="story"><b>${esc(s.headline)}</b><span><i style="background:${MARK[s.topic]}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place || s.countries.slice(0, 1).map(countryName).join(''))}${s.outlets > 1 ? `, reported by ${s.outlets} outlets` : ''}</span></li>`).join('\n')}
 </ol>
@@ -73,7 +73,7 @@ export function supportPage(e: Edition): string {
 <h2>For news outlets</h2>
 <p>We link to your own report from every story that uses it. If you do not want to be included, write to us and we will remove your site.</p>
 <h2>How stories are made</h2>
-<p>Every hour a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString('en-GB')} recent articles from ${e.counts.outlets.toLocaleString('en-GB')} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
+<p>All through the day a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString('en-GB')} recent articles from ${e.counts.outlets.toLocaleString('en-GB')} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
 ${e.mode === 'direct' ? '<p>The words on each story come from the outlet named under it.</p>' : '<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>'}
 <h2>Common questions</h2>
 <p><b>No reminders?</b> Open You, then Reminders, and check that the recap is on. Then check that your phone allows notifications for ${esc(settings.app)}.</p>
