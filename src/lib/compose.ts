@@ -1,6 +1,6 @@
 import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
 import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './cluster';
-import { COUNTRIES, countryName, placesIn, placesOf, regionOf } from './geo';
+import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, viewTopic } from './topics';
 import { hash, sentences, shorten, tidyText, tidyTitle, viewTitle, wordCount } from './text';
@@ -173,38 +173,44 @@ const SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?
 /**
  * The rule that no country is left out. Every country without a story of its own in the edition gets its strongest one, and the
  * big countries get two. News about the state, the people and the economy comes before sport, and a paper from the country itself
- * before one that looks at it from afar. `ranked` may hold everything that was read.
+ * before one that looks at it from afar. `ranked` may hold everything that was read. Some countries are rarely in the news in
+ * English. Then the last thing that was reported from there stands in, from `older`, and the app shows its age.
  */
-export function landsFrom(ranked: Cluster[], stories: Story[], now: number): Story[] {
-  const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1), least = (iso: string) => (BIG.has(iso) ? 2 : 1);
+export function landsFrom(ranked: Cluster[], stories: Story[], now: number, older: Doc[] = []): Story[] {
+  const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1);
   for (const s of stories) if (s.countries[0] && s.topic !== 'entertainment') one(s.countries[0]);
-  const by = new Map<string, { c: Cluster; points: number }[]>();
-  for (const c of ranked) {
-    const d = c.docs[0];
-    if (now - c.newest > 120 * 3.6e6 || wordCount(d.summary) < 12) continue;
-    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1 || !!d.home)[0];
-    if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
-    const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
-    if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
-    const words = new Set(tokens(d.summary)), fits = tokens(d.title).some((t) => words.has(t));
-    const points = 2.4 * Math.log2(1 + c.outlets) + 0.8 * (1 - d.depth) - (now - c.newest) / 3.6e6 / 18 + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (HARD.test(d.title) ? 2.2 : HARD.test(d.summary) ? 0.6 : 0) - (SOFT.test(d.title) ? 2.4 : 0)
-      + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
-    by.set(land, [...(by.get(land) ?? []), { c, points }]);
-  }
   const told = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
   stories.forEach(isNew);
-  for (const [land, list] of by) for (const { c, points } of list.sort((a, b) => b.points - a.points).slice(0, 12)) {
-    if ((has.get(land) ?? 0) >= least(land)) break;
-    const s = storyFrom(c, told);
-    if (!s || s.countries[0] !== land || s.topic === 'entertainment' || NO_NEWS.test(s.headline) || !isNew(s)) continue;
-    told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
-    one(land);
-    out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
-  }
+  // `pace` is how many hours of age cost one point.
+  const fill = (list: Cluster[], hours: number, pace: number, least: (iso: string) => number) => {
+    const by = new Map<string, { c: Cluster; points: number }[]>();
+    for (const c of list) {
+      const d = c.docs[0];
+      if (now - c.newest > hours * 3.6e6 || wordCount(d.summary) < 12) continue;
+      const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1 || !!d.home)[0];
+      if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
+      const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
+      if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
+      const words = new Set(tokens(d.summary)), fits = tokens(d.title).some((t) => words.has(t));
+      const points = 2.4 * Math.log2(1 + c.outlets) + 0.8 * (1 - d.depth) - (now - c.newest) / 3.6e6 / pace + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (HARD.test(d.title) ? 2.2 : HARD.test(d.summary) ? 0.6 : 0) - (SOFT.test(d.title) ? 2.4 : 0)
+        + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
+      by.set(land, [...(by.get(land) ?? []), { c, points }]);
+    }
+    for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12)) {
+      if ((has.get(land) ?? 0) >= least(land)) break;
+      const s = storyFrom(c, told);
+      if (!s || s.countries[0] !== land || s.topic === 'entertainment' || NO_NEWS.test(s.headline) || !isNew(s)) continue;
+      told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
+      one(land);
+      out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
+    }
+  };
+  fill(ranked, 120, 18, (iso) => (BIG.has(iso) ? 2 : 1));
+  fill(older.map((d) => ({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), 21 * 24, 48, (iso) => (isCountry(iso) ? 1 : 0));
   return out.sort((a, b) => b.points - a.points).map((x) => x.s);
 }
 
-export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = []): Edition {
+export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = [], older: Doc[] = []): Edition {
   const ranked = rank(group(news), now);
   const memo = new Map<Cluster, Story | null>();
   const story = (c: Cluster) => {
@@ -249,7 +255,7 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
       articles: news.length + opinion.length,
     },
     stories,
-    lands: landsFrom(ranked, stories, now),
+    lands: landsFrom(ranked, stories, now, older),
     opinions,
     facts: takeTurns(checks.filter((d) => now - d.published < 21 * 864e5).map(factFrom).filter((f): f is FactCheck => !!f), 3, 12),
   };

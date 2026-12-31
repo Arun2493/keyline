@@ -486,7 +486,58 @@ AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/tanzania/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/tunisia/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/uganda/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/zambia/headlines.rdf
-AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/zimbabwe/headlines.rdf`.trim().split('\n').map((l) => l.split('|'));
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/zimbabwe/headlines.rdf
+The Guardian|GB|https://www.theguardian.com/world/chile/rss
+The Guardian|GB|https://www.theguardian.com/world/bolivia/rss
+The Guardian|GB|https://www.theguardian.com/world/guatemala/rss
+The Guardian|GB|https://www.theguardian.com/world/honduras/rss
+The Guardian|GB|https://www.theguardian.com/world/croatia/rss
+The Guardian|GB|https://www.theguardian.com/world/slovenia/rss
+The Guardian|GB|https://www.theguardian.com/world/jordan/rss
+The Guardian|GB|https://www.theguardian.com/world/bahrain/rss
+The Guardian|GB|https://www.theguardian.com/world/mauritius/rss
+The Guardian|GB|https://www.theguardian.com/world/seychelles/rss
+The Guardian|GB|https://www.theguardian.com/world/laos/rss
+The Guardian|GB|https://www.theguardian.com/world/brunei/rss
+The Guardian|GB|https://www.theguardian.com/world/vanuatu/rss
+The Guardian|GB|https://www.theguardian.com/world/solomonislands/rss
+The Guardian|GB|https://www.theguardian.com/world/kiribati/rss
+The Guardian|GB|https://www.theguardian.com/world/tuvalu/rss
+The Guardian|GB|https://www.theguardian.com/world/nauru/rss
+The Guardian|GB|https://www.theguardian.com/world/micronesia/rss
+The Guardian|GB|https://www.theguardian.com/world/togo/rss
+The Guardian|GB|https://www.theguardian.com/world/benin/rss
+The Guardian|GB|https://www.theguardian.com/world/burkina-faso/rss
+The Guardian|GB|https://www.theguardian.com/world/ivory-coast/rss
+The Guardian|GB|https://www.theguardian.com/world/central-african-republic/rss
+The Guardian|GB|https://www.theguardian.com/world/congo-brazzaville/rss
+The Guardian|GB|https://www.theguardian.com/world/comoros/rss
+The Guardian|GB|https://www.theguardian.com/world/djibouti/rss
+The Guardian|GB|https://www.theguardian.com/world/guinea-bissau/rss
+The Guardian|GB|https://www.theguardian.com/world/equatorial-guinea/rss
+The Guardian|GB|https://www.theguardian.com/world/mauritania/rss
+The Guardian|GB|https://www.theguardian.com/world/cape-verde/rss
+The Guardian|GB|https://www.theguardian.com/world/liechtenstein/rss
+The Guardian|GB|https://www.theguardian.com/world/san-marino/rss
+InSight Crime|US|https://insightcrime.org/feed/
+Croatia Week|HR|https://www.croatiaweek.com/feed/|h
+La Prensa Latina|US|https://www.laprensalatina.com/feed/
+Prensa Latina|CU|https://www.plenglish.com/feed/
+Roya News|JO|https://en.royanews.tv/rss|h
+MEED|AE|https://www.meed.com/countries/gcc/bahrain/rss/feed
+MEED|AE|https://www.meed.com/countries/levant/jordan/rss/feed
+News Moris|MU|https://newsmoris.com/feed/|h
+VBTC News|VU|https://www.vbtc.vu/feed/|h
+In-depth Solomons|SB|https://indepthsolomons.com.sb/feed/|h
+Kiribati Updates|KI|https://www.kiribatiupdates.com.ki/feed/|h
+The New Humanitarian|CH|https://www.thenewhumanitarian.org/rss/all.xml
+South China Morning Post|HK|https://www.scmp.com/rss/519143/feed
+GDN Online|BH|https://www.gdnonline.com/rss|h
+News of Bahrain|BH|https://www.newsofbahrain.com/rss|h
+Jordan News|JO|https://www.jordannews.jo/rss|h
+The Kaselehlie Press|FM|https://www.kpress.info/index.php?format=feed&type=rss|h
+Benin Web TV|BJ|https://www.beninwebtv.com/en/feed/|h
+`.trim().split('\n').map((l) => l.split('|'));
 // With an h: it writes about its own country, also when it does not name it.
 for (const [outlet, country, url, h] of everywhere) add({ url, outlet, country, topic: 'world', ...(h ? { home: true } : {}) });
 

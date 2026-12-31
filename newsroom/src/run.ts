@@ -53,7 +53,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const nature = readNature(state, at), local = goneSites(state, at);
   const reading = await readAll(sources, state, at, log);
   // An outlet can also turn up through somebody else's feed.
-  for (const list of [reading.news, reading.opinion, reading.facts]) for (let i = list.length - 1; i >= 0; i--) if (skipped(list[i].url, by)) list.splice(i, 1);
+  for (const list of [reading.news, reading.opinion, reading.facts, reading.older]) for (let i = list.length - 1; i >= 0; i--) if (skipped(list[i].url, by)) list.splice(i, 1);
   const everything = [...reading.news, ...reading.opinion, ...reading.facts];
   if (reading.news.length < 30) throw new Error(`Only ${reading.news.length} news articles arrived. The old edition stays online.`);
 
@@ -76,13 +76,13 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     await addPosts(stories, claude, state, at, log);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
     // The other countries come in the words of their own papers.
-    edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at), stories, state, at, gone, log);
+    edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older), stories, state, at, gone, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
-    edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts)), counts };
+    edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older), counts };
     edition.stories = edition.stories.filter((s) => !gone.has(s.id));
     edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log);
     await addBackground([...edition.stories, ...edition.lands], state, at, log);
@@ -107,17 +107,19 @@ async function work(state: State, at: number, started: number): Promise<Edition>
 
 /** A country keeps its last story until a newer one comes, for a week at most. So a paper that does not answer leaves no gap. */
 export function everyCountry(lands: Story[], stories: Story[], state: State, at: number, gone: Set<string>, log: (s: string) => void): Story[] {
-  const isNew = teller(), out = lands.filter((s) => !gone.has(s.id)), last = (state.lands ??= {});
-  const has = new Set<string>();
-  for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
+  const isNew = teller(), last = (state.lands ??= {}), when = (s: Story) => Date.parse(s.updatedAt ?? s.publishedAt), late = (s: Story) => at - when(s) > 120 * HOUR;
   // The rules get better, so what was right yesterday has to pass them again.
   const holds = (s: Story, iso: string) => { const at = placesIn(s.headline, s.summary); return !NO_NEWS.test(s.headline) && (!at.length || at.includes(iso)); };
   for (const [iso, s] of Object.entries(last)) if (!holds(s, iso)) delete last[iso];
+  // Something from two weeks ago makes room for what we told a few days ago.
+  const out = lands.filter((s) => { const l = last[s.countries[0]]; return !gone.has(s.id) && !(late(s) && l && holds(l, s.countries[0]) && when(l) > when(s)); });
+  const has = new Set<string>();
+  for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
   let kept = 0;
   for (const [iso, s] of Object.entries(last)) if (!has.has(iso) && !gone.has(s.id) && at - Date.parse(s.publishedAt) < 7 * 24 * HOUR && isNew(s)) { out.push(s); has.add(iso); kept++; }
   for (const s of [...stories, ...out].reverse()) if (s.topic !== 'entertainment' && s.countries[0] && !gone.has(s.id)) last[s.countries[0]] = s;
   const all = Object.keys(COUNTRIES).filter(isCountry), none = all.filter((iso) => !has.has(iso)), more = [...has].filter((iso) => !isCountry(iso));
-  log(`Countries with a story of their own: ${all.length - none.length} of ${all.length}, and ${more.length} other places. ${out.length} of these stories stand beside the main ones, ${kept} are from before`);
+  log(`Countries with a story of their own: ${all.length - none.length} of ${all.length}, and ${more.length} other places. ${out.length} of these stories stand beside the main ones, ${kept} are from before, ${out.filter(late).length} are older than five days`);
   for (const { key, name } of REGIONS) { const l = none.filter((iso) => regionOf(iso) === key); if (l.length) log(`No story yet from ${name}: ${l.map(countryName).join(', ')}`); }
   return out;
 }
@@ -128,7 +130,8 @@ function report(edition: Edition, feeds: FeedReport[]) {
   const cut = (t: string, n = 170) => (t.length > n ? `${t.slice(0, n)}...` : t);
   const tell = (s: Story) => {
     const k = s.known;
-    say(`- [${s.topic}] ${s.countries.join(' ') || 'no country'} | ${s.headline}`);
+    const days = Math.round((settings.now() - Date.parse(s.updatedAt ?? s.publishedAt)) / 864e5);
+    say(`- [${s.topic}] ${s.countries.join(' ') || 'no country'} | ${s.headline}${days > 4 ? ` (${days} days old)` : ''}`);
     say(`  text: ${cut(s.summary)}`);
     if (s.why || k?.why) say(`  why: ${s.why || `${k!.why!.text} (${k!.why!.by})`}`);
     for (const c of k?.context ?? []) say(`  context: ${cut(c.text)} (${c.by === 'Wikipedia' ? decodeURIComponent(c.url.split('/').pop() ?? '') : c.by})`);

@@ -9,6 +9,7 @@ import { MAX_WIDTH } from '../components/Sheet';
 import { Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
 import { allOf } from '../lib/all';
 import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
+import { ago, now } from '../lib/time';
 import { newsSearch, xSearch } from '../lib/links';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -155,7 +156,9 @@ function Lands({ region, list, above, onOpen }: { region: Region; list: Story[];
       <React.Fragment key={iso}>
         <Press onPress={() => onOpen(s.id)} label={`${countryName(iso)}. ${s.headline}. ${old ? 'Read' : 'To read'}`} style={{ paddingVertical: 12, gap: 3 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Txt size={15} lh={20} font="extra" color={old ? c.soft : c.ink} style={{ flex: 1 }}>{countryName(iso)}</Txt>
+            <Txt size={15} lh={20} font="extra" color={old ? c.soft : c.ink}>{countryName(iso)}</Txt>
+            {/* Where little is reported, the last news can be some days old. */}
+            <Txt size={14} lh={20} color={c.soft} style={{ flex: 1 }}>{now() - Date.parse(s.updatedAt ?? s.publishedAt) > 2.5 * 864e5 ? ago(s.updatedAt ?? s.publishedAt) : ''}</Txt>
             {old ? <Icon name="check" size={16} color={c.soft} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.pen }} />}
           </View>
           <Txt size={16.5} lh={23} color={old ? c.soft : c.ink}>{s.headline}</Txt>

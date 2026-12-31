@@ -70,7 +70,8 @@ export function outletName(title: string, url: string): string {
 }
 const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').join(''));
 
-export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[] }
+export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[]; /** English news of the last three weeks that is too old for the edition. It stands in for a country without any news. */ older: Article[] }
+const THREE_WEEKS = 21 * 24;
 
 /** Reads every feed: many at once, but never more than two at a time from the same site. */
 export async function readAll(sources: SourceRow[], state: State, at: number, log: (s: string) => void): Promise<Reading> {
@@ -82,7 +83,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
   const resting = sources.length - queue.length;
   const busy = new Map<string, number>();
   const reports: FeedReport[] = [];
-  const all = new Map<string, Article>();
+  const all = new Map<string, Article>(), older = new Map<string, Article>();
   const stopAt = Date.now() + 8 * 60000;
   // A site without a name in our list says itself what it is called. It may not take the name of another one.
   const owner = new Map(sources.filter((s) => s.outlet).map((s) => [letters(s.outlet), siteOf(s.url)]));
@@ -108,16 +109,19 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           published = state.firstSeen[id];
         }
         published = Math.min(published, at);
-        if (at - published > maxAge * 3.6e6) return;
-        kept++;
+        const age = (at - published) / 3.6e6, late = age > maxAge;
+        if (late && (s.kind || lang !== 'en' || age > THREE_WEEKS)) return;
+        if (!late) kept++;
         const old = all.get(id);
-        if (old) { if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
+        if (old || (late && older.has(id))) {
+          if (!old) return;
+          if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {
           id, title: it.title, summary: lang === 'en' ? fromPaper(it.summary, it.title, outlet) : it.summary, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined, home: s.home,
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
-        all.set(id, a);
+        (late ? older : all).set(id, a);
       });
       state.fails[s.url] = 0;
       reports.push({ url: s.url, outlet, country: s.country, ok: true, note: kept ? '' : 'nothing new', items: kept });
@@ -142,5 +146,5 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
   const good = reports.filter((r) => r.ok);
   log(`Read ${good.length} of ${reports.length} feeds${resting ? `, ${resting} resting` : ''}, ${all.size} recent articles`);
   const list = [...all.values()];
-  return { news: list.filter((a) => !a.kind), opinion: list.filter((a) => a.kind === 'opinion' || a.kind === 'magazine'), facts: list.filter((a) => a.kind === 'fact'), reports };
+  return { older: [...older.values()].filter((a) => !all.has(a.id)), news: list.filter((a) => !a.kind), opinion: list.filter((a) => a.kind === 'opinion' || a.kind === 'magazine'), facts: list.filter((a) => a.kind === 'fact'), reports };
 }

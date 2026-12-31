@@ -134,7 +134,9 @@ function numbersIn(stories: Story[], shown: Set<string>): DayRecap['numbers'] {
     const again = f && s.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!]?$`, 'i'));
     // "23" above "23 dead as tour bus plunges off road" as well.
     const rest = f && s.headline.startsWith(f.value) ? s.headline.slice(f.value.length).trim() : s.headline;
-    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(' ').length > 1 && !/^(and|or|but|to|in|at|on|for|by|from|with|of|into|over|under|per|a|an|the)\b/i.test(f.label) ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
+    const own = !!f && f.label.split(' ').length > 1 && !/^(and|or|but|to|in|at|on|for|by|from|with|of|into|over|under|per|a|an|the)\b/i.test(f.label);
+    // Without words of its own, a number only makes sense beside a headline that has it.
+    if (f && (own || s.headline.includes(f.value)) && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: own ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
   }
   return out;
 }
