@@ -1727,5 +1727,12 @@
 {"url":"https://www.pbs.org/newshour/feeds/rss/politics","outlet":"PBS News","country":"US","topic":"politics"},
 {"url":"https://www.rnz.co.nz/rss/political.xml","outlet":"RNZ","country":"NZ","topic":"politics"},
 {"url":"https://www.indiatoday.in/rss/1206550","outlet":"India Today","country":"IN","topic":"politics"},
-{"url":"https://www.premiumtimesng.com/category/news/headlines/feed","outlet":"Premium Times","country":"NG","topic":"politics"}
+{"url":"https://www.premiumtimesng.com/category/news/headlines/feed","outlet":"Premium Times","country":"NG","topic":"politics"},
+{"url":"https://www.theguardian.com/profile/editorial/rss","outlet":"The Guardian","country":"GB","topic":"world","kind":"opinion"},
+{"url":"https://www.cfr.org/feed","outlet":"Council on Foreign Relations","country":"US","topic":"world","kind":"opinion","slow":true},
+{"url":"https://cepr.org/rss/vox-content","outlet":"VoxEU","country":"GB","topic":"business","kind":"opinion","slow":true},
+{"url":"https://www.imf.org/en/Blogs/index.md","outlet":"IMF Blog","country":"US","topic":"business","kind":"opinion","slow":true,"links":"^https://www\\.imf\\.org/en/blogs/articles/20\\d\\d/\\d\\d/\\d\\d/[\\w-]+$"},
+{"url":"https://www.brookings.edu/","outlet":"Brookings","country":"US","topic":"world","kind":"opinion","slow":true,"links":"^https://www\\.brookings\\.edu/articles/[\\w-]+/?$"},
+{"url":"https://www.fpri.org/articles/","outlet":"Foreign Policy Research Institute","country":"US","topic":"world","kind":"opinion","slow":true,"links":"^https://www\\.fpri\\.org/article/20\\d\\d/\\d\\d/[\\w-]+/?$"},
+{"url":"https://fpriinsights.substack.com/feed","outlet":"Foreign Policy Research Institute","country":"US","topic":"world","kind":"opinion","slow":true}
 ]

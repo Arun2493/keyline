@@ -24,7 +24,7 @@ import { storyOf } from './src/lib/all';
 import { refresh } from './src/lib/edition';
 import { sharedStory } from './src/lib/entry';
 import { refreshNear } from './src/lib/near';
-import { listenForTaps, plan } from './src/lib/reminders';
+import { bigNews, listenForTaps, plan } from './src/lib/reminders';
 import { speakUp } from './src/lib/tongue';
 import { refreshWeather } from './src/lib/weather';
 import { followMe } from './src/lib/where';
@@ -71,7 +71,7 @@ function Shell() {
 
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
-    const update = async () => { await followMe(); await Promise.allSettled([refresh().then(speakUp), refreshWeather(), refreshNear()]); await plan(); };
+    const update = async () => { await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); }), refreshWeather(), refreshNear()]); await plan(); };
     void speakUp();
     void update();
     const shared = sharedStory();
@@ -166,7 +166,7 @@ function Alert() {
   if (!alert) return null;
   return (
     <View style={{ position: 'absolute', top: inset.top + 8, left: 10, right: 10 }}>
-      <Press label={`${alert.title}. ${alert.body}`} onPress={() => set({ alert: undefined, ...(alert.period ? { tab: 'recap', recap: alert.period } : { tab: 'today', visit: undefined, unread: false }) })}
+      <Press label={`${alert.title}. ${alert.body}`} onPress={() => set({ alert: undefined, ...(alert.period ? { tab: 'recap', recap: alert.period } : { tab: 'today', visit: undefined, unread: false, jump: alert.story }) })}
         style={{ backgroundColor: c.bg, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 14, flexDirection: 'row', gap: 12 }}>
         <Mark size={38} />
         <View style={{ flex: 1 }}>

@@ -113,7 +113,7 @@ export function storyId(c: Cluster): string {
 }
 
 /** Editorials and magazine pieces in one edition. The page opens with the first ones, and the reader finds the rest by topic, place and publication. */
-export const MOST_VIEWS = { editorials: 48, magazines: 64 };
+export const MOST_VIEWS = { editorials: 60, magazines: 64 };
 /** Readers asked for the main articles of this one. It writes one short line under every title. */
 const BRIEF = 'The Economist';
 /** Its leaders open every issue and the briefing is its big subject, so they come first. Then its sections take turns, the newest piece of each. */
@@ -129,6 +129,9 @@ const bareTitle = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** Not a view of today, although it stands among them. */
 const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 
+/** Researchers who explain, and institutes that publish a few pieces a week. */
+const SLOW = /\b(brookings\.edu|cfr\.org|cepr\.org|fpri\.org|fpriinsights|imf\.org)\b/, ANALYSIS = new RegExp(`theconversation|${SLOW.source}`);
+
 export const opinionFrom = careful((d: Doc): Opinion | null => {
   const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
   if (!enough || NO_VIEW.test(d.title)) return null;
@@ -137,7 +140,7 @@ export const opinionFrom = careful((d: Doc): Opinion | null => {
   const w = new Map(tokens(`${d.title} ${summary}`).map((t) => [t, 1] as const));
   return {
     id: hash(d.url),
-    kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
+    kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : ANALYSIS.test(d.url) ? 'Analysis' : 'Opinion',
     // A science magazine writes about science, also when the words do not say so.
     topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
@@ -194,10 +197,10 @@ const SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?
  * before one that looks at it from afar. `ranked` may hold everything that was read. Some countries are rarely in the news in
  * English. Then the last thing that was reported from there stands in, from `older`, and the app shows its age.
  */
-export function landsFrom(ranked: Cluster[], stories: Story[], now: number, older: Doc[] = []): Story[] {
+export function landsFrom(ranked: Cluster[], stories: Story[], now: number, older: Doc[] = [], most?: number): Story[] {
   const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1);
   for (const s of stories) if (s.countries[0] && !isSoft(s.topic)) one(s.countries[0]);
-  const told = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
+  const told = new Map<string, number>(), papers = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
   stories.forEach(isNew);
   // `pace` is how many hours of age cost one point.
   const fill = (list: Cluster[], hours: number, pace: number, least: (iso: string) => number) => {
@@ -214,18 +217,31 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
         + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
       by.set(land, [...(by.get(land) ?? []), { c, points }]);
     }
-    for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12)) {
+    for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12 + (most ?? 0))) {
       if ((has.get(land) ?? 0) >= least(land)) break;
+      // One paper that writes a lot may not speak for the whole country.
+      const paper = `${land} ${c.docs[0].outlet}`;
+      if (most && (papers.get(paper) ?? 0) >= 4) continue;
       const s = storyFrom(c, told);
       if (!s || s.countries[0] !== land || isSoft(s.topic) || NO_NEWS.test(s.headline) || !isNew(s)) continue;
       told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
+      papers.set(paper, (papers.get(paper) ?? 0) + 1);
       one(land);
       out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
     }
   };
-  fill(ranked, 120, 18, (iso) => (BIG.has(iso) ? 2 : 1));
-  fill(older.map((d) => ({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), 21 * 24, 48, (iso) => (isCountry(iso) ? 1 : 0));
+  fill(ranked, 120, 18, (iso) => most ?? (BIG.has(iso) ? 2 : 1));
+  fill(older.map((d) => ({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => (isCountry(iso) ? (most ? 8 : 1) : 0));
   return out.sort((a, b) => b.points - a.points).map((x) => x.s);
+}
+
+/** Up to this many stories from one country, with those of the edition. */
+export const LAND_FULL = 24;
+/** More from every country, for readers who made one a section of their own. It has a file of its own, so nobody else has to load it. */
+export function moreFrom(news: Doc[], e: Pick<Edition, 'stories' | 'lands'>, now: number, older: Doc[] = []): Map<string, Story[]> {
+  const out = new Map<string, Story[]>();
+  for (const s of landsFrom(rank(group(news), now), [...e.stories, ...(e.lands ?? [])], now, older, LAND_FULL)) out.set(s.countries[0], [...(out.get(s.countries[0]) ?? []), s]);
+  return out;
 }
 
 export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = [], older: Doc[] = []): Edition {
@@ -273,7 +289,7 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
     return [s];
   });
-  const views = opinion.filter((d) => now - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o)
+  const views = opinion.filter((d) => now - d.published < (d.magazine || SLOW.test(d.url) ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o)
     // One article can stand in two sections, and other papers print it as well. It comes once, from the place where it was written.
     .sort((a, b) => Number(b.outlet === BRIEF) - Number(a.outlet === BRIEF)).filter((o, i, all) => all.findIndex((x) => bareTitle(x.headline) === bareTitle(o.headline)) === i);
   const mags = takeTurns(views.filter((o) => o.kind === 'Magazine' && o.outlet !== BRIEF), 3, MOST_VIEWS.magazines, 24);

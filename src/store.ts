@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
 import { allOf, storyOf } from './lib/all';
-import { partOf, REGIONS, regionName, regionOf } from './lib/geo';
+import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
+import { tr } from './lib/lang';
 import { now } from './lib/time';
 import { isSoft, TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
@@ -29,7 +30,7 @@ export interface Settings {
 }
 export interface MySource { url: string; name: string }
 /** What a reader can choose to read. Any number of these can be on at once. */
-export type Choice = 'following' | 'mine' | 'near' | Topic | `at:${Region}`;
+export type Choice = 'following' | 'mine' | 'near' | Topic | `at:${Region}` | `in:${string}`;
 /**
  * What the deck shows. `picks` is the reader's own choice, and empty means top stories.
  * `visit` is a deck that another page opened, such as Africa from the world map. Empty means every story. The reader's choice stays as it is.
@@ -44,6 +45,8 @@ export type Load = 'idle' | 'loading' | 'ready' | 'offline' | 'empty';
 interface State {
   edition?: Edition;
   mine: Story[];
+  /** More stories from a country that the reader opened, with the edition they belong to. They are not kept on the phone. */
+  more: Record<string, { at: string; stories: Story[] }>;
   load: Load;
   /** The language that is on the screen, and its edition. It changes when the translations arrive. */
   tongue: string;
@@ -82,6 +85,11 @@ interface State {
   /** What the reader chose to read, kept on this phone. Empty means top stories. */
   picks: Choice[];
   visit?: Choice[];
+  /** The sections at the top of Today, in the order of the reader. Undefined means the ones that suit most. */
+  sections?: ('local' | Choice)[];
+  /** When the reader last looked at the big news of the last days, and which of it the phone has told about. */
+  bellAt?: number;
+  told: string[];
   /** Leave out what was read. */
   unread: boolean;
   /** The choice on the page with editorials and magazines. Empty means the newest from everywhere. */
@@ -91,11 +99,13 @@ interface State {
   /** The two parts of the World page, and the kinds of events that "Earth now" shows. */
   world: 'near' | 'news' | 'earth';
   kinds: EarthKind[];
+  /** An editorial or a magazine piece to open as soon as its page is there. */
+  view?: string;
   /** A story to open in the deck as soon as it is there. */
   jump?: string;
   explain?: { id: string; part?: 'coverage' };
   toast?: { text: string; key: number };
-  alert?: { title: string; body: string; period?: 'day' | 'week'; key: number };
+  alert?: { title: string; body: string; period?: 'day' | 'week'; story?: string; key: number };
   recap: 'day' | 'week' | 'next';
   /** The reader would rather read the recap than watch it. */
   recapText?: boolean;
@@ -123,6 +133,7 @@ export const useStore = create<State>()(
   persist(
     (set, get) => ({
       mine: [],
+      more: {},
       load: 'idle',
       tongue: 'en',
       progress: { done: 0, total: 0 },
@@ -138,6 +149,7 @@ export const useStore = create<State>()(
       homeMoves: false,
       weather: {},
       warned: {},
+      told: [],
       settings: {
         theme: 'system', textSize: 1, pictures: true, voice: 'all', speech: 1,
         morning: { on: false, at: '07:30' }, evening: { on: true, at: '20:30' }, weekly: { on: true, at: '18:00' }, big: false, storms: true,
@@ -196,11 +208,11 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         edition: s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText,
+        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, been: k.been ?? {}, picks: (k.picks ?? []).filter(known), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, been: k.been ?? {}, told: k.told ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
@@ -222,7 +234,7 @@ export function markOf(x: Story | Opinion, read: Record<string, number>, mode?: 
 
 export const matches = (x: Story | Opinion, words: string[]) => {
   if (!words.length) return false;
-  const text = `${x.headline} ${x.summary} ${isStory(x) ? x.place : x.outlet} ${x.topic}`.toLowerCase();
+  const own = tr(x.headline), text = `${x.headline} ${x.summary} ${isStory(x) ? x.place : x.outlet} ${x.topic}${own === x.headline ? '' : ` ${own} ${tr(x.summary)}`}`.toLowerCase();
   return words.some((w) => text.includes(w.toLowerCase()));
 };
 
@@ -233,13 +245,13 @@ export const likes = (topic: Topic | undefined, picks: Choice[]) => !isSoft(topi
 export const FRONT = 40;
 
 const CHOICES = new Set<string>(['following', 'mine', 'near', ...TOPICS.map((t) => t.key), ...REGIONS.map((x) => `at:${x.key}`)]);
-const known = (p: string): p is Choice => CHOICES.has(p);
+const known = (p: string): p is Choice => CHOICES.has(p) || (p.startsWith('in:') && !!COUNTRIES[p.slice(3)]);
 /** On if it was off, off if it was on. */
 export const flip = <T>(list: T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
 export const choiceName = (p: Choice) =>
   p === 'following' ? 'Following' : p === 'mine' ? 'My sites' : p === 'near' ? 'Near you'
-    : p.startsWith('at:') ? regionName(p.slice(3) as Region) : topicName(p as Topic);
+    : p.startsWith('at:') ? regionName(p.slice(3) as Region) : p.startsWith('in:') ? countryName(p.slice(3)) : topicName(p as Topic);
 /** Every name in full: "Tech, Asia and Science". */
 export function choiceList(picks: Choice[]): string {
   const names = picks.map(choiceName);
@@ -280,20 +292,23 @@ export function viewName(part: ViewPart, picks: ViewPick[]): string {
 export const homeOf = (s: { home?: string; places?: Place[] }): Place | undefined => (s.home ? s.places?.find((p) => p.id === s.home) : undefined);
 
 /** The deck for a choice. A story is in when it fits one of the picks. What you follow and have not read comes first. */
-export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places'>>): Story[] {
+export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more'>>): Story[] {
   const seen = (x: Story) => (markOf(x, s.read, e?.mode) === 'read' ? 1 : 0);
   const want = visit ?? picks;
   const places = want.filter((p) => p.startsWith('at:')).map((p) => p.slice(3) as Region);
   // Films, music and games have their own choice, so a place brings its news only.
   const there = (x: Story) => !isSoft(x.topic) && places.includes(partOf(x)!);
   const land = homeOf(s)?.country;
-  const other = (x: Story) => want.some((p) => (p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && !isSoft(x.topic) && x.countries.includes(land) : p === x.topic));
+  const other = (x: Story) => want.some((p) => (p.startsWith('in:') ? !isSoft(x.topic) && x.countries.includes(p.slice(3)) : p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && !isSoft(x.topic) && x.countries.includes(land) : p === x.topic));
   const front = !want.length && !visit;
   // The front page takes the big stories. The top story of every other country is there for those who choose or follow something.
   const all = allOf(e).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
   // Top stories are the news. Films, music and games are for those who choose them.
   const news = front ? all.filter((x) => !isSoft(x.topic) || matches(x, s.follows)) : all;
-  const list = want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;
+  // A country brings what happens there. Where that is little, also what other news says about it.
+  const iso = want.length === 1 && want[0].startsWith('in:') ? want[0].slice(3) : undefined, own = iso ? all.filter((x) => !isSoft(x.topic) && x.countries[0] === iso) : [];
+  const home = iso ? [...own, ...(s.more?.[iso]?.stories ?? []).filter((x) => !own.some((y) => y.id === x.id) && !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)))] : [];
+  const list = home.length >= 8 ? home : want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;
   const place = new Map<string, number>();
   list.forEach((x, i) => {
     place.set(x.id, i - (front && matches(x, s.follows) ? 6 : 0));

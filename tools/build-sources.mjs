@@ -237,6 +237,68 @@ o2|PL|https://rozrywka.o2.pl/rss/aktualnosci|pl
 Soul Arabia|EG|https://soularabia.net/ar/category/%d8%aa%d8%b1%d9%81%d9%8a%d9%87/feed/|ar`.trim().split('\n').map((l) => l.split('|'));
 for (const [outlet, country, url, lang] of fun) add({ url, outlet, country, topic: 'entertainment', ...(lang ? { lang } : {}) });
 
+// Free analysis that readers asked for. Some of these sites have no feed, there `links` says how the address of an article looks.
+for (const x of [
+ {
+  "url":"https://www.theguardian.com/profile/editorial/rss",
+  "outlet":"The Guardian",
+  "country":"GB",
+  "topic":"world",
+  "kind":"opinion"
+ },
+ {
+  "url":"https://www.cfr.org/feed",
+  "outlet":"Council on Foreign Relations",
+  "country":"US",
+  "topic":"world",
+  "kind":"opinion",
+  "slow":true
+ },
+ {
+  "url":"https://cepr.org/rss/vox-content",
+  "outlet":"VoxEU",
+  "country":"GB",
+  "topic":"business",
+  "kind":"opinion",
+  "slow":true
+ },
+ {
+  "url":"https://www.imf.org/en/Blogs/index.md",
+  "outlet":"IMF Blog",
+  "country":"US",
+  "topic":"business",
+  "kind":"opinion",
+  "slow":true,
+  "links":"^https://www\\.imf\\.org/en/blogs/articles/20\\d\\d/\\d\\d/\\d\\d/[\\w-]+$"
+ },
+ {
+  "url":"https://www.brookings.edu/",
+  "outlet":"Brookings",
+  "country":"US",
+  "topic":"world",
+  "kind":"opinion",
+  "slow":true,
+  "links":"^https://www\\.brookings\\.edu/articles/[\\w-]+/?$"
+ },
+ {
+  "url":"https://www.fpri.org/articles/",
+  "outlet":"Foreign Policy Research Institute",
+  "country":"US",
+  "topic":"world",
+  "kind":"opinion",
+  "slow":true,
+  "links":"^https://www\\.fpri\\.org/article/20\\d\\d/\\d\\d/[\\w-]+/?$"
+ },
+ {
+  "url":"https://fpriinsights.substack.com/feed",
+  "outlet":"Foreign Policy Research Institute",
+  "country":"US",
+  "topic":"world",
+  "kind":"opinion",
+  "slow":true
+ }
+]) add(x);
+
 // Food, travel, home and family, for the section Lifestyle.
 const life = `
 The Guardian|GB|https://www.theguardian.com/lifeandstyle/rss

@@ -6,11 +6,12 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
 import { languageOf, splitWords } from './language';
+import { lookAt } from './look';
 import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
 import type { State } from './state';
 
-export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact'; /** It writes about its own country, also when it does not name it. */ home?: boolean }
+export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact'; /** It writes about its own country, also when it does not name it. */ home?: boolean; /** It publishes only a few times a week, so its pieces stay for three weeks. */ slow?: boolean; /** The site has no feed. Then `url` is its page of new articles, and this is how the address of an article looks. */ links?: string }
 /** An article as the newsroom sees it. `lang` is a language code, "en" for English. */
 export interface Article extends Doc { lang: string; kind?: SourceRow['kind'] }
 export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
@@ -90,7 +91,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
 
   const one = async (s: SourceRow) => {
     try {
-      const feed = parseFeed(await download(s.url));
+      const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error('no articles in it');
       const own = s.outlet || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
       const outlet = taken && taken !== siteOf(s.url) ? siteOf(s.url) : own;
@@ -98,7 +99,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
       // In a small country few papers write in English, and not every day.
-      const maxAge = s.kind === 'fact' || s.kind === 'magazine' ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);

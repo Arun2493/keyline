@@ -6,7 +6,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, wr
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
-import { editionFrom, landsFrom, NO_NEWS, odd } from '../../src/lib/compose';
+import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
@@ -14,6 +14,7 @@ import { dayRecap, weekRecap } from '../../src/lib/recap';
 import { isSoft } from '../../src/lib/topics';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
+import { addBigNews } from './alerts';
 import { Claude } from './claude';
 import { addBackground } from './background';
 import { addBehind } from './behind';
@@ -96,12 +97,15 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   }
   // Many magazines sell their articles. This is for readers who do not buy them.
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
+  edition.big = addBigNews(edition.stories, state, at);
   const earth = await nature;
   if (earth?.length) edition.earth = earth;
   // Phones read a few sites by themselves, so they need to know this too.
   const skip = [...by.skipSites, ...(await local)];
   if (skip.length) edition.skip = skip;
-  await publish(edition, state, reading.reports, at);
+  const lands = moreFrom(english(reading.news), edition, at, reading.older);
+  log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
+  await publish(edition, state, reading.reports, at, lands);
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.
@@ -156,6 +160,7 @@ function report(edition: Edition, feeds: FeedReport[]) {
   console.log('::endgroup::');
   console.log('::group::The recap, the editorials and the magazines');
   const d = edition.day, w = edition.week;
+  for (const b of edition.big ?? []) say(`big news, ${b.at.slice(5, 16)}: ${b.headline} (${b.outlets} outlets, ${b.nations} countries)`);
   if (d) { say(`day: ${d.lead}`); for (const l of d.lines) say(`  ${l.region}: ${l.text}`); for (const n of d.numbers) say(`  number: ${n.value} | ${n.label}`); }
   if (w) { if (w.lead) say(`week: ${w.lead}`); for (const t of w.threads) { say(`week: ${t.title}`); for (const x of t.steps) say(`  ${new Date(x.date).toUTCString().slice(0, 7)} ${x.text}`); } for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`); }
   for (const o of edition.opinions) {
@@ -234,7 +239,7 @@ export function comingUp(stories: (Story & Own)[], at: number): ComingUp[] {
   return out.slice(0, 22);
 }
 
-async function publish(edition: Edition, state: State, reports: FeedReport[], at: number) {
+async function publish(edition: Edition, state: State, reports: FeedReport[], at: number, lands: Map<string, Story[]>) {
   const { out } = settings;
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -244,6 +249,10 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   for (const [name, data] of files) writeFileSync(join(out, 'pictures', name), data);
   // Some notes are only for us.
   put('edition.json', JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }: Story & Own) => s) }));
+  mkdirSync(join(out, 'land'), { recursive: true });
+  for (const [iso, list] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list }));
+  // A small file for phones that only want to know if something big has happened.
+  put('big.json', JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
   saveState(state, at);
   // Everybody can read these two. What the writing costs is nobody's business.
   put('state.json', JSON.stringify({ ...state, spent: undefined, x: undefined }));

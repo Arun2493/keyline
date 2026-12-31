@@ -202,6 +202,8 @@ export interface Weather {
   warnings: Warning[];
   from: string;
 }
+/** A story that most of the world covered. `urls` are its articles, so the newsroom knows the event again. */
+export interface BigNews { id: string; at: string; topic: Topic; headline: string; text: string; place: string; outlets: number; nations: number; urls: string[] }
 export interface Fact { value: string; label: string; storyId?: string }
 export interface DayRecap {
   date: string;
@@ -243,6 +245,8 @@ export interface Edition {
   coming?: ComingUp[];
   /** What nature does right now. The phone adds the newest earthquakes itself. */
   earth?: EarthEvent[];
+  /** The big news of the last week, the newest first. */
+  big?: BigNews[];
   /** Languages besides English that this edition can be read in. Their words are in lang/<code>.json. */
   tongues?: string[];
   /** Sites that phones leave out as well: a host such as "example.com" for an outlet that asked for it, or the address of a local feed that is gone. */

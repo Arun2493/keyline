@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Bell, hasNews } from '../components/Bell';
 import { Choose } from '../components/Choose';
 import { Deck, DeckHandle } from '../components/Deck';
 import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
+import { Search } from '../components/Search';
+import { EditSections, Tabs } from '../components/Sections';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { StoryThumb } from '../components/StoryPicture';
@@ -16,10 +19,12 @@ import { allOf } from '../lib/all';
 import { refresh } from '../lib/edition';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
+import { openLand } from '../lib/land';
 import { listen, stopListening, usePlayer } from '../lib/listen';
-import { ago, dayMonth, now } from '../lib/time';
+import { ago, dayMonth, now, weekday } from '../lib/time';
+import { sectionName, sectionsOf } from '../lib/sections';
 import { degrees, skyName, usesFahrenheit } from '../lib/weather';
-import { choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore } from '../store';
+import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 
@@ -31,13 +36,14 @@ export function Today({ visible }: { visible: boolean }) {
   const inset = useSafeAreaInsets();
   const s = useStore();
   const { edition, load, read, fresh, jump } = s;
-  const key = keyOf(s), name = lookName(s);
+  // The first page is the newspaper of the day, so it has the date for a title. The tab under it says "Top".
+  const key = keyOf(s), first = !s.visit && !s.picks.length && !s.unread, name = first && !PREVIEW ? `${weekday(now()).slice(0, 3)}, ${dayMonth(now())}` : lookName(s);
   const player = usePlayer();
   const deck = useRef<DeckHandle>(null);
   const [at, setAt] = useState(0);
   const [turn, setTurn] = useState(0);
   const [pending, setPending] = useState(false);
-  const [sheet, setSheet] = useState<'choose' | 'list' | null>(null);
+  const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | null>(null);
   const [pulling, setPulling] = useState(false);
   const [room, setRoom] = useState(0);
   const narrow = useWindowDimensions().width < 350;
@@ -53,6 +59,14 @@ export function Today({ visible }: { visible: boolean }) {
     setTurn((n) => n + 1);
   }, []);
   useEffect(rebuild, [key, s.follows.join(), s.mine.length, rebuild]);
+  // A country as a section has more stories in a file of its own. They come after the first ones, so nobody who reads already is thrown back.
+  const land = s.visit?.length === 1 && s.visit[0].startsWith('in:') ? s.visit[0].slice(3) : undefined, extra = land ? s.more[land]?.stories.length ?? 0 : 0;
+  useEffect(() => { if (land) void openLand(land); }, [land, edition?.generatedAt]);
+  useEffect(() => {
+    if (!land || !extra || built.key !== key) return;
+    const st = useStore.getState(), have = new Set(list.map((x) => x.id)), next = deckFor(st, st.edition, st).filter((x) => !have.has(x.id));
+    if (next.length) setBuilt({ key, list: [...list, ...next] });
+  }, [extra, built.key]);
   const shown = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!edition || shown.current === edition.generatedAt) return;
@@ -87,7 +101,7 @@ export function Today({ visible }: { visible: boolean }) {
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: narrow ? 6 : 11, gap: narrow ? 0 : 4 }}>
         <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
-          <Press label={`Showing ${s.visit ? name : choiceList(s.picks)}. Change`} onPress={() => { tick(); setSheet('choose'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' }}>
+          <Press label={`Showing ${s.visit ? lookName(s) : choiceList(s.picks)}. Change`} onPress={() => { tick(); setSheet('choose'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' }}>
             <Txt size={nameSize} lh={26} font="extra" tight numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>
             <Icon name="chevron-down" size={20} weight={2.6} />
           </Press>
@@ -111,7 +125,8 @@ export function Today({ visible }: { visible: boolean }) {
         <Shade />
         <Me />
       </View>
-      <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, height: 9 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} news={hasNews(edition?.big, s.bellAt)} />
+      <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, paddingTop: 4, height: 13 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {list.map((x, i) => (
           <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: i === at ? c.pen : read[x.id] ? c.ink : c.tick }} />
         ))}
@@ -138,7 +153,10 @@ export function Today({ visible }: { visible: boolean }) {
       ) : null}
       <Offer visible={visible && !sheet} />
       <Choose open={sheet === 'choose'} onClose={() => setSheet(null)} />
-      <Sheet open={sheet === 'list'} onClose={() => setSheet(null)} title={name} tall>
+      <EditSections open={sheet === 'sections'} onClose={() => setSheet(null)} />
+      <Search open={sheet === 'search'} onClose={() => setSheet(null)} onView={(o) => s.set({ tab: 'views', view: o.id })} />
+      <Bell open={sheet === 'bell'} onClose={() => setSheet(null)} />
+      <Sheet open={sheet === 'list'} onClose={() => setSheet(null)} title={first ? 'Top stories' : name} tall>
         {(['unread', 'read'] as const).map((m) => {
           const rows = list.map((x, i) => ({ x, i })).filter(({ x }) => (markOf(x, read, edition?.mode) === 'read') === (m === 'read'));
           if (!rows.length) return null;
@@ -215,6 +233,9 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
   const places = new Set(list.flatMap((x) => x.countries)).size;
   const more = allOf(edition).filter((x) => likes(x.topic, picks) && !list.some((y) => y.id === x.id)).length;
   const part = !!visit?.length || (!visit && picks.length > 0);
+  // The next section of the reader that has something to read.
+  const all = useStore(), mine = sectionsOf(all).filter((t): t is Choice => t !== 'local' && t !== 'top' && t !== 'near'), at = visit?.length === 1 ? mine.indexOf(visit[0]) : -1;
+  const after = visit && visit.length !== 1 ? undefined : mine.slice(at + 1).find((t) => deckFor({ picks: [], visit: [t] }, edition, all).length);
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH);
   // Pictures of the stories you just saw, when there is room for them.
   const art = Math.min(room * 0.36, room - 520 * Math.max(1, k));
@@ -231,6 +252,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
       <View style={{ gap: 10 }}>
         {edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
         {left && left < list.length ? <Button onPress={() => set({ unread: true })} kind="line">Show what is left</Button> : null}
+        {after ? <End onPress={() => set({ visit: [after], unread: false })}>{`Go on with ${sectionName(after)}`}</End> : null}
         {visit || unread ? <End onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</End>
           : part ? <End onPress={() => set({ visit: [] })}>{`See all ${allOf(edition).length} stories`}</End>
             : more > 0 ? <End onPress={() => set({ tab: 'world', world: 'news' })}>{`${more} more stories by continent`}</End> : null}

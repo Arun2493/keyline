@@ -18,7 +18,7 @@ export function StorySheet() {
   const explain = useStore((s) => s.explain);
   const story = useStore((s) => {
     const id = s.explain?.id;
-    return id ? (storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
+    return id ? (storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id) ?? Object.values(s.more).flatMap((l) => l.stories).find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
   });
   const close = () => useStore.getState().set({ explain: undefined });
   const last = React.useRef<Story | undefined>(undefined);

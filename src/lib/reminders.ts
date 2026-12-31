@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Choice, likes, markOf, useStore } from '../store';
-import type { Edition, Place, Weather } from '../types';
+import type { BigNews, Edition, Place, Weather } from '../types';
 import { tr } from './lang';
 import { nextAt, now, weekday } from './time';
 import { degrees, headsUp, skyName, usesFahrenheit } from './weather';
@@ -103,15 +103,21 @@ export async function example(kind: Kind) {
   }
 }
 
-/** One alert when a story is new and most of the world is covering it. Two a day at most. */
-export async function bigNews(e: Edition, fresh: string[]) {
-  const { settings, read } = useStore.getState();
-  if (!native || !settings.big || !(await allowed())) return;
-  const sent = (await Notifications.getPresentedNotificationsAsync().catch(() => [])).filter((n) => n.request.content.data?.big).length;
-  const top = e.stories.slice(0, 3).find((s) => fresh.includes(s.id) && !read[s.id] && s.nations >= 8);
-  if (!top || sent >= 2) return;
+/** Tells about a story that most of the world covers, once and while it is new. The newsroom picks three a day at most. Nobody is woken up at night. */
+export async function bigNews(list: BigNews[] | undefined) {
+  const { settings, read, told, set } = useStore.getState(), t = now(), hour = new Date(t).getHours();
+  const news = (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id]);
+  if (!news.length) return;
+  if (!native) {
+    // In a browser it shows on the page. The first visit already begins with the big stories.
+    set({ told: [...told, ...news.map((b) => b.id)].slice(-40) });
+    if (told.length) set({ alert: { title: news[0].headline, body: news[0].text, story: news[0].id, key: Date.now() } });
+    return;
+  }
+  if (!settings.big || hour < 7 || hour >= 23 || !(await allowed())) return;
+  set({ told: [...told, ...news.map((b) => b.id)].slice(-40) });
   await Notifications.scheduleNotificationAsync({
-    content: { title: tr(top.headline), body: tr(top.summary), data: { open: 'today', story: top.id, big: true } },
+    content: { title: tr(news[0].headline), body: tr(news[0].text), data: { open: 'today', story: news[0].id, big: true } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'big' },
   });
 }

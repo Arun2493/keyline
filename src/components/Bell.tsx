@@ -1,0 +1,60 @@
+import React from 'react';
+import { Platform, View } from 'react-native';
+import { SITE_URL } from '../config';
+import { storyOf } from '../lib/all';
+import { openLink } from '../lib/links';
+import { allowed } from '../lib/reminders';
+import { ago, dayMonth, weekday } from '../lib/time';
+import { useStore } from '../store';
+import { useTheme } from '../theme';
+import type { BigNews } from '../types';
+import { Sheet } from './Sheet';
+import { Icon, Line1, Press, tick, Toggle, TopicTag, Txt } from './ui';
+
+/** Whether there is big news that the reader has not seen here. */
+export const hasNews = (list: BigNews[] | undefined, seen = 0) => !!list?.some((b) => Date.parse(b.at) > seen);
+
+/** The big news of the last days, and whether the phone may tell about the next one. */
+export function Bell({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { c } = useTheme();
+  const { edition, settings, setSettings, mayRemind, read, set, say } = useStore();
+  const list = edition?.big ?? [], on = settings.big && mayRemind !== false;
+  const days = [...new Set(list.map((b) => new Date(b.at).toDateString()))];
+  const show = (b: BigNews) => {
+    tick();
+    onClose();
+    // An old story is not in the app any more, but its page is still there.
+    if (storyOf(edition, b.id)) setTimeout(() => set({ tab: 'today', visit: undefined, unread: false, jump: b.id }), 220); else openLink(`${SITE_URL}/s/${b.id}.html`);
+  };
+  return (
+    <Sheet open={open} onClose={onClose} title="Big news" tall>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 16 }}>
+        <Txt size={16} lh={23} color={c.soft} style={{ flex: 1 }}>{Platform.OS === 'web' ? 'Only what most of the world covers. The phone app also tells you as soon as it happens, three times a day at most.' : 'Your phone tells you when most of the world covers a story. Three times a day at most, and not at night.'}</Txt>
+        {Platform.OS === 'web' ? null : <Toggle on={on} label="Big news" onPress={async () => { if (!on && !(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.'); setSettings({ big: !on }); }} />}
+      </View>
+      {days.map((d) => {
+        const t = new Date(d).getTime(), today = d === new Date().toDateString();
+        return (
+          <View key={d} style={{ paddingBottom: 14 }}>
+            <Txt size={17} lh={23} font="bold" color={c.pen}>{today ? 'Today' : `${weekday(t)}, ${dayMonth(t)}`}</Txt>
+            {list.filter((b) => new Date(b.at).toDateString() === d).map((b) => (
+              <View key={b.id}>
+                <Press label={b.headline} onPress={() => show(b)} style={{ paddingVertical: 13, gap: 6 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <TopicTag topic={b.topic} size={12.5} /><Txt size={13.5} lh={18} color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{b.place}</Txt>
+                    <Txt size={13.5} lh={18} color={c.soft}>{ago(b.at)}</Txt>{read[b.id] ? <Icon name="check" size={15} color={c.soft} weight={2.6} /> : null}
+                  </View>
+                  <Txt size={18} lh={24} font="bold" color={read[b.id] ? c.soft : c.ink}>{b.headline}</Txt>
+                  <Txt size={15.5} lh={22}>{b.text}</Txt>
+                  <Txt size={13.5} lh={18} color={c.soft}>{`Reported by ${b.outlets} outlets in ${b.nations} countries`}</Txt>
+                </Press>
+                <Line1 />
+              </View>
+            ))}
+          </View>
+        );
+      })}
+      {list.length ? null : <Txt size={17} lh={25}>No big news in the last days.</Txt>}
+    </Sheet>
+  );
+}

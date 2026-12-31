@@ -1,4 +1,4 @@
-import type { ComingUp, EarthEvent, Edition, FactCheck, Opinion, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Opinion, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 
@@ -37,9 +37,12 @@ function story(s: Story): Story | undefined {
     more: s.more ? list(s.more, (x) => is(x.title) && !!webLink(x.url)) : undefined,
   };
 }
+export const soundNews = (x: unknown): BigNews[] => list<BigNews>(x, (b) => words(b.id) && day(b.at) && TOPIC.has(b.topic) && words(b.headline) && is(b.text) && is(b.place) && Number.isFinite(b.outlets) && Number.isFinite(b.nations)).slice(0, 30);
 const view = (o: Opinion) => words(o.id) && TOPIC.has(o.topic) && words(o.headline) && is(o.summary) && is(o.outlet) && is(o.country) && day(o.publishedAt) && !!webLink(o.url) && Array.isArray(o.points) && Array.isArray(o.words) && (!o.other || (is(o.other.text) && !!webLink(o.other.url)));
 const check = (f: FactCheck) => words(f.id) && TOPIC.has(f.topic) && words(f.claim) && is(f.verdict) && is(f.truth) && is(f.outlet) && day(f.publishedAt) && !!webLink(f.url);
 
+/** More stories from one country. */
+export const soundStories = (x: unknown): Story[] => list<Story>(x, () => true).flatMap((s) => story(s) ?? []).slice(0, 60);
 /**
  * What comes over the internet is looked at before the app keeps it. A part that is broken or leads somewhere strange is left out,
  * so one bad story can never take the app down, not even when somebody changed the file on its way.
@@ -61,6 +64,7 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.coming ? { coming: list<ComingUp>(e.coming, (x) => is(x.date) && is(x.text) && Array.isArray(x.countries)) } : {}),
     ...(e.earth ? { earth: list<EarthEvent>(e.earth, (x) => is(x.kind) && is(x.title) && Number.isFinite(x.lat) && Number.isFinite(x.lng) && day(x.at)) } : {}),
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
+    ...(e.big ? { big: soundNews(e.big) } : {}),
     ...(e.tongues ? { tongues: list<string>(e.tongues, is) } : {}),
   };
 }

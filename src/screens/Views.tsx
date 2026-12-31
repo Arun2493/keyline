@@ -53,6 +53,19 @@ export function Views({ visible }: { visible: boolean }) {
   // Another choice is another deck, and that starts at the top.
   const key = `${kind} ${picks.join()}`;
   useEffect(() => setAt(0), [key]);
+  // Somebody found a piece with the search. It may be outside the choice, then the choice makes room.
+  const wish = useStore((s) => s.view);
+  useEffect(() => {
+    const o = wish ? edition?.opinions.find((x) => x.id === wish) : undefined, set = useStore.getState().set;
+    if (!wish) return;
+    if (!o) return set({ view: undefined });
+    const home: ViewPart = o.kind === 'Magazine' ? 'magazines' : 'editorials';
+    if (part !== home) return setPart(home);
+    const i = list.findIndex((x) => x.id === wish);
+    if (i < 0 && picks.join() !== `by:${o.outlet}`) return set({ viewPicks: { ...viewPicks, [home]: [`by:${o.outlet}`] } });
+    set({ view: undefined });
+    if (i >= 0) setTimeout(() => deck.current?.goTo(i, false), 80);
+  }, [wish, part, list]);
   const all = () => useStore.getState().set({ viewPicks: { ...viewPicks, [kind]: [] } });
   const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.view;
   const fg = facts || mag ? '#000000' : c.ink;
