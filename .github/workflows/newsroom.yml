@@ -1,0 +1,107 @@
+# The newsroom. Once an hour it reads the news sites, makes the edition and puts it online.
+# Start it by hand: Actions, Newsroom, Run workflow.
+# Switch the site on first: Settings, Pages, Source: GitHub Actions. Until then every run stops after a few seconds.
+name: Newsroom
+
+on:
+  schedule:
+    # Not at minute 0: GitHub is busiest then, and runs start late or not at all.
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# Never two at once. A run that has started may finish.
+concurrency:
+  group: newsroom
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    name: See if the site is switched on
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      site: ${{ steps.look.outputs.site }}
+    steps:
+      - name: Ask GitHub Pages
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || source=none
+          if [ "$source" = workflow ]; then
+            echo "site=on" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=The site is not switched on::Open Settings, Pages, and choose GitHub Actions as the source. The next run then makes the first edition."
+          fi
+
+  edition:
+    name: Make the edition
+    needs: ready
+    if: needs.ready.outputs.site == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Get what the last run remembered
+        uses: actions/cache/restore@v6
+        with:
+          path: newsroom/.cache
+          key: newsroom-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: newsroom-
+
+      - name: Read, choose, write and check
+        run: node newsroom/newsroom.mjs
+        # All of these are optional: Settings, Secrets and variables, Actions. What each one does is in newsroom/src/settings.ts.
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          WRITER_MODEL: ${{ vars.WRITER_MODEL }}
+          DAILY_BUDGET_USD: ${{ vars.DAILY_BUDGET_USD }}
+          STORIES: ${{ vars.STORIES }}
+          STORIES_PER_REGION: ${{ vars.STORIES_PER_REGION }}
+          ENTERTAINMENT: ${{ vars.ENTERTAINMENT }}
+          OPINIONS: ${{ vars.OPINIONS }}
+          FACT_CHECKS: ${{ vars.FACT_CHECKS }}
+          X_STORIES_A_DAY: ${{ vars.X_STORIES_A_DAY }}
+          EARTH: ${{ vars.EARTH }}
+          LOCAL_SITES: ${{ vars.LOCAL_SITES }}
+
+      # Also after a failed run, so nothing that was already written and paid for is lost.
+      - name: Remember it for the next run
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: newsroom/.cache
+          key: newsroom-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publish:
+    name: Put it online
+    needs: edition
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      - id: online
+        uses: actions/deploy-pages@v5
