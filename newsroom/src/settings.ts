@@ -17,12 +17,13 @@ export const settings = {
   model: env.WRITER_MODEL || 'claude-haiku-5-5',
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
   dailyUsd: num(env.DAILY_BUDGET_USD, 1),
-  stories: num(env.STORIES, 60),
+  stories: num(env.STORIES, 84),
   /** Films, series, music and games, on top of the news. */
   entertainment: num(env.ENTERTAINMENT, 14),
   /** At least this many stories from every part of the world. */
-  perRegion: num(env.STORIES_PER_REGION, 5),
-  opinions: num(env.OPINIONS, 28),
+  perRegion: num(env.STORIES_PER_REGION, 8),
+  /** Editorials and magazine pieces together. */
+  opinions: num(env.OPINIONS, 90),
   facts: num(env.FACT_CHECKS, 12),
   /** Posts from X are paid by the piece, so this is off until you add a key, and small by default. */
   xToken: env.X_BEARER_TOKEN || '',

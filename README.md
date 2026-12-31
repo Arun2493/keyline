@@ -2,14 +2,15 @@
 
 A world news app for Android and iPhone: the important stories from every continent, in plain words, with the key line highlighted, plus news and weather for the reader's own town.
 
-This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom's hourly timer is not switched on yet.
+This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom runs once an hour by itself: Actions, Newsroom.
 
 | Folder | What is in it |
 |---|---|
 | `App.tsx`, `src/` | The app (Expo, React Native, TypeScript) |
-| `newsroom/` | Made to run every hour: reads 1,298 feeds, chooses, writes, checks, publishes one file |
+| `newsroom/` | Made to run every hour: reads 1,364 feeds, chooses, writes, checks, reads the stories aloud, publishes one file |
 | `newsroom/src/prompts.ts` | What Claude is asked to do. Change the tone here |
 | `newsroom/src/check.ts` | The checks every story has to pass |
+| `newsroom/voice/` | Records every story with four natural voices |
 | `newsroom/web/` | The app for the browser, ready made |
 | `assets/` | Icons and the start screen |
 | `tools/` | Builds the source list, the local news list, the maps and the icons. Some of them need the full project |
@@ -25,10 +26,10 @@ npm run feeds           which news sites answer right now
 
 A test app for Android: Actions, Android test app, Run workflow. The file then appears under Releases.
 
-How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Only for "Near you" a phone reads a few sites of its own area by itself. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
+How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. Only for "Near you" a phone reads a few sites of its own area by itself. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
 
 ## Credits
 
-News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo.
+News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 
 The full notices are in [LICENSES.md](LICENSES.md).

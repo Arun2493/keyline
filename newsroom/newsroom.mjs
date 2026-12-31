@@ -40525,13 +40525,14 @@ var ENTRIES = RAW.trim().split("\n").map((line) => {
   const [names2, meaning] = line.split(" = ");
   const all = names2.split("|");
   const esc2 = all.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b2) => b2.length - a.length);
-  const caps = /^[A-Z0-9]{2,}$/.test(all[0]) || all[0] === "AI";
-  return { term: all[0], meaning, re: new RegExp(`(^|[^\\p{L}\\p{N}])(${esc2.join("|")})(?=$|[^\\p{L}\\p{N}])`, caps ? "u" : "iu") };
+  const short = (n) => /^[A-Z0-9]{2,}$/.test(n);
+  const find = (list3, flags2) => list3.length ? [new RegExp(`(^|[^\\p{L}\\p{N}])(${list3.join("|")})(?=$|[^\\p{L}\\p{N}])`, flags2)] : [];
+  return { term: all[0], meaning, re: [...find(esc2.filter(short), "u"), ...find(esc2.filter((n) => !short(n)), short(all[0]) ? "u" : "iu")] };
 });
 function hardWords(text3, max = 3) {
   const out = [];
   for (const e of ENTRIES) {
-    const m = e.re.exec(text3);
+    const m = e.re.map((re2) => re2.exec(text3)).filter((x) => !!x).sort((a, b2) => a.index - b2.index)[0];
     if (m) out.push({ term: m[2].length > 2 ? m[2].replace(/^./, (c2) => c2.toUpperCase()) : m[2], meaning: e.meaning, at: m.index });
   }
   return out.sort((a, b2) => a.at - b2.at).slice(0, max).map(({ term, meaning }) => ({ term, meaning }));
@@ -40833,6 +40834,7 @@ function storyId(c2) {
   const first = [...c2.docs].sort((a, b2) => a.published - b2.published || (a.url < b2.url ? -1 : 1))[0];
   return hash(first.url);
 }
+var MOST_VIEWS = { editorials: 48, magazines: 60 };
 function opinionFrom(d) {
   if (wordCount(d.summary) < 10) return null;
   const summary2 = shorten(d.summary, 60);
@@ -40840,7 +40842,8 @@ function opinionFrom(d) {
   return {
     id: hash(d.url),
     kind: d.magazine ? "Magazine" : /editorial/i.test(`${d.url} ${d.title}`) ? "Editorial" : /theconversation/.test(d.url) ? "Analysis" : "Opinion",
-    topic: guessTopic(d.title, summary2),
+    // A science magazine writes about science, also when the words do not say so.
+    topic: guessTopic(d.title, summary2, d.topic),
     outlet: d.outlet,
     country: d.country,
     author: d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0,
@@ -40870,7 +40873,7 @@ function choose(ranked, want, topicOf2, countryOf) {
   for (const c2 of rest) if (picked.length < want) picked.push(c2);
   return picked.sort((a, b2) => b2.score - a.score);
 }
-var LEAST_PER_REGION = 4;
+var LEAST_PER_REGION = 8;
 var LEAST_SHOW = 10;
 function editionFrom(news, opinion, now2, want = 45, checks = []) {
   const ranked = rank(group(news), now2);
@@ -40899,7 +40902,7 @@ function editionFrom(news, opinion, now2, want = 45, checks = []) {
     return s ? [s] : [];
   });
   const views = opinion.filter((d) => now2 - d.published < 7 * 864e5).map(opinionFrom).filter((o) => !!o);
-  const opinions = [...takeTurns(views.filter((o) => o.kind !== "Magazine"), 3, 18, 6), ...takeTurns(views.filter((o) => o.kind === "Magazine"), 3, 14, 6)];
+  const opinions = [...takeTurns(views.filter((o) => o.kind !== "Magazine"), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === "Magazine"), 3, MOST_VIEWS.magazines, 24)];
   return {
     version: 1,
     generatedAt: new Date(now2).toISOString(),
@@ -41151,12 +41154,13 @@ var settings = {
   model: env.WRITER_MODEL || "claude-haiku-5-5",
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
   dailyUsd: num(env.DAILY_BUDGET_USD, 1),
-  stories: num(env.STORIES, 60),
+  stories: num(env.STORIES, 84),
   /** Films, series, music and games, on top of the news. */
   entertainment: num(env.ENTERTAINMENT, 14),
   /** At least this many stories from every part of the world. */
-  perRegion: num(env.STORIES_PER_REGION, 5),
-  opinions: num(env.OPINIONS, 28),
+  perRegion: num(env.STORIES_PER_REGION, 8),
+  /** Editorials and magazine pieces together. */
+  opinions: num(env.OPINIONS, 90),
   facts: num(env.FACT_CHECKS, 12),
   /** Posts from X are paid by the piece, so this is off until you add a key, and small by default. */
   xToken: env.X_BEARER_TOKEN || "",
@@ -42267,7 +42271,7 @@ For each post give its number, the person's role in a few words (only if their p
 };
 
 // newsroom/src/wikimedia.ts
-var headers = { "User-Agent": `${settings.app}Newsroom/1.0 (${settings.site}/support.html; ${settings.email})` };
+var headers = { "User-Agent": `${settings.app}Newsroom/1.0 (${settings.site}/support.html)` };
 var pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 var next = 0;
 async function polite(url) {
@@ -42757,9 +42761,9 @@ async function writeOpinions(list3, claude, state, at, log2) {
   const rested = list3.filter((a) => a.summary.length > 60 && !/\b(podcast|crossword|horoscope|quiz|newsletter|letters? to the editor|cartoon)\b/i.test(a.title)).sort((a, b2) => b2.published - a.published);
   const line = ["opinion", "magazine"].flatMap((kind) => takeTurns(
     rested.filter((a) => a.kind === kind && state.opinions[a.id]?.opinion !== null).map((a) => ({ a, outlet: a.outlet, country: a.country, publishedAt: new Date(a.published).toISOString() })),
-    2,
-    Math.ceil(settings.opinions * (kind === "opinion" ? 0.65 : 0.5)),
-    6
+    3,
+    Math.ceil(settings.opinions * (kind === "opinion" ? 0.5 : 0.6)),
+    kind === "opinion" ? 12 : 24
   ).map((x) => x.a));
   const bag = new Map(rested.map((a) => [a.id, new Set(tokens(`${state.gists[a.id]?.title ?? a.title} ${a.summary.slice(0, 400)}`))]));
   let made = 0;
@@ -42818,7 +42822,7 @@ ${a.summary}`, [a.published, at], go === 1);
   });
   const out = line.map((a) => state.opinions[a.id]?.opinion).filter((o) => !!o);
   log2(`Wrote ${made} new editorials and magazine pieces, ${out.length} in this edition`);
-  return ["opinion", "magazine"].flatMap((k) => takeTurns(out.filter((o) => o.kind === "Magazine" === (k === "magazine")), 2, settings.opinions));
+  return ["opinion", "magazine"].flatMap((k) => takeTurns(out.filter((o) => o.kind === "Magazine" === (k === "magazine")), 3, settings.opinions));
 }
 
 // newsroom/src/pages.ts
@@ -42907,14 +42911,14 @@ function privacyPage() {
 <p>The app works without it. If you tap \u201CUse my location\u201D, your phone tells the app roughly where you are. The app looks for the nearest town on the phone itself and keeps only that town. Your position is never sent to us or to anyone else.</p>
 <p>The town is used for two things. A weather service is asked for the weather of the town. And your phone reads a few news sites of that area. You can type a city instead, choose another one, or tap \u201CForget it\u201D in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
 <h2>What your phone downloads</h2>
-<p>To show the news, the app downloads text and photos from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
-<p>GitHub, which hosts our news file and our copies of the photos (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open \u201CEarth now\u201D, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
+<p>To show the news and read it aloud, the app downloads text, photos and sound from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
+<p>GitHub, which hosts our news file, our copies of the photos and the recordings of the stories (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open \u201CEarth now\u201D, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
 <h2>Links</h2>
 <p>When you open an article, a post on X or a search, you visit that company\u2019s site, and its own privacy rules apply.</p>
 <h2>Reminders</h2>
 <p>Reminders are made on your phone. We do not send them, and we cannot see whether you open them.</p>
 <h2>AI</h2>
-<p>AI helps to write the stories. It gets news reports only. Nothing about you is sent to it.</p>
+<p>AI helps to write the stories, and computer voices read them aloud. Both get news reports only. Nothing about you is sent to them.</p>
 <h2>Children</h2>
 <p>The app is made for a general audience. It does not knowingly collect data from anyone, and that includes children.</p>
 <h2>Changes and questions</h2>
@@ -47424,7 +47428,7 @@ function western(bytes) {
 }
 
 // newsroom/src/read.ts
-var AGENT = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html; ${settings.email})`;
+var AGENT = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html)`;
 var ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
 var wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function download2(url) {

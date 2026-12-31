@@ -1,4 +1,4 @@
-# The newsroom. Once an hour it reads the news sites, makes the edition and puts it online.
+# The newsroom. Once an hour it reads the news sites, makes the edition, reads it aloud and puts it online.
 # Start it by hand: Actions, Newsroom, Run workflow.
 # Switch the site on first: Settings, Pages, Source: GitHub Actions. Until then every run stops after a few seconds.
 name: Newsroom
@@ -43,7 +43,7 @@ jobs:
     needs: ready
     if: needs.ready.outputs.site == 'on'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -78,6 +78,39 @@ jobs:
           X_STORIES_A_DAY: ${{ vars.X_STORIES_A_DAY }}
           EARTH: ${{ vars.EARTH }}
           LOCAL_SITES: ${{ vars.LOCAL_SITES }}
+
+      # The voices for "Read aloud". They are free and run right here. If any of this fails, the edition still goes out and phones read with their own voice.
+      - name: Get the voices
+        id: voice
+        continue-on-error: true
+        uses: actions/cache@v6
+        with:
+          path: ~/keyline-voice
+          key: voice-kokoro-1.0-fp16
+
+      - name: Download the voices, only the first time
+        if: steps.voice.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          mkdir -p ~/keyline-voice && cd ~/keyline-voice
+          { curl -fsSL --retry 3 -o kokoro.onnx "$from/kokoro-v1.0.fp16.onnx" && curl -fsSL --retry 3 -o voices.bin "$from/voices-v1.0.bin" &&
+            printf '%s  %s\n' c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204 kokoro.onnx bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d voices.bin | sha256sum -c -
+          } || { rm -rf ~/keyline-voice; exit 1; }
+
+      - uses: actions/setup-python@v7
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: newsroom/voice/requirements.txt
+
+      - name: Read the stories aloud
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r newsroom/voice/requirements.txt
+          python newsroom/voice/record.py --minutes 15
 
       # Also after a failed run, so nothing that was already written and paid for is lost.
       - name: Remember it for the next run

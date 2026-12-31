@@ -5,12 +5,15 @@ import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic
 import { REGIONS, regionName, regionOf, regionsOf } from './lib/geo';
 import { now } from './lib/time';
 import { TOPICS, topicName } from './lib/topics';
+import type { VoiceChoice } from './lib/voices';
 
 export interface Reminder { on: boolean; at: string }
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
   textSize: number;
   pictures: boolean;
+  /** Who reads aloud, and how fast. */
+  voice: VoiceChoice;
   speech: number;
   morning: Reminder;
   evening: Reminder;
@@ -29,6 +32,9 @@ export type Choice = 'following' | 'mine' | 'near' | Topic | `at:${Region}`;
  * `visit` is a deck that another page opened, such as Africa from the world map. Empty means every story. The reader's choice stays as it is.
  */
 export interface Look { picks: Choice[]; visit?: Choice[]; unread?: boolean }
+/** Editorials and magazines have a choice of their own: topics, parts of the world and publications. */
+export type ViewPart = 'editorials' | 'magazines';
+export type ViewPick = Topic | `at:${Region}` | `by:${string}`;
 export type Tab = 'today' | 'views' | 'world' | 'recap' | 'you';
 export type Load = 'idle' | 'loading' | 'ready' | 'offline' | 'empty';
 
@@ -73,6 +79,8 @@ interface State {
   visit?: Choice[];
   /** Leave out what was read. */
   unread: boolean;
+  /** The choice on the page with editorials and magazines. Empty means the newest from everywhere. */
+  viewPicks: Record<ViewPart, ViewPick[]>;
   /** Continents chosen on the World page. Empty means all of them. */
   continents: Region[];
   /** The two parts of the World page, and the kinds of events that "Earth now" shows. */
@@ -121,7 +129,7 @@ export const useStore = create<State>()(
       weather: {},
       warned: {},
       settings: {
-        theme: 'system', textSize: 1, pictures: true, speech: 1,
+        theme: 'system', textSize: 1, pictures: true, voice: 'all', speech: 1,
         morning: { on: false, at: '07:30' }, evening: { on: true, at: '20:30' }, weekly: { on: true, at: '18:00' }, big: false, storms: true,
       },
       swiped: false,
@@ -129,6 +137,7 @@ export const useStore = create<State>()(
       tab: 'today',
       picks: [],
       unread: false,
+      viewPicks: { editorials: [], magazines: [] },
       continents: [],
       world: 'news',
       kinds: [],
@@ -177,11 +186,11 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         edition: s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered,
+        picks: s.picks, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, been: k.been ?? {}, picks: (k.picks ?? []).filter(known), settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, been: k.been ?? {}, picks: (k.picks ?? []).filter(known), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
@@ -232,6 +241,29 @@ export function lookName({ picks, visit, unread }: Look): string {
   if (!names.length) return unread ? 'To read' : visit ? 'All stories' : 'Top stories';
   if (names.length === 1) return names[0];
   return names.length === 2 && names.join(' and ').length <= 18 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`;
+}
+
+/** Everything a piece can be found under. */
+export function tagsOf(o: Opinion): ViewPick[] {
+  const r = regionOf(o.country);
+  return [o.topic, `by:${o.outlet}`, ...(r ? [`at:${r}` as const] : [])];
+}
+/** All editorials or all magazine pieces of an edition, without the outlets the reader switched off. */
+export const piecesOf = (part: ViewPart, e: Edition | undefined, off: string[]): Opinion[] =>
+  (e?.opinions ?? []).filter((o) => (o.kind === 'Magazine') === (part === 'magazines') && !off.includes(o.outlet));
+/** How many pieces the page opens with. They come in turns from every country, so the first ones are a fair mix. */
+export const VIEWS_FRONT = 30;
+/** What the page shows for a choice. A piece is in when it fits one of the picks. */
+export function viewsFor(part: ViewPart, picks: ViewPick[], e: Edition | undefined, off: string[]): Opinion[] {
+  const all = piecesOf(part, e, off);
+  return picks.length ? all.filter((o) => tagsOf(o).some((t) => picks.includes(t))) : all.slice(0, VIEWS_FRONT);
+}
+export const viewPickName = (p: ViewPick) => (p.startsWith('by:') ? p.slice(3) : p.startsWith('at:') ? regionName(p.slice(3) as Region) : topicName(p as Topic));
+/** The name of a choice, short enough for a small phone. */
+export function viewName(part: ViewPart, picks: ViewPick[]): string {
+  const names = picks.map(viewPickName).sort((a, b) => a.length - b.length);
+  if (!names.length) return part === 'magazines' ? 'All magazines' : 'All editorials';
+  return names.length === 1 ? names[0] : names.length === 2 && names.join(' and ').length <= 20 ? names.join(' and ') : `${names[0]} and ${names.length - 1} more`;
 }
 
 /** The place of the reader, if we know it. */

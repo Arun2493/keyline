@@ -92,14 +92,14 @@ export function privacyPage(): string {
 <p>The app works without it. If you tap “Use my location”, your phone tells the app roughly where you are. The app looks for the nearest town on the phone itself and keeps only that town. Your position is never sent to us or to anyone else.</p>
 <p>The town is used for two things. A weather service is asked for the weather of the town. And your phone reads a few news sites of that area. You can type a city instead, choose another one, or tap “Forget it” in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
 <h2>What your phone downloads</h2>
-<p>To show the news, the app downloads text and photos from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
-<p>GitHub, which hosts our news file and our copies of the photos (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open “Earth now”, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
+<p>To show the news and read it aloud, the app downloads text, photos and sound from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
+<p>GitHub, which hosts our news file, our copies of the photos and the recordings of the stories (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open “Earth now”, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
 <h2>Links</h2>
 <p>When you open an article, a post on X or a search, you visit that company’s site, and its own privacy rules apply.</p>
 <h2>Reminders</h2>
 <p>Reminders are made on your phone. We do not send them, and we cannot see whether you open them.</p>
 <h2>AI</h2>
-<p>AI helps to write the stories. It gets news reports only. Nothing about you is sent to it.</p>
+<p>AI helps to write the stories, and computer voices read them aloud. Both get news reports only. Nothing about you is sent to them.</p>
 <h2>Children</h2>
 <p>The app is made for a general audience. It does not knowingly collect data from anyone, and that includes children.</p>
 <h2>Changes and questions</h2>

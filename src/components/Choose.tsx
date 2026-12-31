@@ -12,8 +12,8 @@ import { Drawing } from './StoryArt';
 import { Where } from './Where';
 import { Button, Icon, Option, Options, Press, tick, Toggle, Txt } from './ui';
 
-const ART: Record<Topic, Scene | Show> = { world: 'government', business: 'market', tech: 'chip', science: 'space', health: 'health', climate: 'storm', sport: 'football', entertainment: 'film', culture: 'museum' };
-const GAP = 8;
+export const ART: Record<Topic, Scene | Show> = { world: 'government', business: 'market', tech: 'chip', science: 'space', health: 'health', climate: 'storm', sport: 'football', entertainment: 'film', culture: 'museum' };
+export const GAP = 8;
 
 /** What do you want to read? Any number of topics and places. A second tap takes one away again. */
 export function Choose({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -83,18 +83,19 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
-const PIC = 66;
+export const PIC = 66;
+const STORIES = ['story', 'stories'] as const;
 /** One choice with its picture. A choice that is on turns its name around and has a tick. */
-function Tile({ name, count, on, color, width, onPress, children }: { name: string; count?: number; on: boolean; color: string; width: number; onPress: () => void; children: React.ReactNode }) {
+export function Tile({ name, count, on, color, width, onPress, children, unit = STORIES }: { name: string; count?: number; on: boolean; color: string; width: number; onPress: () => void; children: React.ReactNode; unit?: readonly [string, string] }) {
   const { c, k } = useTheme();
   const size = fit([16, 15, 14, 13, 12, 11], (x) => textWidth(name, x * k, 'extra', true), width - 20);
   return (
-    <Press role="checkbox" selected={on} label={`${name}, ${count ?? 0} ${count === 1 ? 'story' : 'stories'}`} hit={3} onPress={() => { tick(); onPress(); }}
+    <Press role="checkbox" selected={on} label={`${name}, ${count ?? 0} ${unit[count === 1 ? 0 : 1]}`} hit={3} onPress={() => { tick(); onPress(); }}
       style={{ width, borderRadius: 13, overflow: 'hidden', backgroundColor: color }}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
       <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 9, backgroundColor: on ? c.ink : color }}>
         <Txt size={size} lh={21} font="extra" tight color={on ? c.bg : '#000000'} numberOfLines={1}>{name}</Txt>
-        {count === undefined ? null : <Txt size={13} lh={17} font="medium" color={on ? c.bg : '#000000'}>{count} {count === 1 ? 'story' : 'stories'}</Txt>}
+        {count === undefined ? null : <Txt size={13} lh={17} font="medium" color={on ? c.bg : '#000000'}>{count} {unit[count === 1 ? 0 : 1]}</Txt>}
       </View>
       {on ? <View style={{ position: 'absolute', top: 7, right: 7 }}><Sign on color={c.ink} back={c.bg} /></View> : null}
     </Press>
@@ -102,7 +103,7 @@ function Tile({ name, count, on, color, width, onPress, children }: { name: stri
 }
 
 /** A plus before, a tick after. */
-function Sign({ on, color, back }: { on: boolean; color: string; back: string }) {
+export function Sign({ on, color, back }: { on: boolean; color: string; back: string }) {
   return (
     <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color : 'transparent', borderWidth: on ? 0 : 2, borderColor: color }}>
       <Icon name={on ? 'check' : 'plus'} size={17} weight={on ? 3.8 : 2.8} color={on ? back : color} />

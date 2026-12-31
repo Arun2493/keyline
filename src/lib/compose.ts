@@ -90,6 +90,9 @@ export function storyId(c: Cluster): string {
   return hash(first.url);
 }
 
+/** Editorials and magazine pieces in one edition. The page opens with the first ones, and the reader finds the rest by topic, place and publication. */
+export const MOST_VIEWS = { editorials: 48, magazines: 60 };
+
 export function opinionFrom(d: Doc): Opinion | null {
   if (wordCount(d.summary) < 10) return null;
   const summary = shorten(d.summary, 60);
@@ -97,7 +100,8 @@ export function opinionFrom(d: Doc): Opinion | null {
   return {
     id: hash(d.url),
     kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
-    topic: guessTopic(d.title, summary),
+    // A science magazine writes about science, also when the words do not say so.
+    topic: guessTopic(d.title, summary, d.topic),
     outlet: d.outlet,
     country: d.country,
     author: d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined,
@@ -130,8 +134,8 @@ export function choose(ranked: Cluster[], want: number, topicOf: (c: Cluster) =>
   return picked.sort((a, b) => b.score - a.score);
 }
 
-/** At least this many stories from every part of the world, as long as anything was reported there. */
-export const LEAST_PER_REGION = 4;
+/** At least this many stories from every part of the world, as long as that much was reported there. */
+export const LEAST_PER_REGION = 8;
 /** Films, series, music and games in each edition, from as many countries as possible. */
 export const LEAST_SHOW = 10;
 
@@ -163,7 +167,7 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     return s ? [s] : [];
   });
   const views = opinion.filter((d) => now - d.published < 7 * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
-  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, 18, 6), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), 3, 14, 6)];
+  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), 3, MOST_VIEWS.magazines, 24)];
   return {
     version: 1,
     generatedAt: new Date(now).toISOString(),

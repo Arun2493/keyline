@@ -13,7 +13,8 @@ export interface SourceRow { url: string; outlet: string; country: string; topic
 export interface Article extends Doc { lang: string; kind?: SourceRow['kind'] }
 export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
 
-const AGENT = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html; ${settings.email})`;
+/** How we introduce ourselves to every site. The page it names says who we are and how to reach us. */
+const AGENT = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html)`;
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

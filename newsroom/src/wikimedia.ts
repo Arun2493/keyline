@@ -1,7 +1,7 @@
 import { settings } from './settings';
 
-/** Wikimedia asks every program to say who runs it. */
-const headers = { 'User-Agent': `${settings.app}Newsroom/1.0 (${settings.site}/support.html; ${settings.email})` };
+/** Wikimedia asks every program to say who runs it. The page it names has our contact. */
+const headers = { 'User-Agent': `${settings.app}Newsroom/1.0 (${settings.site}/support.html)` };
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 /** It also asks programs to go easy: one question at a time, about seven a second, and a break when it says so. */

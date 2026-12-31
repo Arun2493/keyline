@@ -131,20 +131,22 @@ wicket|wickets = In cricket, getting a batter out.
 penalty shootout|penalty shoot-out = Taking turns at penalty kicks to settle a drawn match.
 `;
 
-type Entry = { term: string; meaning: string; re: RegExp };
+type Entry = { term: string; meaning: string; re: RegExp[] };
 const ENTRIES: Entry[] = RAW.trim().split('\n').map((line) => {
   const [names, meaning] = line.split(' = ');
   const all = names.split('|');
   const esc = all.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length);
-  const caps = /^[A-Z0-9]{2,}$/.test(all[0]) || all[0] === 'AI';
-  return { term: all[0], meaning, re: new RegExp(`(^|[^\\p{L}\\p{N}])(${esc.join('|')})(?=$|[^\\p{L}\\p{N}])`, caps ? 'u' : 'iu') };
+  const short = (n: string) => /^[A-Z0-9]{2,}$/.test(n);
+  const find = (list: string[], flags: string) => (list.length ? [new RegExp(`(^|[^\\p{L}\\p{N}])(${list.join('|')})(?=$|[^\\p{L}\\p{N}])`, flags)] : []);
+  // Short forms count in capital letters only: WHO is the health agency, "who" is not.
+  return { term: all[0], meaning, re: [...find(esc.filter(short), 'u'), ...find(esc.filter((n) => !short(n)), short(all[0]) ? 'u' : 'iu')] };
 });
 
 /** Up to `max` hard words found in the text, with their easy meaning. */
 export function hardWords(text: string, max = 3): Word[] {
   const out: (Word & { at: number })[] = [];
   for (const e of ENTRIES) {
-    const m = e.re.exec(text);
+    const m = e.re.map((re) => re.exec(text)).filter((x) => !!x).sort((a, b) => a.index - b.index)[0];
     if (m) out.push({ term: m[2].length > 2 ? m[2].replace(/^./, (c) => c.toUpperCase()) : m[2], meaning: e.meaning, at: m.index });
   }
   return out.sort((a, b) => a.at - b.at).slice(0, max).map(({ term, meaning }) => ({ term, meaning }));

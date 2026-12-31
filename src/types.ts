@@ -68,6 +68,8 @@ export interface Story {
   aid?: Aid;
   words: Word[];
   picture?: Picture;
+  /** The story read aloud by the newsroom: where the recordings are, and which voices are ready. See src/lib/voices.ts. */
+  voice?: { at: string; by: string[] };
   posts?: XPost[];
   /** Encyclopedia articles for readers who want to know more. */
   more?: { title: string; url: string }[];

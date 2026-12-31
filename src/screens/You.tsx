@@ -19,6 +19,7 @@ import { placeNote } from '../lib/places';
 import { allowed, example, plan } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
 import { now } from '../lib/time';
+import { VOICES } from '../lib/voices';
 import { choiceList, homeOf, isStory, useStore } from '../store';
 import { F, MARKER, TEXT_STEPS, useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
@@ -122,8 +123,11 @@ export function You() {
       <Chips>{TEXT_STEPS.map((_, i) => <Chip key={i} on={settings.textSize === i} onPress={() => setSettings({ textSize: i })}>{['Small', 'Normal', 'Large', 'Extra large'][i]}</Chip>)}</Chips>
       <Label>Colours</Label>
       <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'Light', dark: 'Dark' }[t]}</Chip>)}</Chips>
-      <Label>Reading aloud</Label>
+      <Label>Who reads aloud</Label>
+      <Chips>{VOICES.map((v) => <Chip key={v.key} on={settings.voice === v.key} onPress={() => setSettings({ voice: v.key })}>{v.name}</Chip>)}</Chips>
+      <Label>How fast</Label>
       <Chips>{[0.85, 1, 1.2].map((v, i) => <Chip key={v} on={settings.speech === v} onPress={() => setSettings({ speech: v })}>{['Slow', 'Normal', 'Fast'][i]}</Chip>)}</Chips>
+      <Note>Tap the headphones on a story to listen. Without a connection, your phone reads with its own voice.</Note>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 18 }}>
         <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Show photos</Txt><Txt size={14.5} lh={20} color={c.soft}>Off saves data. You get drawings instead.</Txt></View>
         <Toggle on={settings.pictures} onPress={() => setSettings({ pictures: !settings.pictures })} label="Show photos" />
@@ -271,6 +275,7 @@ function How() {
         : <P>The words on each story come from the outlet named under it. Tap the list button to read the full report on the outlet’s own site.</P>}
       {PREVIEW ? <P>This preview is one fixed edition, written by Claude on 30 December 2026 from the outlets listed on each story.</P> : null}
       <P>Editorials and magazine pieces are opinions. They have their own pages and colours so you can always tell them from news. Where we can, we show the other side.</P>
+      {ai ? <P>The voices that read the stories are made by a computer as well. They are from Kokoro, which everybody may use.</P> : null}
       <P>We name who pays for an outlet when we are sure: a government, a public broadcaster, a non-profit or a private owner.</P>
       {ai ? <P>Photos come from Wikimedia Commons under free licences, with the photographer’s name on each. A line on every photo says what it shows, because many come from an archive and not from the event itself. When no photo fits a story, you see a drawing.</P>
         : <P>Photos come from the outlet named on them. When there is no photo, you see a drawing.</P>}
@@ -284,7 +289,7 @@ function Privacy() {
     <>
       <P>{APP_NAME} has no accounts, no ads and no tracking. Nothing about you comes to us.</P>
       <P>What you read, save and follow, and the places you choose, stay on this phone. Delete the app and it is gone.</P>
-      <P>To show the news, your phone downloads text and photos from the internet. Like any website, those servers can see your IP address. For the weather, it asks a weather service about the places you chose.</P>
+      <P>To show the news and read it aloud, your phone downloads text, photos and sound from the internet. Like any website, those servers can see your IP address. For the weather, it asks a weather service about the places you chose.</P>
       <P>If you let the app find your place, the phone tells it roughly where you are. The app looks for the nearest town on the phone, keeps only that town, and never sends your position to anyone. A weather service is asked for the weather of the town, and your phone reads a few news sites of that area. You can forget your place at any time under You. When you open an article, X or a search, you are on that company’s site and its own rules apply.</P>
       <P>Reminders are made on your phone. No message leaves it.</P>
       {PREVIEW ? null : <P>{`Questions: ${SUPPORT_EMAIL}. The full policy is at ${SITE_URL}/privacy.html`}</P>}

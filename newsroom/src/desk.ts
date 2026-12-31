@@ -294,7 +294,7 @@ export async function writeOpinions(list: Article[], claude: Claude, state: Stat
   const rested = list.filter((a) => a.summary.length > 60 && !/\b(podcast|crossword|horoscope|quiz|newsletter|letters? to the editor|cartoon)\b/i.test(a.title)).sort((a, b) => b.published - a.published);
   const line = (['opinion', 'magazine'] as const).flatMap((kind) => takeTurns(
     rested.filter((a) => a.kind === kind && state.opinions[a.id]?.opinion !== null).map((a) => ({ a, outlet: a.outlet, country: a.country, publishedAt: new Date(a.published).toISOString() })),
-    2, Math.ceil(settings.opinions * (kind === 'opinion' ? 0.65 : 0.5)), 6,
+    3, Math.ceil(settings.opinions * (kind === 'opinion' ? 0.5 : 0.6)), kind === 'opinion' ? 12 : 24,
   ).map((x) => x.a));
   const bag = new Map(rested.map((a) => [a.id, new Set(tokens(`${state.gists[a.id]?.title ?? a.title} ${a.summary.slice(0, 400)}`))]));
   let made = 0;
@@ -343,5 +343,5 @@ export async function writeOpinions(list: Article[], claude: Claude, state: Stat
   const out = line.map((a) => state.opinions[a.id]?.opinion).filter((o): o is Opinion => !!o);
   log(`Wrote ${made} new editorials and magazine pieces, ${out.length} in this edition`);
   // Countries take turns in the list as well.
-  return (['opinion', 'magazine'] as const).flatMap((k) => takeTurns(out.filter((o) => (o.kind === 'Magazine') === (k === 'magazine')), 2, settings.opinions));
+  return (['opinion', 'magazine'] as const).flatMap((k) => takeTurns(out.filter((o) => (o.kind === 'Magazine') === (k === 'magazine')), 3, settings.opinions));
 }

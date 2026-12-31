@@ -1,19 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Deck } from '../components/Deck';
+import { ChooseViews } from '../components/ChooseViews';
+import { Deck, DeckHandle } from '../components/Deck';
 import { DotMap } from '../components/DotMap';
 import { Me } from '../components/Me';
 import { Safe } from '../components/Safe';
 import { OpinionCard, sceneFor } from '../components/OpinionCard';
-import { MAX_WIDTH } from '../components/Sheet';
+import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
-import { Button, Icon, IconName, Press, tick, Txt } from '../components/ui';
+import { Button, Icon, IconName, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
 import { countryName } from '../lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
 import { ago } from '../lib/time';
-import { useStore } from '../store';
+import { piecesOf, useStore, viewName, ViewPart, viewsFor } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { FactCheck, Opinion } from '../types';
 
@@ -35,13 +36,24 @@ export function Switch2<T extends string>({ value, options, onPick, fg, bg }: { 
 export function Views({ visible }: { visible: boolean }) {
   const { c } = useTheme();
   const inset = useSafeAreaInsets();
-  const opinions = useStore((s) => s.edition?.opinions);
+  const edition = useStore((s) => s.edition);
   const read = useStore((s) => s.read);
-  const [part, setPart] = useState<'editorials' | 'magazines' | 'facts'>('editorials');
+  const off = useStore((s) => s.outletsOff);
+  const viewPicks = useStore((s) => s.viewPicks);
+  const [part, setPart] = useState<ViewPart | 'facts'>('editorials');
   const [at, setAt] = useState(0);
-  const list = useMemo(() => (opinions ?? []).filter((o) => (o.kind === 'Magazine') === (part === 'magazines')), [opinions, part]);
+  const [sheet, setSheet] = useState<'choose' | 'list' | null>(null);
+  const deck = useRef<DeckHandle>(null);
   const mag = part === 'magazines';
   const facts = part === 'facts';
+  const kind: ViewPart = mag ? 'magazines' : 'editorials', picks = viewPicks[kind];
+  const list = useMemo(() => viewsFor(kind, picks, edition, off), [edition?.generatedAt, kind, picks, off]);
+  const more = useMemo(() => piecesOf(kind, edition, off).length - list.length, [list]);
+  const name = viewName(kind, picks), done = list.filter((x) => read[x.id]).length;
+  // Another choice is another deck, and that starts at the top.
+  const key = `${kind} ${picks.join()}`;
+  useEffect(() => setAt(0), [key]);
+  const all = () => useStore.getState().set({ viewPicks: { ...viewPicks, [kind]: [] } });
   const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.field;
   const fg = facts || mag ? '#000000' : c.onField;
   const cards: (Opinion | { id: string; end: true })[] = [...list, { id: 'end', end: true }];
@@ -53,18 +65,54 @@ export function Views({ visible }: { visible: boolean }) {
         <Me color={fg} />
       </View>
       {facts ? <Facts /> : null}
-      {facts ? null : <View style={{ flexDirection: 'row', gap: 3, paddingHorizontal: 22, height: 9 }}>
+      {facts ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
+        <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)' }}>
+          <Txt size={16} lh={21} font="bold" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1 }}>{name}</Txt>
+          <Icon name="chevron-down" size={18} weight={2.6} color={fg} />
+        </Press>
+        <View style={{ flex: 1 }} />
+        {list.length ? <Press label={`${done} of ${list.length} read. See the list`} hit={8} onPress={() => { tick(); setSheet('list'); }} style={{ height: 36, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Txt size={14} lh={19} font="bold" color={fg} maxFontSizeMultiplier={1.05}>{`${done} of ${list.length} read`}</Txt>
+          <Icon name="list" size={18} color={fg} />
+        </Press> : null}
+      </View>}
+      {facts ? null : <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 22, height: 9 }}>
         {list.map((x, i) => <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: fg, opacity: i === at ? 1 : read[x.id] ? 0.6 : 0.25 }} />)}
       </View>}
       {facts ? null : list.length ? (
-        <Deck key={part} items={cards} onIndex={setAt} bg={bg} render={(x, _i, active, h) => <Safe what="story" link={'end' in x ? undefined : x.url}>{'end' in x ? <ViewsEnd height={h} list={list} mag={mag} onSwap={() => { setPart(mag ? 'editorials' : 'magazines'); setAt(0); }} onFacts={() => { setPart('facts'); setAt(0); }} /> : <OpinionCard item={x} active={active && visible} height={h} />}</Safe>} />
+        <Deck key={key} ref={deck} items={cards} onIndex={setAt} bg={bg} render={(x, _i, active, h) => <Safe what="story" link={'end' in x ? undefined : x.url}>{'end' in x ? <ViewsEnd height={h} list={list} mag={mag} more={more} onChoose={() => setSheet('choose')} onSwap={() => { setPart(mag ? 'editorials' : 'magazines'); setAt(0); }} onFacts={() => { setPart('facts'); setAt(0); }} /> : <OpinionCard item={x} active={active && visible && !sheet} height={h} />}</Safe>} />
       ) : (
         <View style={{ flex: 1, padding: 28, justifyContent: 'center', gap: 12 }}>
-          <Txt size={32} lh={36} font="serifMedium" color={fg}>{mag ? 'No magazine pieces in this edition' : 'No editorials in this edition'}</Txt>
+          <Txt size={32} lh={36} font="serifMedium" color={fg}>{picks.length ? `Nothing from ${name} in this edition` : mag ? 'No magazine pieces in this edition' : 'No editorials in this edition'}</Txt>
           <Txt size={18} lh={26} color={fg}>New ones are added through the day.</Txt>
+          {picks.length ? <Press onPress={all} label={mag ? 'Show all magazines' : 'Show all editorials'} style={{ minHeight: 48, borderRadius: 8, borderWidth: 2, borderColor: fg, alignItems: 'center', justifyContent: 'center' }}><Txt size={16} lh={21} font="bold" color={fg}>{mag ? 'Show all magazines' : 'Show all editorials'}</Txt></Press> : null}
         </View>
       )}
+      <ChooseViews part={kind} open={sheet === 'choose'} onClose={() => setSheet(null)} />
+      <Sheet open={sheet === 'list'} onClose={() => setSheet(null)} title={name} tall>
+        {list.map((x, i) => <PieceRow key={x.id} x={x} read={!!read[x.id]} onPress={() => { setSheet(null); setTimeout(() => deck.current?.goTo(i, false), 200); }} />)}
+      </Sheet>
     </View>
+  );
+}
+
+/** One line in the list: who wrote it, and what about. */
+function PieceRow({ x, read, onPress }: { x: Opinion; read: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <>
+      <Press onPress={onPress} label={`${x.outlet}: ${x.headline}. ${read ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <TopicTag topic={x.topic} size={12.5} />
+            <Txt size={13.5} lh={18} font="bold" color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{x.outlet}</Txt>
+            {read ? <Icon name="check" size={16} color={c.soft} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.pen }} />}
+          </View>
+          <Txt size={18} lh={24} font="serifMedium" color={read ? c.soft : c.ink}>{x.headline}</Txt>
+        </View>
+      </Press>
+      <Line1 />
+    </>
   );
 }
 
@@ -148,7 +196,7 @@ function BeforeYouShare() {
 }
 
 /** The last card: where today's views came from, and the way to the other half. */
-function ViewsEnd({ height, list, mag, onSwap, onFacts }: { height: number; list: Opinion[]; mag: boolean; onSwap: () => void; onFacts: () => void }) {
+function ViewsEnd({ height, list, mag, more, onChoose, onSwap, onFacts }: { height: number; list: Opinion[]; mag: boolean; more: number; onChoose: () => void; onSwap: () => void; onFacts: () => void }) {
   const { k } = useTheme();
   const width = Math.min(useWindowDimensions().width, MAX_WIDTH);
   const places = [...new Set(list.map((o) => o.country).filter(Boolean))], short = height / k < 520;
@@ -156,11 +204,12 @@ function ViewsEnd({ height, list, mag, onSwap, onFacts }: { height: number; list
     <View style={{ height, backgroundColor: MARKER.world, padding: 24, paddingBottom: 18, justifyContent: 'space-between' }}>
       <View style={{ gap: 14, paddingTop: short ? 0 : 12 }}>
         <Txt size={short ? 31 : 40} lh={short ? 34 : 43} font="serifMedium" tight color="#000000" accessibilityRole="header">{mag ? 'That is all from the magazines.' : 'You heard them. What do you think?'}</Txt>
-        <Txt size={18} lh={26} font="medium" color="#000000">{mag ? 'Each piece is shortened to its main idea. The full version is always one tap away.' : `These ${list.length} views came from ${places.length === 1 ? 'one country' : `${places.length} countries`}. They belong to the writers, not to us.`}</Txt>
+        <Txt size={18} lh={26} font="medium" color="#000000">{mag ? 'Each piece is shortened to its main idea. The full version is always one tap away.' : `These ${list.length} views came from ${places.length === 1 ? 'one country' : `${places.length} countries`}. They belong to the writers, not to us.`}{more > 0 ? ` ${more} more ${more === 1 ? 'is' : 'are'} waiting under other topics and ${mag ? 'magazines' : 'newspapers'}.` : ''}</Txt>
       </View>
-      {height / k > 470 ? <DotMap lit={places} width={width - 48} color="#000000" dim="rgba(0,0,0,0.2)" /> : null}
+      {height / k > 560 ? <DotMap lit={places} width={width - 48} color="#000000" dim="rgba(0,0,0,0.2)" /> : null}
       <View style={{ gap: 10 }}>
-        <Button kind="ink" onPress={onSwap}>{mag ? 'Go to the editorials' : 'Go to the magazines'}</Button>
+        <Button kind="ink" onPress={onChoose}>{mag ? 'Choose topics and magazines' : 'Choose topics and newspapers'}</Button>
+        <Button kind="line" onPress={onSwap}>{mag ? 'Go to the editorials' : 'Go to the magazines'}</Button>
         <Button kind="line" onPress={onFacts}>See the fact checks</Button>
       </View>
     </View>

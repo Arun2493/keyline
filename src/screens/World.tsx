@@ -9,7 +9,7 @@ import { MAX_WIDTH } from '../components/Sheet';
 import { Button, Icon, Line1, Option, Press, Row, tick, Txt } from '../components/ui';
 import { REGIONS, regionOf, regionsOf } from '../lib/geo';
 import { newsSearch, xSearch } from '../lib/links';
-import { Choice, choiceList, flip, homeOf, matches, useStore } from '../store';
+import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Story } from '../types';
 import { Earth, PIN, useEarth } from './Earth';
@@ -57,9 +57,7 @@ export function World() {
             <View style={{ flex: 1 }}><Switch2 value={part} fg="#000000" bg="transparent" onPick={(world) => set({ world })} options={[{ key: 'near', name: 'Near you' }, { key: 'news', name: 'Continents' }, { key: 'earth', name: 'Earth now' }]} /></View>
             <Me color="#000000" />
           </View>
-          {part === 'near' ? <NearTop /> : <Txt size={16} lh={22} color="#000000">
-            {part === 'news' ? chosen ? `${inside} ${inside === 1 ? 'story' : 'stories'} from ${choiceList(places)}. Tap again to undo.` : `${stories.length} stories from ${lit.length} countries. Tap one continent or more.` : 'The weather where you want to know it, and storms, floods, fires and more around the world.'}
-          </Txt>}
+          {part === 'near' ? <NearTop /> : part === 'earth' ? <Txt size={16} lh={22} color="#000000">The weather where you want to know it, and storms, floods, fires and more around the world.</Txt> : null}
         </View>
         <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={part === 'earth' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.22)'}
           pins={part === 'earth' ? [...[...list].reverse().map((e) => ({ lat: e.lat, lng: e.lng, color: PIN[e.kind], size: e.kind === 'quake' ? Math.max(1, (e.size! - 4) * 0.95) : e.level ? 2.3 : 1.6 })), ...mine.map((p) => ({ lat: p.lat, lng: p.lng, color: '#FFFFFF', size: 1.7 }))] : part === 'near' && home ? [{ lat: home.lat, lng: home.lng, color: '#FFFFFF', size: 2.3 }] : undefined}
