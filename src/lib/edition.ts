@@ -10,7 +10,8 @@ import { dayRecap, weekRecap } from './recap';
 import { decodeBody, parseFeed } from './rss';
 import { SOURCES, Source } from './sources';
 import { leftOut } from './skip';
-import { soundEdition } from './guard';
+import { soundEdition, soundStories } from './guard';
+import { getJson } from './json';
 import { now, setPreviewClock } from './time';
 import { webLink } from './address';
 
@@ -118,8 +119,12 @@ export async function readMine(): Promise<void> {
   const { mySources, set } = useStore.getState();
   if (!mySources.length) return set({ mine: [] });
   const at = now();
+  // What the newsroom reads already is there for browsers as well.
+  const ready = (await Promise.all(mySources.filter((m) => m.file && EDITION_URL).map(async (m) => {
+    try { return soundStories(((await getJson(EDITION_URL.replace(/[^/]*$/, `site/${m.file}.json`))) as { stories?: unknown })?.stories); } catch { return []; }
+  }))).flat();
   const lists = await Promise.all(
-    mySources.map(async (m) => {
+    mySources.filter((m) => !m.file).map(async (m) => {
       try {
         return docsFrom(await getText(m.url), { outlet: m.name, country: '', topic: 'world' }, at, 24 * 14).slice(0, 12);
       } catch {
@@ -132,7 +137,7 @@ export async function readMine(): Promise<void> {
     .sort((a, b) => b.published - a.published)
     .map((d) => storyFrom({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 }))
     .filter((s): s is Story => !!s);
-  set({ mine });
+  set({ mine: [...ready, ...mine].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)) });
 }
 
 /** Finds the news feed of a website from any address on it. */

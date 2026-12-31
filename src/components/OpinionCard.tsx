@@ -81,7 +81,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         <Txt size={b * 1.72} lh={b * 1.88} font="serifMedium" tight color={fg} accessibilityRole="header">{item.headline}</Txt>
         {main ? (
           <View style={{ backgroundColor: mag ? '#FFFFFF' : MARKER.world, borderRadius: 14, marginHorizontal: 6 - SIDE, paddingHorizontal: SIDE - 5, paddingTop: 10, paddingBottom: 13, marginVertical: 2 }}>
-            <Txt size={b * 0.86} lh={b * 1.36} font="extra" color="#000000">Key takeaway</Txt>
+            <Txt size={b * 0.86} lh={b * 1.36} font="extra" color="#000000">{item.kind === 'Magazine' ? 'The big idea' : 'The argument'}</Txt>
             <Txt size={b * 1.04} lh={b * 1.42} font="semi" color="#000000" asIs={item.quoted}>{say}</Txt>
           </View>
         ) : null}

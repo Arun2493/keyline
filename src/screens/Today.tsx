@@ -21,16 +21,18 @@ import { refresh } from '../lib/edition';
 import { finished } from '../lib/game';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
-import { openLand } from '../lib/land';
+import { homeFor, tongue } from '../lib/lang';
+import { openLand, openOwn } from '../lib/land';
 import { listen, stopListening, usePlayer } from '../lib/listen';
 import { ago, dayMonth, now, weekday } from '../lib/time';
 import { sectionName, sectionsOf } from '../lib/sections';
 import { degrees, skyName, usesFahrenheit } from '../lib/weather';
-import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore } from '../store';
+import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore, phoneLand } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 
-const keyOf = ({ picks, visit, unread }: Look) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread}`;
+/** Another language brings other news, so it is another deck. */
+const keyOf = ({ picks, visit, unread }: Look) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()}`;
 type Card = { id: string; story?: Story };
 
 export function Today({ visible }: { visible: boolean }) {
@@ -69,6 +71,10 @@ export function Today({ visible }: { visible: boolean }) {
     const st = useStore.getState(), have = new Set(list.map((x) => x.id)), next = deckFor(st, st.edition, st).filter((x) => !have.has(x.id));
     if (next.length) setBuilt({ key, list: [...list, ...next] });
   }, [extra, built.key]);
+  // Who reads in another language starts with the important news from where it is spoken.
+  const code = tongue(), spoken = code === 'en' ? undefined : homeFor(code, phoneLand()), own = first && spoken ? `${s.more[`~${code}`]?.stories.length ?? 0} ${s.more[spoken]?.stories.length ?? 0}` : '';
+  useEffect(() => { if (spoken) { void openOwn(code); void openLand(spoken); } }, [spoken, code, edition?.generatedAt]);
+  useEffect(() => { if (!own || own === '0 0' || built.key !== key) return; if (at === 0) rebuild(); else setPending(true); }, [own]);
   const shown = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!edition || shown.current === edition.generatedAt) return;

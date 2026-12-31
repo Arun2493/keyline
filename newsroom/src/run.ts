@@ -9,6 +9,7 @@ import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
 import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd } from '../../src/lib/compose';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
+import { TONGUES } from '../../src/lib/lang';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
 import { isSoft } from '../../src/lib/topics';
 import { coverWorld } from '../../src/lib/world';
@@ -23,6 +24,7 @@ import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from '.
 import { appPreview, gonePage, homePage, pageCss, privacyPage, storyPage, supportPage, viewPage } from './pages';
 import { writeFacts } from './facts';
 import { localRows, readTowns } from './local';
+import { ownNews } from './own';
 import { addPictures, copyPictures } from './pictures';
 import { addPoints } from './point';
 import { FeedReport, readAll, SourceRow } from './read';
@@ -30,6 +32,7 @@ import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { gameFor } from './game';
 import { settings } from './settings';
+import { sitesOf } from './sites';
 import { Brief, loadState, Own, saveState, State } from './state';
 import { addWs } from './ws';
 import { addPosts } from './xposts';
@@ -112,7 +115,13 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
   log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
-  await publish(edition, state, reading.reports, at, lands, towns.files);
+  // What each language's own papers talk about, in their own words.
+  const homes = new Map(TONGUES.filter((t) => t.code !== 'en').map((t) => [t.code, ownNews(reading.news, t.code, at)] as const));
+  log(`Own news by language: ${[...homes].map(([code, l]) => `${code} ${l.length}`).join(', ')}`);
+  if (settings.show) for (const [code, l] of homes) for (const s of l.slice(0, 8)) log(`Own | ${code} | ${s.countries[0]} | ${s.outlets} | ${s.sources[0].outlet} | ${s.headline} | ${s.summary.slice(0, 160)} | ${s.points.length}`);
+  const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...(towns.news ?? [])], at);
+  log(`Sites that readers can add: ${sites.index.length}`);
+  await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.
@@ -228,7 +237,7 @@ export function comingUp(stories: (Story & Own)[], at: number): ComingUp[] {
   return out.slice(0, 22);
 }
 
-async function publish(edition: Edition, state: State, reports: FeedReport[], at: number, lands: Map<string, Story[]>, towns: Map<string, string>) {
+async function publish(edition: Edition, state: State, reports: FeedReport[], at: number, lands: Map<string, Story[]>, towns: Map<string, string>, homes: Map<string, Story[]>, sites: ReturnType<typeof sitesOf>) {
   const { out } = settings;
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -240,6 +249,11 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   put('edition.json', JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }: Story & Own) => s) }));
   mkdirSync(join(out, 'land'), { recursive: true });
   for (const [iso, list] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list }));
+  mkdirSync(join(out, 'own'), { recursive: true });
+  for (const [code, list] of homes) if (list.length) put(`own/${code}.json`, JSON.stringify({ at: edition.generatedAt, stories: list }));
+  mkdirSync(join(out, 'site'), { recursive: true });
+  for (const [id, text] of sites.files) put(`site/${id}.json`, text);
+  put('sites.json', JSON.stringify({ at: edition.generatedAt, list: sites.index }));
   mkdirSync(join(out, 'near'), { recursive: true });
   for (const [id, text] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text);
   // A small file for phones that only want to know if something big has happened.

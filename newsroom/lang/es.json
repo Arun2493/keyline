@@ -220,7 +220,7 @@
  "Thunderstorms": "Tormentas",
  "Now": "Ahora",
  "Before": "Antes",
- "Key takeaway": "Idea clave",
+ "The argument": "El argumento",
  "5 Ws and 1 H": "Las 5 preguntas y el cómo",
  "The five whys": "Los cinco porqués",
  "Who": "Quién",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "Ayuda, preguntas y errores",
  "In {#} days, on {}": "En {1} días, el {2}",
  "{#} to go.": "Quedan {1}.",
- "Panel {#} of {#}": "Panel {1} de {2}"
+ "Panel {#} of {#}": "Panel {1} de {2}",
+ "The big idea": "La gran idea",
+ "Search {#} news sites from all over the world.": "Busca entre {1} sitios de noticias de todo el mundo.",
+ "{#} sites found": "{1} sitios encontrados",
+ "Add a news site": "Añadir un sitio de noticias",
+ "Added {}": "Añadido: {1}"
 }

@@ -220,7 +220,7 @@
  "Thunderstorms": "雷暴",
  "Now": "现在",
  "Before": "以前",
- "Key takeaway": "要点",
+ "The argument": "核心论点",
  "5 Ws and 1 H": "五个W和一个H",
  "The five whys": "五个为什么",
  "Who": "谁",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "帮助、问题与纠错",
  "In {#} days, on {}": "{1}天后，{2}",
  "{#} to go.": "还剩{1}条。",
- "Panel {#} of {#}": "第{1}页，共{2}页"
+ "Panel {#} of {#}": "第{1}页，共{2}页",
+ "The big idea": "核心观点",
+ "Search {#} news sites from all over the world.": "在全球{1}个新闻网站中搜索。",
+ "{#} sites found": "找到{1}个网站",
+ "Add a news site": "添加新闻网站",
+ "Added {}": "已添加{1}"
 }

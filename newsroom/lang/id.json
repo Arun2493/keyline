@@ -220,7 +220,7 @@
  "Thunderstorms": "Badai petir",
  "Now": "Sekarang",
  "Before": "Sebelumnya",
- "Key takeaway": "Inti pesan",
+ "The argument": "Inti argumen",
  "5 Ws and 1 H": "5 W dan 1 H",
  "The five whys": "Lima mengapa",
  "Who": "Siapa",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "Bantuan, pertanyaan, dan kesalahan",
  "In {#} days, on {}": "Dalam {1} hari, pada {2}",
  "{#} to go.": "Tersisa {1}.",
- "Panel {#} of {#}": "Panel {1} dari {2}"
+ "Panel {#} of {#}": "Panel {1} dari {2}",
+ "The big idea": "Gagasan besarnya",
+ "Search {#} news sites from all over the world.": "Cari di antara {1} situs berita dari seluruh dunia.",
+ "{#} sites found": "{1} situs ditemukan",
+ "Add a news site": "Tambah situs berita",
+ "Added {}": "Ditambahkan: {1}"
 }

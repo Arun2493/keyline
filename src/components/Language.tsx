@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { openOwn } from '../lib/land';
 import { TONGUES, tongueOf } from '../lib/lang';
 import { speakUp, wanted } from '../lib/tongue';
 import { useStore } from '../store';
@@ -13,7 +14,7 @@ export const useTongues = () => { const list = useStore((s) => s.edition?.tongue
 /** Every language by its own name, so everybody finds the own one. */
 export function Language({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { c } = useTheme();
-  const { settings, setSettings, say } = useStore();
+  const { settings, setSettings, say, set } = useStore();
   const [busy, setBusy] = useState<string>();
   const now = settings.lang ?? wanted(), list = useTongues();
   const choose = async (code: string) => {
@@ -22,7 +23,8 @@ export function Language({ open, onClose }: { open: boolean; onClose: () => void
     setBusy(code);
     const there = await speakUp();
     setBusy(undefined);
-    if (there) onClose(); else say('This language is not here yet. Check your internet, then try again.');
+    // The important news from where the language is spoken comes first, so the reader starts there.
+    if (there) { await openOwn(code); set({ tab: 'today', visit: undefined, unread: false }); onClose(); } else say('This language is not here yet. Check your internet, then try again.');
   };
   return (
     <Sheet open={open} onClose={onClose} title="Language">
@@ -32,7 +34,7 @@ export function Language({ open, onClose }: { open: boolean; onClose: () => void
           const on = t.code === now;
           return (
             <Press key={t.code} role="radio" selected={on} label={t.name === t.own ? t.own : `${t.own}, ${t.name}`} hit={3} onPress={() => void choose(t.code)}
-              style={{ width: '48.6%', minHeight: 58, borderRadius: 10, paddingLeft: 14, paddingRight: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.pen : c.surface }}>
+              style={{ width: '48%', flexGrow: 1, maxWidth: '49.5%', minHeight: 58, borderRadius: 10, paddingLeft: 14, paddingRight: 10, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? c.pen : c.surface }}>
               <View style={{ flex: 1 }}>
                 <Txt asIs size={17} lh={23} font="bold" color={on ? c.bg : c.ink} numberOfLines={1} style={{ textAlign: 'left' }}>{t.own}</Txt>
                 {t.name === t.own ? null : <Txt asIs size={13} lh={17} color={on ? c.bg : c.soft} numberOfLines={1}>{busy === t.code ? '…' : t.name}</Txt>}

@@ -1,0 +1,114 @@
+# Papers that write in the languages of the app, for the important news from where a language is spoken.
+# outlet | country | language | address of the feed
+BBC News हिंदी|IN|hi|https://feeds.bbci.co.uk/hindi/rss.xml
+अमर उजाला|IN|hi|https://www.amarujala.com/rss/breaking-news.xml
+अमर उजाला|IN|hi|https://www.amarujala.com/rss/india-news.xml
+दैनिक भास्कर|IN|hi|https://www.bhaskar.com/rss-v1--category-1061.xml
+NDTV इंडिया|IN|hi|https://feeds.feedburner.com/ndtvkhabar-latest
+नवभारत टाइम्स|IN|hi|https://navbharattimes.indiatimes.com/rssfeedsdefault.cms
+News18 हिंदी|IN|hi|https://hindi.news18.com/commonfeeds/v1/hin/rss/nation/nation.xml
+ज़ी न्यूज़|IN|hi|https://zeenews.india.com/hindi/india.xml
+ABP न्यूज़|IN|hi|https://www.abplive.com/news/india/feed
+DW हिन्दी|IN|hi|https://rss.dw.com/rdf/rss-hin-all
+Oneindia हिंदी|IN|hi|https://hindi.oneindia.com/rss/feeds/hindi-news-fb.xml
+जनसत्ता|IN|hi|https://www.jansatta.com/feed/
+द वायर हिंदी|IN|hi|https://thewirehindi.com/feed/
+प्रभात खबर|IN|hi|https://www.prabhatkhabar.com/feed
+TV9 भारतवर्ष|IN|hi|https://www.tv9hindi.com/feed
+इंडिया टीवी|IN|hi|https://www.indiatv.in/rssnews/topstory.xml
+द प्रिंट हिंदी|IN|hi|https://hindi.theprint.in/feed/
+न्यूज़लॉन्ड्री हिंदी|IN|hi|https://hindi.newslaundry.com/stories.rss
+BBC News తెలుగు|IN|te|https://feeds.bbci.co.uk/telugu/rss.xml
+NTV తెలుగు|IN|te|https://ntvtelugu.com/feed
+TV9 తెలుగు|IN|te|https://tv9telugu.com/feed
+సాక్షి|IN|te|https://www.sakshi.com/rss.xml
+నమస్తే తెలంగాణ|IN|te|https://www.ntnews.com/feed
+Oneindia తెలుగు|IN|te|https://telugu.oneindia.com/rss/feeds/telugu-news-fb.xml
+సమయం తెలుగు|IN|te|https://telugu.samayam.com/rssfeedsdefault.cms
+10TV తెలుగు|IN|te|https://10tv.in/feed
+V6 వెలుగు|IN|te|https://www.v6velugu.com/feed
+HMTV|IN|te|https://www.hmtvlive.com/feeds.xml
+ప్రజాశక్తి|IN|te|https://prajasakti.com/feed
+ABP దేశం|IN|te|https://telugu.abplive.com/news/feed
+ఆంధ్రజ్యోతి|IN|te|https://www.andhrajyothy.com/rss/feed.xml
+BBC News தமிழ்|IN|ta|https://feeds.bbci.co.uk/tamil/rss.xml
+Oneindia தமிழ்|IN|ta|https://tamil.oneindia.com/rss/feeds/tamil-news-fb.xml
+சமயம் தமிழ்|IN|ta|https://tamil.samayam.com/rssfeedsdefault.cms
+தினமணி|IN|ta|https://www.dinamani.com/stories.rss
+விகடன்|IN|ta|https://www.vikatan.com/stories.rss
+புதிய தலைமுறை|IN|ta|https://www.puthiyathalaimurai.com/stories.rss
+இந்து தமிழ் திசை|IN|ta|https://www.hindutamil.in/stories.rss
+தினமலர்|IN|ta|https://rss.dinamalar.com/?cat=ara1
+ABP நாடு|IN|ta|https://tamil.abplive.com/news/feed
+மாலை மலர்|IN|ta|https://www.maalaimalar.com/feeds.xml
+தினத்தந்தி|IN|ta|https://www.dailythanthi.com/stories.rss
+ஆதவன்|LK|ta|https://athavannews.com/feed
+Oneindia മലയാളം|IN|ml|https://malayalam.oneindia.com/rss/feeds/malayalam-news-fb.xml
+സമയം മലയാളം|IN|ml|https://malayalam.samayam.com/rssfeedsdefault.cms
+24 ന്യൂസ്|IN|ml|https://www.twentyfournews.com/feed
+റിപ്പോർട്ടർ|IN|ml|https://www.reporterlive.com/stories.rss
+മാതൃഭൂമി|IN|ml|https://feeds.feedburner.com/mathrubhumi
+മാതൃഭൂമി|IN|ml|https://www.mathrubhumi.com/rss/news
+മാധ്യമം|IN|ml|https://www.madhyamam.com/feeds.xml
+മീഡിയവൺ|IN|ml|https://www.mediaoneonline.com/feeds.xml
+ഏഷ്യാനെറ്റ് ന്യൂസ്|IN|ml|https://www.asianetnews.com/rss
+മനോരമ ഓൺലൈൻ|IN|ml|https://www.manoramaonline.com/news/latest-news.feeds.xml
+സിറാജ്|IN|ml|https://www.sirajlive.com/feed
+ജനയുഗം|IN|ml|https://janayugomonline.com/feed
+ഡൂൾ ന്യൂസ്|IN|ml|https://www.doolnews.com/feed
+ജന്മഭൂമി|IN|ml|https://janmabhumi.in/feed
+സുപ്രഭാതം|IN|ml|https://suprabhaatham.com/feed
+മെട്രൊ വാർത്ത|IN|ml|https://www.metrovaartha.com/stories.rss
+സമകാലിക മലയാളം|IN|ml|https://www.samakalikamalayalam.com/stories.rss
+ദേശാഭിമാനി|IN|ml|https://www.deshabhimani.com/rss
+BBC News বাংলা|BD|bn|https://feeds.bbci.co.uk/bengali/rss.xml
+যুগান্তর|BD|bn|https://www.jugantor.com/feed/rss.xml
+কালের কণ্ঠ|BD|bn|https://www.kalerkantho.com/rss.xml
+DW বাংলা|BD|bn|https://rss.dw.com/rdf/rss-ben-all
+এই সময়|IN|bn|https://eisamay.com/rssfeedsdefault.cms
+সংবাদ প্রতিদিন|IN|bn|https://www.sangbadpratidin.in/feed
+ABP আনন্দ|IN|bn|https://bengali.abplive.com/news/feed
+Oneindia বাংলা|IN|bn|https://bengali.oneindia.com/rss/feeds/bengali-news-fb.xml
+BBC News 中文|CN|zh-Hans|https://feeds.bbci.co.uk/zhongwen/simp/rss.xml
+德国之声|CN|zh-Hans|https://rss.dw.com/rdf/rss-chi-all
+中国新闻网|CN|zh-Hans|https://www.chinanews.com.cn/rss/scroll-news.xml
+法广|CN|zh-Hans|https://www.rfi.fr/cn/rss
+36氪|CN|zh-Hans|https://36kr.com/feed
+NHKニュース|JP|ja|https://www3.nhk.or.jp/rss/news/cat0.xml
+朝日新聞|JP|ja|https://www.asahi.com/rss/asahi/newsheadlines.rdf
+BBC News 日本語|JP|ja|https://feeds.bbci.co.uk/japanese/rss.xml
+Русская служба Би-би-си|RU|ru|https://feeds.bbci.co.uk/russian/rss.xml
+Медуза|RU|ru|https://meduza.io/rss/all
+DW на русском|RU|ru|https://rss.dw.com/rdf/rss-ru-all
+Интерфакс|RU|ru|https://www.interfax.ru/rss.asp
+Коммерсантъ|RU|ru|https://www.kommersant.ru/RSS/news.xml
+BBC News Indonesia|ID|id|https://feeds.bbci.co.uk/indonesia/rss.xml
+Antara|ID|id|https://www.antaranews.com/rss/terkini.xml
+Republika|ID|id|https://www.republika.co.id/rss
+Tempo|ID|id|https://rss.tempo.co/
+BBC News عربي|EG|ar|https://feeds.bbci.co.uk/arabic/rss.xml
+اليوم السابع|EG|ar|https://www.youm7.com/rss/SectionRss?SectionID=203
+الجزيرة نت|QA|ar|https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9
+سكاي نيوز عربية|AE|ar|https://www.skynewsarabia.com/rss.xml
+الشرق الأوسط|SA|ar|https://aawsat.com/feed
+فرانس 24|EG|ar|https://www.france24.com/ar/rss
+القدس العربي|PS|ar|https://www.alquds.co.uk/feed
+DW عربية|EG|ar|https://rss.dw.com/rdf/rss-ar-all
+BBC News Mundo|MX|es|https://feeds.bbci.co.uk/mundo/rss.xml
+El Universal|MX|es|https://www.eluniversal.com.mx/arc/outboundfeeds/rss/?outputType=xml
+La Jornada|MX|es|https://www.jornada.com.mx/rss/edicion.xml
+Expansión|MX|es|https://expansion.mx/rss
+RTVE|ES|es|https://api2.rtve.es/rss/temas_noticias.xml
+elDiario.es|ES|es|https://www.eldiario.es/rss/
+G1|BR|pt|https://g1.globo.com/rss/g1/
+Agência Brasil|BR|pt|https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml
+Folha de S.Paulo|BR|pt|https://feeds.folha.uol.com.br/emcimadahora/rss091.xml
+Público|PT|pt|https://feeds.feedburner.com/PublicoRSS
+Le Monde|FR|fr|https://www.lemonde.fr/rss/une.xml
+France 24|FR|fr|https://www.france24.com/fr/rss
+RFI|FR|fr|https://www.rfi.fr/fr/rss
+Jeune Afrique|CI|fr|https://www.jeuneafrique.com/feed/
+Tagesschau|DE|de|https://www.tagesschau.de/index~rss2.xml
+DER SPIEGEL|DE|de|https://www.spiegel.de/schlagzeilen/index.rss
+Süddeutsche Zeitung|DE|de|https://rss.sueddeutsche.de/rss/Topthemen
+ORF|AT|de|https://rss.orf.at/news.xml

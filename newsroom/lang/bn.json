@@ -220,7 +220,7 @@
  "Thunderstorms": "বজ্রঝড়",
  "Now": "এখন",
  "Before": "আগে",
- "Key takeaway": "মূল কথা",
+ "The argument": "মূল যুক্তি",
  "5 Ws and 1 H": "পাঁচ প্রশ্ন ও কীভাবে",
  "The five whys": "পাঁচটি কেন",
  "Who": "কে",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "সাহায্য, প্রশ্ন ও ভুল",
  "In {#} days, on {}": "{1} দিন পরে, {2}",
  "{#} to go.": "{1}টি বাকি।",
- "Panel {#} of {#}": "প্যানেল {1}, মোট {2}"
+ "Panel {#} of {#}": "প্যানেল {1}, মোট {2}",
+ "The big idea": "বড় ভাবনা",
+ "Search {#} news sites from all over the world.": "সারা বিশ্বের {1}টি সংবাদ সাইটে খুঁজুন।",
+ "{#} sites found": "{1}টি সাইট পাওয়া গেছে",
+ "Add a news site": "সংবাদ সাইট যোগ করুন",
+ "Added {}": "{1} যোগ হয়েছে"
 }

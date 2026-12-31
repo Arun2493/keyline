@@ -220,7 +220,7 @@
  "Thunderstorms": "عواصف رعدية",
  "Now": "الآن",
  "Before": "من قبل",
- "Key takeaway": "الخلاصة",
+ "The argument": "الحجة",
  "5 Ws and 1 H": "الأسئلة الخمسة وكيف",
  "The five whys": "خمس مرات لماذا",
  "Who": "من",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "المساعدة والأسئلة والأخطاء",
  "In {#} days, on {}": "بعد {1} أيام، في {2}",
  "{#} to go.": "بقي {1}.",
- "Panel {#} of {#}": "اللوحة {1} من {2}"
+ "Panel {#} of {#}": "اللوحة {1} من {2}",
+ "The big idea": "الفكرة الكبرى",
+ "Search {#} news sites from all over the world.": "ابحث بين {1} موقع أخبار من أنحاء العالم.",
+ "{#} sites found": "عُثر على {1} موقع",
+ "Add a news site": "إضافة موقع أخبار",
+ "Added {}": "أُضيف {1}"
 }

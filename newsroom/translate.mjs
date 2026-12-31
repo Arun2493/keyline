@@ -180,6 +180,22 @@ var TONGUES = [
   { code: "ta", own: "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD", name: "Tamil" },
   { code: "ml", own: "\u0D2E\u0D32\u0D2F\u0D3E\u0D33\u0D02", name: "Malayalam" }
 ];
+var HOMES = {
+  hi: ["IN"],
+  te: ["IN"],
+  ta: ["IN", "LK"],
+  ml: ["IN"],
+  bn: ["BD", "IN"],
+  id: ["ID"],
+  ja: ["JP"],
+  zh: ["CN", "TW", "HK", "SG"],
+  es: ["MX", "ES", "CO", "AR", "PE", "VE", "CL", "EC", "GT", "CU", "DO", "BO", "HN", "SV", "NI", "CR", "PY", "PA", "UY", "PR"],
+  pt: ["BR", "PT", "AO", "MZ", "CV"],
+  fr: ["FR", "CD", "CI", "CM", "SN", "BE", "CH", "ML", "BF", "MG", "TN"],
+  de: ["DE", "AT", "CH"],
+  ru: ["RU", "KZ", "BY", "KG"],
+  ar: ["EG", "SA", "IQ", "MA", "DZ", "SD", "YE", "SY", "AE", "JO", "TN", "LY", "LB", "PS", "OM", "KW", "QA", "BH"]
+};
 
 // newsroom/src/translate.ts
 var HOME = process.env.TONGUES_DIR || `${process.env.HOME}/keyline-tongues`;
@@ -367,7 +383,6 @@ function namesFor(code) {
   });
   return out;
 }
-var AT_HOME = { hi: ["IN"], ta: ["IN", "LK"], te: ["IN"], ml: ["IN"], bn: ["BD", "IN"], es: ["ES", "MX", "AR", "CO"], pt: ["BR", "PT"], fr: ["FR", "CD", "CI"], ar: ["EG", "SA", "AE", "IQ"], ru: ["RU", "KZ"], id: ["ID"], de: ["DE", "AT", "CH"], ja: ["JP"], zh: ["CN", "TW", "SG"] };
 async function translate(minutes) {
   const started = Date.now(), until = started + minutes * 6e4, out = SITE, keep = join(CACHE, "lang");
   const e = JSON.parse(readFileSync(join(out, "edition.json"), "utf8")), hour = Math.floor(Date.now() / 36e5);
@@ -392,7 +407,7 @@ async function translate(minutes) {
     }
     const file = join(keep, `${code}.json`), kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, "utf8")), ui = { ...namesFor(code), ...own };
-    const lines = linesOf(e, (AT_HOME[code] ?? []).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
+    const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
     const all = [.../* @__PURE__ */ new Set([...app, ...lines])], need = all.filter((t) => !kept[hash(t)]);
     let made = 0, bad = 0;
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {

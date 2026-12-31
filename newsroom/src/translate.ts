@@ -12,7 +12,7 @@ import { runInThisContext } from 'node:vm';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
 import { COUNTRIES, countryName, inCountry } from '../../src/lib/geo';
-import { TONGUES } from '../../src/lib/lang';
+import { HOMES, TONGUES } from '../../src/lib/lang';
 import { hash, sentences } from '../../src/lib/text';
 import type { Edition, Opinion, Story } from '../../src/types';
 
@@ -187,8 +187,6 @@ export function namesFor(code: string): Record<string, string> {
 
 // ---- All of it ----
 
-/** Where a language is at home. Readers of it also get the news of these countries translated. */
-const AT_HOME: Record<string, string[]> = { hi: ['IN'], ta: ['IN', 'LK'], te: ['IN'], ml: ['IN'], bn: ['BD', 'IN'], es: ['ES', 'MX', 'AR', 'CO'], pt: ['BR', 'PT'], fr: ['FR', 'CD', 'CI'], ar: ['EG', 'SA', 'AE', 'IQ'], ru: ['RU', 'KZ'], id: ['ID'], de: ['DE', 'AT', 'CH'], ja: ['JP'], zh: ['CN', 'TW', 'SG'] };
 type Kept = Record<string, [string, number]>;
 
 export async function translate(minutes: number) {
@@ -208,7 +206,7 @@ export async function translate(minutes: number) {
     const file = join(keep, `${code}.json`), kept: Kept = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, 'utf8')) as Record<string, string>, ui = { ...namesFor(code), ...own };
     // What the app itself says and nobody has translated by hand. A text with a name or a number in it needs a hand.
-    const lines = linesOf(e, (AT_HOME[code] ?? []).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
+    const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
     // The words of the app come first. A page with half of its buttons in English looks broken.
     const all = [...new Set([...app, ...lines])], need = all.filter((t) => !kept[hash(t)]);
     let made = 0, bad = 0;

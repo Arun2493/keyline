@@ -42,7 +42,13 @@ const fold = (s: string) => {
     return s;
   }
 };
+/** In other scripts only the beginning of a word counts, because the ending changes: कोहरा and कोहरे, Москва and Москве. */
+const root = (w: string) => {
+  const t = w.replace(/^(?:وال|بال|ال|لل|و)(?=.{3})/, '').replace(/\p{M}+$/u, '');
+  return t.length > 5 ? t.slice(0, Math.max(4, Math.ceil(t.length * 0.72))) : t || w;
+};
 const stem = (w: string) => {
+  if (/[^\u0000-\u024f]/.test(w)) return root(w);
   if (w.length > 6 && w.endsWith('ing')) return w.slice(0, -3);
   if (w.length > 5 && w.endsWith('ies')) return `${w.slice(0, -3)}y`;
   if (w.length > 5 && w.endsWith('ed')) return w.slice(0, -2);
@@ -57,7 +63,8 @@ export function tokens(s: string): string[] {
       .replace(/['’]s\b/g, '')
       .replace(/\bu\.\s?s\.?(?=\W|$)/g, 'usa')
       .replace(/\bu\.\s?k\.?(?=\W|$)/g, 'britain')
-      .match(/[\p{L}\p{N}]+/gu) ?? []
+      // Hindi, Tamil and their neighbours write vowels as marks. Without them a word falls into single letters.
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
   )
     .filter((w) => w.length > 1 && !STOP.has(w))
     .map(stem);

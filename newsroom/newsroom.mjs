@@ -6341,7 +6341,7 @@ var require_base64 = __commonJS({
 // node_modules/fast-sha256/sha256.js
 var require_sha256 = __commonJS({
   "node_modules/fast-sha256/sha256.js"(exports2, module) {
-    (function(root, factory) {
+    (function(root2, factory) {
       var exports3 = {};
       factory(exports3);
       var sha2562 = exports3["default"];
@@ -6355,7 +6355,7 @@ var require_sha256 = __commonJS({
           return sha2562;
         });
       } else {
-        root.sha256 = sha2562;
+        root2.sha256 = sha2562;
       }
     })(exports2, function(exports3) {
       "use strict";
@@ -9834,7 +9834,7 @@ var init_node3 = __esm({
     startsWith = (names2, prefix5) => prefix5.every((name, i3) => names2[i3] === name);
     splitPath = (path3) => path3.split(SEPARATORS).filter((part) => part !== "" && part !== ".");
     states = /* @__PURE__ */ new WeakMap();
-    stateOf = (root) => states.get(root);
+    stateOf = (root2) => states.get(root2);
     construct = /* @__PURE__ */ Symbol("construct");
     OLD_DENO = /^(1\.|2\.[0-7]\.|2\.8\.[0-2]$)/.test(process.versions["deno"] ?? "");
     NAMES = OLD_DENO ? {} : { encoding: "buffer" };
@@ -10867,26 +10867,26 @@ var init_memories = __esm({
           for (const resource of session.resources) {
             if (resource.type !== "memory_store")
               continue;
-            const root = path2.resolve(__classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_storeRoot).call(this, resource));
+            const root2 = path2.resolve(__classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_storeRoot).call(this, resource));
             let created;
             try {
               let files;
               try {
-                const parent = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_parentOf).call(this, root);
-                created = await parent.createRoot(path2.basename(root));
-                files = await parent.ensureRoot(path2.basename(root));
+                const parent = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_parentOf).call(this, root2);
+                created = await parent.createRoot(path2.basename(root2));
+                files = await parent.ensureRoot(path2.basename(root2));
               } catch (e) {
                 if (e instanceof SecureFSError && e.code === "exists") {
-                  throw new SessionMemoryError(`something already exists at the memory store's path: ${root} (memory_store_id=${resource.memory_store_id}); it must not exist when the session starts`);
+                  throw new SessionMemoryError(`something already exists at the memory store's path: ${root2} (memory_store_id=${resource.memory_store_id}); it must not exist when the session starts`);
                 }
-                throw new SessionMemoryError(`cannot create the memory store's folder: ${root} (memory_store_id=${resource.memory_store_id}): ${e}; the worker host must make this mount path writable`, e);
+                throw new SessionMemoryError(`cannot create the memory store's folder: ${root2} (memory_store_id=${resource.memory_store_id}): ${e}; the worker host must make this mount path writable`, e);
               }
               const store = {
                 memoryStoreId: resource.memory_store_id,
-                root,
+                root: root2,
                 created,
                 files,
-                folder: (await resolveTrusted(root))[0],
+                folder: (await resolveTrusted(root2))[0],
                 readOnly: resource.access === "read_only",
                 hashes: /* @__PURE__ */ new Map(),
                 baseline: /* @__PURE__ */ new Map(),
@@ -11070,8 +11070,8 @@ var init_memories = __esm({
         }
         return path2.join(__classPrivateFieldGet(this, _SessionMemoryStores_workdir, "f"), "memory", resource.name || resource.memory_store_id);
       }, _SessionMemoryStores_parentOf = /** The directory that holds the folder `root`, created if it is missing. */
-      async function _SessionMemoryStores_parentOf2(root) {
-        const dir = path2.dirname(root);
+      async function _SessionMemoryStores_parentOf2(root2) {
+        const dir = path2.dirname(root2);
         const names2 = path2.relative(__classPrivateFieldGet(this, _SessionMemoryStores_workdir, "f"), dir).split(path2.sep);
         const inWorkdir = names2[0] !== "..";
         let parent = await Root.ensure(TrustedPath.trust(inWorkdir ? __classPrivateFieldGet(this, _SessionMemoryStores_workdir, "f") : dir), {
@@ -11193,10 +11193,10 @@ var init_memories = __esm({
       }, _SessionMemoryStores_findUnsaved = async function _SessionMemoryStores_findUnsaved2() {
         const unsaved = [];
         for (const store of __classPrivateFieldGet(this, _SessionMemoryStores_stores, "f")) {
-          const { root } = store;
+          const { root: root2 } = store;
           const files = await hashFiles(store).catch(() => void 0);
           if (!files) {
-            unsaved.push({ file: root, why: "the folder or a file in it cannot be read, so it cannot sync" });
+            unsaved.push({ file: root2, why: "the folder or a file in it cannot be read, so it cannot sync" });
             continue;
           }
           for (const [rel, sha] of Object.entries(files)) {
@@ -11204,7 +11204,7 @@ var init_memories = __esm({
               continue;
             const error = store.uploadErrors.get(rel);
             const why = store.readOnly ? "the memory store is read-only" : files[MARKER_PATH] !== markerSha(store.memoryStoreId) ? `the folder cannot sync without its original ${MARKER_PATH} file` : error?.sha === sha ? error.why : void 0;
-            unsaved.push({ file: path2.join(root, rel), sha, why });
+            unsaved.push({ file: path2.join(root2, rel), sha, why });
           }
         }
         return unsaved;
@@ -11891,17 +11891,17 @@ function betaReadTool(ctx) {
     run: refusedBy("read", async ({ file_path, view_range }) => {
       if (!file_path)
         throw new ToolError("read: file_path is required");
-      const { root, path: rel } = await locateReadable(ctx, file_path);
+      const { root: root2, path: rel } = await locateReadable(ctx, file_path);
       if (view_range?.length && view_range.length !== 2) {
         throw new ToolError("read: view_range must be [start_line, end_line]");
       }
-      const mediaType = await sniffMediaType(root, rel, file_path);
-      const size = (await root.stat(rel))?.size ?? 0;
+      const mediaType = await sniffMediaType(root2, rel, file_path);
+      const size = (await root2.stat(rel))?.size ?? 0;
       if (mediaType) {
         if (view_range?.length) {
           throw new ToolError("read: view_range is not supported for image/PDF files");
         }
-        return await readMedia(root, rel, file_path, size, mediaType, ctx);
+        return await readMedia(root2, rel, file_path, size, mediaType, ctx);
       }
       const { maxFileBytes: limit2 = DEFAULT_MAX_READ_BYTES } = ctx;
       if (limit2 !== null && size > limit2) {
@@ -11909,9 +11909,9 @@ function betaReadTool(ctx) {
           throw new ToolError(`read: ${file_path} is ${size} bytes, exceeds ${limit2}-byte limit. Use the view_range parameter to read specific line ranges, e.g. view_range: [1, 500].`);
         }
         const [startLine2, endLine2] = view_range;
-        return await readRangeStreaming(root, rel, file_path, startLine2, endLine2, limit2);
+        return await readRangeStreaming(root2, rel, file_path, startLine2, endLine2, limit2);
       }
-      const data = decodeUtf8(await readBytes(root, rel, limit2), file_path);
+      const data = decodeUtf8(await readBytes(root2, rel, limit2), file_path);
       if (!view_range?.length)
         return data;
       const [startLine, endLine] = view_range;
@@ -11922,28 +11922,28 @@ function betaReadTool(ctx) {
     })
   });
 }
-async function readBytes(root, rel, maxBytes) {
-  const bytes = await root.read(rel, { maxBytes });
+async function readBytes(root2, rel, maxBytes) {
+  const bytes = await root2.read(rel, { maxBytes });
   if (!bytes)
     throw new SecureFSError("not-found", rel);
   return Buffer.from(bytes);
 }
-async function readMedia(root, rel, filePath, size, mediaType, ctx) {
+async function readMedia(root2, rel, filePath, size, mediaType, ctx) {
   const { maxImageBase64Bytes = DEFAULT_MAX_IMAGE_BASE64_BYTES, maxPdfBytes = DEFAULT_MAX_PDF_BYTES, maxFileBytes } = ctx;
   const maxImageBytes = Math.floor((maxImageBase64Bytes ?? Infinity) / 4) * 3;
   const limit2 = Math.min(mediaType === "application/pdf" ? maxPdfBytes ?? Infinity : maxImageBytes, maxFileBytes ?? Infinity);
   if (size > limit2) {
     throw new ToolError(`read: ${filePath} is ${size} bytes, exceeds ${limit2}-byte limit for image/PDF files.`);
   }
-  const data = (await readBytes(root, rel, limit2)).toString("base64");
+  const data = (await readBytes(root2, rel, limit2)).toString("base64");
   return mediaType === "application/pdf" ? [{ type: "document", source: { type: "base64", media_type: mediaType, data } }] : [{ type: "image", source: { type: "base64", media_type: mediaType, data } }];
 }
-async function sniffMediaType(root, rel, filePath) {
-  const { value: real } = await root.pathForSubprocess(rel);
+async function sniffMediaType(root2, rel, filePath) {
+  const { value: real } = await root2.pathForSubprocess(rel);
   const extensions = [filePath, real].map((name) => path2.extname(name).toLowerCase());
   if (!extensions.some((extension) => MEDIA_EXTENSIONS.includes(extension)))
     return void 0;
-  const start2 = await root.readStream(rel, async ({ chunks: chunks3 }) => {
+  const start2 = await root2.readStream(rel, async ({ chunks: chunks3 }) => {
     for await (const chunk of chunks3)
       return Buffer.from(chunk).toString("latin1", 0, 12);
     return "";
@@ -11967,11 +11967,11 @@ function decodeUtf8(bytes, filePath) {
   }
   return bytes.toString("utf8");
 }
-async function readRangeStreaming(root, rel, filePath, startLine, endLine, limit2) {
+async function readRangeStreaming(root2, rel, filePath, startLine, endLine, limit2) {
   const lines = new LineRangeCollector(filePath, startLine, endLine, limit2);
   if (lines.rangeIsEmpty())
     return "";
-  const text4 = await root.readStream(rel, async ({ chunks: chunks3 }) => {
+  const text4 = await root2.readStream(rel, async ({ chunks: chunks3 }) => {
     for await (const chunk of chunks3) {
       lines.collectFrom(chunk);
       if (lines.rangeIsCollected())
@@ -12001,7 +12001,7 @@ function betaWriteTool(ctx) {
   });
 }
 async function writeText(tool, ctx, filePath, content, opts2) {
-  const { root, path: rel } = await locate(ctx, filePath);
+  const { root: root2, path: rel } = await locate(ctx, filePath);
   const readOnly = trusted([...ctx.readOnlyRoots ?? [], ...savedOutputDirs(ctx)]);
   if (ctx._writeMemoryFile) {
     const real = await realPath(ctx, filePath);
@@ -12013,7 +12013,7 @@ async function writeText(tool, ctx, filePath, content, opts2) {
       throw e instanceof ToolError ? new ToolError(`${tool}: ${filePath}: ${e.message}`) : e;
     }
   }
-  await root.withReadOnly(readOnly).write(rel, content, { ifExists: "replace" });
+  await root2.withReadOnly(readOnly).write(rel, content, { ifExists: "replace" });
 }
 function betaEditTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -12035,9 +12035,9 @@ function betaEditTool(ctx) {
         throw new ToolError("edit: file_path is required");
       if (!old_string)
         throw new ToolError("edit: old_string is required");
-      const { root, path: rel } = await locate(ctx, file_path);
+      const { root: root2, path: rel } = await locate(ctx, file_path);
       const { maxFileBytes: limit2 = DEFAULT_MAX_FILE_BYTES } = ctx;
-      const bytes = await readBytes(root, rel, limit2).catch((e) => {
+      const bytes = await readBytes(root2, rel, limit2).catch((e) => {
         if (e.code !== "too-large")
           throw e;
         throw new ToolError(`edit: ${file_path} exceeds ${limit2}-byte limit. The edit tool loads the whole file and cannot modify a file this large.`);
@@ -12090,18 +12090,18 @@ function betaGlobTool(ctx) {
       if (pattern.split(/[\\/{},]/).includes("..")) {
         throw new ToolError('glob: ".." is not permitted in the pattern');
       }
-      const { root, path: rel } = await locate(ctx, searchPath || ".");
-      const { value: real } = await root.pathForSubprocess(rel);
+      const { root: root2, path: rel } = await locate(ctx, searchPath || ".");
+      const { value: real } = await root2.pathForSubprocess(rel);
       const top2 = searchPath ? real : path2.resolve(ctx.workdir);
       const normalized = path2.posix.normalize(pattern.replaceAll("\\", "/"));
       const [named3] = normalized.match(/^([^*?[{(/]+\/)*/);
       const patterns = parseGlob(normalized.slice(named3.length));
       const dir = path2.posix.join(rel, named3);
-      if ((await root.stat(dir))?.kind !== "dir")
+      if ((await root2.stat(dir))?.kind !== "dir")
         return "no matches";
       const matches3 = [];
       const limits3 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
-      await root.walk(dir, limits3, (entry) => {
+      await root2.walk(dir, limits3, (entry) => {
         if (SKIPPED_WHEN_SEARCHING.test(entry.path))
           return "skip";
         const file2 = path2.posix.relative(dir, entry.path);
@@ -12180,11 +12180,11 @@ function betaGrepTool(ctx) {
     run: refusedBy("grep", async ({ pattern, path: p4 }, context3) => {
       if (!pattern)
         throw new ToolError("grep: pattern is required");
-      const { root, path: rel } = await locateReadable(ctx, p4 || ".");
-      const searchPath = p4 ? (await root.pathForSubprocess(rel)).value : path2.resolve(ctx.workdir);
+      const { root: root2, path: rel } = await locateReadable(ctx, p4 || ".");
+      const searchPath = p4 ? (await root2.pathForSubprocess(rel)).value : path2.resolve(ctx.workdir);
       const writable = trusted([ctx.workdir, ...ctx.allowedRoots ?? []]);
       const rg = await Programs.notInside(writable).find("rg").catch(() => void 0);
-      return (rg && await runRipgrep(rg, pattern, searchPath, context3?.signal)) ?? runWalkGrep(pattern, root, rel, searchPath, context3?.signal);
+      return (rg && await runRipgrep(rg, pattern, searchPath, context3?.signal)) ?? runWalkGrep(pattern, root2, rel, searchPath, context3?.signal);
     })
   });
 }
@@ -12210,7 +12210,7 @@ async function runRipgrep(rg, pattern, searchPath, signal) {
 ${e.stderr}${e.output}`.trimEnd()) : e;
   }
 }
-async function runWalkGrep(pattern, root, rel, searchPath, signal) {
+async function runWalkGrep(pattern, root2, rel, searchPath, signal) {
   let re2;
   try {
     re2 = new RegExp(pattern);
@@ -12239,18 +12239,18 @@ async function runWalkGrep(pattern, root, rel, searchPath, signal) {
   const match2 = lineMatcher(re2, stop2.signal);
   const grepPath = async (file2) => {
     const shown = path2.join(searchPath, path2.posix.relative(rel, file2));
-    const goOn = await root.readStream(file2, ({ chunks: chunks3 }) => grepFile(stream.Readable.from(chunks3), shown, match2, push, stop2.signal)).catch((e) => {
+    const goOn = await root2.readStream(file2, ({ chunks: chunks3 }) => grepFile(stream.Readable.from(chunks3), shown, match2, push, stop2.signal)).catch((e) => {
       if (!(e instanceof SecureFSError))
         throw e;
     });
     return goOn ?? true;
   };
   const search3 = async () => {
-    if ((await root.stat(rel))?.kind === "file")
+    if ((await root2.stat(rel))?.kind === "file")
       return grepPath(rel);
     let remaining = WALK_MAX_ENTRIES;
     const limits3 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
-    return root.walk(rel, limits3, async (entry) => {
+    return root2.walk(rel, limits3, async (entry) => {
       if (SKIPPED_WHEN_SEARCHING.test(entry.path))
         return "skip";
       if (remaining-- <= 0 || stop2.signal.aborted)
@@ -12920,7 +12920,7 @@ var init_worker = __esm({
             await memory.download(session, stopSignal);
             const { path: path3 } = await Promise.resolve().then(() => (init_node2(), node_exports));
             const workdir = path3.resolve(worker.workdir) + path3.sep;
-            ctx.allowedRoots = memory.roots.filter((root) => !root.startsWith(workdir));
+            ctx.allowedRoots = memory.roots.filter((root2) => !root2.startsWith(workdir));
             ctx.readOnlyRoots = memory.readOnlyRoots;
           }
           try {
@@ -40234,7 +40234,12 @@ var fold = (s2) => {
     return s2;
   }
 };
+var root = (w) => {
+  const t2 = w.replace(/^(?:وال|بال|ال|لل|و)(?=.{3})/, "").replace(new RegExp("\\p{M}+$", "u"), "");
+  return t2.length > 5 ? t2.slice(0, Math.max(4, Math.ceil(t2.length * 0.72))) : t2 || w;
+};
 var stem = (w) => {
+  if (/[^\u0000-\u024f]/.test(w)) return root(w);
   if (w.length > 6 && w.endsWith("ing")) return w.slice(0, -3);
   if (w.length > 5 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
   if (w.length > 5 && w.endsWith("ed")) return w.slice(0, -2);
@@ -40243,7 +40248,7 @@ var stem = (w) => {
   return w.length > 5 && w.endsWith("e") ? w.slice(0, -1) : w;
 };
 function tokens(s2) {
-  return (fold(s2).toLowerCase().replace(/['’]s\b/g, "").replace(/\bu\.\s?s\.?(?=\W|$)/g, "usa").replace(/\bu\.\s?k\.?(?=\W|$)/g, "britain").match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
+  return (fold(s2).toLowerCase().replace(/['’]s\b/g, "").replace(/\bu\.\s?s\.?(?=\W|$)/g, "usa").replace(/\bu\.\s?k\.?(?=\W|$)/g, "britain").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
 }
 var sameNews = (a, b3) => alike(new Set(tokens(a)), new Set(tokens(b3)));
 var both = (A, B) => {
@@ -40352,10 +40357,10 @@ function group(docs, { join: join8 = 0.3, merge: merge2 = 0.36, hours = 72 } = {
   const bySize = work2.map((_, k2) => k2).sort((a, b3) => work2[b3].ids.length - work2[a].ids.length);
   for (const k2 of bySize) {
     if (dead.has(k2)) continue;
-    const near3 = /* @__PURE__ */ new Map();
+    const near4 = /* @__PURE__ */ new Map();
     const heavy2 = [...work2[k2].sum].sort((a, b3) => b3[1] - a[1]).slice(0, 14);
-    for (const [t2] of heavy2) for (const j of index3.get(t2) ?? []) if (j !== k2 && !dead.has(j)) near3.set(j, (near3.get(j) ?? 0) + 1);
-    for (const [j, shared3] of near3) {
+    for (const [t2] of heavy2) for (const j of index3.get(t2) ?? []) if (j !== k2 && !dead.has(j)) near4.set(j, (near4.get(j) ?? 0) + 1);
+    for (const [j, shared3] of near4) {
       if (shared3 < 2 || work2[j].ids.length > work2[k2].ids.length || dead.has(j)) continue;
       if (Math.abs(work2[j].newest - work2[k2].newest) > hours * 36e5) continue;
       let dot = 0;
@@ -40989,8 +40994,8 @@ function explain(docs, lead, shown) {
     return best;
   };
   const said2 = (x) => x ? { text: x.s, by: x.d.outlet, url: x.d.url } : void 0;
-  const near3 = (s2) => tokens(s2).some((t2) => cover.has(t2));
-  const why = said2(take((s2) => QUOTE.test(s2) || !near3(s2) ? 0 : points(s2, REASON), 2));
+  const near4 = (s2) => tokens(s2).some((t2) => cover.has(t2));
+  const why = said2(take((s2) => QUOTE.test(s2) || !near4(s2) ? 0 : points(s2, REASON), 2));
   const before3 = said2(take((s2) => QUOTE.test(s2) ? 0 : points(s2, BEFORE), 3));
   const facts = [];
   for (let i3 = 0; i3 < 3; i3++) {
@@ -41040,16 +41045,16 @@ function spreadOut(picked, others, of, least) {
   const inPart = /* @__PURE__ */ new Map();
   for (const x of picked) inPart.set(of(x).part, (inPart.get(of(x).part) ?? 0) + 1);
   const alone = /* @__PURE__ */ new Map();
-  let single = 0;
+  let single2 = 0;
   const kept = picked.filter((x) => {
     const { outlets, outlet, part } = of(x);
     if (outlets > 1) return true;
     const needed = part !== void 0 && inPart.get(part) <= least;
-    if (!needed && (single >= most || (alone.get(outlet) ?? 0) >= 2)) {
+    if (!needed && (single2 >= most || (alone.get(outlet) ?? 0) >= 2)) {
       inPart.set(part, inPart.get(part) - 1);
       return false;
     }
-    single++;
+    single2++;
     alone.set(outlet, (alone.get(outlet) ?? 0) + 1);
     return true;
   });
@@ -41092,15 +41097,15 @@ function pickKeyline(text4, weights) {
   }
   let best = "", top2 = -1;
   for (const p4 of pieces) {
-    const clean2 = p4.trim();
-    const n2 = wordCount(clean2);
-    if (n2 < 4 || n2 > 18 || !text4.includes(clean2)) continue;
+    const clean3 = p4.trim();
+    const n2 = wordCount(clean3);
+    if (n2 < 4 || n2 > 18 || !text4.includes(clean3)) continue;
     let sum = 0;
-    for (const t2 of new Set(tokens(clean2))) sum += weights.get(t2) ?? 0.05;
+    for (const t2 of new Set(tokens(clean3))) sum += weights.get(t2) ?? 0.05;
     const score = sum / Math.pow(n2, 0.55);
     if (score > top2) {
       top2 = score;
-      best = clean2;
+      best = clean3;
     }
   }
   return best;
@@ -41145,8 +41150,8 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
   const [outlets, nations] = docs.length === best.length ? [c2.outlets, c2.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
   const summary2 = shorten(notTwice(tidyText(lead.summary), lead.title), 60);
   const text4 = `${lead.title}. ${summary2}`;
-  const near3 = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d) >= most * 0.42) : docs;
-  const { why, before: before3, facts, points: points2 } = isParty(lead.title) ? { why: void 0, before: void 0, facts: [], points: [] } : explain(near3, lead, text4);
+  const near4 = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d) >= most * 0.42) : docs;
+  const { why, before: before3, facts, points: points2 } = isParty(lead.title) ? { why: void 0, before: void 0, facts: [], points: [] } : explain(near4, lead, text4);
   const known3 = { ...why ? { why } : {}, ...before3 ? { context: [before3] } : {}, ...facts.length ? { facts } : {} };
   const own2 = placesIn(lead.title, summary2), told = docs.slice(0, 5).map((d) => ({ title: d.title, at: placesIn(d.title) }));
   const titles = told.filter((x, i3) => !x.at.length || !i3 || x.at.some((iso) => own2.includes(iso) || told.some((y, k2) => k2 !== i3 && y.at.includes(iso)))).map((x) => x.title);
@@ -41300,11 +41305,11 @@ function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = []) {
   const tells = (c2) => !c2.docs.every((d) => NO_NEWS.test(d.title) || c2.outlets === 1 && TALKS.test(d.title));
   const usable = ranked.slice(0, want * 5).filter((c2) => tells(c2) && story(c2));
   const chosen = choose(usable, want, (c2) => story(c2).topic, (c2) => story(c2).countries[0]);
-  const near3 = /* @__PURE__ */ new Map();
+  const near4 = /* @__PURE__ */ new Map();
   const isShow = (c2) => c2.docs.filter((d) => d.topic === "entertainment").length * 2 > c2.docs.length;
   const partOf3 = (c2) => {
-    if (!near3.has(c2)) near3.set(c2, (memo.has(c2) ? story(c2)?.topic === "entertainment" : isShow(c2)) ? void 0 : regionOf((memo.has(c2) ? story(c2)?.countries : placesIn(c2.docs[0].title, c2.docs[0].summary))?.[0] ?? ""));
-    return near3.get(c2);
+    if (!near4.has(c2)) near4.set(c2, (memo.has(c2) ? story(c2)?.topic === "entertainment" : isShow(c2)) ? void 0 : regionOf((memo.has(c2) ? story(c2)?.countries : placesIn(c2.docs[0].title, c2.docs[0].summary))?.[0] ?? ""));
+    return near4.get(c2);
   };
   const further = ranked.filter((c2) => tells(c2) && (memo.has(c2) ? !!story(c2) : wordCount(c2.docs[0].summary) >= 12));
   const whole2 = coverWorld(chosen, further, partOf3, LEAST_PER_REGION, want);
@@ -41483,6 +41488,41 @@ async function collectEarth(ice = false) {
   const most = { fire: 10, flood: 14, drought: 8, ice: 2, quake: 10 };
   return KINDS2.flatMap((k2) => out3.filter((e) => e.kind === k2.key).sort(order).slice(0, most[k2.key] ?? 8));
 }
+
+// src/lib/lang.ts
+var TONGUES = [
+  { code: "en", own: "English", name: "English" },
+  { code: "zh", own: "\u4E2D\u6587", name: "Chinese" },
+  { code: "hi", own: "\u0939\u093F\u0928\u094D\u0926\u0940", name: "Hindi" },
+  { code: "es", own: "Espa\xF1ol", name: "Spanish" },
+  { code: "ar", own: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629", name: "Arabic" },
+  { code: "fr", own: "Fran\xE7ais", name: "French" },
+  { code: "bn", own: "\u09AC\u09BE\u0982\u09B2\u09BE", name: "Bengali" },
+  { code: "pt", own: "Portugu\xEAs", name: "Portuguese" },
+  { code: "ru", own: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439", name: "Russian" },
+  { code: "id", own: "Bahasa Indonesia", name: "Indonesian" },
+  { code: "de", own: "Deutsch", name: "German" },
+  { code: "ja", own: "\u65E5\u672C\u8A9E", name: "Japanese" },
+  { code: "te", own: "\u0C24\u0C46\u0C32\u0C41\u0C17\u0C41", name: "Telugu" },
+  { code: "ta", own: "\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD", name: "Tamil" },
+  { code: "ml", own: "\u0D2E\u0D32\u0D2F\u0D3E\u0D33\u0D02", name: "Malayalam" }
+];
+var HOMES = {
+  hi: ["IN"],
+  te: ["IN"],
+  ta: ["IN", "LK"],
+  ml: ["IN"],
+  bn: ["BD", "IN"],
+  id: ["ID"],
+  ja: ["JP"],
+  zh: ["CN", "TW", "HK", "SG"],
+  es: ["MX", "ES", "CO", "AR", "PE", "VE", "CL", "EC", "GT", "CU", "DO", "BO", "HN", "SV", "NI", "CR", "PY", "PA", "UY", "PR"],
+  pt: ["BR", "PT", "AO", "MZ", "CV"],
+  fr: ["FR", "CD", "CI", "CM", "SN", "BE", "CH", "ML", "BF", "MG", "TN"],
+  de: ["DE", "AT", "CH"],
+  ru: ["RU", "KZ", "BY", "KG"],
+  ar: ["EG", "SA", "IQ", "MA", "DZ", "SD", "YE", "SY", "AE", "JO", "TN", "LY", "LB", "PS", "OM", "KW", "QA", "BH"]
+};
 
 // src/lib/recap.ts
 var DAY2 = 864e5;
@@ -43971,7 +44011,7 @@ function viewPage(o, ours) {
 ${top}
 <p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(", "))}</p>
 <h1 class="story">${esc(o.headline)}</h1>
-${o.takeaway ? `<h2>Key takeaway</h2>
+${o.takeaway ? `<h2>${o.kind === "Magazine" ? "The big idea" : "The argument"}</h2>
 <p class="big"><mark>${esc(o.quoted ? `\u201C${o.takeaway}\u201D` : o.takeaway)}</mark></p>
 ` : ""}${!o.takeaway || without2(o.summary, o.takeaway) ? `<p class="big">${esc(o.takeaway ? without2(o.summary, o.takeaway) : o.summary)}</p>` : ""}
 <p><a class="open" href="${esc(webLink(o.url) ?? "../app/")}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
@@ -48288,8 +48328,8 @@ function linkOf(it) {
   return guid?.["@isPermaLink"] !== "false" ? webLink(decodeEntities(text3(guid))) ?? "" : "";
 }
 function parseFeed(xml) {
-  const clean2 = xml.replace(/^[^<]+/, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
-  const doc = parser.parse(clean2);
+  const clean3 = xml.replace(/^[^<]+/, "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  const doc = parser.parse(clean3);
   const rdf = doc["rdf:RDF"] ?? doc.RDF;
   const channel = doc.rss?.channel ?? rdf?.channel ?? doc.feed ?? doc.channel;
   if (!channel) throw new Error("Not a news feed");
@@ -48620,7 +48660,87 @@ async function readTowns(state, at, log3, reader = readAll) {
   if (gone.length > localRows.length / 2) log3("Most local news sites did not answer, so the last list stays");
   else state.local = { gone: gone.map((r) => r.url), at };
   log3(`Local news sites: ${files.size} of ${localRows.length} have news. Not today: ${reports2.filter((r) => !r.ok || !r.items).map((r) => `${r.outlet} (${r.note || "nothing new"})`).join(", ").slice(0, 6e3)}`);
-  return { gone: state.local?.gone ?? [], files };
+  return { gone: state.local?.gone ?? [], files, news };
+}
+
+// newsroom/src/own.ts
+var MOST4 = 18;
+var FITS = (code, lang) => code === "zh" ? /^zh(-Hans|-CN|-SG)?$/.test(lang) : code === "ar" ? /^(ar|arq)$/.test(lang) : lang.split("-")[0] === code;
+var NO_NEWS2 = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧/i;
+var TAIL = /\s*(?:(?:The post|El post|L['’]article|O post|Der Beitrag)\b.{0,240}|(?:Read more|Continue reading|Leer más|Lire la suite|Leia mais|Mehr lesen|Weiterlesen|Baca (?:juga|selengkapnya)|Читать (?:далее|полностью)|और पढ़ें|पूरी खबर|আরও পড়ুন|మరింత చదవండి|மேலும் படிக்க|കൂടുതൽ വായിക്കുക|اقرأ (?:أيضا|المزيد)|続きを読む|阅读(?:更多|全文)|繼續閱讀).{0,120})\s*$/iu;
+var clean = (t2) => t2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
+var headOf3 = (d) => {
+  const t2 = clean(d.title), m3 = /^(.{12,}?)\s+[|–—-]\s+([^|–—]{2,40})$/u.exec(t2), flat3 = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu, "");
+  return m3 && (flat3(d.outlet).includes(flat3(m3[2])) || flat3(m3[2]).includes(flat3(d.outlet)) || /\|/.test(t2.slice(m3[1].length, m3[1].length + 3))) ? m3[1].trim() : t2;
+};
+var SPACELESS2 = /^(zh|ja)$/;
+var split = (t2) => t2.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
+function shortOwn(raw, code) {
+  const most = SPACELESS2.test(code) ? 150 : 340, list6 = split(clean(raw));
+  let out3 = "";
+  for (const s2 of list6) {
+    if (out3 && out3.length + s2.length > most) break;
+    out3 += (out3 && !SPACELESS2.test(code) ? " " : "") + s2;
+    if (out3.length > most) break;
+  }
+  if (out3.length <= most + 60) return out3;
+  return `${SPACELESS2.test(code) ? out3.slice(0, most) : out3.slice(0, most).replace(/\s+\S*$/, "")}\u2026`;
+}
+var near3 = (a, b3) => {
+  const x = new Set(tokens(a)), y = tokens(b3);
+  return y.length ? y.filter((t2) => x.has(t2)).length / y.length : 1;
+};
+function storyOf(c2, code) {
+  const least = SPACELESS2.test(code) ? 24 : 50, long2 = (d) => shortOwn(d.summary, code);
+  const good = (d) => Math.min(long2(d).length, 260) / 260 + (d.picture ? 0.4 : 0) + (1 - d.depth) * 0.3 - (/…$/.test(long2(d)) ? 0.25 : 0) - (long2(d).length < least ? 1 : 0);
+  const docs = [...c2.docs].sort((a, b3) => good(b3) - good(a)), lead = docs[0], headline = headOf3(lead), summary2 = long2(lead);
+  if (summary2.length < least || near3(headline, summary2) > 0.95 || headline.length < 12) return null;
+  const seen = /* @__PURE__ */ new Set(), sources = docs.filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 12);
+  const points2 = [], had = [headline, summary2];
+  for (const d of sources.slice(1)) {
+    const s2 = split(clean(d.summary))[0] ?? "";
+    if (points2.length > 2 || s2.length < least || s2.length > 240 || /…$/.test(s2) || had.some((x) => near3(x, s2) > 0.6)) continue;
+    points2.push(`${d.outlet}: ${s2}`);
+    had.push(s2);
+  }
+  const votes = /* @__PURE__ */ new Map();
+  for (const d of docs) if (d.topic && d.topic !== "world") votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
+  const topic2 = [...votes].sort((a, b3) => b3[1] - a[1])[0]?.[0] ?? "world", photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
+  return {
+    id: hash([...docs].sort((a, b3) => a.published - b3.published)[0].url),
+    topic: topic2,
+    countries: [lead.country],
+    place: countryName(lead.country),
+    headline,
+    summary: summary2,
+    keyline: "",
+    points: points2,
+    why: "",
+    words: [],
+    picture: photo?.picture ? { url: photo.picture, credit: photo.outlet, link: photo.url } : void 0,
+    sources: sources.map((d) => ({ outlet: d.outlet, country: d.country, title: headOf3(d), url: d.url })),
+    outlets: c2.outlets,
+    nations: Math.max(1, lands.length),
+    publishedAt: new Date(Math.min(...docs.map((d) => d.published))).toISOString(),
+    updatedAt: new Date(c2.newest).toISOString(),
+    toldAt: new Date(lead.published).toISOString()
+  };
+}
+function ownNews(articles2, code, at) {
+  const homes = HOMES[code] ?? [], docs = articles2.filter((a) => !a.kind && a.country && FITS(code, a.lang) && !NO_NEWS2.test(a.title));
+  if (docs.length < 8) return [];
+  const papers = /* @__PURE__ */ new Map(), lands = /* @__PURE__ */ new Map(), out3 = [];
+  for (const c2 of rank(group(docs), at)) {
+    if (out3.length === MOST4) break;
+    const s2 = storyOf(c2, code);
+    if (!s2) continue;
+    const paper = s2.sources[0].outlet, land2 = s2.countries[0];
+    if (c2.outlets < 2 && ((papers.get(paper) ?? 0) >= 2 || homes.length > 1 && (lands.get(land2) ?? 0) >= 6)) continue;
+    papers.set(paper, (papers.get(paper) ?? 0) + 1);
+    lands.set(land2, (lands.get(land2) ?? 0) + 1);
+    out3.push(s2);
+  }
+  return out3;
 }
 
 // newsroom/src/pictures.ts
@@ -48932,9 +49052,9 @@ function weigh(c2, v2, about) {
   for (const x of v2) for (let i3 = 0; i3 < x.length; i3++) middle[i3] += x[i3] / v2.length;
   const size = Math.sqrt(alike2(middle, middle)) || 1;
   return c2.map((x, i3) => {
-    const near3 = alike2(v2[i3], about);
+    const near4 = alike2(v2[i3], about);
     const place4 = x.place > 0.96 ? 0.02 : x.place > 0.72 ? 0.06 : x.place < 0.08 ? -0.03 : 0;
-    return near3 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near3 > 0.93 ? 0.2 : 0);
+    return near4 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near4 > 0.93 ? 0.2 : 0);
   });
 }
 async function addPoints(opinions, state, at, log3, reader = readArticles) {
@@ -51245,10 +51365,10 @@ var expand2 = function(words2) {
     const tag = words2[word];
     word = word.toLowerCase().trim();
     word = word.replace(/'s\b/, "");
-    const split3 = word.split(/ /);
-    if (split3.length > 1) {
-      if (_multi[split3[0]] === void 0 || split3.length > _multi[split3[0]]) {
-        _multi[split3[0]] = split3.length;
+    const split4 = word.split(/ /);
+    if (split4.length > 1) {
+      if (_multi[split4[0]] === void 0 || split4.length > _multi[split4[0]]) {
+        _multi[split4[0]] = split4.length;
       }
     }
     lex[word] ||= tag;
@@ -52051,15 +52171,15 @@ var parseToken = function(w, opts2, aliases4) {
       w = stripBoth(w);
       obj.root = w;
       if (/\//.test(w)) {
-        const split3 = obj.root.split(/\//);
-        obj.root = split3[0];
-        obj.pos = split3[1];
+        const split4 = obj.root.split(/\//);
+        obj.root = split4[0];
+        obj.pos = split4[1];
         if (obj.pos === "adj") {
           obj.pos = "Adjective";
         }
         obj.pos = obj.pos.charAt(0).toUpperCase() + obj.pos.substr(1).toLowerCase();
-        if (split3[2] !== void 0) {
-          obj.sense = split3[2];
+        if (split4[2] !== void 0) {
+          obj.sense = split4[2];
         }
       }
       return obj;
@@ -55168,7 +55288,7 @@ var fromArray = function(rows) {
     validate_default(node);
     index3.set(node.id, node);
   });
-  const root = validate_default({});
+  const root2 = validate_default({});
   rows.forEach((node) => {
     if (node.parent) {
       if (index3.has(node.parent)) {
@@ -55180,17 +55300,17 @@ var fromArray = function(rows) {
       }
       return;
     }
-    root.children.push(node);
+    root2.children.push(node);
   });
   check_cycles_default(rows);
-  return root;
+  return root2;
 };
 var from_array_default = fromArray;
 
 // node_modules/compromise/src/1-one/tag/methods/graph/crawl/crawl.js
-var byDepth = (root, fn, collect2 = true) => {
+var byDepth = (root2, fn, collect2 = true) => {
   const list6 = collect2 ? [] : null;
-  const queue = [root];
+  const queue = [root2];
   for (; queue.length > 0; ) {
     const node = queue.pop();
     if (collect2) {
@@ -55211,8 +55331,8 @@ var byDepth = (root, fn, collect2 = true) => {
 var crawl_default = byDepth;
 
 // node_modules/compromise/src/1-one/tag/methods/graph/crawl/cache.js
-var cacheParents = (root) => {
-  crawl_default(root, (parent, child) => {
+var cacheParents = (root2) => {
+  crawl_default(root2, (parent, child) => {
     if (parent.id) {
       child._cache.parents = parent._cache.parents.concat([parent.id]);
     }
@@ -55238,8 +55358,8 @@ var inherit = (props, parent) => {
   }
   return props;
 };
-var fillDown = (root) => {
-  crawl_default(root, (parent, child) => {
+var fillDown = (root2) => {
+  crawl_default(root2, (parent, child) => {
     child.props = inherit(child.props, parent.props);
   }, false);
 };
@@ -55286,8 +55406,8 @@ var toText_default = toText3;
 // node_modules/compromise/src/1-one/tag/methods/graph/out/toArray.js
 var toArray = function(json2) {
   const nodes = crawl_default(json2);
-  const root = nodes[0];
-  if (root && !root.id && Object.keys(root.props).length === 0) {
+  const root2 = nodes[0];
+  if (root2 && !root2.id && Object.keys(root2.props).length === 0) {
     nodes.shift();
   }
   return nodes;
@@ -55301,18 +55421,18 @@ var fmts2 = {
   array: toArray_default,
   flat: toArray_default
 };
-var out2 = function(root, label) {
+var out2 = function(root2, label) {
   if (label === "nested" || label === "json") {
-    return root;
+    return root2;
   }
   if (label === "debug") {
-    console.log(toText_default(root, true));
+    console.log(toText_default(root2, true));
     return null;
   }
   if (fmts2.hasOwnProperty(label)) {
-    return fmts2[label](root);
+    return fmts2[label](root2);
   }
-  return root;
+  return root2;
 };
 var out_default2 = out2;
 
@@ -55893,12 +56013,12 @@ var closesQuote = function(str) {
 var quoteMerge = function(splits) {
   const arr = [];
   for (let i3 = 0; i3 < splits.length; i3 += 1) {
-    const split3 = splits[i3];
-    const m3 = split3.match(openQuote);
+    const split4 = splits[i3];
+    const m3 = split4.match(openQuote);
     if (m3 !== null && m3.length === 1) {
-      const closed = split3.match(closeQuote);
+      const closed = split4.match(closeQuote);
       if (closed !== null && closed[0] !== m3[0]) {
-        arr.push(split3);
+        arr.push(split4);
         continue;
       }
       if (closesQuote(splits[i3 + 1]) && splits[i3 + 1].length < MAX_QUOTE) {
@@ -55933,8 +56053,8 @@ var hasClosed = /[)\uFF09]/g;
 var mergeParens = function(splits) {
   const arr = [];
   for (let i3 = 0; i3 < splits.length; i3 += 1) {
-    const split3 = splits[i3];
-    const m3 = split3.match(hasOpen);
+    const split4 = splits[i3];
+    const m3 = split4.match(hasOpen);
     if (m3 !== null && m3.length === 1) {
       if (splits[i3 + 1] && splits[i3 + 1].length < MAX_LEN) {
         const m22 = splits[i3 + 1].match(hasClosed);
@@ -56201,7 +56321,7 @@ var trimPunctuation = (str, punctuation) => {
   while (end2 > 0 && punctuation.test(str[end2 - 1])) end2--;
   return str.slice(0, end2);
 };
-var clean = function(str) {
+var clean2 = function(str) {
   str ||= "";
   str = str.toLowerCase();
   str = str.trim();
@@ -56221,7 +56341,7 @@ var clean = function(str) {
   str = str.replace(/([0-9]),([0-9])/g, "$1$2");
   return str;
 };
-var cleanup_default = clean;
+var cleanup_default = clean2;
 
 // node_modules/compromise/src/1-one/tokenize/compute/normal/02-acronyms.js
 var periodAcronym = /^([A-Z]\.)+[A-Z]?,?$/;
@@ -60949,10 +61069,10 @@ var expand3 = function(words2, world2) {
     const tag = words2[word];
     word = word.toLowerCase().trim();
     word = word.replace(/'s\b/, "");
-    const split3 = word.split(/ /);
-    if (split3.length > 1) {
-      if (_multi[split3[0]] === void 0 || split3.length > _multi[split3[0]]) {
-        _multi[split3[0]] = split3.length;
+    const split4 = word.split(/ /);
+    if (split4.length > 1) {
+      if (_multi[split4[0]] === void 0 || split4.length > _multi[split4[0]]) {
+        _multi[split4[0]] = split4.length;
       }
     }
     if (Object.hasOwn(byTag_default, tag) === true) {
@@ -62392,9 +62512,9 @@ var getRoot = function(view) {
       for (let k2 = 0; k2 < keys2.length; k2 += 1) {
         if (term.tags.has(keys2[k2])) {
           const fn = toRoot[keys2[k2]];
-          const root = fn(term, world2);
-          if (term.normal !== root) {
-            term.root = root;
+          const root2 = fn(term, world2);
+          if (term.normal !== root2) {
+            term.root = root2;
           }
           break;
         }
@@ -65631,13 +65751,13 @@ var api5 = function(View2) {
     conjugate(n2) {
       const { toComparative: toComparative3, toSuperlative: toSuperlative3, toNoun: toNoun2, toAdverb: toAdverb2 } = this.methods.two.transform.adjective;
       return this.getNth(n2).map((adj) => {
-        const root = toRoot2(adj);
+        const root2 = toRoot2(adj);
         return {
-          Adjective: root,
-          Comparative: toComparative3(root, this.model),
-          Superlative: toSuperlative3(root, this.model),
-          Noun: toNoun2(root, this.model),
-          Adverb: toAdverb2(root, this.model)
+          Adjective: root2,
+          Comparative: toComparative3(root2, this.model),
+          Superlative: toSuperlative3(root2, this.model),
+          Noun: toNoun2(root2, this.model),
+          Adverb: toAdverb2(root2, this.model)
         };
       }, []);
     }
@@ -66456,7 +66576,7 @@ var methods_default11 = {
 };
 
 // node_modules/compromise/src/3-three/normalize/api.js
-var split = (str) => {
+var split2 = (str) => {
   return str.split("|").reduce((h, k2) => {
     h[k2] = true;
     return h;
@@ -66466,9 +66586,9 @@ var light = "unicode|punctuation|whitespace|acronyms";
 var medium = "|case|contractions|parentheses|quotations|emoji|honorifics|debullet";
 var heavy = "|possessives|adverbs|nouns|verbs";
 var presets = {
-  light: split(light),
-  medium: split(light + medium),
-  heavy: split(light + medium + heavy)
+  light: split2(light),
+  medium: split2(light + medium),
+  heavy: split2(light + medium + heavy)
 };
 function api_default13(View2) {
   View2.prototype.normalize = function(opts2 = "light") {
@@ -66490,14 +66610,14 @@ var plugin_default24 = {
 };
 
 // node_modules/compromise/src/3-three/nouns/_lib.js
-var split2 = (doc, method, pattern, group2) => {
+var split3 = (doc, method, pattern, group2) => {
   const matches3 = doc.match(pattern, group2);
   if (!matches3.found) {
     return doc;
   }
   return doc[method](matches3);
 };
-var lib_default13 = split2;
+var lib_default13 = split3;
 
 // node_modules/compromise/src/3-three/nouns/find.js
 var findNouns = function(doc) {
@@ -66578,7 +66698,7 @@ var isSubordinate_default = isSubordinate;
 
 // node_modules/compromise/src/3-three/nouns/api/isPlural.js
 var notPlural2 = "(#Pronoun|#Place|#Value|#Person|#Uncountable|#Month|#WeekDay|#Holiday|#Possessive)";
-var isPlural2 = function(m3, root) {
+var isPlural2 = function(m3, root2) {
   if (m3.has("#Plural")) {
     return true;
   }
@@ -66588,13 +66708,13 @@ var isPlural2 = function(m3, root) {
   if (m3.has("(we|they)")) {
     return true;
   }
-  if (root.has(notPlural2) === true) {
+  if (root2.has(notPlural2) === true) {
     return false;
   }
   if (m3.has("#Singular")) {
     return false;
   }
-  const str = root.text("normal");
+  const str = root2.text("normal");
   return str.length > 3 && str.endsWith("s") && !str.endsWith("ss");
 };
 var isPlural_default = isPlural2;
@@ -66612,14 +66732,14 @@ var getRoot2 = function(m3) {
   return tmp;
 };
 var parseNoun = function(m3) {
-  const root = getRoot2(m3);
+  const root2 = getRoot2(m3);
   return {
     determiner: m3.match("#Determiner").eq(0),
     adjectives: m3.match("#Adjective"),
     number: m3.values(),
-    isPlural: isPlural_default(m3, root),
+    isPlural: isPlural_default(m3, root2),
     isSubordinate: isSubordinate_default(m3),
-    root
+    root: root2
   };
 };
 var parse_default3 = parseNoun;
@@ -66653,8 +66773,8 @@ var toJSON2 = function(m3) {
 var toJSON_default = toJSON2;
 
 // node_modules/compromise/src/3-three/nouns/api/hasPlural.js
-var hasPlural = function(root) {
-  if (root.has("^(#Uncountable|#ProperNoun|#Place|#Pronoun|#Acronym)+$")) {
+var hasPlural = function(root2) {
+  if (root2.has("^(#Uncountable|#ProperNoun|#Place|#Pronoun|#Acronym)+$")) {
     return false;
   }
   return true;
@@ -66711,9 +66831,9 @@ var nounToSingular = function(m3, parsed) {
   const { methods: methods19, model: model5 } = m3.world;
   const { toSingular: toSingular2 } = methods19.two.transform.noun;
   const str = parsed.root.text("normal");
-  const single = toSingular2(str, model5);
+  const single2 = toSingular2(str, model5);
   const before3 = (parsed.root.docs[0] || []).map((term) => term.text);
-  const after2 = m3.replace(parsed.root, single, keep2).tag("Singular", "toPlural");
+  const after2 = m3.replace(parsed.root, single2, keep2).tag("Singular", "toPlural");
   const terms = after2.docs[0] || [];
   if (terms.length === before3.length) {
     terms.forEach((term, i3) => {
@@ -66748,12 +66868,12 @@ var api13 = function(View2) {
       const methods19 = this.world.methods.two.transform.noun;
       return this.getNth(n2).map((m3) => {
         const parsed = parse_default3(m3);
-        const root = parsed.root.compute("root").text("root");
+        const root2 = parsed.root.compute("root").text("root");
         const res = {
-          Singular: root
+          Singular: root2
         };
         if (hasPlural_default(parsed.root)) {
-          res.Plural = methods19.toPlural(root, this.model);
+          res.Plural = methods19.toPlural(root2, this.model);
         }
         if (res.Singular === res.Plural) {
           delete res.Plural;
@@ -68848,24 +68968,24 @@ var parse_default7 = parse7;
 
 // node_modules/compromise/src/3-three/verbs/api/parse/root.js
 var getMain = function(vb3) {
-  let root = vb3;
+  let root2 = vb3;
   if (vb3.wordCount() > 1) {
-    root = vb3.not("(#Negative|#Auxiliary|#Modal|#Adverb|#Prefix)");
+    root2 = vb3.not("(#Negative|#Auxiliary|#Modal|#Adverb|#Prefix)");
   }
-  if (root.length > 1 && !root.has("#Phrasal #Particle")) {
-    root = root.last();
+  if (root2.length > 1 && !root2.has("#Phrasal #Particle")) {
+    root2 = root2.last();
   }
-  root = root.not("(want|wants|wanted) to");
-  if (!root.found) {
-    root = vb3.not("#Negative");
-    return root;
+  root2 = root2.not("(want|wants|wanted) to");
+  if (!root2.found) {
+    root2 = vb3.not("#Negative");
+    return root2;
   }
-  return root;
+  return root2;
 };
 var root_default2 = getMain;
 
 // node_modules/compromise/src/3-three/verbs/api/parse/adverbs.js
-var getAdverbs = function(vb3, root) {
+var getAdverbs = function(vb3, root2) {
   const res = {
     pre: vb3.none(),
     post: vb3.none()
@@ -68873,14 +68993,14 @@ var getAdverbs = function(vb3, root) {
   if (!vb3.has("#Adverb")) {
     return res;
   }
-  const parts3 = vb3.splitOn(root);
+  const parts3 = vb3.splitOn(root2);
   if (parts3.length === 3) {
     return {
       pre: parts3.eq(0).adverbs(),
       post: parts3.eq(2).adverbs()
     };
   }
-  if (parts3.eq(0).isDoc(root)) {
+  if (parts3.eq(0).isDoc(root2)) {
     res.post = parts3.eq(1).adverbs();
     return res;
   }
@@ -68890,8 +69010,8 @@ var getAdverbs = function(vb3, root) {
 var adverbs_default = getAdverbs;
 
 // node_modules/compromise/src/3-three/verbs/api/parse/index.js
-var getAuxiliary = function(vb3, root) {
-  const parts3 = vb3.splitBefore(root);
+var getAuxiliary = function(vb3, root2) {
+  const parts3 = vb3.splitBefore(root2);
   if (parts3.length <= 1) {
     return vb3.none();
   }
@@ -68902,30 +69022,30 @@ var getAuxiliary = function(vb3, root) {
 var getNegative = function(vb3) {
   return vb3.match("#Negative");
 };
-var getPhrasal = function(root) {
-  if (!root.has("(#Particle|#PhrasalVerb)")) {
+var getPhrasal = function(root2) {
+  if (!root2.has("(#Particle|#PhrasalVerb)")) {
     return {
-      verb: root.none(),
-      particle: root.none()
+      verb: root2.none(),
+      particle: root2.none()
     };
   }
-  const particle = root.match("#Particle$");
+  const particle = root2.match("#Particle$");
   return {
-    verb: root.not(particle),
+    verb: root2.not(particle),
     particle
   };
 };
 var parseVerb = function(view) {
   const vb3 = view.clone();
   vb3.contractions().expand();
-  const root = root_default2(vb3);
+  const root2 = root_default2(vb3);
   const res = {
-    root,
+    root: root2,
     prefix: vb3.match("#Prefix"),
-    adverbs: adverbs_default(vb3, root),
-    auxiliary: getAuxiliary(vb3, root),
+    adverbs: adverbs_default(vb3, root2),
+    auxiliary: getAuxiliary(vb3, root2),
     negative: getNegative(vb3),
-    phrasal: getPhrasal(root)
+    phrasal: getPhrasal(root2)
   };
   return res;
 };
@@ -69228,14 +69348,14 @@ var groups = function(verbs, finite = false) {
     if (!chain2 && info.form !== "simple-future" && !bare3 && !doSupport || chain2 && chain2.prospective) return;
     head.chain = chain2;
     head.form = info.form;
-    const root = entry.parsed.root;
+    const root2 = entry.parsed.root;
     const headRoot = head.parsed.root;
-    let compatible = headRoot.has("#Infinitive") && root.has("#Infinitive");
+    let compatible = headRoot.has("#Infinitive") && root2.has("#Infinitive");
     if (bare3 && headRoot.has("#PresentTense")) {
-      compatible = root.has("#PresentTense");
+      compatible = root2.has("#PresentTense");
     }
-    if (headRoot.has("(#PastTense|#Participle)")) compatible = root.has("(#PastTense|#Participle)");
-    if (headRoot.has("#Gerund")) compatible = root.has("#Gerund");
+    if (headRoot.has("(#PastTense|#Participle)")) compatible = root2.has("(#PastTense|#Participle)");
+    if (headRoot.has("#Gerund")) compatible = root2.has("#Gerund");
     if (!compatible || previous.vb.has("@hasComma$")) return;
     const next2 = previous.vb.growRight("(and|or) #Adverb+? #Verb+ #Particle?");
     if (next2.match(entry.vb).wordCount() !== entry.vb.wordCount()) return;
@@ -69530,13 +69650,13 @@ var question = function(sentence, target) {
 var question_default = question;
 
 // node_modules/compromise/src/3-three/verbs/api/conjugate/inflect.js
-var infinitive = (root, format2 = "normal") => {
-  return root.methods.two.transform.verb.toInfinitive(root.text(format2), root.model, getTense2(root));
+var infinitive = (root2, format2 = "normal") => {
+  return root2.methods.two.transform.verb.toInfinitive(root2.text(format2), root2.model, getTense2(root2));
 };
-var inflect = (root, tense, format2) => {
-  const word = infinitive(root, format2);
+var inflect = (root2, tense, format2) => {
+  const word = infinitive(root2, format2);
   if (tense === "Infinitive") return word;
-  const forms6 = root.methods.two.transform.verb.conjugate(word, root.model);
+  const forms6 = root2.methods.two.transform.verb.conjugate(word, root2.model);
   return forms6[tense] || (tense === "Participle" ? forms6.PastTense : void 0);
 };
 
@@ -69569,9 +69689,9 @@ var coordinateNormal = function(verbs, target, convert3) {
     if (!entry.head) {
       return convert3(vb3);
     }
-    const root = entry.parsed.root;
-    const word = inflect(root, entry.tense);
-    if (word && word !== root.text("normal")) {
+    const root2 = entry.parsed.root;
+    const word = inflect(root2, entry.tense);
+    if (word && word !== root2.text("normal")) {
       entry.root.replaceWith(word);
       vb3.fullSentence().compute(["tagger", "chunks"]);
     }
@@ -70092,10 +70212,10 @@ var toText6 = function(m3) {
   }
   return m3.text("normal");
 };
-var toInf2 = function(root) {
-  const { toInfinitive: toInfinitive3 } = root.methods.two.transform.verb;
-  const str = root.text("normal");
-  return toInfinitive3(str, root.model, getTense2(root));
+var toInf2 = function(root2) {
+  const { toInfinitive: toInfinitive3 } = root2.methods.two.transform.verb;
+  const str = root2.text("normal");
+  return toInfinitive3(str, root2.model, getTense2(root2));
 };
 var toJSON3 = function(vb3) {
   const parsed = parse_default8(vb3);
@@ -70119,23 +70239,23 @@ var keep3 = { tags: true };
 var toInf3 = function(vb3, parsed) {
   vb3.growLeft("@hasContraction+").contractions().expand();
   parsed = parse_default8(vb3);
-  const { root, auxiliary: auxiliary2 } = parsed;
+  const { root: root2, auxiliary: auxiliary2 } = parsed;
   const aux = auxiliary2.terms().harden();
-  const str = infinitive(root);
+  const str = infinitive(root2);
   if (str === "be" && parsed.negative.found) {
     const copula = isAreAm(vb3, parsed);
     if (aux.found) {
-      vb3.remove(root);
+      vb3.remove(root2);
       vb3.match(aux).firstTerm().replaceWith(copula);
       vb3.remove(aux.slice(1));
     } else {
-      vb3.replace(root, copula);
+      vb3.replace(root2, copula);
     }
     vb3.fullSentence().compute(["tagger", "chunks"]);
     return vb3;
   }
   if (str) {
-    vb3.replace(root, str, keep3).tag("Verb").firstTerm().tag("Infinitive");
+    vb3.replace(root2, str, keep3).tag("Verb").firstTerm().tag("Infinitive");
   }
   if (aux.found) {
     vb3.remove(aux);
@@ -70204,7 +70324,7 @@ var plan = function(chain2, target, vb3, parsed) {
 };
 var write = function(vb3, parsed, words2, target, passive2) {
   const slots = vb3.match(parsed.auxiliary).terms().map((term) => ({ view: term.harden() }), []).map((slot) => slot.view);
-  const root = vb3.match(parsed.root).harden();
+  const root2 = vb3.match(parsed.root).harden();
   const sourceTail = slots.slice(1);
   const targetTail = target.slice(1);
   const overlap = Math.min(sourceTail.length, targetTail.length);
@@ -70214,7 +70334,7 @@ var write = function(vb3, parsed, words2, target, passive2) {
     if (!passive2 && target[0] === "will" && target[1] === "have") {
       slots[0].toView().insertAfter(text4).terms().slice(1).tag("Auxiliary");
     } else {
-      const anchor = sourceTail.length > 0 ? sourceTail[0] : root;
+      const anchor = sourceTail.length > 0 ? sourceTail[0] : root2;
       anchor.toView().insertBefore(text4).terms().slice(0, extra.length).tag("Auxiliary");
     }
   }
@@ -70241,10 +70361,10 @@ var convertAuxiliary = function(vb3, parsed, form, target) {
   if (words2.join(" ") === chain2.words.join(" ")) return vb3;
   vb3.growLeft("@hasContraction+").contractions().expand();
   const live2 = parse_default8(vb3);
-  const root = vb3.match(live2.root).harden();
+  const root2 = vb3.match(live2.root).harden();
   write(vb3, live2, chain2.words, words2, chain2.passive);
   if (target === "participle" && chain2.modal && !chain2.perfect && !chain2.passive && !chain2.progressive) {
-    root.replaceWith(inflect(live2.root, Participle));
+    root2.replaceWith(inflect(live2.root, Participle));
   }
   vb3.fullSentence().compute(["tagger", "chunks"]);
   return vb3;
@@ -70262,17 +70382,17 @@ var fns6 = {
   },
   // walk->walked
   simple: (vb3, parsed) => {
-    const root = parsed.root;
-    if (root.has("#Modal")) {
+    const root2 = parsed.root;
+    if (root2.has("#Modal")) {
       return vb3;
     }
-    let str = inflect(root, "PastTense", { keepPunct: false });
+    let str = inflect(root2, "PastTense", { keepPunct: false });
     str = str === "been" ? "was" : str;
     if (str === "was") {
       str = wasWere(vb3, parsed);
     }
     if (str) {
-      vb3.replace(root, str, keep4);
+      vb3.replace(root2, str, keep4);
     }
     return vb3;
   },
@@ -70358,27 +70478,27 @@ var toPast_default2 = toPast3;
 
 // node_modules/compromise/src/3-three/verbs/api/conjugate/toParticiple.js
 var simple = (vb3, parsed) => {
-  const { root, auxiliary: auxiliary2 } = parsed;
-  if (root.has("#Modal")) {
+  const { root: root2, auxiliary: auxiliary2 } = parsed;
+  if (root2.has("#Modal")) {
     return vb3;
   }
-  let str = infinitive(root, { keepPunct: false });
+  let str = infinitive(root2, { keepPunct: false });
   if (str === "be" && parsed.negative.has("not")) {
     const have = haveHas(vb3, parsed);
-    vb3.replace(root, have);
+    vb3.replace(root2, have);
     vb3.match(parsed.negative).insertAfter("been");
     vb3.match(have).tag("Auxiliary");
     return vb3;
   }
-  str = inflect(root, Participle, { keepPunct: false });
+  str = inflect(root2, Participle, { keepPunct: false });
   if (auxiliary2.has("(do|does|did)")) {
     const have = haveHas(vb3, parsed);
-    vb3.replace(root, str);
+    vb3.replace(root2, str);
     vb3.replace("(do|does|did)", have).match(have).tag("Auxiliary");
     return vb3;
   }
   if (str) {
-    vb3 = vb3.replace(root, str);
+    vb3 = vb3.replace(root2, str);
     const have = haveHas(vb3, parsed);
     vb3.prepend(have).match(have).tag("Auxiliary");
     vb3.remove(auxiliary2);
@@ -70440,34 +70560,34 @@ var toParticiple_default = toParticiple2;
 // node_modules/compromise/src/3-three/verbs/api/conjugate/toPresent.js
 var keep5 = { tags: true };
 var simple2 = (vb3, parsed) => {
-  const root = parsed.root;
-  let str = infinitive(root);
+  const root2 = parsed.root;
+  let str = infinitive(root2);
   const plural2 = isPlural4(vb3, parsed);
   if (plural2 === false) {
-    str = inflect(root, Pres);
+    str = inflect(root2, Pres);
   }
-  if (root.has("#Copula")) {
+  if (root2.has("#Copula")) {
     str = isAreAm(vb3, parsed);
   }
   if (str) {
-    vb3 = vb3.replace(root, str, keep5);
+    vb3 = vb3.replace(root2, str, keep5);
     if (!plural2) vb3.not("#Particle").unTag(Inf);
     vb3.not("#Particle").tag(Pres);
   }
   return vb3;
 };
 var toGerund2 = (vb3, parsed) => {
-  const root = parsed.root;
-  const str = inflect(root, Ger);
+  const root2 = parsed.root;
+  const str = inflect(root2, Ger);
   if (str) {
-    vb3 = vb3.replace(root, str, keep5);
+    vb3 = vb3.replace(root2, str, keep5);
     vb3.not("#Particle").tag(Ger);
   }
   return vb3;
 };
 var vbToInf = (vb3, parsed) => {
-  const root = parsed.root;
-  const str = infinitive(root);
+  const root2 = parsed.root;
+  const str = infinitive(root2);
   if (str) {
     vb3 = vb3.replace(parsed.root, str, keep5);
   }
@@ -70479,17 +70599,17 @@ var forms3 = {
   // he walks -> he walked
   "simple-present": (vb3, parsed) => {
     const { conjugate: conjugate2 } = vb3.methods.two.transform.verb;
-    const { root } = parsed;
-    if (root.has("#Infinitive")) {
+    const { root: root2 } = parsed;
+    if (root2.has("#Infinitive")) {
       const subj = getSubject_default(vb3, parsed);
       const m3 = subj.subject;
       if (isPlural4(vb3, parsed) || m3.has("i")) {
         return vb3;
       }
-      const str = root.text("normal");
+      const str = root2.text("normal");
       const pres = conjugate2(str, vb3.model).PresentTense;
       if (str !== pres) {
-        vb3.replace(root, pres, keep5).not("#Particle").unTag(Inf).tag(Pres);
+        vb3.replace(root2, pres, keep5).not("#Particle").unTag(Inf).tag(Pres);
       }
     } else {
       return simple2(vb3, parsed);
@@ -70500,10 +70620,10 @@ var forms3 = {
   "simple-past": simple2,
   // he will walk -> he walked
   "simple-future": (vb3, parsed) => {
-    const { root, auxiliary: auxiliary2 } = parsed;
-    if (auxiliary2.has("will") && root.has("be")) {
+    const { root: root2, auxiliary: auxiliary2 } = parsed;
+    if (auxiliary2.has("will") && root2.has("be")) {
       const str = isAreAm(vb3, parsed);
-      vb3.replace(root, str);
+      vb3.replace(root2, str);
       vb3 = vb3.remove("will");
       vb3.replace("not " + str, str + " not");
     } else if (parsed.negative.found) {
@@ -70585,18 +70705,18 @@ var toPresent_default2 = toPresent3;
 // node_modules/compromise/src/3-three/verbs/api/conjugate/toFuture.js
 var keep6 = { tags: true };
 var simple3 = (vb3, parsed) => {
-  const { root, auxiliary: auxiliary2 } = parsed;
-  if (root.has("#Modal")) {
+  const { root: root2, auxiliary: auxiliary2 } = parsed;
+  if (root2.has("#Modal")) {
     return vb3;
   }
-  const str = infinitive(root);
+  const str = infinitive(root2);
   if (str === "be" && parsed.negative.has("not")) {
-    vb3.replace(root, "will");
+    vb3.replace(root2, "will");
     vb3.match(parsed.negative).insertAfter("be");
     return vb3;
   }
   if (str) {
-    vb3 = vb3.replace(root, str, keep6);
+    vb3 = vb3.replace(root2, str, keep6);
     vb3.not("#Particle").tag("Verb");
   }
   vb3.prepend("will").match("will").tag("Auxiliary");
@@ -70674,16 +70794,16 @@ var toGerund3 = function(vb3, parsed, form) {
   }
   vb3.growLeft("@hasContraction+").contractions().expand();
   parsed = parse_default8(vb3);
-  const { root, auxiliary: auxiliary2 } = parsed;
-  const str = infinitive(root);
-  const gerund = inflect(root, "Gerund");
+  const { root: root2, auxiliary: auxiliary2 } = parsed;
+  const str = infinitive(root2);
+  const gerund = inflect(root2, "Gerund");
   if (gerund) {
     const aux = isAreAm(vb3, parsed);
     if (str === "be" && !auxiliary2.found && parsed.negative.found) {
-      vb3.replace(root, aux);
+      vb3.replace(root2, aux);
       vb3.match(parsed.negative).insertAfter(gerund);
     } else {
-      vb3.replace(root, gerund, keep7);
+      vb3.replace(root2, gerund, keep7);
       vb3.remove(auxiliary2);
       vb3.prepend(aux);
     }
@@ -70935,10 +71055,10 @@ var api19 = function(View2) {
         m3.remove("do not");
       }
       this.forEach((vb3) => {
-        const { root, auxiliary: auxiliary2, negative } = parse_default8(vb3);
+        const { root: root2, auxiliary: auxiliary2, negative } = parse_default8(vb3);
         if (negative.found && auxiliary2.has("^(does|did)$")) {
           const tense = auxiliary2.has("did") ? "PastTense" : "PresentTense";
-          vb3.replace(root, inflect(root, tense), keep9).unTag("Infinitive").tag(tense);
+          vb3.replace(root2, inflect(root2, tense), keep9).unTag("Infinitive").tag(tense);
           vb3.remove(auxiliary2);
         }
       });
@@ -71272,6 +71392,53 @@ function gameFor(stories, state, at, log3) {
   return game;
 }
 
+// newsroom/src/sites.ts
+var MOST5 = 12;
+function single(a) {
+  const english = a.lang === "en", code = a.lang.slice(0, 2), headline = english ? tidyTitle(a.title, a.outlet) : headOf3(a), summary2 = english ? tidyText(shortOwn(a.summary, code)) : shortOwn(a.summary, code);
+  if (headline.length < 8 || english && NO_NEWS.test(headline)) return null;
+  const lands = (english ? placesIn(headline, summary2.slice(0, 300)) : []).slice(0, 3), countries = lands.length ? lands : a.country && isCountry(a.country) ? [a.country] : [];
+  return {
+    id: a.id,
+    topic: english ? guessTopic(headline, summary2, a.topic) : a.topic && a.topic !== "mine" ? a.topic : "world",
+    countries,
+    place: countries.slice(0, 2).map(countryName).join(", "),
+    headline,
+    summary: summary2 || headline,
+    keyline: "",
+    points: [],
+    why: "",
+    words: [],
+    picture: a.picture ? { url: a.picture, credit: a.outlet, link: a.url } : void 0,
+    sources: [{ outlet: a.outlet, country: a.country, title: headline, url: a.url }],
+    outlets: 1,
+    nations: 1,
+    publishedAt: new Date(a.published).toISOString()
+  };
+}
+function sitesOf(articles2, at) {
+  const by = /* @__PURE__ */ new Map(), index3 = [], files = /* @__PURE__ */ new Map();
+  for (const a of articles2) by.set(a.outlet, [...by.get(a.outlet) ?? [], a]);
+  for (const [outlet, list6] of by) {
+    const stories = [...new Map(list6.map((a) => [a.id, a])).values()].sort((a, b3) => b3.published - a.published).slice(0, MOST5 * 2).flatMap((a) => single(a) ?? []).slice(0, MOST5);
+    if (stories.length < 2 || outlet.length > 60) continue;
+    const hosts = /* @__PURE__ */ new Map();
+    for (const a of list6) {
+      try {
+        const h = new URL(a.url).hostname.replace(/^(www|m|amp|en|english)\./, "");
+        hosts.set(h, (hosts.get(h) ?? 0) + 1);
+      } catch {
+      }
+    }
+    const host = [...hosts].sort((a, b3) => b3[1] - a[1])[0]?.[0] ?? "", langs = /* @__PURE__ */ new Map();
+    for (const a of list6) langs.set(a.lang, (langs.get(a.lang) ?? 0) + 1);
+    const lang = [...langs].sort((a, b3) => b3[1] - a[1])[0][0].slice(0, 2), id = hash(`site ${outlet}`);
+    index3.push([outlet, list6.find((a) => a.country)?.country ?? "", host, lang, id, list6.length]);
+    files.set(id, JSON.stringify({ at: new Date(at).toISOString(), outlet, stories }));
+  }
+  return { index: index3.sort((a, b3) => a[0].localeCompare(b3[0])), files };
+}
+
 // newsroom/src/ws.ts
 function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
   const seen = /* @__PURE__ */ new Set(), out3 = [];
@@ -71419,10 +71586,10 @@ function whenIn(docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s2, i3) => {
       for (const m3 of s2.matchAll(new RegExp(`\\b(${DAY6})\\b`, "g"))) {
-        const near3 = s2.slice(Math.max(0, m3.index - 34), m3.index);
-        if (AHEAD.test(near3)) continue;
+        const near4 = s2.slice(Math.max(0, m3.index - 34), m3.index);
+        if (AHEAD.test(near4)) continue;
         const day4 = new Date(d.published), back = (day4.getUTCDay() - DAYS.indexOf(m3[1]) + 7) % 7;
-        if (back > 4 && !/\b(last|since)\s*$/i.test(near3)) continue;
+        if (back > 4 && !/\b(last|since)\s*$/i.test(near4)) continue;
         const at = Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - back), weight2 = i3 ? 0.5 : 1;
         votes.set(at, (votes.get(at) ?? 0) + weight2);
         all4 += weight2;
@@ -71542,9 +71709,9 @@ function chain(s2, list6, reasons, v2, shown = /* @__PURE__ */ new Set()) {
     old.forEach((p4, i3) => {
       const x = v2[from + i3];
       if (!x || !fresh2(x) || out3.some((y) => y.p.s === p4.s)) return;
-      const near3 = Math.max(alike2(x, last.cause), alike2(x, event) * 0.92) - paper(p4.outlet) * 0.05;
-      if (near3 > top2) {
-        top2 = near3;
+      const near4 = Math.max(alike2(x, last.cause), alike2(x, event) * 0.92) - paper(p4.outlet) * 0.05;
+      if (near4 > top2) {
+        top2 = near4;
         best = i3;
       }
     });
@@ -71753,7 +71920,12 @@ async function work(state, at, started) {
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
   log2(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
-  await publish(edition, state, reading.reports, at, lands, towns.files);
+  const homes = new Map(TONGUES.filter((t2) => t2.code !== "en").map((t2) => [t2.code, ownNews(reading.news, t2.code, at)]));
+  log2(`Own news by language: ${[...homes].map(([code, l]) => `${code} ${l.length}`).join(", ")}`);
+  if (settings.show) for (const [code, l] of homes) for (const s2 of l.slice(0, 8)) log2(`Own | ${code} | ${s2.countries[0]} | ${s2.outlets} | ${s2.sources[0].outlet} | ${s2.headline} | ${s2.summary.slice(0, 160)} | ${s2.points.length}`);
+  const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...towns.news ?? []], at);
+  log2(`Sites that readers can add: ${sites.index.length}`);
+  await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
   if (odd.n) log2(`${odd.n} odd articles were left out`);
   log2(`Done in ${Math.round((Date.now() - started) / 1e3)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   try {
@@ -71881,7 +72053,7 @@ function comingUp(stories, at) {
   }
   return out3.slice(0, 22);
 }
-async function publish(edition, state, reports2, at, lands, towns) {
+async function publish(edition, state, reports2, at, lands, towns, homes, sites) {
   const { out: out3 } = settings;
   rmSync3(out3, { recursive: true, force: true });
   mkdirSync4(out3, { recursive: true });
@@ -71892,6 +72064,11 @@ async function publish(edition, state, reports2, at, lands, towns) {
   put("edition.json", JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s2 }) => s2) }));
   mkdirSync4(join7(out3, "land"), { recursive: true });
   for (const [iso, list6] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list6 }));
+  mkdirSync4(join7(out3, "own"), { recursive: true });
+  for (const [code, list6] of homes) if (list6.length) put(`own/${code}.json`, JSON.stringify({ at: edition.generatedAt, stories: list6 }));
+  mkdirSync4(join7(out3, "site"), { recursive: true });
+  for (const [id, text4] of sites.files) put(`site/${id}.json`, text4);
+  put("sites.json", JSON.stringify({ at: edition.generatedAt, list: sites.index }));
   mkdirSync4(join7(out3, "near"), { recursive: true });
   for (const [id, text4] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text4);
   put("big.json", JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));

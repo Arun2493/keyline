@@ -2,7 +2,7 @@ import { isParty } from '../../src/lib/cluster';
 import { NO_NEWS } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { hash, tidyTitle } from '../../src/lib/text';
-import { readAll, SourceRow } from './read';
+import { Article, readAll, SourceRow } from './read';
 import { settings } from './settings';
 import type { State } from './state';
 
@@ -15,7 +15,7 @@ export const localRows = (near.local as unknown as [string, string, string, numb
 const NO_TOWN = /\b(best ?reviews|sponsored|advertisement|horoscopes?|powerball|mega millions|lottery numbers|crossword|obituar(y|ies)|gift guide|coupons?|promo codes?)\b/i;
 const MOST = 14;
 
-export interface TownNews { gone: string[]; files: Map<string, string> }
+export interface TownNews { gone: string[]; files: Map<string, string>; /** What the town sites wrote, for readers who add one of them to their own sites. */ news?: Article[] }
 export async function readTowns(state: State, at: number, log: (s: string) => void, reader = readAll): Promise<TownNews> {
   const files = new Map<string, string>();
   if (!settings.local) return { gone: [], files };
@@ -32,5 +32,5 @@ export async function readTowns(state: State, at: number, log: (s: string) => vo
   if (gone.length > localRows.length / 2) log('Most local news sites did not answer, so the last list stays');
   else state.local = { gone: gone.map((r) => r.url), at };
   log(`Local news sites: ${files.size} of ${localRows.length} have news. Not today: ${reports.filter((r) => !r.ok || !r.items).map((r) => `${r.outlet} (${r.note || 'nothing new'})`).join(', ').slice(0, 6000)}`);
-  return { gone: state.local?.gone ?? [], files };
+  return { gone: state.local?.gone ?? [], files, news };
 }

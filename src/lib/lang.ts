@@ -10,6 +10,15 @@ export const TONGUES: Tongue[] = [
   { code: 'id', own: 'Bahasa Indonesia', name: 'Indonesian' }, { code: 'de', own: 'Deutsch', name: 'German' }, { code: 'ja', own: '日本語', name: 'Japanese' },
   { code: 'te', own: 'తెలుగు', name: 'Telugu' }, { code: 'ta', own: 'தமிழ்', name: 'Tamil' }, { code: 'ml', own: 'മലയാളം', name: 'Malayalam' },
 ];
+/** Where a language is at home, the country with the most readers first. Who chooses the language gets the important news from there. */
+export const HOMES: Record<string, string[]> = {
+  hi: ['IN'], te: ['IN'], ta: ['IN', 'LK'], ml: ['IN'], bn: ['BD', 'IN'], id: ['ID'], ja: ['JP'], zh: ['CN', 'TW', 'HK', 'SG'],
+  es: ['MX', 'ES', 'CO', 'AR', 'PE', 'VE', 'CL', 'EC', 'GT', 'CU', 'DO', 'BO', 'HN', 'SV', 'NI', 'CR', 'PY', 'PA', 'UY', 'PR'], pt: ['BR', 'PT', 'AO', 'MZ', 'CV'],
+  fr: ['FR', 'CD', 'CI', 'CM', 'SN', 'BE', 'CH', 'ML', 'BF', 'MG', 'TN'], de: ['DE', 'AT', 'CH'], ru: ['RU', 'KZ', 'BY', 'KG'],
+  ar: ['EG', 'SA', 'IQ', 'MA', 'DZ', 'SD', 'YE', 'SY', 'AE', 'JO', 'TN', 'LY', 'LB', 'PS', 'OM', 'KW', 'QA', 'BH'],
+};
+/** The home of a language for this reader: the own country when the language is spoken there. */
+export const homeFor = (code: string, phone?: string): string | undefined => { const l = HOMES[code]; return l && (phone && l.includes(phone) ? phone : l[0]); };
 export const tongueOf = (code?: string) => TONGUES.find((t) => t.code === code);
 /** The first language of the phone that the app speaks. */
 export const phoneTongue = (list: readonly (string | undefined)[]) => list.map((l) => l?.toLowerCase().split(/[-_]/)[0]).find((l) => l && tongueOf(l)) ?? 'en';

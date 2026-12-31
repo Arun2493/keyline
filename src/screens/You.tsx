@@ -14,7 +14,7 @@ import { StoryThumb } from '../components/StoryPicture';
 import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
 import { allOf, storyOf } from '../lib/all';
-import { findFeed, readMine } from '../lib/edition';
+import { AddSite, dropSite } from '../components/AddSite';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { CONTACT } from '../lib/links';
@@ -29,7 +29,7 @@ import { choiceList, homeOf, isStory, useStore } from '../store';
 import { F, MARKER, TEXT_STEPS, useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
 
-type Page = 'where' | 'choose' | 'saved' | 'sites' | 'how' | 'privacy' | null;
+type Page = 'where' | 'choose' | 'add' | 'saved' | 'sites' | 'how' | 'privacy' | null;
 const TIMES = { morning: ['06:30', '07:30', '08:30', '09:30'], evening: ['18:30', '19:30', '20:30', '21:30'], weekly: ['10:00', '16:00', '18:00', '20:00'] };
 const KINDS = [
   { key: 'evening', name: 'Evening recap', note: 'The day around the world, what you read and what you missed' },
@@ -75,6 +75,13 @@ export function You() {
       <H>What you want to read</H>
       <Row title={choiceList(s.picks)} note="Choose as many topics and places as you like" onPress={() => setPage('choose')} />
       <LanguageRow />
+
+      <H>My sites</H>
+      <Note>Add any news site, magazine or blog. Its stories get a section of their own at the top of Today.</Note>
+      {s.mySources.map((m) => (
+        <Row key={`${m.url} ${m.file ?? ''}`} title={m.name} note={m.url.replace(/^https?:\/\//, '').replace(/\/$/, '')} right={<Press label={`Remove ${m.name}`} onPress={() => { tick(); dropSite(m); }} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.soft} /></Press>} />
+      ))}
+      <Button icon="plus" kind="quiet" onPress={() => setPage('add')} style={{ marginTop: 8 }}>Add a news site</Button>
 
       <H>Follow</H>
       <Note>Stories about these come first. Add any word, person or place.</Note>
@@ -142,7 +149,7 @@ export function You() {
       </View>
 
       <H>About</H>
-      <Row icon="newspaper" title="News sites" note="See who we read, or add a site of your own" onPress={() => setPage('sites')} /><Line1 />
+      <Row icon="newspaper" title="News sites" note="See who we read, and switch off any you do not want" onPress={() => setPage('sites')} /><Line1 />
       <Row icon="info" title={`How ${APP_NAME} works`} onPress={() => setPage('how')} /><Line1 />
       <Row icon="user" title="Privacy" note="No account, no ads, no tracking" onPress={() => setPage('privacy')} /><Line1 />
       <Row icon="mail" title="Contact us" note="Help, questions and mistakes" href={CONTACT} />
@@ -151,6 +158,7 @@ export function You() {
       <Sheet open={page === 'saved'} onClose={() => setPage(null)} title="Saved for later" tall>{s.saved.map((x) => <SavedRow key={x.id} x={x} onOpen={() => setPage(null)} />)}</Sheet>
       <Where open={page === 'where'} onClose={() => setPage(null)} />
       <Choose open={page === 'choose'} onClose={() => setPage(null)} />
+      <AddSite open={page === 'add'} onClose={() => setPage(null)} />
       <Sites open={page === 'sites'} onClose={() => setPage(null)} />
       <Sheet open={page === 'how'} onClose={() => setPage(null)} title={`How ${APP_NAME} works`} tall><How /></Sheet>
       <Sheet open={page === 'privacy'} onClose={() => setPage(null)} title="Privacy" tall><Privacy /></Sheet>
@@ -224,40 +232,11 @@ function SavedRow({ x, onOpen }: { x: Story | Opinion; onOpen?: () => void }) {
 function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { c, sz } = useTheme();
   const s = useStore();
-  const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    if (!url.trim() || busy) return;
-    if (PREVIEW) return s.say('Adding sites works in the phone app, not in this preview.');
-    setBusy(true);
-    try {
-      const f = await findFeed(url);
-      if (!s.mySources.some((m) => m.url === f.url)) s.set({ mySources: [f, ...s.mySources] });
-      setUrl('');
-      s.say(`Added ${f.name}`);
-      await readMine();
-    } catch {
-      s.say('No news feed found there. Try the site’s front page.');
-    } finally {
-      setBusy(false);
-    }
-  };
   const list = PREVIEW || s.edition?.mode === 'newsroom'
     ? [...new Map((s.edition ? [...allOf(s.edition).flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
     : [...new Map(SOURCES.map((r) => [r.outlet, r])).values()];
   return (
     <Sheet open={open} onClose={onClose} title="News sites" tall>
-      <Txt size={17} lh={23} font="bold">Add your own</Txt>
-      <Txt size={15} lh={21} color={c.soft}>Paste any news site, blog or magazine. Its stories show under “My sites”.</Txt>
-      <View style={{ flexDirection: 'row', gap: 8, paddingTop: 10, alignItems: 'center' }}>
-        <TextInput value={url} onChangeText={setUrl} onSubmitEditing={() => void add()} placeholder="example.com" placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel={tr('Website address')}
-          style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 8, backgroundColor: c.surface, paddingHorizontal: 14, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
-        <Button onPress={() => void add()}>{busy ? 'Looking' : 'Add'}</Button>
-      </View>
-      {s.mySources.map((m) => (
-        <Row key={m.url} title={m.name} note={m.url.replace(/^https?:\/\//, '')} right={<Press label={`Remove ${m.name}`} onPress={() => { const rest = s.mySources.filter((x) => x.url !== m.url); s.set({ mySources: rest, ...(rest.length ? {} : { picks: s.picks.filter((p) => p !== 'mine') }) }); setTimeout(() => void readMine(), 50); }}><Icon name="trash-2" size={19} color={c.soft} /></Press>} />
-      ))}
-      <Txt size={17} lh={23} font="bold" style={{ paddingTop: 24 }}>Where the stories come from</Txt>
       <Txt size={15} lh={21} color={c.soft} style={{ paddingBottom: 6 }}>{list.length} outlets in this edition. Switch off any you do not want.</Txt>
       {list.map((r) => {
         const owner = ownerOf(r.outlet);

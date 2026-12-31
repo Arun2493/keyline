@@ -220,7 +220,7 @@
  "Thunderstorms": "雷雨",
  "Now": "今",
  "Before": "以前",
- "Key takeaway": "要点",
+ "The argument": "主張",
  "5 Ws and 1 H": "5つのWと1つのH",
  "The five whys": "5つのなぜ",
  "Who": "だれが",
@@ -372,5 +372,10 @@
  "Help, questions and mistakes": "ヘルプ、質問、誤りの連絡",
  "In {#} days, on {}": "{1}日後、{2}",
  "{#} to go.": "あと{1}件。",
- "Panel {#} of {#}": "{2}ページ中{1}ページ"
+ "Panel {#} of {#}": "{2}ページ中{1}ページ",
+ "The big idea": "注目のアイデア",
+ "Search {#} news sites from all over the world.": "世界{1}のニュースサイトから検索。",
+ "{#} sites found": "{1}件のサイトが見つかりました",
+ "Add a news site": "ニュースサイトを追加",
+ "Added {}": "{1}を追加しました"
 }
