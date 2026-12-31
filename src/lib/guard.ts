@@ -55,5 +55,6 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.coming ? { coming: list<ComingUp>(e.coming, (x) => is(x.date) && is(x.text) && Array.isArray(x.countries)) } : {}),
     ...(e.earth ? { earth: list<EarthEvent>(e.earth, (x) => is(x.kind) && is(x.title) && Number.isFinite(x.lat) && Number.isFinite(x.lng) && day(x.at)) } : {}),
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
+    ...(e.tongues ? { tongues: list<string>(e.tongues, is) } : {}),
   };
 }

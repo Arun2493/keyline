@@ -4,8 +4,9 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import icons from '../data/icons.json';
 import { webLink } from '../lib/address';
+import { FOREIGN, LEFTWARD, roomFor, tr, trKey } from '../lib/lang';
 import { openLink } from '../lib/links';
-import { F, MARKER, MAX_SCALE, useTheme } from '../theme';
+import { F, MARKER, MAX_SCALE, useTheme, WEIGHT } from '../theme';
 import type { Show, Topic } from '../types';
 import { showName, topicName } from '../lib/topics';
 
@@ -21,15 +22,21 @@ export function Icon({ name, size = 22, color, fill = 'none', weight = 2 }: { na
   );
 }
 
-type TxtProps = TextProps & { size?: number; lh?: number; font?: keyof typeof F; color?: string; center?: boolean; tight?: boolean };
-/** All text goes through here, so the text-size setting reaches everything. */
-export function Txt({ size = 16, lh, font = 'regular', color, center, tight, style, ...rest }: TxtProps) {
+type TxtProps = TextProps & { size?: number; lh?: number; font?: keyof typeof F; color?: string; center?: boolean; tight?: boolean; /** Show it as it was written, not in the language of the reader. */ asIs?: boolean };
+/** All text goes through here, so the text size, the typeface and the language of the reader reach everything. */
+export function Txt({ size = 16, lh, font = 'regular', color, center, tight, asIs, style, children, ...rest }: TxtProps) {
   const { c, sz } = useTheme();
+  const say = asIs ? (t: string) => t : tr;
+  const list = React.Children.toArray(children), plain = list.every((x) => typeof x === 'string' || typeof x === 'number');
+  const shown = plain ? say(list.join('')) : list.map((x) => (typeof x === 'string' ? say(x) : x));
+  const text = plain ? (shown as string) : list.map((x) => (typeof x === 'string' ? say(x) : typeof x === 'object' && 'props' in x ? String((x.props as { children?: unknown }).children ?? '') : '')).join('');
+  const foreign = FOREIGN.test(text), left = LEFTWARD.test(text);
   const base: TextStyle = {
-    fontFamily: F[font], fontSize: sz(size), lineHeight: sz(lh ?? Math.round(size * 1.42)), color: color ?? c.ink,
-    textAlign: center ? 'center' : undefined, letterSpacing: tight ? -size * 0.018 : undefined,
+    ...(foreign ? { fontWeight: WEIGHT[font] } : { fontFamily: F[font] }),
+    fontSize: sz(size), lineHeight: sz((lh ?? Math.round(size * 1.42)) * roomFor(text)), color: color ?? c.ink,
+    textAlign: center ? 'center' : left ? 'right' : undefined, writingDirection: left ? 'rtl' : undefined, letterSpacing: tight && !foreign ? -size * 0.018 : undefined,
   };
-  return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} style={[base, style]} />;
+  return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} accessibilityLabel={rest.accessibilityLabel ? tr(rest.accessibilityLabel) : undefined} style={[base, style]}>{shown}</Text>;
 }
 
 export const tick = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {}); };
@@ -46,7 +53,7 @@ export function Press({ onPress, onPressIn, onPressOut, href: raw, label, childr
   return (
     <Pressable
       accessibilityRole={role ?? (href ? 'link' : 'button')}
-      accessibilityLabel={label}
+      accessibilityLabel={label ? tr(label) : undefined}
       accessibilityState={{ disabled, selected }}
       aria-selected={role === 'tab' ? !!selected : undefined}
       aria-checked={role === 'switch' || role === 'radio' || role === 'checkbox' ? !!selected : undefined}
@@ -64,11 +71,11 @@ export function Press({ onPress, onPressIn, onPressOut, href: raw, label, childr
 }
 
 /** Text with its key line under the highlighter. */
-export function Marked({ text, keyline, marker, ...rest }: TxtProps & { text: string; keyline?: string; marker: string }) {
-  const i = keyline ? text.indexOf(keyline) : -1;
-  if (i < 0 || !keyline) return <Txt {...rest}>{text}</Txt>;
+export function Marked({ text: raw, keyline: key, marker, ...rest }: TxtProps & { text: string; keyline?: string; marker: string }) {
+  const { text, key: keyline } = trKey(raw, key), i = keyline ? text.indexOf(keyline) : -1;
+  if (i < 0 || !keyline) return <Txt {...rest} asIs>{text}</Txt>;
   return (
-    <Txt {...rest}>
+    <Txt {...rest} asIs>
       {text.slice(0, i)}
       <Text style={{ backgroundColor: marker, color: '#000000' }}>{keyline}</Text>
       {text.slice(i + keyline.length)}

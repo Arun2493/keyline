@@ -3,6 +3,7 @@ import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choose } from '../components/Choose';
+import { LanguageRow } from '../components/Language';
 import { Where } from '../components/Where';
 import { DotMap, QUIET } from '../components/DotMap';
 import { Shade } from '../components/Me';
@@ -15,6 +16,7 @@ import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL
 import { allOf, storyOf } from '../lib/all';
 import { findFeed, readMine } from '../lib/edition';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
+import { tr } from '../lib/lang';
 import { reportMistake } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
@@ -71,11 +73,12 @@ export function You() {
 
       <H>What you want to read</H>
       <Row title={choiceList(s.picks)} note="Choose as many topics and places as you like" onPress={() => setPage('choose')} />
+      <LanguageRow />
 
       <H>Follow</H>
       <Note>Stories about these come first. Add any word, person or place.</Note>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingLeft: 14, paddingRight: 6, marginTop: 8 }}>
-        <TextInput value={word} onChangeText={setWord} onSubmitEditing={addWord} placeholder="For example: chips, Kenya, cricket" placeholderTextColor={c.soft} returnKeyType="done" accessibilityLabel="Add something to follow" style={input} />
+        <TextInput value={word} onChangeText={setWord} onSubmitEditing={addWord} placeholder={tr('For example: chips, Kenya, cricket')} placeholderTextColor={c.soft} returnKeyType="done" accessibilityLabel={tr('Add something to follow')} style={input} />
         <Press label="Follow" onPress={addWord} disabled={!word.trim()} style={{ width: 40, height: 40, borderRadius: 6, backgroundColor: word.trim() ? c.pen : c.tick, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" color="#FFFFFF" /></Press>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 10 }}>
@@ -246,7 +249,7 @@ function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
       <Txt size={17} lh={23} font="bold">Add your own</Txt>
       <Txt size={15} lh={21} color={c.soft}>Paste any news site, blog or magazine. Its stories show under “My sites”.</Txt>
       <View style={{ flexDirection: 'row', gap: 8, paddingTop: 10, alignItems: 'center' }}>
-        <TextInput value={url} onChangeText={setUrl} onSubmitEditing={() => void add()} placeholder="example.com" placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Website address"
+        <TextInput value={url} onChangeText={setUrl} onSubmitEditing={() => void add()} placeholder="example.com" placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel={tr('Website address')}
           style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 8, backgroundColor: c.surface, paddingHorizontal: 14, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
         <Button onPress={() => void add()}>{busy ? 'Looking' : 'Add'}</Button>
       </View>

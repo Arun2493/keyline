@@ -34,7 +34,7 @@ export function Switch2<T extends string>({ value, options, onPick, fg, bg }: { 
 
 /** Editorials and magazines: what people think, kept apart from what happened. */
 export function Views({ visible }: { visible: boolean }) {
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const inset = useSafeAreaInsets();
   const edition = useStore((s) => s.edition);
   const read = useStore((s) => s.read);
@@ -54,19 +54,19 @@ export function Views({ visible }: { visible: boolean }) {
   const key = `${kind} ${picks.join()}`;
   useEffect(() => setAt(0), [key]);
   const all = () => useStore.getState().set({ viewPicks: { ...viewPicks, [kind]: [] } });
-  const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.field;
-  const fg = facts || mag ? '#000000' : c.onField;
+  const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.bg;
+  const fg = facts || mag ? '#000000' : c.ink;
   const cards: (Opinion | { id: string; end: true })[] = [...list, { id: 'end', end: true }];
   return (
     <View style={{ flex: 1, backgroundColor: bg, paddingTop: inset.top }}>
-      <StatusBar style={mag || facts ? 'dark' : 'light'} />
+      <StatusBar style={mag || facts || !dark ? 'dark' : 'light'} />
       <View style={{ height: 56, paddingLeft: 22, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <View style={{ flex: 1 }}><Switch2 value={part} fg={fg} bg="transparent" onPick={(p) => { setPart(p); setAt(0); }} options={[{ key: 'editorials', name: 'Editorials' }, { key: 'magazines', name: 'Magazines' }, { key: 'facts', name: 'Fact checks' }]} /></View>
         <Me color={fg} />
       </View>
       {facts ? <Facts /> : null}
       {facts ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
-        <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.2)' }}>
+        <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : c.surface }}>
           <Txt size={16} lh={21} font="bold" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1 }}>{name}</Txt>
           <Icon name="chevron-down" size={18} weight={2.6} color={fg} />
         </Press>

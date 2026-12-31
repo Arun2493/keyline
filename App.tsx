@@ -25,6 +25,7 @@ import { refresh } from './src/lib/edition';
 import { sharedStory } from './src/lib/entry';
 import { refreshNear } from './src/lib/near';
 import { listenForTaps, plan } from './src/lib/reminders';
+import { speakUp } from './src/lib/tongue';
 import { refreshWeather } from './src/lib/weather';
 import { followMe } from './src/lib/where';
 import { Recap } from './src/screens/Recap';
@@ -70,7 +71,8 @@ function Shell() {
 
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
-    const update = async () => { await followMe(); await Promise.allSettled([refresh(), refreshWeather(), refreshNear()]); await plan(); };
+    const update = async () => { await followMe(); await Promise.allSettled([refresh().then(speakUp), refreshWeather(), refreshNear()]); await plan(); };
+    void speakUp();
     void update();
     const shared = sharedStory();
     if (shared) void refresh().then(() => {

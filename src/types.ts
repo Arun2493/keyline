@@ -236,6 +236,8 @@ export interface Edition {
   coming?: ComingUp[];
   /** What nature does right now. The phone adds the newest earthquakes itself. */
   earth?: EarthEvent[];
+  /** Languages besides English that this edition can be read in. Their words are in lang/<code>.json. */
+  tongues?: string[];
   /** Sites that phones leave out as well: a host such as "example.com" for an outlet that asked for it, or the address of a local feed that is gone. */
   skip?: string[];
   /** Only in the preview, which cannot read local news sites or ask a weather service. */

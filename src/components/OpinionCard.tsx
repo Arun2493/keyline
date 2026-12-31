@@ -11,14 +11,14 @@ import { MARKER, useTheme } from '../theme';
 import type { Opinion } from '../types';
 import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
-import { blend, Drawing, paler } from './StoryArt';
+import { Drawing, paler } from './StoryArt';
 import { ReadMark } from './StoryCard';
 import { Icon, Marked, Press, Swatch, tick, Txt } from './ui';
 
 const SIDE = 22, HEAD = 66, FOOT = 64;
 export const sceneFor = (x: { scene?: Opinion['scene']; topic: Opinion['topic'] }, title: string, body: string) => (x.scene && DRAWINGS[x.scene] ? x.scene : guessScene(title, body, x.topic));
 
-/** Someone's view: a drawing, a serif typeface and a page in one colour, so it never looks like news. */
+/** Someone's view. The serif typeface and a drawing in one colour show that it is no news. Editorials stand on paper, because black on white reads best. */
 export const OpinionCard = memo(function OpinionCard({ item, active, height }: { item: Opinion; active: boolean; height: number }) {
   const { c, k } = useTheme();
   const full = Math.min(useWindowDimensions().width, MAX_WIDTH), width = full - 2 * SIDE;
@@ -32,7 +32,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
     return () => clearTimeout(t);
   }, [active, item.id]);
   const mag = item.kind === 'Magazine';
-  const bg = mag ? MARKER[item.topic] : c.field, fg = mag ? '#000000' : c.onField, soft = mag ? '#2B2B2B' : c.softField;
+  const bg = mag ? MARKER[item.topic] : c.bg, fg = mag ? '#000000' : c.ink, soft = mag ? '#2B2B2B' : c.soft, field = mag ? bg : c.field;
   const word = item.words[0], point = item.points[0];
   // What stands under the view: the answer of someone else, or else a fact or a word that helps.
   const foot = item.other?.text ?? point ?? word?.meaning;
@@ -58,8 +58,8 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
         </View>
         <ReadMark id={item.id} mark={mark} on={fg} />
       </View>
-      <View style={{ flex: 1, minHeight: 0 }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {art > 60 ? <Drawing art={sceneFor(item, item.headline, item.summary)} marker={bg} width={full} height={art} chalk={!mag} /> : null}
+      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: art > 60 ? field : undefined }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {art > 60 ? <Drawing art={sceneFor(item, item.headline, item.summary)} marker={field} width={full} height={art} chalk={!mag} /> : null}
       </View>
       <View style={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 14, gap: 10 }}>
         <Txt size={b * 1.72} lh={b * 1.88} font="serifMedium" tight color={fg} accessibilityRole="header">{item.headline}</Txt>
@@ -78,7 +78,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
           </View>
         </Rise>
       ) : foot && note ? (
-        <View style={{ marginHorizontal: SIDE - 6, backgroundColor: mag ? paler(bg) : blend(bg, 0.17), borderRadius: 14, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 14, gap: 4 }}>
+        <View style={{ marginHorizontal: SIDE - 6, backgroundColor: mag ? paler(bg) : c.surface, borderRadius: 14, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 14, gap: 4 }}>
           {point ? <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>Good to know</Txt> : <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{word.term}</Swatch>}
           <Txt size={n} lh={n * 1.36} font="medium" color={fg}>{foot}</Txt>
         </View>

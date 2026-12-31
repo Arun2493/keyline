@@ -24,6 +24,8 @@ export interface Settings {
   storms: boolean;
   /** Undefined until the reader chooses: then the phone's region decides. */
   fahrenheit?: boolean;
+  /** Undefined until the reader chooses: then the language of the phone counts. */
+  lang?: string;
 }
 export interface MySource { url: string; name: string }
 /** What a reader can choose to read. Any number of these can be on at once. */
@@ -43,6 +45,8 @@ interface State {
   edition?: Edition;
   mine: Story[];
   load: Load;
+  /** The language that is on the screen, and its edition. It changes when the translations arrive. */
+  tongue: string;
   progress: { done: number; total: number };
   checkedAt: number;
   /** Ids that arrived with the latest update. */
@@ -120,6 +124,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       mine: [],
       load: 'idle',
+      tongue: 'en',
       progress: { done: 0, total: 0 },
       checkedAt: 0,
       fresh: [],

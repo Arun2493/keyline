@@ -1,0 +1,106 @@
+import { hash, sentences } from './text';
+
+/** A language of the app: its code, its name in the language itself, and its English name. */
+export interface Tongue { code: string; own: string; name: string }
+/** The most spoken languages of the world, and four more of India. */
+export const TONGUES: Tongue[] = [
+  { code: 'en', own: 'English', name: 'English' }, { code: 'zh', own: '中文', name: 'Chinese' }, { code: 'hi', own: 'हिन्दी', name: 'Hindi' },
+  { code: 'es', own: 'Español', name: 'Spanish' }, { code: 'ar', own: 'العربية', name: 'Arabic' }, { code: 'fr', own: 'Français', name: 'French' },
+  { code: 'bn', own: 'বাংলা', name: 'Bengali' }, { code: 'pt', own: 'Português', name: 'Portuguese' }, { code: 'ru', own: 'Русский', name: 'Russian' },
+  { code: 'id', own: 'Bahasa Indonesia', name: 'Indonesian' }, { code: 'de', own: 'Deutsch', name: 'German' }, { code: 'ja', own: '日本語', name: 'Japanese' },
+  { code: 'te', own: 'తెలుగు', name: 'Telugu' }, { code: 'ta', own: 'தமிழ்', name: 'Tamil' }, { code: 'ml', own: 'മലയാളം', name: 'Malayalam' },
+];
+export const tongueOf = (code?: string) => TONGUES.find((t) => t.code === code);
+/** The first language of the phone that the app speaks. */
+export const phoneTongue = (list: readonly (string | undefined)[]) => list.map((l) => l?.toLowerCase().split(/[-_]/)[0]).find((l) => l && tongueOf(l)) ?? 'en';
+
+/**
+ * What the newsroom sends for one language: `ui` has the words of the app itself, by their English text, and `lines` the sentences
+ * of the news, by the hash of the English sentence. A slot such as {} stands for a name and {#} for a number. The translation
+ * says with {1} and {2} where they go.
+ */
+export interface Table { code: string; at: string; ui: Record<string, string>; lines: Record<string, string> }
+interface Words { code: string; at: string; ui: Map<string, string>; lines: Map<string, string>; slots: { re: RegExp; to: string; keys: string }[] }
+
+const SLOT = /\{#?\}/g;
+const NUMBER = '(\\d[\\d.,:/]*)', NAME = '(.+?)';
+let words: Words | undefined;
+const memo = new Map<string, string>();
+/** Texts that had no translation. Only the tests look at this. */
+export const missed = new Set<string>();
+
+export const tongue = () => words?.code ?? 'en';
+export function speak(t?: Table) {
+  memo.clear();
+  missed.clear();
+  if (!t || t.code === 'en') { words = undefined; return; }
+  const ui = new Map(Object.entries(t.ui)), slots: Words['slots'] = [];
+  for (const [key, to] of ui) {
+    const parts = key.split(SLOT);
+    if (parts.length < 2) continue;
+    const kinds = key.match(SLOT)!;
+    slots.push({ re: new RegExp(`^${parts.map((p, i) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (i < kinds.length ? (kinds[i] === '{#}' ? NUMBER : NAME) : '')).join('')}$`), to, keys: parts.join('') });
+  }
+  // The one with the most words of its own comes first.
+  slots.sort((a, b) => b.keys.length - a.keys.length);
+  words = { code: t.code, at: t.at, ui, lines: new Map(Object.entries(t.lines)), slots };
+}
+
+const LETTERS = /[A-Za-z]/;
+/** Chinese and Japanese have no spaces between sentences. */
+const gap = () => (words && /^(zh|ja)$/.test(words.code) ? '' : ' ');
+const known = (text: string): string | undefined => words!.ui.get(text) ?? words!.lines.get(hash(text));
+
+function look(text: string): string | undefined {
+  const w = words!, whole = known(text);
+  if (whole) return whole;
+  // "The headline." when only "The headline" is known.
+  if (/[^.]\.$/.test(text)) { const bare = known(text.slice(0, -1)); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
+  const list = sentences(text);
+  if (list.length > 1) {
+    const out = list.map((x) => (LETTERS.test(x) ? look(x) : x));
+    if (out.every(Boolean)) return out.join(gap());
+  }
+  if (text.length < 260) for (const s of w.slots) {
+    const m = s.re.exec(text);
+    if (m) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
+  }
+  // "Nairobi, Kenya" and "Kenya, Uganda"
+  const parts = text.split(', ');
+  if (parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40)) {
+    const out = parts.map((p) => w.ui.get(p));
+    if (out.some(Boolean)) return parts.map((p, i) => out[i] ?? p).join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ');
+  }
+  return undefined;
+}
+
+/** The text in the language of the reader. What has no translation stays as it is. */
+export function tr(text: string): string {
+  if (!words || !text || !LETTERS.test(text)) return text;
+  let out = memo.get(text);
+  if (out === undefined) {
+    const core = text.trim(), found = look(core);
+    if (!found && missed.size < 3000) missed.add(core);
+    out = found ? text.replace(core, () => found) : text;
+    if (memo.size > 6000) memo.clear();
+    memo.set(text, out);
+  }
+  return out;
+}
+
+/** A summary with its key line. In another language the whole sentence with the key line gets the highlighter. */
+export function trKey(text: string, key?: string): { text: string; key: string } {
+  const out = tr(text), i = key ? text.indexOf(key) : -1;
+  if (out === text || i < 0) return { text: out, key: i < 0 ? '' : key! };
+  let at = 0;
+  const hit = sentences(text).filter((x) => { const from = text.indexOf(x, at); at = from + x.length; return from < i + key!.length - 1 && at > i + 1; });
+  const line = hit.map((x) => tr(x)).join(gap());
+  return { text: out, key: line && line !== out && out.includes(line) ? line : '' };
+}
+
+/** Letters that our typefaces do not have. There the phone's own typeface steps in. */
+export const FOREIGN = /[\u0370-\u1CFF\u2E80-\u9FFF\uAC00-\uD7AF\uF900-\uFFDC]/;
+/** Scripts with signs above and below the line need more room between lines. */
+export const HIGH = /[\u0600-\u06FF\u0900-\u0DFF]/;
+export const LEFTWARD = /[\u0590-\u08FF]/;
+export const roomFor = (text: string) => (HIGH.test(text) ? 1.13 : 1);

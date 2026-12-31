@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { storyOf } from '../lib/all';
 import { countryName } from '../lib/geo';
+import { tr } from '../lib/lang';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { isStory, useStore } from '../store';
@@ -27,6 +28,13 @@ export function StorySheet() {
   const q = searchWords(s), marker = MARKER[s.topic];
   return (
     <Sheet open={!!explain && !!story} onClose={close} title={s.headline} tall>
+      {tr(s.headline) !== s.headline ? (
+        <View style={{ gap: 7, paddingBottom: 24 }}>
+          <Txt size={14} lh={20} color={c.soft}>Translated by a computer, so mistakes are possible. This is the original:</Txt>
+          <Txt asIs size={17} lh={23} font="bold">{s.headline}</Txt>
+          <Txt asIs size={15.5} lh={23}>{s.summary}</Txt>
+        </View>
+      ) : null}
       {s.points.length ? (
         <View style={{ gap: 12, paddingBottom: 22 }}>
           <Txt size={18} lh={24} font="bold">More on this</Txt>

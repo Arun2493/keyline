@@ -1,6 +1,7 @@
 import * as Speech from 'expo-speech';
 import { create } from 'zustand';
 import { useStore } from '../store';
+import { tongue, tongueOf, tr } from './lang';
 import type { Story } from '../types';
 import { getReady, play, silence } from './play';
 import { recordingOf } from './voices';
@@ -15,14 +16,17 @@ export const usePlayer = create<Player>(() => ({ on: false, at: 0, title: '' }))
  */
 type Voice = { identifier: string; name?: string; language?: string; quality?: string };
 const GOOD: [RegExp, number][] = [[/natural|neural|premium|enhanced|siri/i, 8], [/google/i, 4], [/network|online/i, 3], [/samantha|ava|allison|zoe|daniel|serena|karen/i, 2], [/compact|espeak|eloquence|novelty/i, -8]];
-export function bestVoice(list: Voice[]): string | undefined {
-  const score = (v: Voice) => GOOD.reduce((n, [re, x]) => n + (re.test(`${v.name} ${v.identifier} ${v.quality}`) ? x : 0), /^en[-_](us|gb)/i.test(v.language ?? '') ? 1 : 0);
-  const english = list.filter((v) => /^en\b|^en[-_]/i.test(v.language ?? '')).map((v) => ({ v, n: score(v) })).sort((a, b) => b.n - a.n);
-  return english.length && english[0].n > 1 ? english[0].v.identifier : undefined;
+const speaks = (v: Voice, code: string) => (v.language ?? '').toLowerCase().split(/[-_]/)[0] === code;
+export function bestVoice(list: Voice[], code = 'en'): string | undefined {
+  const score = (v: Voice) => GOOD.reduce((n, [re, x]) => n + (re.test(`${v.name} ${v.identifier} ${v.quality}`) ? x : 0), /^en[-_](us|gb)|^pt[-_]br|^es[-_](es|mx|us)|^zh[-_]cn/i.test(v.language ?? '') ? 1 : 0);
+  const fit = list.filter((v) => speaks(v, code)).map((v) => ({ v, n: score(v) })).sort((a, b) => b.n - a.n);
+  return fit.length && fit[0].n > 1 ? fit[0].v.identifier : undefined;
 }
-let best: string | undefined;
+/** Where a language is spoken most, because phones name their voices by country. */
+const LAND: Record<string, string> = { en: 'en', zh: 'zh-CN', hi: 'hi-IN', es: 'es-ES', ar: 'ar-SA', fr: 'fr-FR', bn: 'bn-IN', pt: 'pt-BR', ru: 'ru-RU', id: 'id-ID', de: 'de-DE', ja: 'ja-JP', te: 'te-IN', ta: 'ta-IN', ml: 'ml-IN' };
+let voices: Voice[] = [];
 // Asked once at the start: a browser only speaks when it is told to in the same moment as the tap.
-void Promise.resolve().then(() => Speech.getAvailableVoicesAsync()).then((l) => { best = bestVoice(l); }).catch(() => {});
+void Promise.resolve().then(() => Speech.getAvailableVoicesAsync()).then((l) => { voices = l; }).catch(() => {});
 
 let turn = 0;
 export function stopListening() {
@@ -32,9 +36,11 @@ export function stopListening() {
   usePlayer.setState({ on: false });
 }
 export function listen(list: Story[], start: number, show: (i: number) => void) {
-  const mine = ++turn;
+  const mine = ++turn, code = tongue();
   silence();
   void Speech.stop();
+  // The newsroom records in English. Other languages have the voice of the phone, when it has one.
+  if (code !== 'en' && voices.length && !voices.some((v) => speaks(v, code))) return useStore.getState().say(`This phone has no voice for ${tongueOf(code)?.own} yet. You can add one in its settings.`);
   const say = (i: number) => {
     if (mine !== turn) return;
     const s = list[i];
@@ -46,10 +52,10 @@ export function listen(list: Story[], start: number, show: (i: number) => void) 
     const byPhone = () => {
       if (mine !== turn) return;
       const why = s.why || s.known?.why?.text;
-      const text = [`${s.headline}.`, s.summary, why ? `Why it matters. ${why}` : '', s.next ? `What to watch. ${s.next}` : ''].join(' ');
-      Speech.speak(text, { language: 'en', ...(best ? { voice: best } : {}), rate, onDone: done, onError: () => { if (mine === turn) usePlayer.setState({ on: false }); } });
+      const text = [`${s.headline}.`, s.summary, ...(why ? ['Why it matters.', why] : []), ...(s.next ? ['What to watch.', s.next] : [])].map(tr).join(' '), best = bestVoice(voices, code);
+      Speech.speak(text, { language: LAND[code] ?? code, ...(best ? { voice: best } : {}), rate, onDone: done, onError: () => { if (mine === turn) usePlayer.setState({ on: false }); } });
     };
-    const url = recordingOf(s, voice, i);
+    const url = code === 'en' ? recordingOf(s, voice, i) : undefined;
     if (!url) return byPhone();
     play({ url, rate, onDone: done, onError: byPhone });
     const next = list[i + 1] && recordingOf(list[i + 1], voice, i + 1);

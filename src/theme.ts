@@ -29,6 +29,8 @@ export const F = {
   bold: 'SchibstedGrotesk_700Bold', extra: 'SchibstedGrotesk_800ExtraBold',
   serif: 'Newsreader_400Regular', serifMedium: 'Newsreader_500Medium',
 };
+/** The same strengths for letters that these typefaces do not have. */
+export const WEIGHT: Record<keyof typeof F, '400' | '500' | '600' | '700' | '800'> = { regular: '400', medium: '500', semi: '600', bold: '700', extra: '800', serif: '400', serifMedium: '500' };
 export const TEXT_STEPS = [0.92, 1, 1.12, 1.26];
 /** Text follows the phone's own text size up to this much. */
 export const MAX_SCALE = 1.25;
@@ -53,6 +55,8 @@ function useOuterTheme(): 'light' | 'dark' | undefined {
 export function useTheme() {
   const pick = useStore((s) => s.settings.theme);
   const step = useStore((s) => s.settings.textSize);
+  // A new language changes every text, so everything draws itself again.
+  useStore((s) => s.tongue);
   const system = useColorScheme();
   const outer = useOuterTheme();
   const isDark = pick === 'system' ? (outer ?? system) === 'dark' : pick === 'dark';

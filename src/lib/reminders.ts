@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Choice, likes, markOf, useStore } from '../store';
 import type { Edition, Place, Weather } from '../types';
+import { tr } from './lang';
 import { nextAt, now, weekday } from './time';
 import { degrees, headsUp, skyName, usesFahrenheit } from './weather';
 
@@ -73,7 +74,7 @@ async function doPlan() {
     const w = wording(kind, edition, read, live, picks);
     const sky = kind === 'morning' ? weatherLine(date, places, weather, usesFahrenheit(settings.fahrenheit)) : '';
     await Notifications.scheduleNotificationAsync({
-      content: { ...w, body: [sky, w.body].filter(Boolean).join(' '), data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
+      content: { title: tr(w.title), body: [sky, w.body].filter(Boolean).map(tr).join(' '), data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
     });
   };
@@ -93,7 +94,7 @@ export async function example(kind: Kind) {
   const w = wording(kind, edition, read, true, picks);
   if (native && (await allowed(true))) {
     await Notifications.scheduleNotificationAsync({
-      content: { ...w, data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
+      content: { title: tr(w.title), body: tr(w.body), data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: CHANNEL },
     });
     say('Coming in two seconds');
@@ -110,7 +111,7 @@ export async function bigNews(e: Edition, fresh: string[]) {
   const top = e.stories.slice(0, 3).find((s) => fresh.includes(s.id) && !read[s.id] && s.nations >= 8);
   if (!top || sent >= 2) return;
   await Notifications.scheduleNotificationAsync({
-    content: { title: top.headline, body: top.summary, data: { open: 'today', story: top.id, big: true } },
+    content: { title: tr(top.headline), body: tr(top.summary), data: { open: 'today', story: top.id, big: true } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'big' },
   });
 }
@@ -134,7 +135,7 @@ export async function badWeather() {
       room--;
       kept[`${p.id} ${x.key}`] = t;
       await Notifications.scheduleNotificationAsync({
-        content: { title: `${x.title} in ${p.name}`, body: x.text, data: { open: 'weather' } },
+        content: { title: tr(`${x.title} in ${p.name}`), body: tr(x.text), data: { open: 'weather' } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'weather' },
       });
     }

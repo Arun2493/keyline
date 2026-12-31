@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { PREVIEW } from '../config';
+import { tr } from '../lib/lang';
 import { allPlaces, ideas, phoneZone, placeNote, search, searchOnline } from '../lib/places';
 import { useStore } from '../store';
 import { F, useTheme } from '../theme';
@@ -50,7 +51,7 @@ export function CityFinder({ on, has, onPick, note, children }: { on: boolean; h
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingHorizontal: 14, height: 52 }}>
         <Icon name="search" size={20} color={c.soft} />
-        <TextInput value={q} onChangeText={(t) => { setQ(t); setMore(null); }} placeholder="Type a city or town" placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel="Type a city or town"
+        <TextInput value={q} onChangeText={(t) => { setQ(t); setMore(null); }} placeholder={tr('Type a city or town')} placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel={tr('Type a city or town')}
           style={{ flex: 1, minWidth: 0, height: 52, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
         {q ? <Press label="Clear" onPress={() => { setQ(''); setMore(null); }}><Icon name="x" size={20} color={c.soft} /></Press> : null}
       </View>

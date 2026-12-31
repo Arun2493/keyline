@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 import { useStore } from '../store';
 import { refresh } from './edition';
 import { badWeather, bigNews, plan } from './reminders';
+import { speakUp } from './tongue';
 import { refreshWeather } from './weather';
 
 const NAME = 'hourly-edition';
@@ -15,6 +16,7 @@ if (Platform.OS !== 'web') {
     try {
       await useStore.persist.rehydrate();
       await Promise.allSettled([refresh(true), refreshWeather(true)]);
+      await speakUp();
       const { edition, fresh } = useStore.getState();
       await plan();
       if (edition) await bigNews(edition, fresh);
