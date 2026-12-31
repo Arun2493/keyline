@@ -89,7 +89,14 @@ const PLACE_FIRST = new RegExp([
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?\\([^)]{2,30}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   // RIYADH — A projectile ... and ALBAWABA - Italian ...
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:—–]|-{1,2})\\s+`,
-  `^\\([A-Z][^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+  `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+  // Dec 31 - Revelers ... and Tehran, IRNA – Seven tankers ... and Santo Domingo.- President ...
+  `^${DAY}\\s?(?:[—–]|-{1,2})\\s+`,
+  `^\\p{Lu}[\\p{L}.'’ -]{2,28}, [A-Z]{2,12}\\s?(?:[—–]|-{1,2})\\s+`,
+  `^\\p{Lu}[\\p{L} ]{2,24}\\.\\s?(?:[—–]|-{1,2})\\s?(?=\\p{Lu})`,
+  // [New Times] President ...
+  `^\\[\\p{L}[^\\]]{1,40}\\]\\s*`,
+  `^FOR IMMEDIATE RELEASE\\s*`,
   // Dec 31 (Reuters) - The UN ...
   `^${DAY}\\s?\\([^)]{2,30}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   // Kathmandu, December 31 US President ...
@@ -102,26 +109,64 @@ const PLACE_FIRST = new RegExp([
   `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`,
 ].map((x) => `(?:${x})`).join('|') + '', 'u');
 /** "WASHINGTON, Dec 31 (Reuters) - " in front of a text says where it was written, not what happened. */
-export const noPlace = (s: string) => s.replace(PLACE_FIRST, (all, at: number, text: string) => (/^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? '' : all));
+export function noPlace(s: string): string {
+  // Some have several of them: "[Capital FM] Nairobi — ..."
+  for (let i = 0; i < 3; i++) {
+    const t = s.replace(PLACE_FIRST, (all, at: number, text: string) => (/^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? '' : all));
+    if (t === s) break;
+    s = t;
+  }
+  return s;
+}
+
+/** Sentences in which a site speaks about itself. */
+const ADS = /\b(stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
+const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'’-]+)";
+/** "By Seedy Jobe In a ceremony ..." */
+const BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'’-]+(?:'s|’s)?\\s+[\\p{Ll}\\d]))`, 'u');
+/** What a paper sends in front of its news: where it was written, by whom, its own name, or an advertisement for itself. */
+export function fromPaper(text: string, title: string, outlet: string): string {
+  let t = noPlace(text).replace(/\b(?:[A-Z][\w’']+ )?live\s?[–—-]\s?latest updates\s*/g, '').replace(/^THE (?=\p{L})/u, 'The ');
+  // "Lee Jay Walker Modern Tokyo Times The Japanese artist ..."
+  const at = outlet.length > 7 ? t.slice(0, 120).indexOf(outlet) : -1, rest = at >= 0 ? t.slice(at + outlet.length).replace(/^[\s:|,–—-]+/, '') : '';
+  if (at >= 0 && /^["“‘']?(\p{Lu}|\d)/u.test(rest) && wordCount(rest) >= 9 && (at > 3 ? /^(?:[Bb]y )?[\p{Lu}\s,.&'’-][^.!?]*$/u.test(t.slice(0, at)) && !/\b(said|says|told|reports?|according|the)\b/i.test(t.slice(0, at)) : / /.test(outlet) && /^(An?|The|In|On|At|As|After|When|It|\d)\b/.test(rest))) t = rest;
+  t = noPlace(t.replace(BYLINE, ''));
+  if (ADS.test(t)) t = noPlace(sentences(t).filter((x) => !ADS.test(x)).join(' '));
+  // Some begin with the headline once more, with or without their own name in front of it.
+  const head = title.replace(/[.!?…]+$/, ''), twice = head.length > 24 ? t.slice(0, head.length + 60).toLowerCase().indexOf(head.toLowerCase()) : -1;
+  if (twice > 0) { const after = t.slice(twice + head.length).replace(/^[\s.:;,!?…–—-]+/, ''); if (wordCount(after) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(after)) t = after; }
+  return t.trim();
+}
 
 /** "BREAKING:" in front of a headline and "(VIDEOS)" behind it are signs of a website, not news. */
 const KICKER = /^(breaking( news)?|exclusive|just in|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
-export const tidyTitle = (t: string) => t.replace(KICKER, '').replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').trim();
+/** "TRM TOP STORIES | Highlights ..." and "Angola: Angola 2027 ..." */
+const SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/, TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
+export function tidyTitle(title: string, outlet = ''): string {
+  let t = title.replace(SHOUT, '').replace(KICKER, '').replace(TWICE, '');
+  // "... Temporarily Suspends Sales | Lovin Malta"
+  const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
+  if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
+  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').trim();
+}
 
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
 /** The line under a photo tells what the photo shows, not what happened. */
 export const CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
 /** Some sites lose the end of a paragraph: "... in a crowded area An army plane ...". There the full stop comes back. */
-export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`));
+export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`)).replace(/(\p{Lu}\p{Ll}{2,})(\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\b)/gu, '$1.$2');
 
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
   let t = withStops(noPlace(s.trim()));
   const news = sentences(t).filter((x) => !CAPTION.test(x)).join(' ');
   if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
-  if (!CUT.test(t)) return t;
-  const kept = sentences(t).slice(0, -1).join(' ');
-  return wordCount(kept) >= 12 ? kept : t.replace(CUT, '…$1');
+  const open = !/[.!?…]["”’')\]]*$/.test(t);
+  if (!CUT.test(t) && !open) return t;
+  const all = sentences(t), kept = all.slice(0, -1).join(' ');
+  if (wordCount(kept) >= 12) return kept;
+  // A line without a full stop is whole when it does not end in the middle of something.
+  return open ? `${t.replace(/[\s,;:–—-]+$/, '')}${/\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|has|have|had|will|said|says|after|before|its|his|her|their)$/i.test(t) ? '…' : '.'}` : t.replace(CUT, '…$1');
 }
 
 const LABEL = '(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))';

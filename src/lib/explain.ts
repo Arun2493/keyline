@@ -5,9 +5,9 @@ import { CAPTION, noPlace, sentences, withStops, wordCount } from './text';
 /** Words that give a reason away: what may come of it, what changes, how rare it is. */
 const REASON: [RegExp, number][] = [
   [/\b(could|may|might|would) (also |now |soon |further )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face)\b/i, 3],
-  [/\b(threaten(s|ing)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
-  [/\b(first (time|such|\w+) (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|historic|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
-  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost|affect|decide|determine)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/i, 2],
+  [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
+  [/\b(first (time|such|\w+) (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
+  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/i, 2],
   [/\b(could|may|might|risks?|warn(s|ed|ing)?|pressure|crisis|shortages?|escalat\w+|setback|blow|impact|consequences?|expected to|likely to|worsen\w*|critical|crucial|key|criticism)\b/i, 1],
 ];
 /** How many died changes from hour to hour. The cover has the newest number, so no other one may stand beside it. */
@@ -20,7 +20,9 @@ const BEFORE: [RegExp, number][] = [
 ];
 const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [re, p]) => n + (re.test(s) ? p : 0), 0);
 /** Numbers are facts: how many, how much, when. */
-const numbers = (s: string) => Math.min(3, s.match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
+/** Years, dates and times are in every report. They are no facts by themselves. */
+const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b/g;
+const numbers = (s: string) => Math.min(3, s.replace(DATES, '').match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
 
 const shared = (a: string, b: string) => {
   const A = new Set(tokens(a)), B = new Set(tokens(b));
@@ -29,7 +31,7 @@ const shared = (a: string, b: string) => {
   return n / Math.max(1, Math.min(A.size, B.size));
 };
 /** A site that speaks about itself, or sends the reader somewhere. */
-const PROMO = /https?:|\bwww\.|@|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/i;
+const PROMO = /https?:|\bwww\.|@|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|in short:|appeared first|^by \p{Lu}|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
 /** Somebody's own words are not a fact and do not explain what came before. */
 const QUOTE = /^["“‘']/;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
@@ -59,7 +61,10 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
     all.push({ s, d });
   }
   const used: string[] = [];
-  const fresh = (s: string) => used.every((u) => shared(s, u) <= 0.4);
+  // Two sentences that begin alike speak of the same thing: "Brent crude futures rose ..." and "Brent crude rose ...".
+  const start = (s: string) => new Set(tokens(s).slice(0, 5));
+  const alike = (a: string, b: string) => { const A = start(a); let n = 0; for (const t of start(b)) if (A.has(t)) n++; return n >= 3; };
+  const fresh = (s: string) => used.every((u) => shared(s, u) <= 0.4 && !alike(s, u));
   const take = (score: (s: string) => number, least: number, ok: (d: Doc) => boolean = () => true): { s: string; d: Doc } | undefined => {
     let best: { s: string; d: Doc } | undefined, top = least - 0.001;
     for (const x of all) {
@@ -72,10 +77,12 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
     return best;
   };
   const said = (x: { s: string; d: Doc } | undefined): Said | undefined => (x ? { text: x.s, by: x.d.outlet, url: x.d.url } : undefined);
-  const why = said(take((s) => (QUOTE.test(s) ? 0 : points(s, REASON)), 2));
+  // The reason has to speak of this story, so it shares a word with the cover.
+  const near = (s: string) => tokens(s).some((t) => cover.has(t));
+  const why = said(take((s) => (QUOTE.test(s) || !near(s) ? 0 : points(s, REASON)), 2));
   const before = said(take((s) => (QUOTE.test(s) ? 0 : points(s, BEFORE)), 3));
   const facts: Said[] = [];
-  for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) ? 0 : numbers(s)), 1)); if (f) facts.push(f); }
+  for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) ? 0 : numbers(s)), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2)); if (f) facts.push(f); }
   // Then the voices that have not been heard yet, one sentence each.
   const heard = new Set([lead.outlet, why?.by, before?.by, ...facts.map((f) => f.by)]), more: string[] = [];
   for (let i = 0; i < 3; i++) { const x = take(() => 1, 1, (d) => !heard.has(d.outlet)); if (!x) break; heard.add(x.d.outlet); more.push(`${x.d.outlet}: ${x.s}`); }

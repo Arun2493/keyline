@@ -36,10 +36,15 @@ const notTwice = (text: string, title: string) => {
 };
 
 /** Lists, advice, quizzes, live pages and notices stand among the news, but they do not tell any. */
-export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b|best \d|top \d+|\d+ (things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes)\b|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|lottery (results?|numbers)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week) in (review|pictures|photos)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/i;
+export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|lottery (results?|numbers)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/iu;
 /** A headline that asks or argues instead of telling what happened. */
-const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
+const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 
+/** The headline without "TRADE POLICY:" in front of it. "NORTH KOREA:" stays, because it says where. */
+const headOf = (d: Doc) => {
+  const t = tidyTitle(d.title, d.outlet), m = /^([A-Z][A-Z0-9 &’'/-]{4,34}):\s+(?=\S+\s+\S+\s+\S)/.exec(t);
+  return m && /[a-z]/.test(t) && !placesIn(m[1].toLowerCase()).length ? t.slice(m[0].length) : t;
+};
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
 export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): Story | null {
   // The article that has most of the words of all the others tells the story itself, and not something on its edge.
@@ -53,9 +58,11 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
   if (wordCount(lead.summary) < 9) return null;
   const summary = shorten(notTwice(tidyText(lead.summary), lead.title), 60);
   const text = `${lead.title}. ${summary}`;
-  const { why, before, facts, points } = explain(docs, lead, text);
+  // An article on the edge of a story knows little about it, so what it says is no fact about this one. And a party needs no reason.
+  const near = c.docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
+  const { why, before, facts, points } = isParty(lead.title) ? { why: undefined, before: undefined, facts: [], points: [] } : explain(near, lead, text);
   const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
-  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined);
+  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined, c.outlets > 1);
   const votes = new Map<string, number>();
   for (const d of c.docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
@@ -74,7 +81,7 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
     ...(topic === 'entertainment' ? { show: guessShow(lead.title, summary) } : {}),
     countries: places,
     place: places.slice(0, 2).map(countryName).join(', '),
-    headline: tidyTitle(lead.title),
+    headline: headOf(lead),
     summary,
     keyline: pickKeyline(summary, c.weights),
     points,
@@ -151,6 +158,9 @@ export const LEAST_SHOW = 10;
 
 /** So much happens in these countries that one story is not enough. */
 const BIG = new Set('US CA MX BR AR GB FR DE IT ES PL UA RU TR IL IR SA EG NG ZA KE ET CN IN PK BD JP KR ID AU'.split(' '));
+/** News that matters to a whole country, and news that is nice to have. */
+const HARD = /\b(presidents?|prime minister|pm|premier|chancellor|king|queen|ministers?|ministry|governments?|govt|cabinet|parliament\w*|lawmakers?|mps|congress|senat\w+|courts?|judges?|trial|jail\w*|sentenced?|police|arrest\w*|charged|killed|dead|dies|deaths?|attack\w*|strikes?|protest\w*|election\w*|votes?|voted|bills?|laws?|ban(s|ned)?|budget|tax(es)?|inflation|econom\w+|prices?|central bank|interest rates?|trade|agreements?|pact|treaty|borders?|army|military|troops|soldiers|security|refugees?|migrants?|deport\w*|outbreak|cases|hospitals?|floods?|flooding|storm|cyclone|earthquake|fire|crash\w*|blast|explosion|power (cuts?|outage|grid)|electricity|fuel|unions?|workers|corruption|sanctions|talks|opposition|coalition|constitution\w*|human rights|crisis|emergency|warns?|drought|famine|debt|loan|imf|billion)\b/i;
+const SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?|unveils?|luxury|resorts?|hotels?|spa|villas?|recipes?|flavours?|sweets|snacks?|tournament|titles?|matche?s?|league|clubs?|football\w*|cricket\w*|basketball|darts|tennis|marathon|fans?|surfers?|cruise|yachts?|beauty|pageant|fashion|influencer|viral|holidays|long weekends?|travel\w*|touris\w+|guide|predictions?|rewind|highlights|festival|concert|film|music|theatre|broadcasting rights|perspectives|resilience|dies aged|passes away|obituary|personalities|remember(s|ing|ed)?|tribute|anniversary|christmas|new year(’|')?s?|visitors?|lottery)\b/i;
 /**
  * The rule that no country is left out. Every country without a story of its own in the edition gets its strongest one, and the
  * big countries get two. News about the state, the people and the economy comes before sport, and a paper from the country itself
@@ -163,11 +173,13 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number): Sto
   for (const c of ranked) {
     const d = c.docs[0];
     if (now - c.newest > 72 * 3.6e6 || wordCount(d.summary) < 12) continue;
-    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined)[0];
+    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1)[0];
     if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
     const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
     if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
-    const points = c.score + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.4 : 0) - (TALKS.test(d.title) ? 1.5 : 0);
+    const words = new Set(tokens(d.summary)), fits = tokens(d.title).some((t) => words.has(t));
+    const points = 2.4 * Math.log2(1 + c.outlets) + 0.8 * (1 - d.depth) - (now - c.newest) / 3.6e6 / 18 + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (HARD.test(d.title) ? 1.6 : HARD.test(d.summary) ? 0.5 : 0) - (SOFT.test(d.title) ? 1.8 : 0)
+      + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
     by.set(land, [...(by.get(land) ?? []), { c, points }]);
   }
   const told = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];

@@ -98,7 +98,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   await publish(edition, state, reading.reports, at);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.
-  try { report(edition); } catch (e) { log(`Report: ${(e as Error).message}`); }
+  try { report(edition, reading.reports); } catch (e) { log(`Report: ${(e as Error).message}`); }
   summary(reading.reports);
   return edition;
 }
@@ -118,7 +118,7 @@ export function everyCountry(lands: Story[], stories: Story[], state: State, at:
 }
 
 /** Everything a reader gets to see, in short, so that an edition can be checked in the log. */
-function report(edition: Edition) {
+function report(edition: Edition, feeds: FeedReport[]) {
   // GitHub reads "::" at the start of a line and "##[" anywhere as an order, and these words come from other sites.
   const say = (t: string) => console.log(`  ${t.replace(/\s+/g, ' ').replace(/##\[/g, '# [')}`);
   const cut = (t: string, n = 170) => (t.length > n ? `${t.slice(0, n)}...` : t);
@@ -136,6 +136,10 @@ function report(edition: Edition) {
   console.log('::endgroup::');
   console.log('::group::The top story of every other country');
   [...(edition.lands ?? [])].sort((a, b) => String(partOf(a)).localeCompare(String(partOf(b)))).forEach(tell);
+  console.log('::endgroup::');
+  const silent = feeds.filter((r) => !r.ok);
+  console.log(`::group::${silent.length} feeds that did not answer`);
+  for (const r of silent) say(`- ${r.country || '--'} | ${r.outlet} | ${r.url} | ${r.note}`);
   console.log('::endgroup::');
   console.log('::group::The recap, the editorials and the magazines');
   const d = edition.day, w = edition.week;

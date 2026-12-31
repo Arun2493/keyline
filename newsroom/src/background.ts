@@ -12,8 +12,12 @@ export interface Page { title: string; /** Under which other names it was asked 
 const DULL = /^(\d{4}$|\d{4} in\b|\d{4}[–-]\d{2,4} |lists? of\b|timeline of\b|index of\b|outline of\b|deaths in\b|(january|february|march|april|may|june|july|august|september|october|november|december)\b|(criticism|reforms?|members|leaders|effects|impact|causes|aftermath) of\b|(economy|politics|history|geography|demographics|culture|education|religion|sport|women|human rights|health ?care|government|president|prime minister|parliament|flag|law) (of|in) |new year|christmas|easter$)|\b(controversies|in popular culture|filmography|discography|awards and nominations|named in|season)\b|\bF\.?C\.?$|\bC\.?F\.?$|\((film|\d{4} film|album|song|tv series|novel|video game|band|given name|surname|name|magazine|newspaper)\)/i;
 /** Everybody knows these, or they say nothing about the news. */
 const KNOWN = new Set('donald trump,joe biden,barack obama,vladimir putin,xi jinping,elon musk,benjamin netanyahu,narendra modi,volodymyr zelenskyy,volodymyr zelensky,king charles iii,white house,washington,washington d.c.,new york,new york city,london,paris,tokyo,beijing,moscow,berlin,rome,madrid,delhi,new delhi,mumbai,cairo,istanbul,dubai,sydney,toronto,los angeles,chicago,united nations,european union,african union,nato,middle east,africa,europe,asia,west asia,south asia,southeast asia,north america,south america,latin america,west africa,east africa,gulf,the gulf,earth,world,west,the west,reuters,associated press,agence france presse,bbc,bbc news,cnn,al jazeera,fox news,the new york times,the guardian,x,twitter,facebook,instagram,whatsapp,telegram,youtube,tiktok,google,apple,microsoft,amazon,supreme court,high court,court of appeal,parliament,congress,senate,national assembly,house of representatives,president,prime minister,foreign minister,ministry of foreign affairs,democrats,republicans,democratic party,republican party,premier league,champions league,world cup,god,islam,christianity,christian,muslim,muslims,christians,english,state,government,police,army,air force,navy,internet,covid 19,artificial intelligence,ai,ceo,gdp,the hague'.split(','));
+/** What everybody knows, or what a dictionary says. It explains no news. */
+const PLAIN = /\bis (an?|the) ([\w-]+ ){0,6}(country|sovereign state|U\.S\. state|state in the|chemical element|continent|ocean|month|year|day of the week|language|ethnic group|airline|football club|football stadium|stadium|basketball team|hockey team|supermarket|newspaper|news agency|television (channel|network|station))\b|\bare an? (\w+ )?(ethnic group|people)\b|\bis the (capital|largest|most populous|second[- ]largest|third[- ]largest) (and |city|municipality)/i;
 /** Words that tell what kind of event it was. "Attack" in the story and "strikes" in the article are the same kind. */
-const KINDS = ['war conflict crisis attack strike siege blockade invasion offensive campaign violence battle insurgency uprising unrest clash raid bombing massacre', 'election referendum vote runoff', 'outbreak epidemic pandemic virus infection', 'protest demonstration unrest riot', 'trial case lawsuit', 'earthquake quake tremor', 'crash accident disaster', 'flood storm cyclone hurricane typhoon rain', 'fire wildfire blaze', 'accord treaty agreement deal pact plan negotiation talk truce ceasefire', 'summit meeting conference'].map((l) => new Set(l.split(' ').flatMap((w) => tokens(w))));
+const KINDS = ['attack war conflict crisis strike siege blockade invasion offensive campaign violence battle insurgency uprising unrest clash raid bombing massacre', 'election referendum vote runoff', 'outbreak epidemic pandemic virus infection', 'protest demonstration unrest riot', 'trial case lawsuit', 'earthquake quake tremor', 'crash accident disaster', 'flood storm cyclone hurricane typhoon rain', 'fire wildfire blaze', 'accord treaty agreement deal pact plan negotiation talk truce ceasefire', 'summit meeting conference'].map((l) => new Set(l.split(' ').flatMap((w) => tokens(w))));
+/** The word to look for, one for each kind above. */
+const WORD = ['attack', 'election', 'outbreak', 'protests', 'trial', 'earthquake', 'crash', 'floods', 'wildfire', 'agreement', 'summit'];
 const EVENT = /\b(19|20)\d\d\b|\b(wars?|conflict|crisis|epidemic|outbreak|pandemic|elections?|referendum|trial|attacks?|strikes?|siege|blockade|invasion|offensives?|campaign|protests?|unrest|insurgency|dispute|accord|treaty|agreement|negotiations|summit|earthquake|crash|floods?|massacre|murders?)\b/i;
 /** Words that make no difference between two events. */
 const NEUTRAL = new Set(['political', 'armed', 'military', 'naval', 'civil', 'ongoing', 'present', 'national', 'united', 'republic'].flatMap((w) => tokens(w)));
@@ -30,7 +34,7 @@ const COUNTRY = new Set(Object.values(COUNTRIES).map((c) => flat(c.name)));
 /** The first lines without names in other scripts and without how to say them. */
 export function firstLines(extract: string): string {
   let s = extract.replace(/\s+/g, ' ').trim();
-  for (let before = ''; before !== s; ) { before = s; s = s.replace(/\s*\(([^()]*)\)/g, (all, x: string) => (/[^\u0000-\u024f\u2010-\u2026]|pronounc|listen|\bborn\b|:|;|lit\.|^\s*[,;]?\s*$/i.test(x) ? '' : all.replace('(', '\u0001').replace(')', '\u0002'))); }
+  for (let before = ''; before !== s; ) { before = s; s = s.replace(/\s*\(([^()]*)\)/g, (all, x: string) => (/[^\u0000-\u024f\u2010-\u2026]|[A-Z]{2,}-[a-z]|[a-z]-[A-Z]{2,}|pronounc|listen|\bborn\b|:|;|lit\.|^\s*[,;]?\s*$/i.test(x) ? '' : all.replace('(', '\u0001').replace(')', '\u0002'))); }
   s = s.replace(/\u0001/g, '(').replace(/\u0002/g, ')').replace(/\s+([,.;])/g, '$1');
   const [one = '', two = ''] = sentences(s);
   const both = `${one} ${two}`.trim();
@@ -94,7 +98,7 @@ export function fitting(s: Story, pages: Page[], year = new Date().getFullYear()
   const good: { page: About; score: number }[] = [];
   for (const p of pages) {
     const text = firstLines(p.extract ?? ''), name = nameOf(p.title), f = flat(name);
-    if (wordCount(text) < 9 || wordCount(text) > 62 || DULL.test(p.title) || KNOWN.has(f) || COUNTRY.has(f) || media.has(f) || p.pageprops?.disambiguation !== undefined || /\bmay (also )?refer to\b/.test(text)) continue;
+    if (wordCount(text) < 9 || wordCount(text) > 62 || DULL.test(p.title) || PLAIN.test(sentences(text)[0] ?? '') || KNOWN.has(f) || COUNTRY.has(f) || media.has(f) || p.pageprops?.disambiguation !== undefined || /\bmay (also )?refer to\b/.test(text)) continue;
     const t = [...new Set(tokens(name))].filter((x) => !/^\d+(st|nd|rd|th)?$/.test(x)), own = new Set(t);
     const inText = [...new Set(tokens(text))], beyond = inText.filter((x) => !own.has(x) && has(x)).length, news = inText.filter((x) => !shown.has(x)).length;
     // It has to tell something that the story does not say.
@@ -105,7 +109,7 @@ export function fitting(s: Story, pages: Page[], year = new Date().getFullYear()
     if ((isName(name) || p.also?.length) && inTime) {
       const capital = (n: string) => t.length > 1 || new RegExp(`[\\p{Ll},] ${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(s.summary.replace(/[’ʻ‘]/g, "'")) || names.some((x) => named(x, head));
       const where = names.some((n) => named(n, head)) ? 2.4 : names.some((n) => named(n, body)) ? 1.8 : others.filter((o) => names.some((n) => named(n, o))).length > 1 ? 1.6 : short ? 1.7 : 0;
-      if (where && beyond >= (where > 2 ? 1 : 2) && capital(name)) score = where + Math.min(0.5, t.length * 0.12) + Math.min(0.6, beyond * 0.1);
+      if (where && beyond >= (t.length < 2 ? 3 : where > 2 ? 1 : 2) && capital(name)) score = where + Math.min(0.5, t.length * 0.12) + Math.min(0.6, beyond * 0.1);
       // Not named, but nearly all of its long name is there: the mission of the United Nations in Lebanon. Or it is new this year and speaks of the same things.
       const part = t.filter(has).length / t.length;
       if (!score && !EVENT.test(p.title) && isName(name) && ((t.length > 3 && part >= 0.75 && beyond >= 4) || (part >= 0.5 && beyond >= 6 && t.length > 2 && new RegExp(`\\b${year}\\b`).test(p.extract ?? '')))) score = 1.5;
@@ -136,19 +140,26 @@ const byName = async (names: string[]): Promise<Page[]> => {
 };
 
 /** So many questions in one hour are fair. What is left gets its turn in the next hour. */
-const MOST = 420;
+const MOST = 560;
+/** The rules above have a number. When they change, every story is looked up again. */
+const RULE = 2;
 /** Without a writer, what came before is taken from Wikipedia: the first lines of the article that fits, with a link. Asked once for every story. */
 export async function addBackground(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
   const known = (state.about ??= {}), year = new Date(at).getFullYear(), told = new Set<string>();
   let asked = 0, found = 0, failed = 0;
   for (const s of stories) {
-    if (!known[s.id]) {
+    const key = `${RULE} ${s.id}`;
+    if (!known[key]) {
       if (asked >= MOST) continue;
       try {
         const pages: Page[] = [], words = searchFor(s, 5), names = namesIn(s);
         if (words) { asked++; pages.push(...(await search(words))); }
         if (names.length) { asked++; pages.push(...(await byName(names))); }
-        known[s.id] = { at, pages: fitting(s, pages, year).slice(0, 3) };
+        let good = fitting(s, pages, year);
+        // Nothing yet: ask for the event itself, such as "2026 Cuba attack".
+        const about = new Set(tokens(`${s.headline} ${s.summary}`)), kind = KINDS.findIndex((k) => [...about].some((t) => k.has(t)));
+        if (!good.length && kind >= 0 && s.countries.length) { asked++; good = fitting(s, await search(`${year} ${s.place.replace(/,/g, '')} ${WORD[kind]}`), year); }
+        known[key] = { at, pages: good.slice(0, 3) };
         failed = 0;
       } catch (e) {
         // One slow answer costs one story. After three in a row the others wait for the next hour.
@@ -157,7 +168,7 @@ export async function addBackground(stories: Story[], state: State, at: number, 
       }
     }
     // The same lines under two stories would be one of them too many.
-    const p = known[s.id].pages.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
+    const p = known[key].pages.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
     if (!p) { if (s.known?.context) s.known = { ...s.known, context: rest }; s.more = undefined; continue; }
     told.add(p.title);
     const said: Said = { text: p.text, by: 'Wikipedia', url: p.url };

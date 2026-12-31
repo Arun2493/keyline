@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Doc } from '../../src/lib/cluster';
 import { decodeBody, parseFeed } from '../../src/lib/rss';
-import { hash } from '../../src/lib/text';
+import { fromPaper, hash } from '../../src/lib/text';
 import { languageOf, splitWords } from './language';
 import { settings } from './settings';
 import type { State } from './state';
@@ -106,7 +106,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
         const old = all.get(id);
         if (old) { if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {
-          id, title: it.title, summary: it.summary, outlet, country: s.country, url: it.link, published,
+          id, title: it.title, summary: lang === 'en' ? fromPaper(it.summary, it.title, outlet) : it.summary, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined,
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
