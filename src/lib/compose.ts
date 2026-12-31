@@ -49,6 +49,8 @@ const headOf = (d: Doc) => {
 export const odd = { n: 0 };
 const careful = <A extends unknown[], T>(make: (...a: A) => T | null) => (...a: A): T | null => { try { return make(...a); } catch { odd.n++; return null; } };
 
+/** The reports behind each story that was made, the best one first. The newsroom looks into them once more for the five Ws. */
+export const reports = new Map<string, Doc[]>();
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
 export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Map()): Story | null => {
   // The article that has most of the words of all the others tells the story itself, and not something on its edge.
@@ -82,9 +84,10 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
     .slice(0, 12)
     .map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
   const withPicture = lead.picture ? lead : docs.find((d) => d.picture);
-  const oldest = Math.min(...docs.map((d) => d.published));
+  const oldest = Math.min(...docs.map((d) => d.published)), id = storyId(c);
+  reports.set(id, docs);
   return {
-    id: storyId(c),
+    id,
     topic,
     ...(topic === 'entertainment' ? { show: guessShow(lead.title, summary) } : {}),
     countries: places,
@@ -239,7 +242,7 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
 }
 
 /** This many more than the edition has, also from a country that already fills half of it. */
-const AT_HOME = 16;
+const AT_HOME = 22;
 /** Up to this many stories from one country, with those of the edition. */
 export const LAND_FULL = 24;
 /** More from every country, for readers who made one a section of their own. It has a file of its own, so nobody else has to load it. */

@@ -16,6 +16,7 @@ import { Numbers, People, peopleFit, Reason } from './Reason';
 import { StoryPicture } from './StoryPicture';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
+import { hasWhys, hasWs, whysFit, Ws, wsFit } from './Ws';
 import { Button, Icon, Marked, Press, Swatch, tick, TopicTag, Txt } from './ui';
 
 export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string }) {
@@ -72,6 +73,12 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
   if (!story.why && story.points.length && !together) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} /> });
+  if (wsFit(story, W, height - FOOT, k)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="all" /> });
+  else {
+    if (hasWs(story)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="ws" /> });
+    if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
+    else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
+  }
   panels.push({ key: 'words', next: story.words.length ? 'Hard words' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} /> });
 
   const go = (i: number) => {

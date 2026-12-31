@@ -188,8 +188,8 @@ const LABEL = '(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|vo
 const LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, 'i');
 /** The lines under the title of a view, without the label in front, the author at the end and what the website adds by itself. */
 export const viewText = (s: string) => {
-  const t = s.replace(LABEL_FIRST, '').replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, '').replace(/\s+[-–—]\s+by \p{Lu}[^.]{3,60}Read on Aeon\.?/u, '.').replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, '.').replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, '').trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  const t = s.replace(LABEL_FIRST, '').replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, '').replace(/\s+[-–—]\s+by \p{Lu}[^.]{2,60}(?:Read|Watch|Listen) on Aeon\.?/u, '.').replace(/^(\p{Lu})(\p{Lu}+)(?=\s\p{Ll})/u, (all, a, b) => (/^(WHILE|WHEN|THE|IN|AS|A|AN|ON|AT|THERE|IT|THIS|THAT|FOR|FROM|AFTER|BEFORE|WITH|IF|SINCE|EVEN|EVERY|FEW|MANY|MOST|SOME|TO|BY|WHAT|HOW|WHY|WHO|WHERE|NOT|ONE|TWO|THREE|OVER|UNDER|AMID|ALTHOUGH|THOUGH|DESPITE|NEARLY|ONCE|LAST|EARLY|LATE)$/.test(all) ? a + b.toLowerCase() : all)).replace(/^(\p{Lu})(\p{Lu})(?=\p{Ll}{3,})/u, (_, a, b) => a + b.toLowerCase()).replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, '.').replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, '').trim();
+  return /^\p{Ll}\p{Lu}/u.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1);
 };
 const PERSON = "\\p{Lu}[\\p{L}.'’-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'’-]*)){1,4}";
 const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABEL}\\.?$`, 'giu'), WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, 'u'), WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, 'u');

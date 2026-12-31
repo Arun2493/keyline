@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Headline, Opinion, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Headline, Line, Opinion, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -20,6 +20,9 @@ const knownOf = (k: Story['known']): Story['known'] => {
 };
 const ref = (r: SourceRef) => is(r.outlet) && is(r.title) && !!webLink(r.url) && (r.text === undefined || is(r.text));
 
+const lineOf = (x: Line | undefined): Line | undefined => (x && words(x.text) ? { text: x.text, ...(is(x.by) && webLink(x.url) ? { by: x.by, url: x.url } : {}), ...(words(x.ask) ? { ask: x.ask } : {}), ...(x.old === true ? { old: true } : {}) } : undefined);
+const wsOf = (w: Story['ws']): Story['ws'] => (w && typeof w === 'object' ? { who: lineOf(w.who), what: lineOf(w.what), when: lineOf(w.when), where: lineOf(w.where), why: lineOf(w.why), how: lineOf(w.how) } : undefined);
+
 function story(s: Story): Story | undefined {
   if (!words(s.id) || !TOPIC.has(s.topic) || !words(s.headline) || !is(s.summary) || !day(s.publishedAt)) return undefined;
   const p = s.picture;
@@ -31,6 +34,8 @@ function story(s: Story): Story | undefined {
     outlets: number(s.outlets, 1), nations: number(s.nations, 1), updatedAt: day(s.updatedAt) ? s.updatedAt : undefined,
     picture: p && photo(p.url) ? { ...p, credit: is(p.credit) ? p.credit : '', small: photo(p.small) ? p.small : undefined, back: photo(p.back) ? p.back : undefined, link: webLink(p.link) } : undefined,
     known: knownOf(s.known),
+    ws: wsOf(s.ws),
+    whys: s.whys ? list<Line>(s.whys, (x) => !!lineOf(x)).map((x) => lineOf(x)!).slice(0, 5) : undefined,
     voice: s.voice && is(s.voice.at) && Array.isArray(s.voice.by) ? s.voice : undefined,
     aid: s.aid && is(s.aid.title) && Array.isArray(s.aid.items) ? s.aid : undefined,
     who: s.who ? list(s.who, (w) => is(w.name) && is(w.text)) : undefined,

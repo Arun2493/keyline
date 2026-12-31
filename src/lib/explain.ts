@@ -13,12 +13,12 @@ const REASON: [RegExp, number][] = [
 /** How many died changes from hour to hour. The cover has the newest number, so no other one may stand beside it. */
 const TOLL = /\b(killed|dead|died|dies|deaths?|death toll|bodies|perished|lost their lives)\b/i;
 /** Words that tell what came before. */
-const BEFORE: [RegExp, number][] = [
+export const BEFORE: [RegExp, number][] = [
   [/\bsince (early |late |mid-?|the )?(\w+ )?(19|20)\d\d\b|\b(began|started|founded|formed|launched|signed|elected|introduced|established) (\w+ ){0,3}(in|on|after|last)\b|\b(\d+|two|three|four|five|six|seven|eight|nine|ten|\w+ty)[- ](year|month|week|decade)s?[- ](old|long|war|conflict|ago|campaign|siege)\b/i, 3],
   [/\b(the (day|week|month|year) before|(last|earlier this|the previous) (year|month|week|summer|winter|spring|autumn|season)|(years?|months?|weeks?) ago|decades?|for (years|months|decades)|has (long|been) |had (been|already|previously)|previously|formerly|(comes?|came|follow(s|ed)?) (as|after|amid|days|weeks|months|\w+ (days|weeks|months) after)|amid|in power)\b/i, 2],
   [/\b(after|already|again|still|second|third|latest|following)\b/i, 1],
 ];
-const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [re, p]) => n + (re.test(s) ? p : 0), 0);
+export const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [re, p]) => n + (re.test(s) ? p : 0), 0);
 /** Numbers are facts: how many, how much, when. */
 /** Years, dates and times are in every report. They are no facts by themselves. */
 const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b/g;
@@ -35,7 +35,7 @@ const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|s
 /** Somebody's own words are not a fact and do not explain what came before. */
 const QUOTE = /^["“‘']/;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
-const whole = (s: string) => {
+export const whole = (s: string) => {
   const n = wordCount(s);
   return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
 };

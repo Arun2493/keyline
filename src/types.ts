@@ -41,6 +41,9 @@ export type Aid =
   | { kind: 'bars'; title: string; items: { label: string; value: number; shown: string }[]; note?: string };
 export interface Question { q: string; options: string[]; answer: number; why: string }
 
+/** A line with the paper that says it. Without `by`, most of the reports agree on it. */
+export interface Line { text: string; by?: string; url?: string; /** The question that it answers, when somebody wrote one. */ ask?: string; /** It tells what came before, and gives no reason in so many words. */ old?: boolean }
+
 export interface Story {
   id: string;
   topic: Topic;
@@ -61,6 +64,10 @@ export interface Story {
   background?: string;
   /** Without a writer: the reason, the context and the facts in the words of those who reported them. See src/lib/explain.ts. */
   known?: { why?: Said; context?: Said[]; facts?: Said[] };
+  /** Who, what, when, where, why and how, each in one line. */
+  ws?: { who?: Line; what?: Line; when?: Line; where?: Line; why?: Line; how?: Line };
+  /** The five whys: why it happened, why that, step by step towards the root. As many as the reports really give. */
+  whys?: Line[];
   /** The reason in one line that makes you want to read on. */
   hook?: string;
   /** What changes: how it was, and how it is now. */

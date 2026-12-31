@@ -21,7 +21,7 @@ KGET|US|CA|Bakersfield|https://www.kget.com/feed/
 Your Central Valley|US|CA|Fresno|https://www.yourcentralvalley.com/feed/
 The Mercury News|US|CA|San Jose|https://www.mercurynews.com/feed/
 San José Spotlight|US|CA|San Jose|https://sanjosespotlight.com/feed/
-NBC Bay Area|US|CA|San Jose|https://www.nbcbayarea.com/feed/
+NBC Bay Area|US|CA|San Jose|https://www.nbcbayarea.com/news/local/feed/
 Tri-City Voice|US|CA|Fremont|https://tricityvoice.com/feed/
 East Bay Times|US|CA|Oakland|https://www.eastbaytimes.com/feed/
 The Oaklandside|US|CA|Oakland|https://oaklandside.org/feed/
@@ -29,7 +29,7 @@ Berkeleyside|US|CA|Berkeley|https://www.berkeleyside.org/feed/
 Local News Matters|US|CA|San Francisco|https://localnewsmatters.org/feed/
 Mission Local|US|CA|San Francisco|https://missionlocal.org/feed/
 ABC7 Bay Area|US|CA|San Francisco|https://abc7news.com/feed/
-CBS Bay Area|US|CA|San Francisco|https://www.cbsnews.com/latest/rss/local/sanfrancisco
+CBS Bay Area|US|CA|San Francisco|https://www.cbsnews.com/sanfrancisco/latest/rss/main
 KQED|US|CA|San Francisco|https://ww2.kqed.org/news/feed/
 SFGATE|US|CA|San Francisco|https://www.sfgate.com/bayarea/feed/Bay-Area-News-429.php
 Palo Alto Online|US|CA|Palo Alto|https://www.paloaltoonline.com/feed/
@@ -37,11 +37,11 @@ Pleasanton Weekly|US|CA|Pleasanton|https://www.pleasantonweekly.com/feed/
 Los Angeles Daily News|US|CA|Los Angeles|https://www.dailynews.com/feed/
 LAist|US|CA|Los Angeles|https://laist.com/index.rss
 ABC7 Los Angeles|US|CA|Los Angeles|https://abc7.com/feed/
-NBC Los Angeles|US|CA|Los Angeles|https://www.nbclosangeles.com/feed/
+NBC Los Angeles|US|CA|Los Angeles|https://www.nbclosangeles.com/news/local/feed/
 The Orange County Register|US|CA|Santa Ana|https://www.ocregister.com/feed/
 Times of San Diego|US|CA|San Diego|https://timesofsandiego.com/feed/
 Voice of San Diego|US|CA|San Diego|https://voiceofsandiego.org/feed/
-NBC 7 San Diego|US|CA|San Diego|https://www.nbcsandiego.com/feed/
+NBC 7 San Diego|US|CA|San Diego|https://www.nbcsandiego.com/news/local/feed/
 KCRA|US|CA|Sacramento|https://www.kcra.com/topstories-rss
 ABC10|US|CA|Sacramento|https://www.abc10.com/feeds/syndication/rss/news/local
 ABC30|US|CA|Fresno|https://abc30.com/feed/
@@ -51,7 +51,7 @@ The Oregonian|US|OR|Portland|https://www.oregonlive.com/arc/outboundfeeds/rss/?o
 KGW|US|OR|Portland|https://www.kgw.com/feeds/syndication/rss/news/local
 Oregon Capital Chronicle|US|OR|Salem|https://oregoncapitalchronicle.com/feed/
 MyNorthwest|US|WA|Seattle|https://mynorthwest.com/feed/
-The Seattle Times|US|WA|Seattle|https://www.seattletimes.com/seattle-news/feed/
+The Seattle Times|US|WA|Seattle|https://www.seattletimes.com/feed/
 KING 5|US|WA|Seattle|https://www.king5.com/feeds/syndication/rss/news/local
 Washington State Standard|US|WA|Olympia|https://washingtonstatestandard.com/feed/
 The Spokesman-Review|US|WA|Spokane|https://www.spokesman.com/feeds/stories/
@@ -87,7 +87,7 @@ KETK|US|TX|Tyler|https://www.ketk.com/feed/
 Click2Houston|US|TX|Houston|https://www.click2houston.com/arc/outboundfeeds/rss/category/news/?outputType=xml
 KHOU 11|US|TX|Houston|https://www.khou.com/feeds/syndication/rss/news/local
 Houston Public Media|US|TX|Houston|https://www.houstonpublicmedia.org/feed/
-NBC DFW|US|TX|Dallas|https://www.nbcdfw.com/feed/
+NBC DFW|US|TX|Dallas|https://www.nbcdfw.com/news/local/feed/
 WFAA|US|TX|Dallas|https://www.wfaa.com/feeds/syndication/rss/news/local
 Fort Worth Report|US|TX|Fort Worth|https://fortworthreport.org/feed/
 KSAT|US|TX|San Antonio|https://www.ksat.com/arc/outboundfeeds/rss/category/news/?outputType=xml
@@ -127,7 +127,7 @@ WHAS11|US|KY|Louisville|https://www.whas11.com/feeds/syndication/rss/news/local
 WFLA|US|FL|Tampa|https://www.wfla.com/feed/
 MyPanhandle|US|FL|Panama City|https://www.mypanhandle.com/feed/
 WSVN|US|FL|Miami|https://wsvn.com/feed/
-NBC 6 South Florida|US|FL|Miami|https://www.nbcmiami.com/feed/
+NBC 6 South Florida|US|FL|Miami|https://www.nbcmiami.com/news/local/feed/
 Local 10|US|FL|Miami|https://www.local10.com/arc/outboundfeeds/rss/category/news/?outputType=xml
 South Florida Sun Sentinel|US|FL|Fort Lauderdale|https://www.sun-sentinel.com/feed/
 ClickOrlando|US|FL|Orlando|https://www.clickorlando.com/arc/outboundfeeds/rss/category/news/?outputType=xml
@@ -160,7 +160,7 @@ Virginia Mercury|US|VA|Richmond|https://virginiamercury.com/feed/
 Cardinal News|US|VA|Roanoke|https://cardinalnews.org/feed/
 DC News Now|US|DC|Washington, D.C.|https://www.dcnewsnow.com/feed/
 WTOP|US|DC|Washington, D.C.|https://wtop.com/feed/
-NBC4 Washington|US|DC|Washington, D.C.|https://www.nbcwashington.com/feed/
+NBC4 Washington|US|DC|Washington, D.C.|https://www.nbcwashington.com/news/local/feed/
 WUSA9|US|DC|Washington, D.C.|https://www.wusa9.com/feeds/syndication/rss/news/local
 Maryland Matters|US|MD|Baltimore|https://marylandmatters.org/feed/
 WBAL-TV|US|MD|Baltimore|https://www.wbaltv.com/topstories-rss
@@ -170,7 +170,7 @@ abc27|US|PA|Harrisburg|https://www.abc27.com/feed/
 PHL17|US|PA|Philadelphia|https://phl17.com/feed/
 YourErie|US|PA|Erie|https://www.yourerie.com/feed/
 PAHomepage|US|PA|Scranton|https://www.pahomepage.com/feed/
-NBC10 Philadelphia|US|PA|Philadelphia|https://www.nbcphiladelphia.com/feed/
+NBC10 Philadelphia|US|PA|Philadelphia|https://www.nbcphiladelphia.com/news/local/feed/
 6abc|US|PA|Philadelphia|https://6abc.com/feed/
 WHYY|US|PA|Philadelphia|https://whyy.org/feed/
 Billy Penn|US|PA|Philadelphia|https://billypenn.com/feed/
@@ -187,7 +187,7 @@ WIVB|US|NY|Buffalo|https://www.wivb.com/feed/
 Gothamist|US|NY|New York|https://gothamist.com/feed
 amNewYork|US|NY|New York|https://www.amny.com/feed/
 THE CITY|US|NY|New York|https://www.thecity.nyc/feed/
-NBC New York|US|NY|New York|https://www.nbcnewyork.com/feed/
+NBC New York|US|NY|New York|https://www.nbcnewyork.com/news/local/feed/
 ABC7 New York|US|NY|New York|https://abc7ny.com/feed/
 Syracuse.com|US|NY|Syracuse|https://www.syracuse.com/arc/outboundfeeds/rss/?outputType=xml
 NJ Spotlight News|US|NJ|Newark|https://www.njspotlightnews.org/feed/
@@ -195,7 +195,7 @@ NJ.com|US|NJ|Newark|https://www.nj.com/arc/outboundfeeds/rss/?outputType=xml
 New Jersey Monitor|US|NJ|Trenton|https://newjerseymonitor.com/feed/
 Spotlight Delaware|US|DE|Wilmington|https://spotlightdelaware.org/feed/
 WTNH|US|CT|New Haven|https://www.wtnh.com/feed/
-NBC Connecticut|US|CT|Hartford|https://www.nbcconnecticut.com/feed/
+NBC Connecticut|US|CT|Hartford|https://www.nbcconnecticut.com/news/local/feed/
 CT Mirror|US|CT|Hartford|https://ctmirror.org/feed/
 WPRI|US|RI|Providence|https://www.wpri.com/feed/
 Rhode Island Current|US|RI|Providence|https://rhodeislandcurrent.com/feed/
@@ -203,7 +203,7 @@ WWLP|US|MA|Springfield|https://www.wwlp.com/feed/
 Universal Hub|US|MA|Boston|https://www.universalhub.com/rss.xml
 Boston.com|US|MA|Boston|https://www.boston.com/feed/
 WCVB|US|MA|Boston|https://www.wcvb.com/topstories-rss
-NBC10 Boston|US|MA|Boston|https://www.nbcboston.com/feed/
+NBC10 Boston|US|MA|Boston|https://www.nbcboston.com/news/local/feed/
 7News Boston|US|MA|Boston|https://whdh.com/feed/
 MassLive|US|MA|Springfield|https://www.masslive.com/arc/outboundfeeds/rss/?outputType=xml
 MyChamplainValley|US|VT|Burlington|https://www.mychamplainvalley.com/feed/
@@ -215,7 +215,7 @@ WMTW|US|ME|Portland|https://www.wmtw.com/topstories-rss
 Portland Press Herald|US|ME|Portland|https://www.pressherald.com/feed/
 Bangor Daily News|US|ME|Bangor|https://www.bangordailynews.com/feed/
 FOX 8 Cleveland|US|OH|Cleveland|https://fox8.com/feed/
-NBC4|US|OH|Columbus|https://www.nbc4i.com/feed/
+NBC4|US|OH|Columbus|https://www.nbc4i.com/news/local/feed/
 WDTN|US|OH|Dayton|https://www.wdtn.com/feed/
 WKBN|US|OH|Youngstown|https://www.wkbn.com/feed/
 Cleveland.com|US|OH|Cleveland|https://www.cleveland.com/arc/outboundfeeds/rss/?outputType=xml
@@ -240,7 +240,7 @@ WGN|US|IL|Chicago|https://wgntv.com/feed/
 WCIA|US|IL|Champaign|https://www.wcia.com/feed/
 CIProud|US|IL|Peoria|https://www.centralillinoisproud.com/feed/
 Block Club Chicago|US|IL|Chicago|https://blockclubchicago.org/feed/
-NBC Chicago|US|IL|Chicago|https://www.nbcchicago.com/feed/
+NBC Chicago|US|IL|Chicago|https://www.nbcchicago.com/news/local/feed/
 ABC7 Chicago|US|IL|Chicago|https://abc7chicago.com/feed/
 Chicago Sun-Times|US|IL|Chicago|https://chicago.suntimes.com/rss/index.xml
 Capitol News Illinois|US|IL|Springfield|https://capitolnewsillinois.com/feed/
@@ -370,5 +370,5 @@ The Sydney Morning Herald|AU||Sydney|https://www.smh.com.au/rss/national/nsw.xml
 The Age|AU||Melbourne|https://www.theage.com.au/rss/national/victoria.xml
 Brisbane Times|AU||Brisbane|https://www.brisbanetimes.com.au/rss/national/queensland.xml
 WAtoday|AU||Perth|https://www.watoday.com.au/rss/national/western-australia.xml
-InDaily|AU||Adelaide|https://www.indailysa.com.au/feed/
+InDaily|AU||Adelaide|https://www.indailysa.com.au/rss
 Region Canberra|AU||Canberra|https://region.com.au/feed/

@@ -18,6 +18,10 @@ const OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefor
 /** Begins with a word that points back to something we do not show. "It is time to act" points nowhere. */
 const POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
 
+/** "She has been following horses for years" helps nobody who has not read who she is. */
+const WHO = /\b(he|she|they|him|her|them|his)\b/i, NAMED = /(?<=\S\s)\p{Lu}[\p{L}’'-]{2,}/u;
+/** Promises something that comes in the next lines: "There are three reasons." */
+const PROMISE = /\b(two|three|four|five|six|several|a few|the following) ([\w-]+ ){0,2}(challenges|reasons|ways|things|questions|lessons|points|factors|steps|problems|options|scenarios|possibilities|issues)\b|\b(here (is|are)|let us|let’s|let's|consider|take|as follows)\b/i;
 /** A quotation begins like a sentence, so "But the lesson is…" becomes "The lesson is…". */
 export const cleanStart = (s: string) => { const t = s.trim().replace(OPENER, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -30,7 +34,8 @@ export function standsAlone(s: string, least = 7, most = 34): boolean {
 /** How much a sentence sounds like the point of a piece, from 0 to about 1. What it is about is weighed elsewhere. */
 export function claimOf(s: string): number {
   const n = wordCount(s), claim = CLAIMS.find(([re]) => re.test(s))?.[1] ?? 0;
-  return claim + (n >= 10 && n <= 26 ? 0.15 : n > 30 ? -0.15 : 0) - (SPOKEN.test(s) ? 0.55 : 0) - (POINTS_BACK.test(s) ? 0.6 : 0) - (/\b(I|my|me|I’m|I've|I’ve)\b/.test(s) ? 0.3 : 0) - (/\?/.test(s) ? 0.5 : 0) - ((s.match(/\d/g)?.length ?? 0) > 6 ? 0.25 : 0);
+  return claim + (n >= 10 && n <= 26 ? 0.15 : n > 30 ? -0.15 : 0) - (SPOKEN.test(s) ? 0.55 : 0) - (POINTS_BACK.test(s) ? 0.6 : 0) - (/\b(I|my|me|I’m|I've|I’ve)\b/.test(s) ? 0.3 : 0) - (/\?/.test(s) ? 0.5 : 0) - ((s.match(/\d/g)?.length ?? 0) > 6 ? 0.25 : 0)
+    - (WHO.test(s) && !NAMED.test(s) ? 0.35 : 0) - (PROMISE.test(s) ? 0.45 : 0) - (/\bhowever\b|\bthis (line|view|account|approach|way|case|law|move|idea)\b/i.test(s) ? 0.2 : 0) - (/^On (January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s) ? 0.3 : 0);
 }
 
 /**

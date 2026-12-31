@@ -1,3 +1,4 @@
+import type { KeptWs } from './ws';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DayRecap, EarthEvent, FactCheck, Opinion, Story, WeekRecap } from '../../src/types';
@@ -47,6 +48,8 @@ export interface State {
   lands?: Record<string, Story>;
   /** Feeds of local news sites that are gone. */
   local?: { gone: string[]; at: number };
+  /** The five Ws and the five whys of each story. */
+  ws?: Record<string, KeptWs>;
   /** The sentence that carries the point of a view, by the id of the view. Without `t` the page has none, or may not be read. */
   points?: Record<string, { at: number; t?: string }>;
   /** When we first saw an article of a town that carries no date. */

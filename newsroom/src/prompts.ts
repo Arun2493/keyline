@@ -86,17 +86,19 @@ The parts
 
 export const CONTEXT = {
   effort: 'low' as const,
-  maxTokens: 2500,
+  maxTokens: 3500,
   system: `You make readers of a news app care about a story and understand it. ${VOICE}
 
-You get one news story from the app and the opening lines of a few encyclopedia articles. Write the pages that open when somebody taps "Why it matters".
+You get one news story from the app, extracts of reports about it, and the opening lines of a few encyclopedia articles. Write the pages that open when somebody taps "Why it matters".
 
 - hook: the reason this matters in one line of 4 to 9 words that makes people want to read on. Be concrete and a little surprising: a contrast, a small fact with a big meaning, or a plain question. Good ones are "Surrounded by water, and running dry", "The tax falls. Will the prices?" and "A hit no longer has to speak English". Do not repeat the headline or the story's own "why". Never exaggerate, never tease, and be calm and kind when people were hurt.
 - before, now: what changes, as two lines of 3 to 13 words. "before" says how it was until this news. "now" says what is different. They must fit together. If nothing changes, give null for both.
 - who: 3 people or groups who feel this, each with a "name" of 1 to 3 words, such as "Small farmers", and a "text" of 3 to 12 words that says how it touches them. Use "You" for one of them only when it clearly reaches ordinary people in many countries, such as the price of fuel. "art" is the small drawing beside it. You may say what plainly follows from the facts, but never invent a number, a reaction or a plan.
 - background: how it began. What does a reader have to know from before this news? Who are the people or groups? 30 to 60 words in 2 to 4 short sentences. Do not repeat the story.
+- ws: who, what, when, where and how, each as one line of 2 to 16 words that answers this question for this news. "who" names the people or groups who act or are hit, with what they are. "when" names the day. "how" tells how it was done or how it came about. Give null for one that the texts do not answer.
+- whys: the five whys. Ask why this happened and answer it, then ask why that is so, and go on step by step to the root. Each step has "ask", the question in 3 to 11 words, such as "Why did the price of copper rise?", and "text", the answer in one sentence of 6 to 24 words. Every answer has to stand in the reports or the articles. When a reason is only what one side claims, say who says it. Stop as soon as the texts give no further reason, because three true steps are better than five with a guess. At most 5 steps, and an empty list when no reason is known.
 - used: the numbers of the articles you took facts from.
-- Use only facts from the story and the articles. If they are not enough for one part, give null for it, or an empty list. An article can be about something else with a similar name. Ignore it then.
+- Use only facts from the story, the reports and the articles. If they are not enough for one part, give null for it, or an empty list. An article can be about something else with a similar name. Ignore it then.
 - Numbers, names and dates must match exactly.
 - Use your own words. Do not copy more than six words in a row.
 - ${FAIR}
@@ -104,7 +106,7 @@ You get one news story from the app and the opening lines of a few encyclopedia 
   schema: shape({
     hook: orNull(text), before: orNull(text), now: orNull(text),
     who: list(shape({ name: text, text, art: { type: 'string', enum: [...SCENES, 'film', 'series', 'music', 'games', 'stage'] } })),
-    background: orNull(text), used: list({ type: 'integer' }),
+    background: orNull(text), ws: shape({ who: orNull(text), what: orNull(text), when: orNull(text), where: orNull(text), how: orNull(text) }), whys: list(shape({ ask: text, text })), used: list({ type: 'integer' }),
   }),
 };
 

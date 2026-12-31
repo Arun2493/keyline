@@ -30,6 +30,7 @@ import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { settings } from './settings';
 import { Brief, loadState, Own, saveState, State } from './state';
+import { addWs } from './ws';
 import { addPosts } from './xposts';
 
 const HOUR = 3.6e6;
@@ -71,7 +72,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     const news = await pickEvents(events, claude, at, log);
     const picks = woven(news, await pickShow(events, news, claude, at, log));
     const briefs = await writeStories(picks, claude, state, at, log);
-    await addContext(briefs, claude, state, at, log);
+    await addContext(briefs, claude, state, at, log, reading.news);
     const opinions = await writeOpinions(reading.opinion, claude, state, at, log);
     const facts = await writeFacts(reading.facts, claude, state, at, log);
     applyCorrections(state, by);
@@ -82,6 +83,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
     // The other countries come in the words of their own papers.
     edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older), stories, state, at, gone, log);
+    await addWs(edition.lands, state, at, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
@@ -91,6 +93,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     edition.stories = edition.stories.filter((s) => !gone.has(s.id));
     edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log);
     await addBackground([...edition.stories, ...edition.lands], state, at, log);
+    await addWs([...edition.stories, ...edition.lands], state, at, log);
     for (const s of edition.stories) state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
     // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
     edition.day = dayRecap(edition.stories, at);

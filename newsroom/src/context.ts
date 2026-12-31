@@ -9,7 +9,7 @@ import { settings } from './settings';
 import type { Brief, State } from './state';
 import { chunks, wikimedia } from './wikimedia';
 
-interface RawContext { hook: string | null; before: string | null; now: string | null; who: { name: string; text: string; art: Scene | Show }[]; background: string | null; used: number[] }
+interface RawContext { hook: string | null; before: string | null; now: string | null; who: { name: string; text: string; art: Scene | Show }[]; background: string | null; ws?: Partial<Record<'who' | 'what' | 'when' | 'where' | 'how', string | null>>; whys?: { ask: string; text: string }[]; used: number[] }
 /** True when most of the words that carry meaning are the same. */
 const sameWords = (a: string, b: string) => { const x = tokens(a), y = new Set(tokens(b)); return x.length > 0 && x.filter((t) => y.has(t)).length >= x.length * 0.7; };
 
@@ -36,7 +36,8 @@ export async function readIntros(titles: string[], state: State, at: number): Pr
 }
 
 /** Adds the pages behind "Why it matters": the reason in one line, what changes, who feels it and how it began. */
-export async function addContext(briefs: Brief[], claude: Claude, state: State, at: number, log: (s: string) => void): Promise<void> {
+export async function addContext(briefs: Brief[], claude: Claude, state: State, at: number, log: (s: string) => void, news: { id: string; outlet: string; title: string; summary: string }[] = []): Promise<void> {
+  const reports = new Map(news.map((a) => [a.id, a]));
   const need = briefs.filter((b) => !b.story.background && !b.story.hook && (b.story as Story & { lookup?: string[] }).lookup !== undefined);
   if (!need.length) return;
   try {
@@ -50,12 +51,13 @@ export async function addContext(briefs: Brief[], claude: Claude, state: State, 
     const s = b.story;
     const pages = [...new Map((s.lookup ?? []).map((t) => known(state, t)).filter((x): x is Known => !!x).map((x) => [x.title, x])).values()];
     const own = [s.headline, s.summary, ...s.points, s.why, s.next ?? ''].join(' ');
-    const all = [own, ...pages.map((p) => `${p.title}. ${p.text}`)];
+    const told = b.articles.map((id) => reports.get(id)).filter((a) => !!a).slice(0, 6).map((a) => `${a!.outlet}: ${a!.title}. ${shorten(a!.summary, 90)}`);
+    const all = [own, ...pages.map((p) => `${p.title}. ${p.text}`), ...told];
     const safe = (t: string) => t.replace(/</g, '‹').replace(/>/g, '›');
     try {
       const { data } = await claude.ask<RawContext>(CONTEXT, [{
         role: 'user',
-        content: [`<story place="${safe(s.place)}">\n${safe(own)}\n</story>`, ...pages.map((p, n) => `<article n="${n + 1}" title="${safe(p.title)}">\n${safe(p.text)}\n</article>`)].join('\n'),
+        content: [`<story place="${safe(s.place)}">\n${safe(own)}\n</story>`, ...told.map((t) => `<report>\n${safe(t)}\n</report>`), ...pages.map((p, n) => `<article n="${n + 1}" title="${safe(p.title)}">\n${safe(p.text)}\n</article>`)].join('\n'),
       }]);
       const fine = (t: string, least: number, most: number) => {
         const n = wordCount(t);
@@ -79,9 +81,16 @@ export async function addContext(briefs: Brief[], claude: Claude, state: State, 
       // One half of the change says nothing without the other.
       if (before && now) s.shift = { before, now };
       if (who.length > 1) s.who = who;
+      const stop = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`), row = (t: string | null | undefined) => { const x = line(t ?? null, 1, 22); return x ? { text: x } : undefined; };
+      const ws = { who: row(data.ws?.who), what: row(data.ws?.what), when: row(data.ws?.when), where: row(data.ws?.where), how: row(data.ws?.how) };
+      // A step without a sound answer ends the ladder, because the next one would hang in the air.
+      const whys: { ask: string; text: string }[] = [];
+      for (const x of (data.whys ?? []).slice(0, 5)) { const ask = line(x.ask, 2, 14), text = line(x.text, 4, 30); if (!ask || !text) break; whys.push({ ask: /\?$/.test(ask) ? ask : `${ask.replace(/[.!]$/, '')}?`, text: stop(text) }); }
+      if (Object.values(ws).filter(Boolean).length > 2) s.ws = { ...ws, ...(whys.length ? { why: { text: whys[0].text } } : {}) };
+      if (whys.length) s.whys = whys;
       // One try is enough. A story without background still makes sense.
       delete s.lookup;
-      if (background || s.hook || s.who) done++;
+      if (background || s.hook || s.who || s.whys) done++;
     } catch (e) {
       if (!(e instanceof StopWriting)) log(`Background: ${(e as Error).message}`);
     }
