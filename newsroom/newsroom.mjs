@@ -40221,6 +40221,7 @@ var init_sdk = __esm({
 // newsroom/src/run.ts
 import { appendFileSync, cpSync, existsSync as existsSync2, mkdirSync as mkdirSync4, readFileSync as readFileSync6, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "node:fs";
 import { join as join6 } from "node:path";
+import { gzipSync } from "node:zlib";
 
 // src/lib/cluster.ts
 var STOP = new Set(
@@ -41585,6 +41586,8 @@ var settings = {
   xToken: env.X_BEARER_TOKEN || "",
   xStoriesADay: num(env.X_STORIES_A_DAY, 4),
   hasWriter: !!env.ANTHROPIC_API_KEY,
+  /** Only in a trial run: writes the data into the log. */
+  show: env.SHOW_DATA === "true",
   sources: env.SOURCES_FILE || "newsroom/sources.json",
   corrections: env.CORRECTIONS_FILE || "newsroom/corrections.json",
   out: env.SITE_DIR || "site",
@@ -48463,6 +48466,7 @@ async function work(state, at, started) {
     log(`Report: ${e.message}`);
   }
   summary(reading.reports);
+  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion) });
   return edition;
 }
 function everyCountry(lands, stories, state, at, gone, log2) {
@@ -48627,6 +48631,13 @@ function sharedPages(edition, stories, state, put) {
   for (const s of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b2) => b2.story)]) add(s.id, () => storyPage(s, here.has(s.id), ours));
   for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
   log(`Pages for shared stories: ${done.size}`);
+}
+function showData({ edition, ...docs }) {
+  const small = Object.fromEntries(Object.entries(docs).map(([k, l]) => [k, l.map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author }))]));
+  const text3 = gzipSync(JSON.stringify({ edition, ...small }), { level: 9 }).toString("base64");
+  console.log("::group::The data of this trial");
+  for (let i = 0; i < text3.length; i += 4e3) console.log(`DATA ${text3.slice(i, i + 4e3)}`);
+  console.log("::endgroup::");
 }
 function summary(reports) {
   const file2 = process.env.GITHUB_STEP_SUMMARY;

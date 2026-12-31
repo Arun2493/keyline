@@ -29,6 +29,8 @@ export const settings = {
   xToken: env.X_BEARER_TOKEN || '',
   xStoriesADay: num(env.X_STORIES_A_DAY, 4),
   hasWriter: !!env.ANTHROPIC_API_KEY,
+  /** Only in a trial run: writes the data into the log. */
+  show: env.SHOW_DATA === 'true',
   sources: env.SOURCES_FILE || 'newsroom/sources.json',
   corrections: env.CORRECTIONS_FILE || 'newsroom/corrections.json',
   out: env.SITE_DIR || 'site',

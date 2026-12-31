@@ -4,7 +4,8 @@
  */
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { group, once, rank, teller, tokens } from '../../src/lib/cluster';
+import { gzipSync } from 'node:zlib';
+import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
 import { editionFrom, landsFrom, NO_NEWS, odd } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
@@ -102,6 +103,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   // Only for us. It must never keep an edition from going out.
   try { report(edition, reading.reports); } catch (e) { log(`Report: ${(e as Error).message}`); }
   summary(reading.reports);
+  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion) });
   return edition;
 }
 
@@ -257,6 +259,15 @@ function sharedPages(edition: Edition, stories: Story[], state: State, put: (nam
   for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, here.has(s.id), ours));
   for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
   log(`Pages for shared stories: ${done.size}`);
+}
+
+/** A trial run puts nothing online. So it writes what it read and made into its log, packed, and the next change can be tested with real news. */
+function showData({ edition, ...docs }: { edition: Edition; [list: string]: Edition | Doc[] }) {
+  const small = Object.fromEntries(Object.entries(docs).map(([k, l]) => [k, (l as Doc[]).map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author }))]));
+  const text = gzipSync(JSON.stringify({ edition, ...small }), { level: 9 }).toString('base64');
+  console.log('::group::The data of this trial');
+  for (let i = 0; i < text.length; i += 4000) console.log(`DATA ${text.slice(i, i + 4000)}`);
+  console.log('::endgroup::');
 }
 
 function summary(reports: FeedReport[]) {
