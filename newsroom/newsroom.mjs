@@ -41467,7 +41467,7 @@ function figureIn(text3, head = 0) {
     const span = money || unit ? void 0 : /^\s(years|months|weeks|days|hours|minutes|miles|km|kilomet(?:re|er)s)\b/i.exec(after)?.[1].toLowerCase().replace(/^kilomet.*/, "km");
     if (span) after = after.replace(/^\s\w+/, "");
     const words2 = (/^\s+([^.,;:!?()"“”—–]+)/.exec(after)?.[1] ?? "").trim().split(/\s+/).filter(Boolean).slice(0, 9);
-    const stop2 = words2.findIndex((w, i) => i > 0 && /^(and|but|as|while|after|before|when|which|who|that|because|amid|following)$/i.test(w));
+    const stop2 = words2.findIndex((w, i) => i > 0 && /^(and|but|as|while|after|before|when|which|who|that|because|amid|following|had|has|have|was|were|is|are|will|would|could|can|may|might|should|said|says)$/i.test(w));
     const label = (stop2 > 0 ? words2.slice(0, stop2) : words2).join(" ").replace(/\s+between\s+\S*\d.*$/i, "").replace(/(\s+(the|a|an|of|to|in|on|at|for|with|by|from|its|their|his|her|over|into|more|than|is|was|are|were|will|be|been|has|have|had|set|due|about|between|since|during|under|until|through|per))+$/i, "");
     const score = (money || unit ? 3 : n >= 1e3 ? 2.5 : 1) + (/^(people|men|women|children|cases|deaths|dead|killed|injured|soldiers|troops|servicemen|prisoners|homes|countries|states|million|jobs|votes|\w+s)\b/i.test(label) ? 1.2 : span ? 1 : 0) + (from < head ? 1.5 : 0);
     if (score < 2 || !money && !unit && label.split(" ").length < 1) continue;
@@ -41487,7 +41487,7 @@ function numbersIn(stories, shown) {
     const f = figureIn(`${s.headline}. ${s.summary}`, s.headline.length);
     const again = f && s.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
     const rest = f && s.headline.startsWith(f.value) ? s.headline.slice(f.value.length).trim() : s.headline;
-    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(" ").length > 1 ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
+    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(" ").length > 1 && !/^(to|in|at|on|for|by|from|with|of|into|over|under|per|a|an|the)\b/i.test(f.label) ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
   }
   return out;
 }
