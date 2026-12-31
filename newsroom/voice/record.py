@@ -100,8 +100,10 @@ def clean(text: str) -> str:
 def spoken(story: dict) -> list[str]:
     """The same words as on the card, in the same order. Between two parts there is a short silence."""
     parts = [clean(story.get('headline', '')), clean(story.get('summary', ''))]
-    if story.get('why'):
-        parts.append('Why it matters. ' + clean(story['why']))
+    # Without a writer the reason is a sentence of one of the outlets.
+    why = story.get('why') or ((story.get('known') or {}).get('why') or {}).get('text')
+    if why:
+        parts.append('Why it matters. ' + clean(why))
     if story.get('next'):
         parts.append('What to watch. ' + clean(story['next']))
     return [p for p in parts if p]

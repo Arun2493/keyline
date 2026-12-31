@@ -28,7 +28,7 @@ export async function makeDay(stories: Story[], claude: Claude, state: State, at
       const lines = data.lines.map((l) => ({ region: l.region, text: tidy(l.text), storyId: l.id })).filter((l) => by.has(l.storyId) && !used.has(l.storyId) && used.add(l.storyId) && l.text.length > 15 && fine(l.text))
         .filter((l, i, all) => all.findIndex((x) => x.region === l.region) === i);
       if (lead.length > 30 && fine(lead) && lines.length >= Math.min(3, pool.length)) {
-        const recap: DayRecap = { date: new Date(at).toISOString(), lead, keyline: realKeyline(lead, data.keyline), lines, numbers: figures(data.numbers, by, source, dates) };
+        const recap: DayRecap = { date: new Date(at).toISOString(), lead, keyline: realKeyline(lead, data.keyline), lines, numbers: figures(data.numbers, by, source, dates).filter((n) => !used.has(n.storyId)) };
         state.day = { recap, at };
         return recap;
       }
@@ -43,7 +43,9 @@ export async function makeDay(stories: Story[], claude: Claude, state: State, at
 
 const figures = (list: { value: string; label: string; id: string }[], by: Map<string, Story>, source: string, dates: number[]) =>
   (list ?? []).map((n) => ({ value: tidy(n.value), label: tidy(n.label).replace(/\.$/, ''), storyId: n.id }))
-    .filter((n) => by.has(n.storyId) && /\d/.test(n.value) && n.value.length <= 16 && n.label.split(' ').length <= 13 && !strangeNumbers(n.value, source, dates).length).slice(0, 3);
+    .filter((n) => by.has(n.storyId) && /\d/.test(n.value) && n.value.length <= 16 && n.label.split(' ').length <= 13 && !strangeNumbers(n.value, source, dates).length)
+    // One figure for one story.
+    .filter((n, i, all) => all.findIndex((x) => x.storyId === n.storyId || x.value === n.value) === i).slice(0, 3);
 
 /** The week on one page, with a quiz. Written every six hours, and every three on Sundays. */
 export async function makeWeek(state: State, claude: Claude, at: number, log: (s: string) => void, hidden = new Set<string>()): Promise<WeekRecap | undefined> {

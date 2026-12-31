@@ -10,7 +10,8 @@ import { Mark, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 import { AidPanel } from './AidPanel';
-import { DotMap } from './DotMap';
+import { DotMap, MAP_SHAPE } from './DotMap';
+import { Facts, othersFit, Why } from './Known';
 import { Numbers, People, peopleFit, Reason } from './Reason';
 import { StoryPicture } from './StoryPicture';
 import { MAX_WIDTH } from './Sheet';
@@ -59,15 +60,18 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   ];
   const room = { story, width: W, height: height - FOOT };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
+  else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
   // On a small phone, or with large text, the two parts get a panel each.
   if (story.who?.length || story.background) {
     const both = !!story.who?.length && !!story.background;
     if (both && !peopleFit(story, W, height - FOOT, k)) panels.push({ key: 'who', next: 'Who feels it', view: <People {...room} only="who" /> }, { key: 'root', next: 'How it began', view: <People {...room} only="root" /> });
     else panels.push({ key: 'who', next: story.who?.length ? 'Who feels it' : 'How it began', view: <People {...room} only={both ? undefined : story.who?.length ? 'who' : 'root'} /> });
   }
+  const together = othersFit(story, W, height - FOOT, k);
+  if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...room} others={together} /> });
   if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
-  if (!story.why && story.points.length) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} /> });
+  if (!story.why && story.points.length && !together) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} /> });
   panels.push({ key: 'words', next: story.words.length ? 'Hard words' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} /> });
 
   const go = (i: number) => {
@@ -81,7 +85,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const dot = W < 380 ? 5 : 6, apart = W < 380 ? 2.5 : 4, dots = panels.length * (dot + apart) + 13;
   // The label is as large as its button allows, also when the reader chose very large text.
   const label = next ? next.next : onNext ? 'Next story' : 'Start again', wide = W - 2 * side - 3 * iconW - dots;
-  const labelSize = fit([15, 14, 13, 12], (x) => textWidth(label, x * k, 'bold'), wide - (W < 380 ? 50 : 56));
+  const labelSize = fit([15, 14, 13, 12, 11, 10.5], (x) => textWidth(label, x * k, 'bold'), wide - (W < 380 ? 50 : 56));
   const icon = { width: iconW, height: 46, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ height, backgroundColor: c.bg }}>
@@ -175,7 +179,7 @@ function WordsAndWorld({ story, width, height }: { story: Story; width: number; 
   const marker = MARKER[story.topic];
   const { k } = useTheme();
   const nations = [...new Set(story.sources.map((s) => s.country).filter(Boolean))];
-  const map = ((width - 44) * 51) / 113;
+  const map = (width - 44) * MAP_SHAPE;
   // The words take the room that the map leaves, as large as that allows.
   const under = map + 24 * k + 40 * k + 48 + 36, room = width - 44;
   const tall = (n: number, x: number) => story.words.slice(0, n).reduce((h, w) => h + x * 1.95 * k + lines(w.meaning, x * k, room - 34, 'medium') * x * 1.38 * k + 44, 0) + 46 * k;

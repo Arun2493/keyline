@@ -2,12 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DotMap, RegionMap } from '../components/DotMap';
+import { DotMap, QUIET, RegionMap } from '../components/DotMap';
 import { LeadCard } from '../components/LeadCard';
 import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
 import { Button, Icon, Line1, Option, Press, Row, tick, Txt } from '../components/ui';
-import { REGIONS, regionOf, regionsOf } from '../lib/geo';
+import { partOf, REGIONS, regionOf } from '../lib/geo';
 import { newsSearch, xSearch } from '../lib/links';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -17,11 +17,8 @@ import { NearTop, NearYou } from './Near';
 import { StoryRow } from './Today';
 import { Switch2 } from './Views';
 
-/** Stories that happen in a part of the world. Those that lead with it come first. */
-export const storiesIn = (list: Story[], r: Region): Story[] => {
-  const lead = (s: Story) => regionOf(s.countries[0]) === r;
-  return [...list.filter(lead), ...list.filter((s) => !lead(s) && regionsOf(s.countries).includes(r))];
-};
+/** Stories that happen in a part of the world. Every story is in one part only, so none is on the page twice. */
+export const storiesIn = (list: Story[], r: Region): Story[] => list.filter((s) => partOf(s) === r);
 
 export function World() {
   const { c, sz } = useTheme();
@@ -59,7 +56,7 @@ export function World() {
           </View>
           {part === 'near' ? <NearTop /> : part === 'earth' ? <Txt size={16} lh={22} color="#000000">The weather where you want to know it, and storms, floods, fires and more around the world.</Txt> : null}
         </View>
-        <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={part === 'earth' ? 'rgba(0,0,0,0.3)' : 'rgba(0,0,0,0.22)'}
+        <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={QUIET} only={part === 'news' ? continents : undefined}
           pins={part === 'earth' ? [...[...list].reverse().map((e) => ({ lat: e.lat, lng: e.lng, color: PIN[e.kind], size: e.kind === 'quake' ? Math.max(1, (e.size! - 4) * 0.95) : e.level ? 2.3 : 1.6 })), ...mine.map((p) => ({ lat: p.lat, lng: p.lng, color: '#FFFFFF', size: 1.7 }))] : part === 'near' && home ? [{ lat: home.lat, lng: home.lng, color: '#FFFFFF', size: 2.3 }] : undefined}
           onCountry={part === 'news' ? (iso) => { tick(); toggle(regionOf(iso)); } : undefined} />
       </View>

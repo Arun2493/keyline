@@ -4,7 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choose } from '../components/Choose';
 import { Where } from '../components/Where';
-import { DotMap } from '../components/DotMap';
+import { DotMap, QUIET } from '../components/DotMap';
+import { Shade } from '../components/Me';
 import { sceneFor } from '../components/OpinionCard';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
@@ -12,7 +13,7 @@ import { StoryThumb } from '../components/StoryPicture';
 import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL } from '../config';
 import { findFeed, readMine } from '../lib/edition';
-import { countryName, REGIONS, regionOf, regionsOf } from '../lib/geo';
+import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
 import { reportMistake } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
@@ -51,8 +52,9 @@ export function You() {
     <StatusBar style="dark" />
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
       <View style={{ backgroundColor: MARKER.science, paddingTop: 10, paddingHorizontal: 22, paddingBottom: 24 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Txt size={38} lh={44} font="extra" tight color="#000000" accessibilityRole="header" style={{ flex: 1 }}>You</Txt>
+          <Shade color="#000000" back="rgba(255,255,255,0.55)" />
           <Press label="Close" onPress={() => { tick(); s.set({ tab: s.from && s.from !== 'you' ? s.from : 'today' }); }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={21} weight={2.4} color="#000000" /></Press>
         </View>
         <YourWorld />
@@ -122,7 +124,8 @@ export function You() {
       <Label>Text size</Label>
       <Chips>{TEXT_STEPS.map((_, i) => <Chip key={i} on={settings.textSize === i} onPress={() => setSettings({ textSize: i })}>{['Small', 'Normal', 'Large', 'Extra large'][i]}</Chip>)}</Chips>
       <Label>Colours</Label>
-      <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'Light', dark: 'Dark' }[t]}</Chip>)}</Chips>
+      <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'White', dark: 'Dark' }[t]}</Chip>)}</Chips>
+      <Note>The moon at the top of Today changes this too.</Note>
       <Label>Who reads aloud</Label>
       <Chips>{VOICES.map((v) => <Chip key={v.key} on={settings.voice === v.key} onPress={() => setSettings({ voice: v.key })}>{v.name}</Chip>)}</Chips>
       <Label>How fast</Label>
@@ -158,11 +161,11 @@ function YourWorld() {
   const { been, read, edition, set } = useStore();
   const month = now() - 31 * 864e5, lit = Object.keys(been).filter((iso) => been[iso] > month && countryName(iso));
   const stories = Object.values(read).filter((t) => t > month).length, seen = new Set(lit.map(regionOf));
-  const has = (key: string) => (edition?.stories ?? []).some((x) => x.topic !== 'entertainment' && !read[x.id] && regionsOf(x.countries).includes(key as never));
+  const has = (key: string) => (edition?.stories ?? []).some((x) => x.topic !== 'entertainment' && !read[x.id] && partOf(x) === key);
   const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
-      <DotMap lit={lit} width={width} color="#000000" dim="rgba(0,0,0,0.17)" />
+      <DotMap lit={lit} width={width} color="#000000" dim={QUIET} />
       <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} this month.` : 'Every story you read lights up its country here.'}</Txt>
       {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${stories} ${stories === 1 ? 'story' : 'stories'} so far. ${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
       {next && lit.length ? <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${next.key}`], unread: false }); }}>{`Read about ${inText(next)}`}</Button>
@@ -272,7 +275,7 @@ function How() {
       <P>Every hour we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
       <P>No outlet speaks alone for the world. At most one story in five may come from a single outlet, and no outlet may be the only source of more than two. Exceptions are quiet parts of the world where only one outlet reports.</P>
       {ai ? <P>AI then writes each story in plain words, using only what the listed outlets report. AI can make mistakes. Tap the list button on any story to read the original reports.</P>
-        : <P>The words on each story come from the outlet named under it. Tap the list button to read the full report on the outlet’s own site.</P>}
+        : <P>The words on each story come from the outlets named on it. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0). Tap the list button to read the full reports on the outlets’ own sites.</P>}
       {PREVIEW ? <P>This preview is one fixed edition, written by Claude on 30 December 2026 from the outlets listed on each story.</P> : null}
       <P>Editorials and magazine pieces are opinions. They have their own pages and colours so you can always tell them from news. Where we can, we show the other side.</P>
       {ai ? <P>The voices that read the stories are made by a computer as well. They are from Kokoro, which everybody may use.</P> : null}

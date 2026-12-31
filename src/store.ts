@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
-import { REGIONS, regionName, regionOf, regionsOf } from './lib/geo';
+import { partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import { now } from './lib/time';
 import { TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
@@ -275,7 +275,7 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   const want = visit ?? picks;
   const places = want.filter((p) => p.startsWith('at:')).map((p) => p.slice(3) as Region);
   // Films, music and games have their own choice, so a place brings its news only.
-  const there = (x: Story) => x.topic !== 'entertainment' && regionsOf(x.countries).some((r) => places.includes(r));
+  const there = (x: Story) => x.topic !== 'entertainment' && places.includes(partOf(x)!);
   const land = homeOf(s)?.country;
   const other = (x: Story) => want.some((p) => (p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && x.topic !== 'entertainment' && x.countries.includes(land) : p === x.topic));
   const all = (e?.stories ?? []).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
@@ -285,9 +285,7 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   const list = want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;
   const place = new Map<string, number>();
   list.forEach((x, i) => {
-    // Stories that only touch a place come after those that happen there.
-    const aside = want.length > 0 && !other(x) && !places.includes(regionOf(x.countries[0]) as Region);
-    place.set(x.id, i + (aside ? 100 : 0) - (front && matches(x, s.follows) ? 6 : 0));
+    place.set(x.id, i - (front && matches(x, s.follows) ? 6 : 0));
   });
   // Your own sites are mixed in between.
   const mine = want.includes('mine') ? s.mine.filter((x) => !place.has(x.id)) : [];

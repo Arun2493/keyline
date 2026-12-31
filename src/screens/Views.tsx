@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChooseViews } from '../components/ChooseViews';
 import { Deck, DeckHandle } from '../components/Deck';
-import { DotMap } from '../components/DotMap';
+import { DotMap, QUIET } from '../components/DotMap';
 import { Me } from '../components/Me';
 import { Safe } from '../components/Safe';
 import { OpinionCard, sceneFor } from '../components/OpinionCard';
@@ -206,7 +206,7 @@ function ViewsEnd({ height, list, mag, more, onChoose, onSwap, onFacts }: { heig
         <Txt size={short ? 31 : 40} lh={short ? 34 : 43} font="serifMedium" tight color="#000000" accessibilityRole="header">{mag ? 'That is all from the magazines.' : 'You heard them. What do you think?'}</Txt>
         <Txt size={18} lh={26} font="medium" color="#000000">{mag ? 'Each piece is shortened to its main idea. The full version is always one tap away.' : `These ${list.length} views came from ${places.length === 1 ? 'one country' : `${places.length} countries`}. They belong to the writers, not to us.`}{more > 0 ? ` ${more} more ${more === 1 ? 'is' : 'are'} waiting under other topics and ${mag ? 'magazines' : 'newspapers'}.` : ''}</Txt>
       </View>
-      {height / k > 560 ? <DotMap lit={places} width={width - 48} color="#000000" dim="rgba(0,0,0,0.2)" /> : null}
+      {height / k > 560 ? <DotMap lit={places} width={width - 48} color="#000000" dim={QUIET} /> : null}
       <View style={{ gap: 10 }}>
         <Button kind="ink" onPress={onChoose}>{mag ? 'Choose topics and magazines' : 'Choose topics and newspapers'}</Button>
         <Button kind="line" onPress={onSwap}>{mag ? 'Go to the editorials' : 'Go to the magazines'}</Button>

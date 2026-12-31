@@ -10,6 +10,7 @@ This repository has what is needed to run and build the app. The tests, the stor
 | `newsroom/` | Made to run every hour: reads 1,347 feeds, chooses, writes, checks, reads the stories aloud, publishes one file |
 | `newsroom/src/prompts.ts` | What Claude is asked to do. Change the tone here |
 | `newsroom/src/check.ts` | The checks every story has to pass |
+| `newsroom/src/background.ts` | The context under a story when there is no key for Claude: the first lines of the Wikipedia article that fits |
 | `newsroom/voice/` | Records every story with four natural voices |
 | `newsroom/web/` | The app for the browser, ready made |
 | `assets/` | Icons and the start screen |
@@ -30,6 +31,6 @@ How it works: the newsroom writes `edition.json`. Phones download that one file,
 
 ## Credits
 
-News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Context: Wikipedia (CC BY-SA 4.0), with a link under each text. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 
 The full notices are in [LICENSES.md](LICENSES.md).

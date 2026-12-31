@@ -1,80 +1,95 @@
 import React, { useMemo } from 'react';
 import { GestureResponderEvent, Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import geo from '../data/geo.json';
-import { COUNTRIES } from '../lib/geo';
+import maps from '../data/maps.json';
+import { regionOf } from '../lib/geo';
 import type { Region } from '../types';
 
-const D = geo.dots as number[];
-const spot = (isos: Set<string>) => {
-  let on = '', off = '';
-  for (let i = 0; i < D.length; i += 3) {
-    const p = `M${D[i] + 0.5} ${D[i + 1] + 0.5}h.01`;
-    if (D[i + 2] >= 0 && isos.has(geo.order[D[i + 2]])) on += p;
-    else off += p;
+interface Grid { cols: number; rows: number; dots: string }
+interface Dot { x: number; y: number; of: string[] }
+const opened = new Map<Grid, Dot[]>();
+/**
+ * The dots of a map. Every country has at least one, also the smallest: tools/build-geo.mjs refuses to make a map without that.
+ * The file holds runs of dots: two signs for whose they are, and one for how many.
+ */
+const dotsOf = (m: Grid): Dot[] => {
+  const known = opened.get(m);
+  if (known) return known;
+  const list: Dot[] = [];
+  for (let i = 0, n = 0; i < m.dots.length; i += 3) {
+    const who = parseInt(m.dots.slice(i, i + 2), 36), run = parseInt(m.dots[i + 2], 36);
+    if (who) { const of = maps.order[who - 1].split('+'); for (let j = n; j < n + run; j++) list.push({ x: j % m.cols, y: Math.floor(j / m.cols), of }); }
+    n += run;
   }
-  for (const iso of isos) {
-    const at = COUNTRIES[iso]?.at;
-    if (at) on += `M${at[0] + 0.5} ${at[1] + 0.5}h.01`;
-  }
-  return { on, off };
+  opened.set(m, list);
+  return list;
 };
+/** In the news, not in the news, and further away than what this map is about. */
+const layers = (m: Grid, on: (d: Dot) => boolean, near: (d: Dot) => boolean) => {
+  const out = { on: '', off: '', far: '' };
+  for (const d of dotsOf(m)) out[on(d) ? 'on' : near(d) ? 'off' : 'far'] += `M${d.x + 0.5} ${d.y + 0.5}h.01`;
+  return out;
+};
+const Dots = ({ d, color, size }: { d: string; color: string; size: number }) => (d ? <Path d={d} stroke={color} strokeWidth={size} strokeLinecap="round" fill="none" /> : null);
 
+const W = maps.world;
+/** The height of the world map for a width of 1. */
+export const MAP_SHAPE = W.rows / W.cols;
+/** Countries without a story on a coloured page. Lighter than those in the news, but never hard to see. */
+export const QUIET = 'rgba(0,0,0,0.4)';
+const FAR = 'rgba(0,0,0,0.12)';
 const miller = (lat: number) => 1.25 * Math.log(Math.tan(Math.PI / 4 + (0.4 * lat * Math.PI) / 180));
-/** Where a place on Earth sits on the dot map. */
-const at = (lat: number, lng: number) => ({ x: (lng + 180) / geo.step, y: (miller(geo.top) - miller(lat)) / ((geo.step * Math.PI) / 180) });
+/** Where a place on Earth sits on the world map. */
+const spot = (lat: number, lng: number) => ({ x: (lng + 180) / W.step, y: (miller(W.top) - miller(lat)) / ((W.step * Math.PI) / 180) });
+/** `size` is in steps of 3.2 degrees. */
 export interface MapPin { lat: number; lng: number; size: number; color: string }
+const PIN = 3.2 / W.step;
 
-/** The corners of each part of the world: west, south, east, north. */
-const FRAME: Record<Region, [number, number, number, number]> = {
-  africa: [-22, -36, 54, 38], asia: [58, -12, 150, 55], 'middle-east': [24, 11, 66, 44], europe: [-26, 34, 46, 71],
-  'north-america': [-170, 8, -50, 74], 'south-america': [-86, -56, -32, 14], oceania: [108, -48, 180, 6],
-};
-/** One part of the world in dots. Countries in the news are black, the others fainter. */
+/** One part of the world with all its countries. Those in the news are black. The land around it is faint. */
 export function RegionMap({ region, lit, width, height, middle }: { region: Region; lit: string[]; width: number; height: number; middle?: boolean }) {
-  const { on, off, box } = useMemo(() => {
-    const [w, s, e, n] = FRAME[region], a = at(n, w), b = at(s, e), set = new Set(lit);
-    let on = '', off = '';
-    for (let i = 0; i < D.length; i += 3) {
-      const iso = D[i + 2] >= 0 ? geo.order[D[i + 2]] : undefined;
-      if (!iso || COUNTRIES[iso]?.region !== region) continue;
-      if (set.has(iso)) on += `M${D[i] + 0.5} ${D[i + 1] + 0.5}h.01`; else off += `M${D[i] + 0.5} ${D[i + 1] + 0.5}h.01`;
-    }
-    for (const iso of set) { const p = COUNTRIES[iso]?.region === region ? COUNTRIES[iso]?.at : undefined; if (p) on += `M${p[0] + 0.5} ${p[1] + 0.5}h.01`; }
-    return { on, off, box: `${a.x} ${a.y} ${b.x - a.x} ${b.y - a.y}` };
-  }, [region, lit.join()]);
+  const m = maps.parts[region];
+  const key = lit.join();
+  const l = useMemo(() => {
+    const set = new Set(lit), here = (iso: string) => regionOf(iso) === region;
+    return layers(m, (d) => d.of.some((iso) => set.has(iso) && here(iso)), (d) => d.of.some(here));
+  }, [region, key]);
   return (
-    <Svg width={width} height={height} viewBox={box} preserveAspectRatio={middle ? 'xMidYMid meet' : 'xMaxYMid meet'}>
-      <Path d={off} stroke="rgba(0,0,0,0.24)" strokeWidth={0.7} strokeLinecap="round" fill="none" />
-      <Path d={on} stroke="#000000" strokeWidth={0.98} strokeLinecap="round" fill="none" />
+    <Svg width={width} height={height} viewBox={`0 0 ${m.cols} ${m.rows}`} preserveAspectRatio={middle ? 'xMidYMid meet' : 'xMaxYMid meet'}>
+      <Dots d={l.far} color={FAR} size={0.8} />
+      <Dots d={l.off} color={QUIET} size={0.8} />
+      <Dots d={l.on} color="#000000" size={0.98} />
     </Svg>
   );
 }
 
-/** The world in dots. Countries in `lit` stand out. `pins` mark exact places. */
-export function DotMap({ lit, width, color, dim, onCountry, pins }: { lit: string[]; width: number; color: string; dim: string; onCountry?: (iso: string) => void; pins?: MapPin[] }) {
-  const key = lit.join();
-  const { on, off } = useMemo(() => spot(new Set(lit)), [key]);
-  const height = (width * geo.rows) / geo.cols;
+/** The world in dots. Countries in `lit` stand out. With `only`, the other parts of the world step back. `pins` mark exact places. */
+export function DotMap({ lit, width, color, dim, only, onCountry, pins }: { lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[] }) {
+  const key = lit.join(), parts = only?.join();
+  const l = useMemo(() => {
+    const set = new Set(lit), near = only?.length ? new Set(only) : undefined;
+    return layers(W, (d) => d.of.some((iso) => set.has(iso)), (d) => !near || d.of.some((iso) => near.has(regionOf(iso)!)));
+  }, [key, parts]);
+  const height = width * MAP_SHAPE;
   const map = (
-    <Svg width={width} height={height} viewBox={`0 0 ${geo.cols} ${geo.rows}`}>
-      <Path d={off} stroke={dim} strokeWidth={0.66} strokeLinecap="round" fill="none" />
-      <Path d={on} stroke={color} strokeWidth={0.98} strokeLinecap="round" fill="none" />
+    <Svg width={width} height={height} viewBox={`0 0 ${W.cols} ${W.rows}`}>
+      <Dots d={l.far} color={FAR} size={0.8} />
+      <Dots d={l.off} color={dim} size={0.8} />
+      <Dots d={l.on} color={color} size={0.98} />
       {pins?.map((p, i) => {
-        const { x, y } = at(p.lat, p.lng);
-        return <Circle key={i} cx={x} cy={y} r={p.size} fill={p.color} fillOpacity={0.82} stroke="#000000" strokeWidth={0.45} />;
+        const { x, y } = spot(p.lat, p.lng);
+        return <Circle key={i} cx={x} cy={y} r={p.size * PIN} fill={p.color} fillOpacity={0.82} stroke="#000000" strokeWidth={0.45 * PIN} />;
       })}
     </Svg>
   );
   if (!onCountry) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{map}</View>;
   const tap = (e: GestureResponderEvent) => {
-    const x = (e.nativeEvent.locationX / width) * geo.cols, y = (e.nativeEvent.locationY / height) * geo.rows;
-    let best = -1, near = 9;
-    for (let i = 0; i < D.length; i += 3) {
-      const d = (D[i] + 0.5 - x) ** 2 + (D[i + 1] + 0.5 - y) ** 2;
-      if (d < near && D[i + 2] >= 0) { near = d; best = D[i + 2]; }
+    const x = (e.nativeEvent.locationX / width) * W.cols, y = (e.nativeEvent.locationY / height) * W.rows;
+    let best: Dot | undefined, near = 16;
+    for (const d of dotsOf(W)) {
+      const far = (d.x + 0.5 - x) ** 2 + (d.y + 0.5 - y) ** 2;
+      if (far < near) { near = far; best = d; }
     }
-    if (best >= 0) onCountry(geo.order[best]);
+    if (best) onCountry(best.of[0]);
   };
   return <Pressable onPress={tap} accessibilityLabel="World map. Tap a part of the world, or use the list below.">{map}</Pressable>;
 }

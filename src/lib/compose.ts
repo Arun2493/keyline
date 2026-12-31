@@ -1,9 +1,10 @@
 import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
-import { Cluster, Doc, group, rank, tokens } from './cluster';
+import { Cluster, Doc, group, rank, sameNews, tokens } from './cluster';
 import { placesIn, countryName, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, viewTopic } from './topics';
-import { hash, sentences, shorten, wordCount } from './text';
+import { hash, sentences, shorten, tidyText, viewTitle, wordCount } from './text';
+import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
 /** Finds the clause that carries the most of the story. Returns an exact piece of `text`. */
@@ -26,36 +27,31 @@ export function pickKeyline(text: string, weights: Map<string, number>): string 
   return best;
 }
 
-const overlap = (a: string, b: string) => {
-  const A = new Set(tokens(a)), B = new Set(tokens(b));
-  let n = 0;
-  for (const t of A) if (B.has(t)) n++;
-  return n / Math.max(1, Math.min(A.size, B.size));
+/** Some sites begin the text with the headline. It stands above the text already. */
+const notTwice = (text: string, title: string) => {
+  const t = title.replace(/[.!?…]+$/, '');
+  if (!text.toLowerCase().startsWith(t.toLowerCase())) return text;
+  const rest = text.slice(t.length).replace(/^[\s.:;,!?…–—-]+/, '');
+  return wordCount(rest) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(rest) ? rest : text;
 };
 
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
 export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): Story | null {
-  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 - (used.get(d.outlet) ?? 0) * 0.25;
+  // A text that its site cut off comes after a whole one.
+  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0);
   const docs = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = docs.find((d) => wordCount(d.summary) >= 9) ?? docs[0];
   if (wordCount(lead.summary) < 9) return null;
-  const summary = shorten(lead.summary, 60);
+  const summary = shorten(notTwice(tidyText(lead.summary), lead.title), 60);
   const text = `${lead.title}. ${summary}`;
-  const points: string[] = [];
-  const quoted = new Set([lead.outlet]);
-  for (const d of docs) {
-    if (points.length === 3) break;
-    if (quoted.has(d.outlet)) continue;
-    const s = sentences(d.summary).find((x) => wordCount(x) >= 7 && wordCount(x) <= 32);
-    if (!s || overlap(s, `${text} ${points.join(' ')}`) > 0.6) continue;
-    points.push(`${d.outlet}: ${s}`);
-    quoted.add(d.outlet);
-  }
+  const { why, before, facts, points } = explain(docs, lead, text);
+  const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
   const places = placesIn(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`);
   const votes = new Map<string, number>();
   for (const d of c.docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
-  const topic = guessTopic(lead.title, summary, hint && hint[1] * 2 >= c.docs.length ? hint[0] : undefined);
+  // More than half of the outlets have to put it under a topic. One of two is not enough.
+  const topic = guessTopic(lead.title, summary, hint && hint[1] * 2 > c.docs.length ? hint[0] : undefined);
   const seen = new Set<string>();
   const sources = [lead, ...docs.filter((d) => d !== lead)]
     .filter((d) => !seen.has(d.outlet) && seen.add(d.outlet))
@@ -74,7 +70,8 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
     keyline: pickKeyline(summary, c.weights),
     points,
     why: '',
-    words: hardWords(`${lead.title} ${summary} ${points.join(' ')}`),
+    ...(Object.keys(known).length ? { known } : {}),
+    words: hardWords([lead.title, summary, why?.text, before?.text, ...facts.map((f) => f.text), ...points].filter(Boolean).join(' ')),
     picture: withPicture?.picture ? { url: withPicture.picture, credit: withPicture.outlet, link: withPicture.url } : undefined,
     sources,
     outlets: c.outlets,
@@ -93,9 +90,13 @@ export function storyId(c: Cluster): string {
 /** Editorials and magazine pieces in one edition. The page opens with the first ones, and the reader finds the rest by topic, place and publication. */
 export const MOST_VIEWS = { editorials: 48, magazines: 60 };
 
+/** Not a view of today, although it stands among them. */
+const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
+
 export function opinionFrom(d: Doc): Opinion | null {
-  if (wordCount(d.summary) < 10) return null;
-  const summary = shorten(d.summary, 60);
+  if (wordCount(d.summary) < 10 || NO_VIEW.test(d.title)) return null;
+  const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined);
+  const summary = shorten(notTwice(tidyText(d.summary), title), 60);
   const w = new Map(tokens(`${d.title} ${summary}`).map((t) => [t, 1] as const));
   return {
     id: hash(d.url),
@@ -104,8 +105,8 @@ export function opinionFrom(d: Doc): Opinion | null {
     topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
     country: d.country,
-    author: d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined,
-    headline: d.title,
+    author,
+    headline: title,
     summary,
     keyline: pickKeyline(summary, w),
     points: [],
@@ -160,7 +161,8 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
   const whole = coverWorld(chosen, further, partOf, LEAST_PER_REGION, want);
   const spread = spreadOut(whole, further, (c) => ({ outlets: c.outlets, outlet: c.docs[0].outlet, part: partOf(c) }), LEAST_PER_REGION);
   const shows = takeTurns(further.filter((c) => isShow(c) && !spread.includes(c)).map((c) => ({ c, outlet: c.docs[0].outlet, country: c.docs[0].country, publishedAt: new Date(c.newest).toISOString() })), 2, 60, 6).map((x) => x.c);
-  const mixed = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))];
+  // Two clusters can still tell the same news. Then the first one stays.
+  const mixed = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))].reduce<Cluster[]>((out, x) => (out.some((y) => sameNews(y.docs[0].title, x.docs[0].title)) ? out : [...out, x]), []);
   const told = new Map<string, number>();
   const stories = mixed.flatMap((c) => {
     const s = storyFrom(c, told);

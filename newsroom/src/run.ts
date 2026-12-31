@@ -4,7 +4,7 @@
  */
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { group, tokens } from '../../src/lib/cluster';
+import { group, once, tokens } from '../../src/lib/cluster';
 import { editionFrom } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
@@ -13,6 +13,7 @@ import { dayRecap, weekRecap } from '../../src/lib/recap';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
 import { Claude } from './claude';
+import { addBackground } from './background';
 import { addContext } from './context';
 import { applyCorrections, readCorrections, skipped } from './corrections';
 import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from './desk';
@@ -80,10 +81,11 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
     const english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
     edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts)), counts };
+    await addBackground(edition.stories, state, at, log);
     for (const s of edition.stories) state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
-    const week = Object.values(state.briefs).map((b) => b.story);
-    edition.day = dayRecap(week, at);
-    edition.week = weekRecap(week, at);
+    // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
+    edition.day = dayRecap(edition.stories, at);
+    edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
   }
   const earth = await nature;
   if (earth?.length) edition.earth = earth;

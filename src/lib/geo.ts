@@ -2,7 +2,7 @@ import geo from '../data/geo.json';
 import gazetteer from '../data/gazetteer.json';
 import type { Region } from '../types';
 
-type Country = { name: string; region: Region; lat: number; lng: number; id: string; at?: number[] };
+type Country = { name: string; region: Region; lat: number; lng: number; id: string };
 export const COUNTRIES = geo.countries as unknown as Record<string, Country>;
 export const REGIONS: { key: Region; name: string }[] = [
   { key: 'africa', name: 'Africa' },
@@ -18,24 +18,52 @@ export const regionName = (r: Region) => REGIONS.find((x) => x.key === r)?.name 
 export const inCountry = (iso: string) => { const n = countryName(iso); return /^(United|Netherlands|Philippines|Maldives|Bahamas|Gambia|UAE|UK|US|Dominican|Central African|Comoros|Seychelles|DR Congo|Vatican)|( Islands| Republic| Territories)$/.test(n) ? `the ${n}` : n; };
 export const countryName = (iso: string) => (iso === 'UN' ? 'United Nations' : COUNTRIES[iso]?.name ?? iso);
 export const regionOf = (iso: string): Region | undefined => COUNTRIES[iso]?.region;
+/** The part of the world where a story happens. It has one, so it never shows up twice on a page. */
+export const partOf = (s: { countries: string[] }): Region | undefined => regionOf(s.countries[0] ?? '');
 export const regionsOf = (isos: string[]): Region[] => [...new Set(isos.map(regionOf).filter(Boolean) as Region[])];
 
 const WORDS = gazetteer as Record<string, string>;
+/** How many words the longest name has that starts with a word: "democratic" 5, for the Democratic Republic of the Congo. */
+const LONGEST = new Map<string, number>();
+for (const w of Object.keys(WORDS)) { const parts = w.split(' '); LONGEST.set(parts[0], Math.max(LONGEST.get(parts[0]) ?? 0, parts.length)); }
+
+/** Names of countries that are also something else. `next` and `last` are the words beside them, `all` is the whole text. */
+const MAYBE: Record<string, (x: { word: string; last: string; next: string; all: string; loud: boolean }) => string | undefined> = {
+  chad: ({ next, loud }) => (/^(Kelly|Smith|Johnson|Kroeger|Wolf|Daybell|Reed|Michael|Hurley|Boyd|Mendes|Le|Baker|Brown|White|Lindberg|Ochocinco)\b/.test(next) || (!loud && surname(next)) ? undefined : 'TD'),
+  jordan: ({ last, next, loud }) => (/^(Love|Clarkson|Thompson|Davis|Walker|Stolz|Ayew|Brown|Smith|Addison|Mailata|Larmour|Cox|Nobbs|Thomas|Neely)\b/.test(next) || /^(Vernon|Barbara|DeAndre|Eddie|Montell|Neil|Kevin|Alexis)$/.test(last) || (!loud && surname(next)) ? undefined : 'JO'),
+  georgia: ({ all }) => (/\b(atlanta|savannah|augusta|macon|fulton county|kemp|ossoff|warnock|peach state|bulldogs|alabama|florida|carolina|tennessee|governor|sheriff|counties|state senat\w+|general assembly|republicans?|democrats?|trump|u\.s\.|gop|georgia (tech|state|power|southern|voters?|election board|secretary of state|supreme court|teen|high school|football|runoff))(?![\w])/i.test(all) && !/\b(tbilisi|georgian|caucasus|abkhazia|ossetia|batumi|armenia|azerbaijan|black sea|european union)\b/i.test(all) ? 'US' : 'GE'),
+  guinea: () => 'GN',
+  jersey: ({ word, next, loud }) => (!loud && word === 'Jersey' && !/^(City|Shore|Boys|Turnpike|Number|No|Mike|Devils)\b/.test(next) ? 'JE' : undefined),
+  // Only with its accent, or it is a class reunion.
+  reunion: ({ word }) => (/é/i.test(word) ? 'RE' : undefined),
+  turkey: ({ next }) => (/^(dinner|sandwich|sandwiches|breast|recipes?|trot|farm|farms|farmers?|meat|leg|shoot|bacon)\b/i.test(next) ? undefined : 'TR'),
+};
+/** "Jordan Bardella" is a person. "Jordan Valley" and "Chad President" are not. */
+const surname = (w: string) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
+
 /** Countries a text talks about, most mentioned first. */
 export function placesIn(title: string, body = ''): string[] {
-  const score = new Map<string, number>();
+  const score = new Map<string, number>(), all = `${title} ${body}`;
   const scan = (s: string, weight: number) => {
-    const w = s.toLowerCase().replace(/['’]s\b/g, '').match(/[\p{L}.'-]+/gu) ?? [];
+    const text = s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, '').match(/[\p{L}\p{M}.'-]+/gu) ?? [];
+    const w = text.map((x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
+    // In "Jordan Strikes Drug Smugglers In Syria" every word has a capital, so capitals say nothing. In "WHAT US DID" they say even less.
+    const long = text.filter((x) => x.length > 3), loud = long.length > 2 && long.filter((x) => /^\p{Lu}/u.test(x)).length > long.length * 0.8, shout = long.length > 2 && long.every((x) => x === x.toUpperCase());
     for (let i = 0; i < w.length; i++) {
-      for (const n of [3, 2, 1]) {
-        const key = w.slice(i, i + n).join(' ').replace(/[.,'-]+$/, (m) => (/^[a-z]\.[a-z]\.?$/.test(w[i]) ? m : ''));
-        const iso = WORDS[key];
-        if (iso) {
-          score.set(iso, (score.get(iso) ?? 0) + weight / (1 + i / 30));
-          i += n - 1;
-          break;
-        }
+      let iso: string | undefined, part = 1, n = Math.min(LONGEST.get(w[i]) ?? 1, w.length - i);
+      for (; n > 0; n--) {
+        const name = w.slice(i, i + n).join(' ');
+        iso = WORDS[name] ?? WORDS[name.replace(/[.,'-]+$/, '')];
+        if (iso) break;
       }
+      if (iso) i += n - 1;
+      else {
+        const word = w[i].replace(/[.,'-]+$/, '');
+        // "US strikes on Cuba" happen in Cuba, so the other country comes first.
+        if (word === 'us' && /^US\b/.test(text[i]) && !shout) { iso = 'US'; part = 0.2; }
+        else iso = Object.prototype.hasOwnProperty.call(MAYBE, word) ? MAYBE[word]({ word: text[i], last: text[i - 1] ?? '', next: /[.,]$/.test(text[i]) ? '' : text[i + 1] ?? '', all, loud }) : undefined;
+      }
+      if (iso && iso !== '-') score.set(iso, (score.get(iso) ?? 0) + (weight * part) / (1 + i / 30));
     }
   };
   scan(title, 3);

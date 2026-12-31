@@ -1,6 +1,6 @@
 import type { DayRecap, Region, Story, Topic, WeekRecap } from '../types';
-import { group } from './cluster';
-import { REGIONS, regionsOf } from './geo';
+import { group, once, tokens } from './cluster';
+import { partOf, REGIONS } from './geo';
 import { sentences } from './text';
 
 const DAY = 864e5;
@@ -12,24 +12,24 @@ export const dayKey = (t: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/** The day in one line per region, made on the phone from the stories it already has. */
+/** The day in one line per region, made on the phone from the stories it already has. No story comes twice, also not as a number. */
 export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
-  const pool = stories.filter((s) => now - when(s) < DAY).sort((a, b) => weight(b) - weight(a));
+  const pool = once(stories.filter((s) => now - when(s) < DAY).sort((a, b) => weight(b) - weight(a)));
   if (!pool.length) return undefined;
-  const taken = new Set<string>();
+  const top = pool[0], taken = new Set<string>([top.id]);
   const lines: DayRecap['lines'] = [];
   for (const { key } of REGIONS) {
-    const s = pool.find((x) => !taken.has(x.id) && regionsOf(x.countries).includes(key));
+    // The first story stands on top already. It only comes back when nothing else happened in its part of the world.
+    const s = pool.find((x) => !taken.has(x.id) && partOf(x) === key) ?? (partOf(top) === key ? top : undefined);
     if (s) { taken.add(s.id); lines.push({ region: key, text: lineOf(s), storyId: s.id }); }
   }
   lines.sort((a, b) => weight(pool.find((s) => s.id === b.storyId)!) - weight(pool.find((s) => s.id === a.storyId)!));
-  const top = pool[0];
-  return { date: new Date(now).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : '', lines, numbers: numbersIn(pool) };
+  return { date: new Date(now).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : '', lines, numbers: numbersIn(pool, taken) };
 }
 
 /** Follows each big story through the week, day by day. */
 export function weekRecap(stories: Story[], now: number): WeekRecap | undefined {
-  const pool = stories.filter((s) => now - when(s) < 7 * DAY);
+  const pool = once(stories.filter((s) => now - when(s) < 7 * DAY));
   if (pool.length < 3) return undefined;
   const byId = new Map(pool.map((s) => [s.id, s]));
   const groups = group(
@@ -49,7 +49,7 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
       title: lead.headline,
       topic: lead.topic,
       countries: [...new Set(g.flatMap((s) => s.countries))].slice(0, 6),
-      steps: [...days.values()].map((s) => ({ date: s.publishedAt, text: g.length === 1 ? lineOf(s) : s.headline })),
+      steps: [...days.values()].map((s) => ({ date: s.publishedAt, text: g.length === 1 || s === lead ? lineOf(s) : s.headline })),
       storyIds: g.map((s) => s.id),
     };
   });
@@ -67,18 +67,50 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
     keyline: '',
     threads,
     more,
-    numbers: numbersIn([...pool].sort((a, b) => weight(b) - weight(a))),
+    numbers: numbersIn([...pool].sort((a, b) => weight(b) - weight(a)), new Set([lead.id, ...threads.flatMap((t) => t.storyIds), ...more.flatMap((m) => m.storyId ?? [])])),
   };
 }
 
-/** Pulls a few strong figures out of the summaries. */
-function numbersIn(stories: Story[]) {
-  const out: { value: string; label: string; storyId: string }[] = [];
-  for (const s of stories) {
+const MONTH = '(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)';
+const DATE_BEFORE = new RegExp(`\\b${MONTH}\\.?\\s*$`, 'i'), DATE_AFTER = new RegExp(`^\\s*(of\\s+)?${MONTH}\\b`, 'i');
+/** A figure that says something by itself: money, a share, or how many. Dates, times, scores, ages and names such as F-35 are none. One in the headline, the first `head` signs, comes before the others. */
+export function figureIn(text: string, head = 0): { value: string; label: string; score: number } | undefined {
+  let best: { value: string; label: string; score: number } | undefined;
+  for (const m of text.matchAll(/((?:US|A|C|NZ|HK|S)?[$€£¥₹₦]\s?)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s?(?:million|billion|trillion|crore|lakh|percent|per cent|pc\b|%|bn\b|m\b))?/gi)) {
+    const [all, money = '', digits, unit = ''] = m, from = m.index!, before = text.slice(0, from), n = +digits.replace(/,/g, '');
+    let after = text.slice(from + all.length);
+    if (/[\w.,:/–-]$/.test(before) || /^(st|nd|rd|th|s)\b|^[-–:/]|^[A-Za-z]|^\.\d/.test(after)) continue;
+    if (!money && !unit) {
+      if (DATE_BEFORE.test(before) || DATE_AFTER.test(after) || (n >= 1900 && n <= 2100 && !digits.includes(',')) || n < 10) continue;
+      if (/^\s*(am|pm|a\.m|p\.m|gmt|utc|ist|est|years? old|o.clock)\b/i.test(after) || /\b(aged?|at|no\.?|number|chapter|section|article|day|game|round|week|page|flight|boeing|airbus|resolution|cop|gemini|windows|iphone|level|category|group|route|highway|under)\s*$/i.test(before)) continue;
+    }
+    // "48 years" stay together, or it looks like 48 people.
+    const span = money || unit ? undefined : /^\s(years|months|weeks|days|hours|minutes|miles|km|kilomet(?:re|er)s)\b/i.exec(after)?.[1].toLowerCase().replace(/^kilomet.*/, 'km');
+    if (span) after = after.replace(/^\s\w+/, '');
+    // The words behind the number say what it counts.
+    const words = (/^\s+([^.,;:!?()"“”—–]+)/.exec(after)?.[1] ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 9);
+    const stop = words.findIndex((w, i) => i > 0 && /^(and|but|as|while|after|before|when|which|who|that|because|amid|following)$/i.test(w));
+    const label = (stop > 0 ? words.slice(0, stop) : words).join(' ').replace(/\s+between\s+\S*\d.*$/i, '').replace(/(\s+(the|a|an|of|to|in|on|at|for|with|by|from|its|their|his|her|over|into|more|than|is|was|are|were|will|be|been|has|have|had|set|due|about|between|since|during|under|until|through|per))+$/i, '');
+    const score = (money || unit ? 3 : n >= 1000 ? 2.5 : 1) + (/^(people|men|women|children|cases|deaths|dead|killed|injured|soldiers|troops|servicemen|prisoners|homes|countries|states|million|jobs|votes|\w+s)\b/i.test(label) ? 1.2 : span ? 1 : 0) + (from < head ? 1.5 : 0);
+    if (score < 2 || (!money && !unit && label.split(' ').length < 1)) continue;
+    if (!best || score > best.score) best = { value: `${money}${digits}${unit}${span ? ` ${span}` : ''}`.replace(/\s?(per ?cent|pc)$/i, '%').replace(/\s+/g, ' ').trim(), label, score };
+  }
+  return best;
+}
+/** Up to three figures of three stories. None is about news that is on the page already, also not in other words. Fewer figures are better than the same news twice. */
+function numbersIn(stories: Story[], shown: Set<string>): DayRecap['numbers'] {
+  const out: DayRecap['numbers'] = [];
+  const told = stories.filter((x) => shown.has(x.id)).map((x) => new Set(tokens(`${x.headline} ${x.summary}`)));
+  const fresh = (x: Story) => {
+    const words = [...new Set(tokens(x.headline))];
+    return !shown.has(x.id) && !told.some((t) => words.filter((w) => t.has(w)).length >= Math.max(3, words.length * 0.6));
+  };
+  for (const s of stories.filter(fresh)) {
     if (out.length === 3) break;
-    const m = /((?:[$€£¥₹]\s?)?\d[\d,.]*\d|\d)(\s?(?:million|billion|trillion|crore|lakh|percent|per cent|%))?/i.exec(s.summary.replace(/\b(19|20)\d\d\b/g, ''));
-    if (!m || (!m[2] && +m[1].replace(/\D/g, '') < 10)) continue;
-    out.push({ value: (m[1] + (m[2] ?? '')).replace(/ ?per ?cent/i, '%'), label: s.headline, storyId: s.id });
+    const f = figureIn(`${s.headline}. ${s.summary}`, s.headline.length);
+    // "48 years" above "leave Lebanon after 48 years" would say it twice.
+    const again = f && s.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!]?$`, 'i'));
+    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(' ').length > 1 ? f.label : again && again > 12 ? s.headline.slice(0, again) : s.headline, storyId: s.id });
   }
   return out;
 }

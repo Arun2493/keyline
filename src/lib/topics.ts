@@ -16,10 +16,10 @@ export const topicName = (t: Topic) => TOPICS.find((x) => x.key === t)?.name ?? 
 const HINTS: [Topic, RegExp][] = [
   ['sport', /\b(cricket|football|soccer|rugby|tennis|olympic|world cup|premier league|la liga|nba|nfl|formula 1|grand prix|wicket|innings|striker|goalkeeper|quarter-?finals?|semi-?finals?|coach|championship)\b/i],
   ['health', /\b(vaccin|virus|outbreak|cancer|hospital|disease|ebola|cholera|measles|malaria|patients?|who chief|world health|epidemic|pandemic|clinical trial|obesity|surgeon)/i],
-  ['climate', /\b(climate|emissions?|carbon|heatwave|drought|flood|wildfire|deforestation|glacier|cop3\d|biodiversity|cyclone|hurricane|typhoon|storm|renewable|solar power|wind farm)/i],
-  ['science', /\b(scientists?|researchers?|telescope|nasa|spacecraft|asteroid|galaxy|fossil|physic|quantum|astronom|species|archaeolog|dna|genome|moon mission|rocket launch)/i],
-  ['tech', /\b(artificial intelligence|\bai\b|chatbot|openai|google|apple|microsoft|nvidia|semiconductor|chips?\b|smartphone|software|cyber|hackers?|crypto|bitcoin|startup|robot|social media|tiktok|data cent(er|re))/i],
-  ['business', /\b(stocks?|shares|markets?|inflation|interest rates?|central bank|fed\b|gdp|tariffs?|trade deal|earnings|profits?|oil prices?|economy|economic|bond yields?|layoffs?|merger|imf|currency)\b/i],
+  ['climate', /\b(climate|emissions?|carbon|heatwave|drought|flood|wildfire|deforestation|glacier|cop3\d|biodiversity|cyclone|hurricane|typhoon|storms?\b(?! (parliament|the\b|into|out|off|back|past|embass|offices?|stage|palace|to (victory|win|power)))|snowstorm|rainstorm|renewable|solar power|wind farm)/i],
+  ['science', /\b(scientists?|researchers?|telescope|nasa|spacecraft|asteroid|galaxy|fossil(?! fuel)|physic(s|ists?)\b|quantum|astronom|species|archaeolog|dna\b|genome|moon mission|rocket launch)/i],
+  ['tech', /\b(artificial intelligence|\bai\b|chatbot|chatgpt|openai|google|apple|microsoft|nvidia|snapchat|instagram|whatsapp|semiconductor|chips?\b|smartphone|software|cyber\w*|hackers?|crypto|bitcoin|startup|robot|social media|tiktok|data cent(er|re))/i],
+  ['business', /\b(stocks?|shares|markets?|inflation|interest rates?|central bank|the fed\b|federal reserve|gdp|tariffs?|trade deal|earnings|profits?|oil prices?|economy|economic|bond yields?|layoffs?|merger|imf|currency)\b/i],
   ['entertainment', /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|k-?drama|anime|music|albums?|singers?|rapper|songs?|concerts?|actor|actress|oscars?|grammys?|golden globes?|emmys?|netflix|tv series|season finale|trailer|video ?games?|playstation|xbox|nintendo|musical|broadway|comedian)\b/i],
   ['culture', /\b(festival|museum|novel|author|book|poet|painter|artist|exhibition|heritage|archaeolog|cuisine|fashion|temple|monument|language)\b/i],
 ];
@@ -40,11 +40,26 @@ export const guessShow = (title: string, body: string): Show => KINDS.find(([, r
 /** A concert can be the place of a disaster. That is news, not entertainment. */
 const HARD = /\b(kill(s|ed|ing)?|dead|death toll|stampede|crush|bomb(s|ed|ing)?|shoot(s|ing|out)?|shot|missiles?|hostages?|troops|crash(es|ed)?|earthquake|floods?)\b/i;
 
+/** Clubs, cups and words that only sport uses. Capitals count here: the Arsenal that wins is not a nuclear arsenal, and a third Test is not a third test. */
+const GAME = new RegExp([
+  /\b(EPL|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|Europa League|FA Cup|Carabao Cup|Super Bowl|World Cup|World Series|Grand Slam|Grand Prix|Formula (1|One)|F1|MotoGP|NBA|NFL|NHL|MLB|WNBA|MLS|UFC|ATP|WTA|IPL|PSL|BBL|ODIs?|T20Is?|T20|Ashes|AFCON|Olympics?|Olympians?|Paralympics?|Wimbledon|Roland Garros|(Australian|French|US) Open)\b/,
+  /\b(Man(chester)? (Utd|United)|Man(chester)? City(?! (Council|centre|center|Hall|police|mayor))|Tottenham|Aston Villa|Newcastle United|West Ham|Crystal Palace|Real Madrid|Atl[eé]tico Madrid|FC Barcelona|Bayern Munich|Borussia Dortmund|Juventus|AC Milan|Inter Milan|Inter Miami|Paris Saint-Germain|PSG|Al[- ]Nassr|Al[- ]Hilal|Lakers|Celtics|Yankees|Dodgers|Cowboys|Chiefs|Springboks|All Blacks|Wallabies|Super Eagles|Bafana Bafana|Black Stars|Harambee Stars)\b/,
+  /(?:^|[,:;.!?“"(–—-]\s*|\b(?!(?:nuclear|weapons|missile|military|its|his|their|Nuclear|Weapons|Missile|Military|Its|His|Their)\b)[A-Za-z]{2,} )Arsenal\b/,
+  /\b(Djokovic|Alcaraz|Sinner|Swiatek|Sabalenka|Gauff|Messi|Ronaldo|Mbapp[eé]|Haaland|Verstappen|Lewis Hamilton|LeBron|Ohtani|Kohli|Bumrah|Neymar)\b/,
+  /\b([Ff]irst|[Ss]econd|[Tt]hird|[Ff]ourth|[Ff]ifth|[Mm]en[’']?s|[Ww]omen[’']?s|Boxing Day|MCG|SCG) Test\b(?! ([Ff]light|[Ll]aunch|[Oo]f|[Ss]hows?|[Rr]esults?|[Pp]ositive|[Ss]core|[Ss]ite))/,
+  /\b([Cc]ricket(ers?)?|[Ff]ootball(ers?)?|[Ss]occer|[Rr]ugby|[Tt]ennis|[Hh]at-?tricks?|[Pp]oints clear|[Cc]omeback win|[Ii]njury (blow|time)|[Tt]itle race|[Rr]elegation|[Tt]ransfer window|[Mm]idfielders?|[Gg]oalkeepers?|[Qq]uarterbacks?|[Tt]ouchdowns?|[Hh]ome runs?|[Pp]enalty shoot-?out|[Cc]lean sheet|[Bb]atsm[ae]n|[Bb]owlers?|[Ww]ickets?|[Ii]nnings|[Hh]eavyweight|[Ss]emi-?finals?|[Qq]uarter-?finals?|[Mm]atch(day| report| preview)|[Kk]ick-?off|(MCG|SCG) (draw|fightback|win))\b/,
+].map((r) => r.source).join('|'));
+/** "beat Lakers 112-104" is sport. "won the vote 52-48" is not. */
+const SCORE = /\b(beats?|win|wins|won|edge|thrash(es|ed)?|defeats?|draws?|drew|holds?|held|lose|loses|lost|down)\b.{0,60}\b\d{1,3}[-–]\d{1,3}\b/i, VOTE = /\b(votes?|voted|voting|senate|house|courts?|parliament|poll|bill|ruling|justices?)\b/i;
+/** A scientist who was killed is not science news. */
+const GRIEF = /\b(martyr\w*|funerals?|farewell|assassinat\w*|killed|murder\w*)\b/i;
+
 /** Best guess from the words, used when a feed does not say. */
 export function guessTopic(title: string, body: string, hint?: string): Topic {
   const hard = HARD.test(title);
+  if (GAME.test(title) || (SCORE.test(title) && !VOTE.test(title))) return 'sport';
   if (hint && hint !== 'world' && !(hard && hint === 'entertainment')) return hint as Topic;
-  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment')) return t;
+  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment') && !(t === 'science' && GRIEF.test(title))) return t;
   let best: Topic = 'world', n = 1;
   for (const [t, re] of HINTS) {
     const c = body.match(new RegExp(re.source, 'gi'))?.length ?? 0;

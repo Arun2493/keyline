@@ -182,7 +182,7 @@ export function Mosaic({ list, width, height, rows: want = 3 }: { list: Story[];
 /** A number as large as the screen allows. */
 function Poster({ slide: s, width, top, height, still }: { slide: Slide; width: number; top: number; height: number; still: boolean }) {
   const { k } = useTheme();
-  const room = width - 44, n = s.number!;
+  const room = width - 44, n = s.number!, direct = useStore((x) => x.edition?.mode === 'direct');
   const size = fit([190, 170, 150, 132, 118, 104, 92, 80, 70, 60, 50], (x) => textWidth(n.value, x * k, 'extra', true), room - 4);
   const art = Math.min(300, height * 0.42);
   return (
@@ -191,6 +191,7 @@ function Poster({ slide: s, width, top, height, still }: { slide: Slide; width: 
       <View style={{ paddingHorizontal: 22, paddingBottom: 54 }}>
         <Rise after={160}><Txt size={size} lh={size * 1.2} font="extra" tight color="#000000" numberOfLines={1} style={{ marginVertical: -size * 0.08 }}>{n.value}</Txt></Rise>
         <Rise after={320}><Txt size={26} lh={34} font="semi" color="#000000">{n.label}</Txt></Rise>
+        {direct && s.story && !s.story.headline.startsWith(n.label) ? <Rise after={420}><Txt size={18} lh={25} font="medium" color="#000000" style={{ opacity: 0.75, paddingTop: 10 }}>{s.story.headline}</Txt></Rise> : null}
       </View>
     </View>
   );

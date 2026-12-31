@@ -184,24 +184,12 @@ SOFTWARE.
 ## Countries, maps and towns
 
 - Countries: `src/data/geo.json` and `src/data/gazetteer.json` are partly made from the [countries database](https://github.com/mledoze/countries) by Mohammed Le Doze and its contributors, under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1.0/). That licence asks that these two files stay available under it as well. It covers the data in them, not the app.
-- Maps: [Natural Earth](https://www.naturalearthdata.com), public domain, through the package world-atlas (its notice is below).
+- Maps: `src/data/maps.json` is made from [Natural Earth](https://www.naturalearthdata.com), public domain.
 - Towns: `src/data/places.json` and `newsroom/web/places.json` are made from [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We kept some of the towns and fields, and corrected a few old spellings.
 
-```
-Copyright 2013-2019 Michael Bostock
+## Context under the stories
 
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted, provided that the above copyright notice
-and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
-```
+Without a key for Claude, the newsroom puts the first lines of an article from [Wikipedia](https://en.wikipedia.org) under a story, with a link to the article and its authors. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). We take out names in other scripts and how to say them, and leave out what is too long.
 
 ## Code inside `newsroom/newsroom.mjs` and `newsroom/web/app.js`
 

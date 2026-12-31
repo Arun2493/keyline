@@ -30,6 +30,8 @@ export interface Picture {
   focusY?: number;
 }
 export interface Word { term: string; meaning: string }
+/** A sentence word for word from an outlet, or from Wikipedia, and the way to it. */
+export interface Said { text: string; by: string; url: string }
 /** Someone in the story and what they posted on X, put in plain words. */
 export interface XPost { name: string; role?: string; handle?: string; text: string; url: string }
 /** A picture of the facts: a timeline, who says what, or bars. */
@@ -57,6 +59,8 @@ export interface Story {
   why: string;
   /** What came before, so the news makes sense. */
   background?: string;
+  /** Without a writer: the reason, the context and the facts in the words of those who reported them. See src/lib/explain.ts. */
+  known?: { why?: Said; context?: Said[]; facts?: Said[] };
   /** The reason in one line that makes you want to read on. */
   hook?: string;
   /** What changes: how it was, and how it is now. */

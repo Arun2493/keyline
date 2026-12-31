@@ -61,6 +61,22 @@ export function tokens(s: string): string[] {
     .map(stem);
 }
 
+/** Whether two headlines tell the same news. */
+export const sameNews = (a: string, b: string): boolean => alike(new Set(tokens(a)), new Set(tokens(b)));
+const both = (A: Set<string>, B: Set<string>) => { let n = 0; for (const t of A) if (B.has(t)) n++; return n; };
+const alike = (A: Set<string>, B: Set<string>) => { const n = both(A, B); return n >= 3 && n / Math.min(A.size, B.size) >= 0.7; };
+/** The story of this hour and the one of the hour before can have another headline. Then they still name the same articles. */
+const sameArticles = (A: Set<string>, B: Set<string>) => { const n = both(A, B); return n >= 2 || (n === 1 && Math.min(A.size, B.size) <= 2); };
+/** Every story once. The first of two that tell the same news stays. */
+export function once<T extends { id: string; headline: string; sources?: { url: string }[] }>(list: T[]): T[] {
+  const kept: { s: T; words: Set<string>; urls: Set<string> }[] = [];
+  for (const s of list) {
+    const x = { s, words: new Set(tokens(s.headline)), urls: new Set((s.sources ?? []).map((q) => q.url)) };
+    if (!kept.some((k) => k.s.id === s.id || k.s.headline === s.headline || alike(k.words, x.words) || sameArticles(k.urls, x.urls))) kept.push(x);
+  }
+  return kept.map((k) => k.s);
+}
+
 export function group(docs: Doc[], { join = 0.3, merge = 0.36, hours = 72 } = {}): Cluster[] {
   const df = new Map<string, number>();
   const raw = docs.map((d) => {

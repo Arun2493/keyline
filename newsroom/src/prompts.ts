@@ -203,7 +203,7 @@ You get the stories the app carried in the last 24 hours, each with an id. Use o
 - lead: 2 or 3 sentences, at most 55 words. The day's biggest story, and one more that people will talk about.
 - keyline: copy 5 to 15 words out of the lead, letter for letter, without the final full stop.
 - lines: one for each part of the world that has a story, the most important first. "text" is one sentence of at most 24 words that makes sense alone. "id" is the story it comes from. Do not use a story twice.
-- numbers: up to 3 figures from the stories, each with a label of at most 9 words that makes sense alone, and the id of the story.`,
+- numbers: up to 3 figures from stories that are not in your lines, each with a label of at most 9 words that makes sense alone, and the id of the story.`,
   schema: shape({
     lead: text, keyline: text,
     lines: list(shape({ region: { type: 'string', enum: ['africa', 'asia', 'middle-east', 'europe', 'north-america', 'south-america', 'oceania'] }, text, id: text })),

@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choose } from '../components/Choose';
 import { Deck, DeckHandle } from '../components/Deck';
-import { Me } from '../components/Me';
+import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
@@ -13,7 +13,7 @@ import { StoryCard } from '../components/StoryCard';
 import { Button, Icon, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
 import { PREVIEW } from '../config';
 import { refresh } from '../lib/edition';
-import { textWidth } from '../lib/fit';
+import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
 import { listen, stopListening, usePlayer } from '../lib/listen';
 import { ago, dayMonth, now } from '../lib/time';
@@ -39,6 +39,7 @@ export function Today({ visible }: { visible: boolean }) {
   const [sheet, setSheet] = useState<'choose' | 'list' | null>(null);
   const [pulling, setPulling] = useState(false);
   const [room, setRoom] = useState(0);
+  const narrow = useWindowDimensions().width < 350;
 
   // The order is fixed while you read. It changes with a new choice, or when you ask for the new stories.
   const [built, setBuilt] = useState<{ key: string; list: Story[] }>({ key: '', list: [] });
@@ -78,12 +79,15 @@ export function Today({ visible }: { visible: boolean }) {
   const words = pulling ? ['Looking for new stories', 'Looking'] : PREVIEW && edition ? [`Preview, ${dayMonth(now())}`, dayMonth(now()), dayMonth(now()).slice(0, 6)] : load === 'offline' ? [`No connection. From ${age}`, 'No connection', 'Offline'] : edition ? [`Updated ${age}`, age] : ['Getting the news'];
   const state = words.find((x) => (count ? textWidth(count, 13.5 * k, 'bold') + 9 : 0) + textWidth(x, 13.5 * k, 'regular') <= room) ?? '';
 
+  // On a small phone, or with large letters, the name gets smaller before it is cut off.
+  const nameSize = room ? fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => textWidth(name, x * k, 'extra', true) + 27, room) : 21;
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
-      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 11, gap: 4 }}>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: narrow ? 6 : 11, gap: narrow ? 0 : 4 }}>
         <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
           <Press label={`Showing ${s.visit ? name : choiceList(s.picks)}. Change`} onPress={() => { tick(); setSheet('choose'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' }}>
-            <Txt size={21} lh={26} font="extra" tight numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>
+            <Txt size={nameSize} lh={26} font="extra" tight numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>
             <Icon name="chevron-down" size={20} weight={2.6} />
           </Press>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
@@ -103,6 +107,7 @@ export function Today({ visible }: { visible: boolean }) {
           style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: player.on ? c.ink : 'transparent' }}>
           <Icon name={player.on ? 'pause' : 'headphones'} size={player.on ? 18 : 23} color={player.on ? c.bg : c.ink} fill={player.on ? c.bg : 'none'} />
         </Press>
+        <Shade />
         <Me />
       </View>
       <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, height: 9 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

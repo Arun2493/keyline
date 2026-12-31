@@ -211,6 +211,9 @@ function DayBody() {
   const { done, left } = useSplit();
   const day = edition?.day;
   const open = (id?: string) => { if (id) { tick(); set({ tab: 'today', jump: id }); } };
+  // What stands on the page as a picture or a number is not in the lists below it again.
+  const shown = new Set([...(day?.lines ?? []), ...(day?.numbers ?? [])].map((x) => x.storyId));
+  const had = done.filter((s) => !shown.has(s.id)), missed = left.filter((s) => !shown.has(s.id));
   if (!day) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>Your recap fills up as the day goes on. Come back this evening.</Txt>;
   return (
     <>
@@ -219,8 +222,8 @@ function DayBody() {
         {day.lines.map((l, i) => <PartTile key={l.region} name={regionName(l.region)} text={l.text} story={edition?.stories.find((s) => s.id === l.storyId)} wide={i === 0 || (day.lines.length % 2 === 0 && i === day.lines.length - 1)} onPress={() => open(l.storyId)} />)}
       </View>
       <Numbers title="Today in numbers" facts={day.numbers} open={open} />
-      {done.length ? <><H>You read</H>{done.map((s) => <StoryRow key={s.id} story={s} faded onPress={() => open(s.id)} />)}</> : null}
-      {left.length && done.length ? <><H>You missed</H>{left.map((s) => <StoryRow key={s.id} story={s} onPress={() => open(s.id)} />)}</> : null}
+      {had.length ? <><H>You also read</H>{had.map((s) => <StoryRow key={s.id} story={s} faded onPress={() => open(s.id)} />)}</> : null}
+      {missed.length && done.length ? <><H>You missed</H>{missed.map((s) => <StoryRow key={s.id} story={s} onPress={() => open(s.id)} />)}</> : null}
       <Reminder kind="evening" />
     </>
   );
@@ -229,15 +232,18 @@ function DayBody() {
 /** One part of the world: its picture and what happened there. */
 function PartTile({ name, text, story: s, wide, onPress }: { name: string; text: string; story?: Story; wide: boolean; onPress: () => void }) {
   const { c } = useTheme();
-  const pictures = useStore((x) => x.settings.pictures);
+  const pictures = useStore((x) => x.settings.pictures), read = useStore((x) => !!s && !!x.read[s.id]);
   const all = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, W = wide ? all : (all - 12) / 2, H = Math.round(W * (wide ? 0.5 : 0.66));
   const color = MARKER[s?.topic ?? 'world'];
   return (
-    <Press onPress={onPress} disabled={!s} label={`${name}: ${text}`} style={{ width: W, borderRadius: 12, overflow: 'hidden', backgroundColor: c.surface }}>
+    <Press onPress={onPress} disabled={!s} label={`${name}: ${text}${read ? '. Read' : ''}`} style={{ width: W, borderRadius: 12, overflow: 'hidden', backgroundColor: c.surface }}>
       {s && pictures && s.picture ? <Image source={from(wide ? s.picture.url : s.picture.small ?? s.picture.url)} style={{ width: W, height: H }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} />
         : s ? <View style={{ width: W, height: H }}><StoryArt story={s} width={W} height={H} /></View> : <Drawing art="world" marker={color} width={W} height={H} />}
       <View style={{ marginTop: -13, paddingHorizontal: wide ? 14 : 11, paddingBottom: 14, gap: 6 }}>
-        <Swatch color={color} size={wide ? 16 : 14} font="extra">{name}</Swatch>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          <Swatch color={color} size={wide ? 16 : 14} font="extra">{name}</Swatch>
+          {read ? <Icon name="check" size={17} color={c.soft} /> : null}
+        </View>
         <Txt size={wide ? 18 : 15.5} lh={wide ? 25 : 21} font="medium">{text}</Txt>
       </View>
     </Press>
@@ -361,6 +367,8 @@ const H = ({ children }: { children: string }) => <Txt size={23} lh={28} font="e
 function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (id?: string) => void }) {
   const { k } = useTheme();
   const stories = useStore((x) => x.edition?.stories) ?? [];
+  // Without a writer the label is only a few words of the outlet, so the headline says what they are about.
+  const direct = useStore((x) => x.edition?.mode === 'direct');
   const all = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44;
   if (!facts.length) return null;
   return (
@@ -376,6 +384,7 @@ function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (
               <View style={{ padding: 14, paddingTop: 10 }}>
                 <Txt size={size} lh={size * 1.2} font="extra" tight color="#000000" numberOfLines={1} style={{ marginVertical: -size * 0.07 }}>{f.value}</Txt>
                 <Txt size={wide ? 18 : 15.5} lh={wide ? 25 : 21} font="medium" color="#000000">{f.label}</Txt>
+                {s && direct && !s.headline.startsWith(f.label) ? <Txt size={wide ? 14.5 : 13.5} lh={wide ? 20 : 18} color="#000000" style={{ opacity: 0.72, paddingTop: 5 }}>{s.headline}</Txt> : null}
               </View>
             </Press>
           );

@@ -45,7 +45,8 @@ export function listen(list: Story[], start: number, show: (i: number) => void) 
     const done = () => { if (mine === turn) { useStore.getState().markRead(s.id); setTimeout(() => say(i + 1), 500); } };
     const byPhone = () => {
       if (mine !== turn) return;
-      const text = [`${s.headline}.`, s.summary, s.why ? `Why it matters. ${s.why}` : '', s.next ? `What to watch. ${s.next}` : ''].join(' ');
+      const why = s.why || s.known?.why?.text;
+      const text = [`${s.headline}.`, s.summary, why ? `Why it matters. ${why}` : '', s.next ? `What to watch. ${s.next}` : ''].join(' ');
       Speech.speak(text, { language: 'en', ...(best ? { voice: best } : {}), rate, onDone: done, onError: () => { if (mine === turn) usePlayer.setState({ on: false }); } });
     };
     const url = recordingOf(s, voice, i);

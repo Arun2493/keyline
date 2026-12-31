@@ -79,6 +79,48 @@ export function shorten(s: string, max = 60): string {
   return `${s.split(/\s+/).slice(0, max).join(' ').replace(/[,;:–—-]+$/, '')}…`;
 }
 
+const DAY = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:, \\d{4})?';
+const PLACE_FIRST = new RegExp([
+  // MOSCOW, December 31. /TASS/. Russia ...
+  `^[A-Z][\\p{L}.'’ -]{2,28}, ${DAY}\\.? ?/[A-Z]{2,12}/\\.?\\s*`,
+  // Kuala Lumpur, Dec 31 (Bernama) -- Malaysia ...
+  `^[A-Z][\\p{L}.'’ -]{2,28}, (?:[\\p{L}. ]{2,24}, )?${DAY}\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:—–]|-{1,2})\\s*`,
+  // KYIV, Ukraine (AP) — Russia ... and BEIJING (Reuters) -China ...
+  `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?\\([^)]{2,30}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  // RIYADH — A projectile ... and ALBAWABA - Italian ...
+  `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:—–]|-{1,2})\\s+`,
+  `^\\([A-Z][^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+].map((x) => `(?:${x})`).join('|') + '', 'u');
+/** "WASHINGTON, Dec 31 (Reuters) - " in front of a text says where it was written, not what happened. */
+export const noPlace = (s: string) => s.replace(PLACE_FIRST, (all, at: number, text: string) => (/^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? '' : all));
+
+const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
+/** The line under a photo tells what the photo shows, not what happened. */
+export const CAPTION = /\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
+/** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
+export function tidyText(s: string): string {
+  let t = noPlace(s.trim());
+  const news = sentences(t).filter((x) => !CAPTION.test(x)).join(' ');
+  if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
+  if (!CUT.test(t)) return t;
+  const kept = sentences(t).slice(0, -1).join(' ');
+  return wordCount(kept) >= 12 ? kept : t.replace(CUT, '…$1');
+}
+
+const LABEL = '(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))';
+const PERSON = "\\p{Lu}[\\p{L}.'’-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'’-]*)){1,4}";
+const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABEL}\\.?$`, 'giu'), WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, 'u'), WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, 'u');
+const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}]/gu, '') === b.toLowerCase().replace(/[^\p{L}]/gu, '');
+/** The title of a view without its label and its writer. Both already stand above it. */
+export function viewTitle(title: string, author?: string): { title: string; author?: string } {
+  let t = title.trim().replace(LABELS, '').replace(LABELS, ''), by = author;
+  const end = WRITER.exec(t) ?? WRITER_BY.exec(t);
+  if (end) { t = t.slice(0, end.index); by ??= end[1]; }
+  const first = /^([^:]{4,40}):\s+(?=\S)/.exec(t);
+  if (first && by && same(first[1], by)) t = t.slice(first[0].length);
+  return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
+}
+
 /** Short, stable id. */
 export function hash(s: string): string {
   let a = 0x811c9dc5, b = 0x1000193;
