@@ -137,7 +137,7 @@ export async function readMine(): Promise<void> {
 
 /** Finds the news feed of a website from any address on it. */
 export async function findFeed(input: string): Promise<{ url: string; name: string }> {
-  const url = /^https?:\/\//i.test(input.trim()) ? input.trim() : `https://${input.trim()}`;
+  const url = `https://${input.trim().replace(/^https?:\/\//i, '')}`;
   const root = new URL(url);
   const tryFeed = async (u: string) => {
     const f = parseFeed(await getText(u, 9000));
