@@ -257,6 +257,8 @@ async function checkFeeds() {
   console.log(`${reports.length - bad.length} of ${reports.length} feeds work. The ${bad.length} above do not answer from here.`);
 }
 
+/** The last lines of the log have to arrive before the program ends. */
+const written = () => new Promise<void>((ok) => { process.stdout.write('', () => ok()); setTimeout(ok, 8000); });
 if (process.argv[1] && /(newsroom\.mjs|run\.ts)$/.test(process.argv[1])) {
-  (process.argv.includes('--check') ? checkFeeds() : run()).then(() => process.exit(0), (e) => { console.error(`::error::${calm((e as Error).message)}`); process.exit(1); });
+  (process.argv.includes('--check') ? checkFeeds() : run()).then(async () => { await written(); process.exit(0); }, async (e) => { console.error(`::error::${calm((e as Error).message)}`); await written(); process.exit(1); });
 }

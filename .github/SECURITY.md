@@ -21,6 +21,6 @@ Please tell us before you tell others. The address stands on the page "Help and 
 Whoever gets into the GitHub account can change the news. So:
 
 1. Sign in to GitHub with a passkey or two-factor sign-in.
-2. In Settings, Advanced Security: switch on Dependabot alerts, secret scanning and push protection.
-3. In Settings, Rules: protect `main` against force pushes and deletion.
+2. In Settings, Advanced Security: switch on Dependabot alerts and private vulnerability reporting. The two guards against leaked keys, secret scanning and push protection, are on already.
+3. In Settings, Rules, Rulesets: protect `main` against force pushes and deletion.
 4. Put keys only into Settings, Secrets and variables, Actions. Never into a file, an issue or a chat. Set a monthly spending limit where the key comes from.

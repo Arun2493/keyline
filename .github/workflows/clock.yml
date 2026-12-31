@@ -1,0 +1,37 @@
+# Starts the next edition after about an hour, because GitHub's own timer leaves out most of its runs.
+# Every edition sets this clock. It waits without using a machine, and it needs one setting for that:
+# Settings, Environments, clock, tick "Wait timer", write 60, Save protection rules.
+# Without the setting it does not wait. The newsroom then sees that its edition is still fresh and stops, so nothing runs in circles.
+# To stop the hourly editions: Actions, Clock, the three dots, Disable workflow.
+name: Clock
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# There is only one clock. A new edition sets it back to the start.
+concurrency:
+  group: clock
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    name: Wait, then start the next edition
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: clock
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - name: Start the newsroom
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3; do
+            gh workflow run newsroom.yml --repo "$GITHUB_REPOSITORY" --ref main -f timed=true && exit 0
+            sleep 40
+          done
+          exit 1

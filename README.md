@@ -2,7 +2,7 @@
 
 A world news app for Android and iPhone: the important stories from every continent, in plain words, with the key line highlighted, plus news and weather for the reader's own town.
 
-This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom makes a new edition about once an hour by itself: Actions, Newsroom. GitHub stops the timer of a project after 60 days without a change to it; then press Enable workflow there.
+This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom makes a new edition about once an hour by itself: Actions, Newsroom. GitHub's own timer leaves out many runs, so every edition also sets a clock that starts the next one. The clock needs one setting: Settings, Environments, clock, Wait timer, 60 minutes. GitHub stops the timer of a project after 60 days without a change to it; then press Enable workflow there.
 
 | Folder | What is in it |
 |---|---|

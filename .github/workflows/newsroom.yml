@@ -14,6 +14,10 @@ on:
         description: Only try it. The log shows the edition, and nothing goes online.
         type: boolean
         default: false
+      timed:
+        description: The clock uses this one. It makes no new edition when the last one is still fresh.
+        type: boolean
+        default: false
 
 # No rights at all, unless a job below asks for one. Every building block has its exact version, so nobody can swap it for another one.
 permissions: {}
@@ -38,7 +42,8 @@ jobs:
         id: look
         env:
           GH_TOKEN: ${{ github.token }}
-          FRESH_MINUTES: 45
+          TIMED: ${{ inputs.timed }}
+          FRESH_MINUTES: ${{ inputs.timed && 20 || 45 }}
         run: |
           source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type) || source=none
           if [ "$source" != workflow ]; then
@@ -46,7 +51,7 @@ jobs:
             exit 0
           fi
           # A run that somebody starts by hand always makes an edition.
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$TIMED" = true ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].created_at // empty') || last=
             seconds=$(date -d "${last:-1970-01-01T00:00:00Z}" +%s) || seconds=0
             age=$(( ($(date +%s) - seconds) / 60 ))
@@ -56,6 +61,22 @@ jobs:
             fi
           fi
           echo "go=yes" >> "$GITHUB_OUTPUT"
+
+  clock:
+    name: Set the clock for the next one
+    needs: ready
+    if: ${{ needs.ready.outputs.go == 'yes' && !inputs.try }}
+    # Without the clock there is still GitHub's own timer.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run clock.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   edition:
     name: Make the edition
