@@ -54,7 +54,7 @@ export function Views({ visible }: { visible: boolean }) {
   const key = `${kind} ${picks.join()}`;
   useEffect(() => setAt(0), [key]);
   const all = () => useStore.getState().set({ viewPicks: { ...viewPicks, [kind]: [] } });
-  const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.bg;
+  const bg = facts ? MARKER.sport : mag && list[at] ? MARKER[list[at].topic] : mag ? MARKER.world : c.view;
   const fg = facts || mag ? '#000000' : c.ink;
   const cards: (Opinion | { id: string; end: true })[] = [...list, { id: 'end', end: true }];
   return (
@@ -66,7 +66,7 @@ export function Views({ visible }: { visible: boolean }) {
       </View>
       {facts ? <Facts /> : null}
       {facts ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
-        <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : c.surface }}>
+        <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : c.onView }}>
           <Txt size={16} lh={21} font="bold" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1 }}>{name}</Txt>
           <Icon name="chevron-down" size={18} weight={2.6} color={fg} />
         </Press>

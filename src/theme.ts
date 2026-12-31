@@ -17,10 +17,13 @@ export const REGION_COLOR: Record<Region, string> = { africa: MARKER.business, a
 const light = {
   bg: '#FFFFFF', ink: '#000000', soft: '#595959', line: '#E2E2E2', surface: '#F1F1F1', tick: '#CFCFCF',
   pen: '#1B3BD6', field: '#1B3BD6', onField: '#FFFFFF', softField: '#D5DCFF', scrim: 'rgba(0,0,0,0.55)',
+  /** The page of the editorials and what lies on it. */
+  view: '#DFE8FF', onView: '#FFFFFF', softView: '#454C61',
 };
 const dark: typeof light = {
   bg: '#17181C', ink: '#F4F4F1', soft: '#ABACB1', line: '#30323A', surface: '#24262D', tick: '#4A4D57',
   pen: '#A3B6FF', field: '#1C2F9F', onField: '#FFFFFF', softField: '#C7D0FF', scrim: 'rgba(0,0,0,0.7)',
+  view: '#17181C', onView: '#24262D', softView: '#ABACB1',
 };
 export type Palette = typeof light;
 
