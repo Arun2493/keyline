@@ -1,0 +1,138 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Doc } from '../../src/lib/cluster';
+import { decodeBody, parseFeed } from '../../src/lib/rss';
+import { hash } from '../../src/lib/text';
+import { languageOf, splitWords } from './language';
+import { settings } from './settings';
+import type { State } from './state';
+
+export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact' }
+/** An article as the newsroom sees it. `lang` is a language code, "en" for English. */
+export interface Article extends Doc { lang: string; kind?: SourceRow['kind'] }
+export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
+
+const AGENT = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html; ${settings.email})`;
+const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Downloads a feed. Asks "anything new?" first, so sites send the whole thing only when it changed. */
+async function download(url: string): Promise<string> {
+  const base = join(settings.cache, 'feeds', createHash('sha1').update(url).digest('hex'));
+  let kept: { etag?: string; modified?: string } = {};
+  try { kept = JSON.parse(readFileSync(`${base}.json`, 'utf8')); } catch { /* Not read before. */ }
+  const headers: Record<string, string> = { 'User-Agent': AGENT, Accept: ACCEPT };
+  if (existsSync(`${base}.xml`)) {
+    if (kept.etag) headers['If-None-Match'] = kept.etag;
+    if (kept.modified) headers['If-Modified-Since'] = kept.modified;
+  }
+  let last: unknown;
+  for (let go = 0; go < 2; go++) {
+    if (go) await wait(1500);
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+      if (res.status === 304) return readFileSync(`${base}.xml`, 'utf8');
+      if (!res.ok) {
+        last = new Error(`HTTP ${res.status}`);
+        if (res.status >= 500) continue;
+        throw last;
+      }
+      const body = await res.arrayBuffer();
+      if (body.byteLength > 6e6) throw new Error('Too big');
+      const text = decodeBody(body, res.headers.get('content-type') ?? '');
+      writeFileSync(`${base}.xml`, text);
+      writeFileSync(`${base}.json`, JSON.stringify({ etag: res.headers.get('etag') ?? undefined, modified: res.headers.get('last-modified') ?? undefined }));
+      return text;
+    } catch (e) {
+      last = e;
+      if (/^HTTP 4/.test((e as Error).message)) break;
+    }
+  }
+  throw last;
+}
+
+const letters = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stories|breaking news|all news|news feed)\b/gi;
+/** A readable name from the feed's own title, such as "Free Press Journal" from "Home | Free Press Journal". */
+export function outletName(title: string, url: string): string {
+  const host = new URL(url).hostname.replace(/^(www|feeds?|rss|en|english)\./, '');
+  const stem = letters(host.split('.').slice(0, -1).join('').replace(/(com|co|org|gov|net)$/, '') || host);
+  const parts = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, ' ').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '')).filter((p) => p.length > 2 && p.length < 42);
+  const match = (p: string) => { const l = letters(p); return l.length > 2 && (stem.includes(l) || l.includes(stem) || initials(p) === stem) ? 1 : 0; };
+  const best = [...parts].sort((a, b) => match(b) - match(a) || a.length - b.length)[0];
+  if (best && (match(best) || parts.length === 1)) return best;
+  return host;
+}
+const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').join(''));
+
+export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[] }
+
+/** Reads every feed: many at once, but never more than two at a time from the same site. */
+export async function readAll(sources: SourceRow[], state: State, at: number, log: (s: string) => void): Promise<Reading> {
+  mkdirSync(join(settings.cache, 'feeds'), { recursive: true });
+  const firstRun = !Object.keys(state.firstSeen).length;
+  const hour = Math.floor(at / 3.6e6);
+  // A feed that has failed for two days gets one try a day until it comes back.
+  const queue = sources.filter((s, i) => (state.fails[s.url] ?? 0) < 48 || (hour + i) % 24 === 0);
+  const resting = sources.length - queue.length;
+  const busy = new Map<string, number>();
+  const reports: FeedReport[] = [];
+  const all = new Map<string, Article>();
+  const stopAt = Date.now() + 8 * 60000;
+
+  const one = async (s: SourceRow) => {
+    try {
+      const feed = parseFeed(await download(s.url));
+      if (!feed.items.length) throw new Error('no articles in it');
+      const outlet = s.outlet || outletName(feed.title, s.url);
+      const items = feed.items.slice(0, 30);
+      const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
+      const lang = languageOf(sample, s.lang);
+      const maxAge = s.kind === 'fact' ? 21 * 24 : s.kind ? 7 * 24 : 40;
+      let kept = 0;
+      items.forEach((it, i) => {
+        const id = hash(it.link);
+        let published = it.published;
+        if (!published) {
+          // No date: count from when we first saw it. On the very first run everything is new to us, so treat it as a day old.
+          state.firstSeen[id] ??= firstRun ? at - 30 * 3.6e6 : at;
+          published = state.firstSeen[id];
+        }
+        published = Math.min(published, at);
+        if (at - published > maxAge * 3.6e6) return;
+        kept++;
+        const old = all.get(id);
+        if (old) { if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
+        const a: Article = {
+          id, title: it.title, summary: it.summary, outlet, country: s.country, url: it.link, published,
+          depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined,
+        };
+        if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
+        all.set(id, a);
+      });
+      state.fails[s.url] = 0;
+      reports.push({ url: s.url, outlet, country: s.country, ok: true, note: kept ? '' : 'nothing new', items: kept });
+    } catch (e) {
+      state.fails[s.url] = (state.fails[s.url] ?? 0) + 1;
+      const why = (e as Error).name === 'TimeoutError' ? 'too slow' : ((e as Error).cause as Error)?.message ?? (e as Error).message;
+      reports.push({ url: s.url, outlet: s.outlet || new URL(s.url).hostname, country: s.country, ok: false, note: String(why).slice(0, 80), items: 0 });
+    }
+  };
+  const worker = async () => {
+    while (queue.length && Date.now() < stopAt) {
+      const i = queue.findIndex((s) => (busy.get(new URL(s.url).hostname) ?? 0) < 2);
+      if (i < 0) { await wait(60); continue; }
+      const [s] = queue.splice(i, 1);
+      const host = new URL(s.url).hostname;
+      busy.set(host, (busy.get(host) ?? 0) + 1);
+      await one(s);
+      busy.set(host, busy.get(host)! - 1);
+    }
+  };
+  await Promise.all(Array.from({ length: 48 }, worker));
+  const good = reports.filter((r) => r.ok);
+  log(`Read ${good.length} of ${reports.length} feeds${resting ? `, ${resting} resting` : ''}, ${all.size} recent articles`);
+  const list = [...all.values()];
+  return { news: list.filter((a) => !a.kind), opinion: list.filter((a) => a.kind === 'opinion' || a.kind === 'magazine'), facts: list.filter((a) => a.kind === 'fact'), reports };
+}

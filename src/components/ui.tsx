@@ -1,0 +1,148 @@
+import React from 'react';
+import { Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
+import icons from '../data/icons.json';
+import { openLink } from '../lib/links';
+import { F, MARKER, MAX_SCALE, useTheme } from '../theme';
+import type { Show, Topic } from '../types';
+import { showName, topicName } from '../lib/topics';
+
+export type IconName = keyof typeof icons;
+const TAGS: Record<string, any> = { path: Path, circle: Circle, line: Line, rect: Rect, polyline: Polyline, polygon: Polygon };
+
+export function Icon({ name, size = 22, color, fill = 'none', weight = 2 }: { name: IconName; size?: number; color?: string; fill?: string; weight?: number }) {
+  const { c } = useTheme();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color ?? c.ink} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
+      {(icons[name] as [string, Record<string, string>][]).map(([tag, a], i) => React.createElement(TAGS[tag], { key: i, ...a }))}
+    </Svg>
+  );
+}
+
+type TxtProps = TextProps & { size?: number; lh?: number; font?: keyof typeof F; color?: string; center?: boolean; tight?: boolean };
+/** All text goes through here, so the text-size setting reaches everything. */
+export function Txt({ size = 16, lh, font = 'regular', color, center, tight, style, ...rest }: TxtProps) {
+  const { c, sz } = useTheme();
+  const base: TextStyle = {
+    fontFamily: F[font], fontSize: sz(size), lineHeight: sz(lh ?? Math.round(size * 1.42)), color: color ?? c.ink,
+    textAlign: center ? 'center' : undefined, letterSpacing: tight ? -size * 0.018 : undefined,
+  };
+  return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} style={[base, style]} />;
+}
+
+export const tick = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {}); };
+
+type PressProps = {
+  onPress?: () => void; href?: string; label?: string; children: React.ReactNode; style?: StyleProp<ViewStyle>;
+  onPressIn?: () => void; onPressOut?: () => void;
+  disabled?: boolean; selected?: boolean; role?: 'button' | 'link' | 'tab' | 'switch' | 'radio' | 'checkbox'; hit?: number;
+};
+/** A touch target. With `href` it opens the outlet's own page. */
+export function Press({ onPress, onPressIn, onPressOut, href, label, children, style, disabled, selected, role, hit = 4 }: PressProps) {
+  const web = Platform.OS === 'web';
+  const link = web && href ? { href, hrefAttrs: { target: '_blank', rel: 'noreferrer' } } : {};
+  return (
+    <Pressable
+      accessibilityRole={role ?? (href ? 'link' : 'button')}
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}
+      aria-selected={role === 'tab' ? !!selected : undefined}
+      aria-checked={role === 'switch' || role === 'radio' || role === 'checkbox' ? !!selected : undefined}
+      disabled={disabled}
+      hitSlop={hit}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      onPress={() => { onPress?.(); if (href && !web) openLink(href); }}
+      style={({ pressed }) => [style, pressed && { opacity: 0.55 }]}
+      {...(link as object)}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** Text with its key line under the highlighter. */
+export function Marked({ text, keyline, marker, ...rest }: TxtProps & { text: string; keyline?: string; marker: string }) {
+  const i = keyline ? text.indexOf(keyline) : -1;
+  if (i < 0 || !keyline) return <Txt {...rest}>{text}</Txt>;
+  return (
+    <Txt {...rest}>
+      {text.slice(0, i)}
+      <Text style={{ backgroundColor: marker, color: '#000000' }}>{keyline}</Text>
+      {text.slice(i + keyline.length)}
+    </Txt>
+  );
+}
+
+/** A word swiped with the highlighter. Used for topics and terms. */
+export function Swatch({ children, color, size = 14, font = 'bold' }: { children: React.ReactNode; color: string; size?: number; font?: keyof typeof F }) {
+  return (
+    <View style={{ backgroundColor: color, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' }}>
+      <Txt size={size} lh={Math.round(size * 1.35)} font={font} color="#000000">{children}</Txt>
+    </View>
+  );
+}
+/** "Climate", or "Film" and "Music" for entertainment. */
+export const TopicTag = ({ topic, show, size }: { topic: Topic; show?: Show; size?: number }) => <Swatch color={MARKER[topic]} size={size}>{show ? showName(show) : topicName(topic)}</Swatch>;
+
+export const Line1 = ({ color, style }: { color?: string; style?: StyleProp<ViewStyle> }) => {
+  const { c } = useTheme();
+  return <View style={[{ height: 1, backgroundColor: color ?? c.line }, style]} />;
+};
+
+export function Button({ children, onPress, href, icon, kind = 'solid', style, label }: {
+  children: string; onPress?: () => void; href?: string; icon?: IconName; kind?: 'solid' | 'quiet' | 'marker' | 'ink' | 'line'; style?: StyleProp<ViewStyle>; label?: string;
+}) {
+  const { c } = useTheme();
+  // "ink" and "line" stand on a coloured field, which looks the same by day and by night.
+  const bg = { solid: c.ink, quiet: c.surface, marker: MARKER.world, ink: '#000000', line: 'transparent' }[kind];
+  const fg = { solid: c.bg, quiet: c.ink, marker: '#000000', ink: '#FFFFFF', line: '#000000' }[kind];
+  return (
+    <Press onPress={onPress} href={href} label={label ?? children} style={[{ minHeight: 48, borderRadius: 8, backgroundColor: bg, paddingHorizontal: 18, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center' }, kind === 'line' && { borderWidth: 2, borderColor: '#000000' }, style]}>
+      {icon ? <Icon name={icon} size={19} color={fg} /> : null}
+      <Txt size={16} lh={21} font="bold" color={fg}>{children}</Txt>
+    </Press>
+  );
+}
+
+export function Toggle({ on, onPress, label }: { on: boolean; onPress: () => void; label: string }) {
+  const { c } = useTheme();
+  return (
+    <Press onPress={() => { tick(); onPress(); }} role="switch" selected={on} label={label} hit={10}>
+      <View style={{ width: 50, height: 30, borderRadius: 15, backgroundColor: on ? c.pen : c.tick, padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#FFFFFF' }} />
+      </View>
+    </Press>
+  );
+}
+
+/** One choice of many. A tap switches it on, the next tap switches it off. The sign keeps its room, so nothing moves. */
+export function Option({ on, onPress, children, color, count, label }: { on: boolean; onPress: () => void; children: string; color?: string; count?: number; label?: string }) {
+  const { c } = useTheme();
+  const fg = !on ? c.ink : color ? '#000000' : c.bg;
+  return (
+    <Press role="checkbox" selected={on} label={label ?? (count === undefined ? children : `${children}, ${count} ${count === 1 ? 'story' : 'stories'}`)} hit={3} onPress={() => { tick(); onPress(); }}
+      style={{ minHeight: 44, paddingLeft: 11, paddingRight: 14, gap: 7, flexDirection: 'row', alignItems: 'center', borderRadius: 6, backgroundColor: on ? color ?? c.pen : c.surface }}>
+      <Icon name={on ? 'check' : 'plus'} size={17} weight={on ? 3.2 : 2.2} color={on ? fg : c.soft} />
+      <Txt size={16} lh={21} font="bold" color={fg}>{children}</Txt>
+      {count === undefined ? null : <Txt size={14} lh={21} font="medium" color={on ? fg : c.soft}>{count}</Txt>}
+    </Press>
+  );
+}
+export const Options = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
+
+export function Row({ title, note, right, onPress, href, icon }: { title: string; note?: string; right?: React.ReactNode; onPress?: () => void; href?: string; icon?: IconName }) {
+  const { c } = useTheme();
+  const body = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingVertical: 10 }}>
+      {icon ? <Icon name={icon} size={21} /> : null}
+      <View style={{ flex: 1 }}>
+        <Txt size={17} lh={23} font="medium">{title}</Txt>
+        {note ? <Txt size={14} lh={20} color={c.soft}>{note}</Txt> : null}
+      </View>
+      {right ?? (onPress || href ? <Icon name={href ? 'external-link' : 'chevron-right'} size={18} color={c.soft} /> : null)}
+    </View>
+  );
+  return onPress || href ? <Press onPress={onPress} href={href} label={title}>{body}</Press> : body;
+}

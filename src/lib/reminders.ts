@@ -1,0 +1,168 @@
+import { Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { Choice, likes, markOf, useStore } from '../store';
+import type { Edition, Place, Weather } from '../types';
+import { nextAt, now, weekday } from './time';
+import { degrees, headsUp, skyName, usesFahrenheit } from './weather';
+
+const native = Platform.OS !== 'web';
+const CHANNEL = 'recaps';
+type Kind = 'morning' | 'evening' | 'weekly';
+
+if (native) {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  });
+}
+
+export async function allowed(ask = false): Promise<boolean> {
+  if (!native) return false;
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Morning edition and recaps', importance: Notifications.AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync('big', { name: 'Big news', importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('weather', { name: 'Bad weather', importance: Notifications.AndroidImportance.HIGH });
+    }
+    let p = await Notifications.getPermissionsAsync();
+    if (!p.granted && ask && p.canAskAgain) p = await Notifications.requestPermissionsAsync();
+    if (useStore.getState().mayRemind !== p.granted) useStore.getState().set({ mayRemind: p.granted });
+    return p.granted;
+  } catch {
+    return false;
+  }
+}
+
+const few = (list: string[], n = 3) => list.slice(0, n).join('. ');
+/** "Kochi: 24° to 31°, thunderstorms." for the day of the reminder. */
+export function weatherLine(date: Date, places: Place[], weather: Record<string, Weather>, f: boolean): string {
+  const p = places[0], w = p && weather[p.id];
+  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const d = w && now() - Date.parse(w.at) < 36 * 3.6e6 ? w.days.find((x) => x.date === key) : undefined;
+  return d ? `${p.name}: ${degrees(d.low, f)} to ${degrees(d.high, f)}, ${skyName(d.sky).toLowerCase()}.` : '';
+}
+/** The words of each reminder. `live` is false for days we cannot know yet. */
+export function wording(kind: Kind, e: Edition | undefined, read: Record<string, number>, live: boolean, picks: Choice[] = []): { title: string; body: string } {
+  const stories = (e?.stories ?? []).filter((s) => likes(s.topic, picks));
+  const left = stories.filter((s) => markOf(s, read, e?.mode) !== 'read');
+  if (kind === 'morning') {
+    return { title: 'Your morning edition', body: live && stories.length ? `${few(stories.map((s) => s.headline), 2)}.` : 'The stories the world is talking about, in plain words.' };
+  }
+  if (kind === 'evening') {
+    if (!live || !stories.length) return { title: 'The day around the world', body: 'Your recap is ready: what happened, what you read and what you missed.' };
+    const done = stories.length - left.length;
+    const start = done === 0 ? `${stories.length} stories today.` : left.length ? `You read ${done} of ${stories.length}.` : 'You read everything today.';
+    return { title: `${weekday(now())} around the world`, body: `${start} ${left.length ? `Still to read: ${few(left.map((s) => s.headline), 2)}.` : 'Here is the day in one page.'}` };
+  }
+  const t = e?.week?.threads.map((x) => x.title) ?? [];
+  return { title: 'Your week in one page', body: live && t.length ? `${few(t)}. See how each story moved, day by day.` : 'How the big stories moved, day by day, with a short quiz.' };
+}
+
+let planning: Promise<void> | null = null;
+/** Sets the next two weeks of reminders. Runs after each update, so tonight's recap has today's news in it. */
+export function plan(): Promise<void> {
+  planning ??= doPlan().catch(() => {}).finally(() => { planning = null; });
+  return planning;
+}
+async function doPlan() {
+  if (!native) return;
+  const { settings, edition, read, places, weather, picks } = useStore.getState();
+  if (!(await allowed())) return;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const t = now();
+  const add = async (kind: Kind, date: Date, live: boolean) => {
+    const w = wording(kind, edition, read, live, picks);
+    const sky = kind === 'morning' ? weatherLine(date, places, weather, usesFahrenheit(settings.fahrenheit)) : '';
+    await Notifications.scheduleNotificationAsync({
+      content: { ...w, body: [sky, w.body].filter(Boolean).join(' '), data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: CHANNEL },
+    });
+  };
+  for (let d = 0; d < 14; d++) {
+    if (settings.morning.on) await add('morning', nextAt(settings.morning.at, t, d), d === 0);
+    if (settings.evening.on) await add('evening', nextAt(settings.evening.at, t, d), d === 0);
+    if (settings.weekly.on) {
+      const w = nextAt(settings.weekly.at, t, d);
+      if (w.getDay() === 0) await add('weekly', w, d === 0);
+    }
+  }
+}
+
+/** Shows what a reminder looks like: a real one on a phone, a banner in the web preview. */
+export async function example(kind: Kind) {
+  const { edition, read, set, say, picks } = useStore.getState();
+  const w = wording(kind, edition, read, true, picks);
+  if (native && (await allowed(true))) {
+    await Notifications.scheduleNotificationAsync({
+      content: { ...w, data: { open: kind === 'morning' ? 'today' : kind === 'evening' ? 'day' : 'week' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: CHANNEL },
+    });
+    say('Coming in two seconds');
+  } else {
+    set({ alert: { title: w.title, body: w.body, period: kind === 'evening' ? 'day' : kind === 'weekly' ? 'week' : undefined, key: Date.now() } });
+  }
+}
+
+/** One alert when a story is new and most of the world is covering it. Two a day at most. */
+export async function bigNews(e: Edition, fresh: string[]) {
+  const { settings, read } = useStore.getState();
+  if (!native || !settings.big || !(await allowed())) return;
+  const sent = (await Notifications.getPresentedNotificationsAsync().catch(() => [])).filter((n) => n.request.content.data?.big).length;
+  const top = e.stories.slice(0, 3).find((s) => fresh.includes(s.id) && !read[s.id] && s.nations >= 8);
+  if (!top || sent >= 2) return;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: top.headline, body: top.summary, data: { open: 'today', story: top.id, big: true } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'big' },
+  });
+}
+
+/** Heavy rain, storms, great heat or strong wind at one of the reader's places within a day. Each only once, three a day at most. */
+export async function badWeather() {
+  const { settings, places, weather, warned, set } = useStore.getState();
+  if (!native || !settings.storms || !places.length || !(await allowed())) return;
+  const f = usesFahrenheit(settings.fahrenheit), t = now();
+  const kept = Object.fromEntries(Object.entries(warned).filter(([, at]) => t - at < 3 * 864e5));
+  let room = 3 - Object.values(kept).filter((at) => t - at < 864e5).length;
+  for (const p of places) {
+    const w = weather[p.id];
+    if (!w || t - Date.parse(w.at) > 3 * 3.6e6) continue;
+    const news = [
+      ...w.warnings.filter((x) => x.severe).map((x) => ({ key: x.title, title: x.title, text: 'Official warning of the National Weather Service.' })),
+      ...headsUp(w, f).filter((h) => !h.key.startsWith('air')),
+    ].filter((x) => !kept[`${p.id} ${x.key}`]);
+    for (const x of news) {
+      if (room <= 0) break;
+      room--;
+      kept[`${p.id} ${x.key}`] = t;
+      await Notifications.scheduleNotificationAsync({
+        content: { title: `${x.title} in ${p.name}`, body: x.text, data: { open: 'weather' } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'weather' },
+      });
+    }
+  }
+  set({ warned: kept });
+}
+
+export function openFrom(data: Record<string, unknown> | undefined) {
+  const { set } = useStore.getState();
+  if (data?.open === 'day' || data?.open === 'week') set({ tab: 'recap', recap: data.open });
+  else if (data?.open === 'weather') set({ tab: 'world', world: 'earth' });
+  else set({ tab: 'today', visit: undefined, unread: false, jump: typeof data?.story === 'string' ? data.story : undefined });
+}
+export function listenForTaps(): () => void {
+  if (!native) return () => {};
+  const first = Notifications.getLastNotificationResponse();
+  if (first) openFrom(first.notification.request.content.data as Record<string, unknown>);
+  const sub = Notifications.addNotificationResponseReceivedListener((r) => openFrom(r.notification.request.content.data as Record<string, unknown>));
+  return () => sub.remove();
+}
+
+/** Asks the phone for permission and switches the evening and Sunday recaps on. */
+export async function turnOnRecaps(): Promise<void> {
+  const { settings, setSettings, set, say } = useStore.getState();
+  set({ offered: true });
+  if (!native) return void example('evening');
+  if (!(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.');
+  setSettings({ evening: { ...settings.evening, on: true }, weekly: { ...settings.weekly, on: true } });
+  await plan();
+  say(`Your recap comes at ${settings.evening.at}`);
+}

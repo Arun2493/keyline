@@ -1,0 +1,53 @@
+// Makes the web version of the app for newsroom/web. The newsroom puts it online at /app, next to the edition.
+// People can open it in any browser and add it to their home screen.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+const from = 'dist-web', to = 'newsroom/web';
+execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', from], { stdio: 'inherit', env: { ...process.env, EXPO_PUBLIC_EDITION_URL: '../edition.json', CI: '1' } });
+rmSync(to, { recursive: true, force: true });
+mkdirSync(join(to, 'fonts'), { recursive: true });
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+let code = readFileSync(walk(join(from, '_expo')).find((f) => f.endsWith('.js')), 'utf8');
+for (const f of walk(join(from, 'assets')).filter((x) => x.endsWith('.ttf'))) {
+  const short = basename(f).replace(/\.[0-9a-f]{32}\.ttf$/, '.ttf');
+  cpSync(f, join(to, 'fonts', short));
+  code = code.split('/' + f.slice(from.length + 1)).join(`./fonts/${short}`);
+}
+if (/"\/assets\//.test(code)) throw new Error('A file is missing from the web version');
+writeFileSync(join(to, 'app.js'), code);
+cpSync('src/data/places.json', join(to, 'places.json'));
+for (const n of ['icon-192.png', 'icon-512.png', 'icon.png']) cpSync(join('store/web', n), join(to, n));
+const preview = readFileSync('tools/make-preview.mjs', 'utf8');
+const mark = /<svg viewBox="0 0 1024 1024" width="116"[\s\S]*?<\/svg>/.exec(preview)[0];
+const css = /<style>([\s\S]*?)<\/style>/.exec(preview)[1];
+writeFileSync(join(to, 'manifest.webmanifest'), JSON.stringify({ name: 'Keyline', short_name: 'Keyline', description: 'World news in plain words, with the key line highlighted.', start_url: './', scope: './', display: 'standalone', background_color: '#1B3BD6', theme_color: '#1B3BD6', icons: [192, 512].map((n) => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })) }));
+writeFileSync(join(to, 'index.html'), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keyline</title>
+<meta name="description" content="World news in plain words, with the key line highlighted. Updated every hour.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181C" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Keyline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>${css}</style>
+</head>
+<body>
+<div id="wait">${mark}Getting the news</div>
+<noscript>Keyline needs JavaScript.</noscript>
+<div id="root"></div>
+<script src="./app.js" defer></script>
+<script>
+new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
+</script>
+</body>
+</html>
+`);
+if (existsSync(from)) rmSync(from, { recursive: true, force: true });
+console.log('Web version in', to, walk(to).length, 'files,', Math.round(walk(to).reduce((n, f) => n + readFileSync(f).length, 0) / 1024), 'KB');

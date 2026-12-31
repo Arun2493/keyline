@@ -1,0 +1,293 @@
+import React, { useState } from 'react';
+import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Choose } from '../components/Choose';
+import { Where } from '../components/Where';
+import { DotMap } from '../components/DotMap';
+import { sceneFor } from '../components/OpinionCard';
+import { MAX_WIDTH, Sheet } from '../components/Sheet';
+import { Drawing } from '../components/StoryArt';
+import { StoryThumb } from '../components/StoryPicture';
+import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
+import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL } from '../config';
+import { findFeed, readMine } from '../lib/edition';
+import { countryName, REGIONS, regionOf, regionsOf } from '../lib/geo';
+import { reportMistake } from '../lib/links';
+import { OWNER_LABEL, ownerOf } from '../lib/owners';
+import { placeNote } from '../lib/places';
+import { allowed, example, plan } from '../lib/reminders';
+import { SOURCES } from '../lib/sources';
+import { now } from '../lib/time';
+import { choiceList, homeOf, isStory, useStore } from '../store';
+import { F, MARKER, TEXT_STEPS, useTheme } from '../theme';
+import type { Opinion, Story } from '../types';
+
+type Page = 'where' | 'choose' | 'saved' | 'sites' | 'how' | 'privacy' | null;
+const TIMES = { morning: ['06:30', '07:30', '08:30', '09:30'], evening: ['18:30', '19:30', '20:30', '21:30'], weekly: ['10:00', '16:00', '18:00', '20:00'] };
+const KINDS = [
+  { key: 'evening', name: 'Evening recap', note: 'The day around the world, what you read and what you missed' },
+  { key: 'weekly', name: 'Sunday week recap', note: 'How each big story moved, with a short quiz' },
+  { key: 'morning', name: 'Morning edition', note: 'The first stories of the day' },
+] as const;
+
+export function You() {
+  const { c, sz } = useTheme();
+  const inset = useSafeAreaInsets();
+  const s = useStore();
+  const { settings, setSettings } = s, home = homeOf(s);
+  const [page, setPage] = useState<Page>(null);
+  const [word, setWord] = useState('');
+  const input = { flex: 1, height: 48, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any;
+  const addWord = () => { s.follow(word); setWord(''); };
+  const turn = async (k: (typeof KINDS)[number]['key'], on: boolean) => {
+    if (on && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.');
+    setSettings({ [k]: { ...settings[k], on } });
+    setTimeout(() => void plan(), 50);
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: MARKER.science, paddingTop: inset.top }}>
+    <StatusBar style="dark" />
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+      <View style={{ backgroundColor: MARKER.science, paddingTop: 10, paddingHorizontal: 22, paddingBottom: 24 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Txt size={38} lh={44} font="extra" tight color="#000000" accessibilityRole="header" style={{ flex: 1 }}>You</Txt>
+          <Press label="Close" onPress={() => { tick(); s.set({ tab: s.from && s.from !== 'you' ? s.from : 'today' }); }} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.55)', alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={21} weight={2.4} color="#000000" /></Press>
+        </View>
+        <YourWorld />
+      </View>
+      <View style={{ paddingHorizontal: 22 }}>
+
+      <H>Saved for later</H>
+      {s.saved.length ? s.saved.slice(0, 3).map((x) => <SavedRow key={x.id} x={x} />) : <Note>Tap the bookmark on a story to keep it here. Saved stories work without internet.</Note>}
+      {s.saved.length > 3 ? <Row title={`See all ${s.saved.length}`} onPress={() => setPage('saved')} /> : null}
+
+      <H>Your place</H>
+      <Row icon="map-pin" title={home ? `${home.name}, ${placeNote(home)}` : 'Set your place'} note={home ? 'Its weather and news are under World, Near you' : 'For local news, the weather and how far away things are'} onPress={() => setPage('where')} />
+
+      <H>What you want to read</H>
+      <Row title={choiceList(s.picks)} note="Choose as many topics and places as you like" onPress={() => setPage('choose')} />
+
+      <H>Follow</H>
+      <Note>Stories about these come first. Add any word, person or place.</Note>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingLeft: 14, paddingRight: 6, marginTop: 8 }}>
+        <TextInput value={word} onChangeText={setWord} onSubmitEditing={addWord} placeholder="For example: chips, Kenya, cricket" placeholderTextColor={c.soft} returnKeyType="done" accessibilityLabel="Add something to follow" style={input} />
+        <Press label="Follow" onPress={addWord} disabled={!word.trim()} style={{ width: 40, height: 40, borderRadius: 6, backgroundColor: word.trim() ? c.pen : c.tick, alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" color="#FFFFFF" /></Press>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 10 }}>
+        {s.follows.map((w) => (
+          <Press key={w} label={`Stop following ${w}`} onPress={() => { tick(); s.unfollow(w); }} style={{ backgroundColor: MARKER.world, minHeight: 38, paddingHorizontal: 12, flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Txt size={16} lh={21} font="bold" color="#000000">{w}</Txt><Icon name="x" size={16} color="#000000" weight={2.6} />
+          </Press>
+        ))}
+      </View>
+
+      <H>Reminders</H>
+      {KINDS.map((k) => (
+        <View key={k.key} style={{ paddingVertical: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Txt size={17} lh={23} font="bold">{k.name}</Txt>
+              <Txt size={14.5} lh={20} color={c.soft}>{k.note}</Txt>
+            </View>
+            <Toggle on={settings[k.key].on && s.mayRemind !== false} onPress={() => void turn(k.key, !(settings[k.key].on && s.mayRemind !== false))} label={k.name} />
+          </View>
+          {settings[k.key].on && s.mayRemind !== false ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              {TIMES[k.key].map((t) => <Chip key={t} on={settings[k.key].at === t} onPress={() => { setSettings({ [k.key]: { on: true, at: t } }); setTimeout(() => void plan(), 50); }}>{t}</Chip>)}
+              <Press label={`Show an example of the ${k.name}`} onPress={() => void example(k.key)} hit={8} style={{ paddingHorizontal: 6 }}><Txt size={15} lh={21} font="bold" color={c.pen}>Show me one</Txt></Press>
+            </View>
+          ) : null}
+          <Line1 style={{ marginTop: 4 }} />
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Txt size={17} lh={23} font="bold">Big news</Txt>
+          <Txt size={14.5} lh={20} color={c.soft}>Only when most of the world covers a story. Two a day at most.</Txt>
+        </View>
+        <Toggle on={settings.big && s.mayRemind !== false} onPress={async () => { if (!(settings.big && s.mayRemind !== false) && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.'); setSettings({ big: !(settings.big && s.mayRemind !== false) }); }} label="Big news" />
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingTop: 16 }}>
+        <View style={{ flex: 1 }}>
+          <Txt size={17} lh={23} font="bold">Bad weather</Txt>
+          <Txt size={14.5} lh={20} color={c.soft}>{s.places.length ? `Storms, heavy rain, great heat or strong wind in ${s.places.length > 2 ? 'your places' : s.places.map((p) => p.name).join(' and ')}` : 'Storms, heavy rain, great heat or strong wind at your places. Choose them under World, Earth now.'}</Txt>
+        </View>
+        <Toggle on={settings.storms && s.mayRemind !== false} onPress={async () => { const on = settings.storms && s.mayRemind !== false; if (!on && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.'); setSettings({ storms: !on }); }} label="Bad weather" />
+      </View>
+
+      <H>Reading</H>
+      <Label>Text size</Label>
+      <Chips>{TEXT_STEPS.map((_, i) => <Chip key={i} on={settings.textSize === i} onPress={() => setSettings({ textSize: i })}>{['Small', 'Normal', 'Large', 'Extra large'][i]}</Chip>)}</Chips>
+      <Label>Colours</Label>
+      <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'Light', dark: 'Dark' }[t]}</Chip>)}</Chips>
+      <Label>Reading aloud</Label>
+      <Chips>{[0.85, 1, 1.2].map((v, i) => <Chip key={v} on={settings.speech === v} onPress={() => setSettings({ speech: v })}>{['Slow', 'Normal', 'Fast'][i]}</Chip>)}</Chips>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 18 }}>
+        <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Show photos</Txt><Txt size={14.5} lh={20} color={c.soft}>Off saves data. You get drawings instead.</Txt></View>
+        <Toggle on={settings.pictures} onPress={() => setSettings({ pictures: !settings.pictures })} label="Show photos" />
+      </View>
+
+      <H>About</H>
+      <Row icon="newspaper" title="News sites" note="See who we read, or add a site of your own" onPress={() => setPage('sites')} /><Line1 />
+      <Row icon="info" title={`How ${APP_NAME} works`} onPress={() => setPage('how')} /><Line1 />
+      <Row icon="user" title="Privacy" note="No account, no ads, no tracking" onPress={() => setPage('privacy')} /><Line1 />
+      <Row icon="mail" title="Contact us" note={PREVIEW ? 'Your own address goes here' : SUPPORT_EMAIL} onPress={() => void reportMistake()} />
+      <Note>{`${APP_NAME} is published by ${PUBLISHER_NAME}.`}</Note>
+
+      <Sheet open={page === 'saved'} onClose={() => setPage(null)} title="Saved for later" tall>{s.saved.map((x) => <SavedRow key={x.id} x={x} onOpen={() => setPage(null)} />)}</Sheet>
+      <Where open={page === 'where'} onClose={() => setPage(null)} />
+      <Choose open={page === 'choose'} onClose={() => setPage(null)} />
+      <Sites open={page === 'sites'} onClose={() => setPage(null)} />
+      <Sheet open={page === 'how'} onClose={() => setPage(null)} title={`How ${APP_NAME} works`} tall><How /></Sheet>
+      <Sheet open={page === 'privacy'} onClose={() => setPage(null)} title="Privacy" tall><Privacy /></Sheet>
+      </View>
+    </ScrollView>
+    </View>
+  );
+}
+
+/** The countries you have read about light up. The parts that stay dark are one tap away. */
+function YourWorld() {
+  const width = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44;
+  const { been, read, edition, set } = useStore();
+  const month = now() - 31 * 864e5, lit = Object.keys(been).filter((iso) => been[iso] > month && countryName(iso));
+  const stories = Object.values(read).filter((t) => t > month).length, seen = new Set(lit.map(regionOf));
+  const has = (key: string) => (edition?.stories ?? []).some((x) => x.topic !== 'entertainment' && !read[x.id] && regionsOf(x.countries).includes(key as never));
+  const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
+  return (
+    <View style={{ gap: 12, paddingTop: 6 }}>
+      <DotMap lit={lit} width={width} color="#000000" dim="rgba(0,0,0,0.17)" />
+      <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} this month.` : 'Every story you read lights up its country here.'}</Txt>
+      {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${stories} ${stories === 1 ? 'story' : 'stories'} so far. ${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
+      {next && lit.length ? <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${next.key}`], unread: false }); }}>{`Read about ${inText(next)}`}</Button>
+        : lit.length ? null : <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: undefined, unread: false }); }}>Read the first one</Button>}
+    </View>
+  );
+}
+const inText = (r: { key: string; name: string }) => (r.key === 'middle-east' ? 'the Middle East' : r.name);
+const names = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}`);
+
+const H = ({ children }: { children: string }) => <Txt size={22} lh={27} font="extra" tight accessibilityRole="header" style={{ paddingTop: 32, paddingBottom: 4 }}>{children}</Txt>;
+const Label = ({ children }: { children: string }) => <Txt size={16} lh={22} font="bold" style={{ paddingTop: 14, paddingBottom: 8 }}>{children}</Txt>;
+const Note = ({ children }: { children: string }) => { const { c } = useTheme(); return <Txt size={15} lh={22} color={c.soft} style={{ paddingTop: 6 }}>{children}</Txt>; };
+const Chips = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
+function Chip({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
+  const { c } = useTheme();
+  return (
+    <Press role="radio" selected={on} label={children} onPress={() => { tick(); onPress(); }} style={{ minHeight: 42, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? c.ink : c.surface }}>
+      <Txt size={15.5} lh={21} font="bold" color={on ? c.bg : c.soft}>{children}</Txt>
+    </Press>
+  );
+}
+
+function SavedRow({ x, onOpen }: { x: Story | Opinion; onOpen?: () => void }) {
+  const { c } = useTheme();
+  const { set, toggleSaved, edition } = useStore();
+  const story = isStory(x);
+  const inDeck = story && edition?.stories.some((e) => e.id === x.id);
+  const open = () => {
+    onOpen?.();
+    if (inDeck) set({ tab: 'today', jump: x.id });
+    else if (story) setTimeout(() => set({ explain: { id: x.id } }), onOpen ? 260 : 0);
+  };
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Press onPress={story ? open : undefined} href={story ? undefined : (x as Opinion).url} label={x.headline} style={{ flex: 1, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          {story ? <StoryThumb story={x} width={74} height={66} /> : <View style={{ borderRadius: 8, overflow: 'hidden' }}><Drawing art={sceneFor(x as Opinion, x.headline, x.summary)} marker={(x as Opinion).kind === 'Magazine' ? MARKER[x.topic] : '#1B3BD6'} width={74} height={66} chalk={(x as Opinion).kind !== 'Magazine'} /></View>}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt size={17} lh={23} font="semi">{x.headline}</Txt>
+            <Txt size={14} lh={19} color={c.soft}>{story ? x.place : `${(x as Opinion).kind}, ${(x as Opinion).outlet}`}</Txt>
+          </View>
+        </Press>
+        <Press label="Remove from saved" onPress={() => toggleSaved(x)} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="trash-2" size={19} color={c.soft} /></Press>
+      </View>
+      <Line1 />
+    </View>
+  );
+}
+
+function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { c, sz } = useTheme();
+  const s = useStore();
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const add = async () => {
+    if (!url.trim() || busy) return;
+    if (PREVIEW) return s.say('Adding sites works in the phone app, not in this preview.');
+    setBusy(true);
+    try {
+      const f = await findFeed(url);
+      if (!s.mySources.some((m) => m.url === f.url)) s.set({ mySources: [f, ...s.mySources] });
+      setUrl('');
+      s.say(`Added ${f.name}`);
+      await readMine();
+    } catch {
+      s.say('No news feed found there. Try the site’s front page.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const list = PREVIEW || s.edition?.mode === 'newsroom'
+    ? [...new Map((s.edition ? [...s.edition.stories.flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
+    : [...new Map(SOURCES.map((r) => [r.outlet, r])).values()];
+  return (
+    <Sheet open={open} onClose={onClose} title="News sites" tall>
+      <Txt size={17} lh={23} font="bold">Add your own</Txt>
+      <Txt size={15} lh={21} color={c.soft}>Paste any news site, blog or magazine. Its stories show under “My sites”.</Txt>
+      <View style={{ flexDirection: 'row', gap: 8, paddingTop: 10, alignItems: 'center' }}>
+        <TextInput value={url} onChangeText={setUrl} onSubmitEditing={() => void add()} placeholder="example.com" placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Website address"
+          style={{ flex: 1, minWidth: 0, height: 48, borderRadius: 8, backgroundColor: c.surface, paddingHorizontal: 14, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
+        <Button onPress={() => void add()}>{busy ? 'Looking' : 'Add'}</Button>
+      </View>
+      {s.mySources.map((m) => (
+        <Row key={m.url} title={m.name} note={m.url.replace(/^https?:\/\//, '')} right={<Press label={`Remove ${m.name}`} onPress={() => { const rest = s.mySources.filter((x) => x.url !== m.url); s.set({ mySources: rest, ...(rest.length ? {} : { picks: s.picks.filter((p) => p !== 'mine') }) }); setTimeout(() => void readMine(), 50); }}><Icon name="trash-2" size={19} color={c.soft} /></Press>} />
+      ))}
+      <Txt size={17} lh={23} font="bold" style={{ paddingTop: 24 }}>Where the stories come from</Txt>
+      <Txt size={15} lh={21} color={c.soft} style={{ paddingBottom: 6 }}>{list.length} outlets in this edition. Switch off any you do not want.</Txt>
+      {list.map((r) => {
+        const owner = ownerOf(r.outlet);
+        return (
+          <View key={r.outlet}>
+            <Row title={r.outlet} note={[countryName(r.country), owner && OWNER_LABEL[owner]].filter(Boolean).join(', ')} right={<Toggle on={!s.outletsOff.includes(r.outlet)} onPress={() => s.toggleOutlet(r.outlet)} label={r.outlet} />} />
+            <Line1 />
+          </View>
+        );
+      })}
+    </Sheet>
+  );
+}
+
+const P = ({ children }: { children: React.ReactNode }) => <Txt size={17} lh={26} style={{ paddingBottom: 14 }}>{children}</Txt>;
+function How() {
+  const ai = PREVIEW || !!EDITION_URL;
+  return (
+    <>
+      <P>Every hour we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
+      <P>No outlet speaks alone for the world. At most one story in five may come from a single outlet, and no outlet may be the only source of more than two. Exceptions are quiet parts of the world where only one outlet reports.</P>
+      {ai ? <P>AI then writes each story in plain words, using only what the listed outlets report. AI can make mistakes. Tap the list button on any story to read the original reports.</P>
+        : <P>The words on each story come from the outlet named under it. Tap the list button to read the full report on the outlet’s own site.</P>}
+      {PREVIEW ? <P>This preview is one fixed edition, written by Claude on 30 December 2026 from the outlets listed on each story.</P> : null}
+      <P>Editorials and magazine pieces are opinions. They have their own pages and colours so you can always tell them from news. Where we can, we show the other side.</P>
+      <P>We name who pays for an outlet when we are sure: a government, a public broadcaster, a non-profit or a private owner.</P>
+      {ai ? <P>Photos come from Wikimedia Commons under free licences, with the photographer’s name on each. A line on every photo says what it shows, because many come from an archive and not from the event itself. When no photo fits a story, you see a drawing.</P>
+        : <P>Photos come from the outlet named on them. When there is no photo, you see a drawing.</P>}
+      <P>See a mistake? Use “Report a mistake” on the story. It goes straight to the publisher.</P>
+      <P>Weather: Open-Meteo, MET Norway and the US National Weather Service. Nature: USGS, NASA and GDACS. Towns: GeoNames, CC BY 4.0. Maps: Natural Earth. Icons: Lucide. Typefaces: Schibsted Grotesk and Newsreader.</P>
+    </>
+  );
+}
+function Privacy() {
+  return (
+    <>
+      <P>{APP_NAME} has no accounts, no ads and no tracking. Nothing about you comes to us.</P>
+      <P>What you read, save and follow, and the places you choose, stay on this phone. Delete the app and it is gone.</P>
+      <P>To show the news, your phone downloads text and photos from the internet. Like any website, those servers can see your IP address. For the weather, it asks a weather service about the places you chose.</P>
+      <P>If you let the app find your place, the phone tells it roughly where you are. The app looks for the nearest town on the phone, keeps only that town, and never sends your position to anyone. A weather service is asked for the weather of the town, and your phone reads a few news sites of that area. You can forget your place at any time under You. When you open an article, X or a search, you are on that company’s site and its own rules apply.</P>
+      <P>Reminders are made on your phone. No message leaves it.</P>
+      {PREVIEW ? null : <P>{`Questions: ${SUPPORT_EMAIL}. The full policy is at ${SITE_URL}/privacy.html`}</P>}
+    </>
+  );
+}

@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist*/
+site/
+preview-site/
+android/
+ios/
+newsroom/.cache/
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+.env*
+.DS_Store

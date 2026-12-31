@@ -1,0 +1,51 @@
+# Makes a test version of the Android app that you can install straight from your phone.
+# Start it by hand: Actions, Android test app, Run workflow. Then open the Releases page on your phone.
+name: Android test app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-test
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Get the building blocks
+        run: npm ci
+
+      - name: Give the test app its own name, so it can sit next to the one from the store
+        run: node tools/test-app.mjs
+
+      - name: Make the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the app
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Put it on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk keyline-test.apk
+          gh release view test-app > /dev/null 2>&1 || gh release create test-app --prerelease --title "Keyline test app" --notes "For trying the app on an Android phone. Tap keyline-test.apk, then open the download. This version is not for the store."
+          gh release upload test-app keyline-test.apk --clobber

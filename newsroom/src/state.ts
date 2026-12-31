@@ -1,0 +1,79 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { DayRecap, EarthEvent, FactCheck, Opinion, Story, WeekRecap } from '../../src/types';
+import { settings } from './settings';
+
+/** What we remember about a story but do not send to phones. */
+export interface Own {
+  /** Searches for a photo, and when we last looked for one. */
+  photos?: string[]; looked?: number;
+  lookup?: string[]; dates?: { date: string; text: string }[];
+}
+/** One story we wrote, with the articles it was written from. */
+export interface Brief {
+  story: Story & Own;
+  /** Ids of every article that belongs to the story. */
+  articles: string[];
+  /** How many of them there were when we last wrote it. */
+  wroteFrom: number;
+  wroteAt: number;
+  score: number;
+}
+export interface State {
+  version: 1;
+  briefs: Record<string, Brief>;
+  opinions: Record<string, { opinion: Opinion | null; at: number }>;
+  /** English headline and gist of articles in other languages. */
+  gists: Record<string, { title: string; gist: string; at: number }>;
+  facts: Record<string, { fact: FactCheck | null; at: number }>;
+  /** The first lines of Wikipedia articles. */
+  intros: Record<string, { title: string; text: string; url: string; at: number } | { text: ''; at: number }>;
+  /** When we first saw articles that carry no date. */
+  firstSeen: Record<string, number>;
+  /** How many hours in a row a feed has failed. */
+  fails: Record<string, number>;
+  spent: { day: string; usd: number };
+  x: { day: string; stories: number };
+  day?: { recap: DayRecap; at: number };
+  week?: { recap: WeekRecap; at: number };
+  earth?: { list: EarthEvent[]; at: number };
+  /** Feeds of local news sites that are gone. We look once a day. */
+  local?: { gone: string[]; at: number };
+}
+
+const fresh = (): State => ({ version: 1, briefs: {}, opinions: {}, gists: {}, facts: {}, intros: {}, firstSeen: {}, fails: {}, spent: { day: '', usd: 0 }, x: { day: '', stories: 0 } });
+const file = () => join(settings.cache, 'state.json');
+
+/** Yesterday's memory: from the cache, or from the published site when the cache is gone. */
+export async function loadState(): Promise<{ state: State; from: 'cache' | 'site' | 'new' }> {
+  const good = (s: State) => s?.version === 1 && !!s.briefs;
+  try {
+    const s = JSON.parse(readFileSync(file(), 'utf8')) as State;
+    if (good(s)) return { state: { ...fresh(), ...s }, from: 'cache' };
+  } catch { /* No cache yet. */ }
+  try {
+    if (/YOURNAME/.test(settings.site)) throw new Error('No site yet');
+    const res = await fetch(`${settings.site}/state.json`, { signal: AbortSignal.timeout(20000) });
+    const s = (await res.json()) as State;
+    if (res.ok && good(s)) return { state: { ...fresh(), ...s }, from: 'site' };
+  } catch { /* First run. */ }
+  return { state: fresh(), from: 'new' };
+}
+
+const DAY = 864e5;
+export function saveState(s: State, at: number): string {
+  const keep = <T>(o: Record<string, T>, ok: (v: T) => boolean) => Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v)));
+  s.briefs = keep(s.briefs, (b) => at - Date.parse(b.story.publishedAt) < 9 * DAY);
+  s.opinions = keep(s.opinions, (o) => at - o.at < 12 * DAY);
+  s.facts = keep(s.facts, (f) => at - f.at < 25 * DAY);
+  s.intros = keep(s.intros, (i) => at - i.at < 10 * DAY);
+  s.gists = keep(s.gists, (g) => at - g.at < 4 * DAY);
+  s.firstSeen = keep(s.firstSeen, (t) => at - t < 9 * DAY);
+  const text = JSON.stringify(s);
+  mkdirSync(settings.cache, { recursive: true });
+  // Written to a second file first, so a run that stops half way never leaves half a memory.
+  writeFileSync(`${file()}.new`, text);
+  renameSync(`${file()}.new`, file());
+  return text;
+}
+export const utcDay = (t: number) => new Date(t).toISOString().slice(0, 10);

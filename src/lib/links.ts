@@ -1,0 +1,43 @@
+import { Linking, Platform, Share } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as WebBrowser from 'expo-web-browser';
+import { APP_NAME, PREVIEW, SUPPORT_EMAIL } from '../config';
+import { isStory, useStore } from '../store';
+import type { Opinion, Story } from '../types';
+import { countryName } from './geo';
+
+/** Opens the outlet's own page, with its own ads and rules, in the phone's browser view. */
+export function openLink(url: string) {
+  if (Platform.OS === 'web') return;
+  WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() => Linking.openURL(url).catch(() => {}));
+}
+
+export async function shareItem(x: Story | Opinion) {
+  const url = isStory(x) ? x.sources[0]?.url : x.url;
+  const line = x.keyline ? x.keyline.replace(/^./, (m) => m.toUpperCase()) : x.summary;
+  const message = `${x.headline}\n\n${line}.\n\n${url ?? ''}\n\nFrom ${APP_NAME}`;
+  if (Platform.OS === 'web') {
+    await Clipboard.setStringAsync(message).catch(() => {});
+    useStore.getState().say('Copied. Paste it anywhere to share.');
+  } else {
+    await Share.share({ message }).catch(() => {});
+  }
+}
+
+const STOP = /^(the|a|an|and|or|of|in|on|at|to|for|from|with|its|his|her|their|new|says?|will|most|how|why|what|two|first|as|by|is|are|be|up|out|into|after|over|it|not|no)$/i;
+/** The few words that find a story anywhere else. */
+export const searchWords = (x: Story | Opinion) => {
+  const names = x.headline.replace(/[’']s\b/g, '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.test(w));
+  const place = isStory(x) && x.countries[0] ? countryName(x.countries[0]).split(' ') : [];
+  return [...new Set([...names.slice(0, 4), ...place])].slice(0, 5).join(' ');
+};
+export const xSearch = (q: string) => `https://x.com/search?q=${encodeURIComponent(q)}&f=live`;
+export const newsSearch = (q: string) => `https://news.google.com/search?q=${encodeURIComponent(q)}`;
+export const factSearch = (q: string) => `https://toolbox.google.com/factcheck/explorer/search/${encodeURIComponent(q)}`;
+
+export async function reportMistake(x?: Story | Opinion) {
+  const subject = encodeURIComponent(`${APP_NAME}: a mistake${x ? ` in "${x.headline}"` : ''}`);
+  const body = encodeURIComponent(x ? `Story: ${x.id}\n\nWhat is wrong:\n` : '');
+  if (Platform.OS === 'web') return useStore.getState().say(PREVIEW ? 'In the phone app this opens an email to you, the publisher.' : `Write to ${SUPPORT_EMAIL}`);
+  await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() => useStore.getState().say(`Write to ${SUPPORT_EMAIL}`));
+}

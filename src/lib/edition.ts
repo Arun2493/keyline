@@ -1,0 +1,153 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DIRECT_EVERY_MIN, EDITION_URL, PREVIEW } from '../config';
+import { useStore } from '../store';
+import type { Edition, Story } from '../types';
+import { remember, lastDays } from './archive';
+import type { Doc } from './cluster';
+import { editionFrom, storyFrom } from './compose';
+import { docsFrom } from './docs';
+import { dayRecap, weekRecap } from './recap';
+import { decodeBody, parseFeed } from './rss';
+import { SOURCES, Source } from './sources';
+import { leftOut } from './skip';
+import { now, setPreviewClock } from './time';
+
+const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
+
+export async function getText(url: string, ms = 12000): Promise<string> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: stop.signal, headers: { Accept: ACCEPT } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return decodeBody(await res.arrayBuffer(), res.headers.get('content-type') ?? '');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Reads every outlet, a few at a time. Outlets that fail are skipped. */
+async function readOutlets(sources: Source[], step: (done: number, total: number) => void) {
+  const at = now();
+  const news: Doc[] = [], opinion: Doc[] = [], checks: Doc[] = [], failed: string[] = [];
+  const queue = [...sources];
+  let done = 0;
+  const worker = async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      try {
+        const side = s.opinion || s.magazine;
+        (s.checks ? checks : side ? opinion : news).push(...docsFrom(await getText(s.url), s, at, s.checks ? 504 : side ? 168 : 40).map((d) => ({ ...d, magazine: s.magazine })));
+      } catch {
+        failed.push(s.outlet);
+      }
+      step(++done, sources.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  const once = <T extends { id: string }>(list: T[]) => [...new Map(list.map((x) => [x.id, x])).values()];
+  return { news: once(news), opinion: once(opinion), checks: once(checks), failed };
+}
+
+async function fromNewsroom(): Promise<Edition | 'same'> {
+  const tag = await AsyncStorage.getItem('keyline-etag').catch(() => null);
+  const has = useStore.getState().edition?.mode === 'newsroom';
+  const res = await fetch(EDITION_URL, { headers: has && tag ? { 'If-None-Match': tag } : {} });
+  if (res.status === 304) return 'same';
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const e = (await res.json()) as Edition;
+  if (e.version !== 1 || !Array.isArray(e.stories)) throw new Error('Unknown edition format');
+  const next = res.headers.get('etag');
+  if (next) await AsyncStorage.setItem('keyline-etag', next).catch(() => {});
+  return e.generatedAt === useStore.getState().edition?.generatedAt ? 'same' : e;
+}
+
+let busy: Promise<void> | null = null;
+/** Gets the latest edition. Safe to call often: it does nothing when the current one is still new. */
+export function refresh(force = false): Promise<void> {
+  busy ??= run(force).finally(() => { busy = null; });
+  return busy;
+}
+
+async function run(force: boolean) {
+  const st = useStore.getState();
+  const at = now();
+  if (PREVIEW) {
+    if (st.edition?.mode === 'preview' && st.load === 'ready') return;
+    const e = (await (await fetch('./edition.json')).json()) as Edition;
+    setPreviewClock(e.generatedAt);
+    st.set({ edition: e, load: 'ready', checkedAt: now() });
+    return;
+  }
+  const newsroom = !!EDITION_URL;
+  if (!force && st.edition && !newsroom && at - st.checkedAt < DIRECT_EVERY_MIN * 60000) return;
+  if (!st.edition) st.set({ load: 'loading' });
+  let e: Edition | 'same' | null = null;
+  if (newsroom) e = await fromNewsroom().catch(() => null);
+  // Without a newsroom, or when it is far behind, the phone reads the outlets itself.
+  const old = st.edition ? at - Date.parse(st.edition.generatedAt) : Infinity;
+  if (!e && (!newsroom || old > 6 * 3.6e6)) {
+    const mute = new Set(st.outletsOff);
+    const { news, opinion, checks } = await readOutlets(SOURCES.filter((s) => !mute.has(s.outlet) && !leftOut(s.url, st.edition?.skip)), (done, total) => st.set({ progress: { done, total } }));
+    if (news.length > 20) {
+      e = { ...editionFrom(news, opinion, at, undefined, checks), skip: st.edition?.skip };
+      await remember(e);
+      const week = await lastDays();
+      e.day = dayRecap(week, at);
+      e.week = weekRecap(week, at);
+    }
+  }
+  if (e === 'same') st.set({ load: 'ready', checkedAt: at });
+  else if (e) {
+    const before = new Set(st.edition?.stories.map((s) => s.id));
+    const fresh = before.size ? e.stories.filter((s) => !before.has(s.id)).map((s) => s.id) : [];
+    st.set({ edition: e, load: 'ready', checkedAt: at, fresh });
+    if (e.mode !== 'direct') void remember(e);
+  } else st.set({ load: st.edition ? 'offline' : 'empty' });
+  void readMine();
+}
+
+/** Reads the sites the user added. */
+export async function readMine(): Promise<void> {
+  const { mySources, set } = useStore.getState();
+  if (!mySources.length) return set({ mine: [] });
+  const at = now();
+  const lists = await Promise.all(
+    mySources.map(async (m) => {
+      try {
+        return docsFrom(await getText(m.url), { outlet: m.name, country: '', topic: 'world' }, at, 24 * 14).slice(0, 12);
+      } catch {
+        return [];
+      }
+    }),
+  );
+  const mine = lists
+    .flat()
+    .sort((a, b) => b.published - a.published)
+    .map((d) => storyFrom({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 }))
+    .filter((s): s is Story => !!s);
+  set({ mine });
+}
+
+/** Finds the news feed of a website from any address on it. */
+export async function findFeed(input: string): Promise<{ url: string; name: string }> {
+  const url = /^https?:\/\//i.test(input.trim()) ? input.trim() : `https://${input.trim()}`;
+  const root = new URL(url);
+  const tryFeed = async (u: string) => {
+    const f = parseFeed(await getText(u, 9000));
+    if (!f.items.length) throw new Error('Empty feed');
+    return { url: u, name: f.title.slice(0, 60) || root.hostname.replace(/^www\./, '') };
+  };
+  const page = await getText(url, 9000);
+  try {
+    const f = parseFeed(page);
+    if (f.items.length) return { url, name: f.title.slice(0, 60) || root.hostname };
+  } catch { /* It is a web page, so look for its feed. */ }
+  const tags = page.match(/<link[^>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>/gi) ?? [];
+  const found = tags.map((t) => /href=["']([^"']+)["']/i.exec(t)?.[1]).filter(Boolean).map((h) => new URL(h!.replace(/&amp;/g, '&'), url).href);
+  for (const u of [...found.slice(0, 3), ...['/feed/', '/rss', '/rss.xml', '/feed.xml', '/index.xml', '/atom.xml'].map((p) => root.origin + p)]) {
+    try {
+      return await tryFeed(u);
+    } catch { /* next */ }
+  }
+  throw new Error('No news feed found');
+}

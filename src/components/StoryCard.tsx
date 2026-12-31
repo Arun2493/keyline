@@ -1,0 +1,207 @@
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { fit, lines, textWidth } from '../lib/fit';
+import { countryName } from '../lib/geo';
+import { guessOf } from '../lib/guess';
+import { shareItem } from '../lib/links';
+import { ago } from '../lib/time';
+import { showName, topicName } from '../lib/topics';
+import { Mark, markOf, useStore } from '../store';
+import { MARKER, useTheme } from '../theme';
+import type { Story } from '../types';
+import { AidPanel } from './AidPanel';
+import { DotMap } from './DotMap';
+import { Numbers, People, peopleFit, Reason } from './Reason';
+import { StoryPicture } from './StoryPicture';
+import { MAX_WIDTH } from './Sheet';
+import { Shrink } from './Shrink';
+import { Button, Icon, Marked, Press, Swatch, tick, TopicTag, Txt } from './ui';
+
+export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string }) {
+  const { c } = useTheme();
+  const { markRead, markUnread } = useStore.getState();
+  const label = mark === 'read' ? 'Read' : mark === 'updated' ? 'Updated' : 'To read';
+  const color = on ?? (mark === 'read' ? c.soft : c.pen);
+  return (
+    <Press label={`${label}. Tap to change.`} hit={12} onPress={() => { tick(); if (mark === 'read') markUnread(id); else markRead(id); }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {mark === 'read' ? <Icon name="check" size={16} color={color} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: color }} />}
+      <Txt size={14} lh={19} font="semi" color={color}>{label}</Txt>
+    </Press>
+  );
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const coverage = (s: Story) => {
+  const n = s.nations > 1 ? ` in ${s.nations} countries` : '';
+  return s.outlets === 1 ? `Reported by ${s.sources[0]?.outlet}` : `Reported by ${plural(s.outlets, 'outlet', 'outlets')}${n}`;
+};
+
+/** One story as a few panels, side by side. Swipe left to understand it better. */
+export const StoryCard = memo(function StoryCard({ story, active, height, onNext }: { story: Story; active: boolean; height: number; onNext?: () => void }) {
+  const { c, k } = useTheme();
+  const win = useWindowDimensions();
+  const W = Math.min(win.width, MAX_WIDTH);
+  const mark = useStore((s) => markOf(story, s.read, s.edition?.mode));
+  const saved = useStore((s) => s.saved.some((x) => x.id === story.id));
+  const { markRead, toggleSaved, set } = useStore.getState();
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [panel, setPanel] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+    const t = setTimeout(() => markRead(story.id), 3000);
+    return () => clearTimeout(t);
+  }, [active, story.id]);
+
+  const panels: { key: string; next: string; view: React.ReactNode }[] = [
+    { key: 'what', next: '', view: <Cover story={story} width={W} height={height - FOOT} mark={mark} /> },
+  ];
+  const room = { story, width: W, height: height - FOOT };
+  if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
+  // On a small phone, or with large text, the two parts get a panel each.
+  if (story.who?.length || story.background) {
+    const both = !!story.who?.length && !!story.background;
+    if (both && !peopleFit(story, W, height - FOOT, k)) panels.push({ key: 'who', next: 'Who feels it', view: <People {...room} only="who" /> }, { key: 'root', next: 'How it began', view: <People {...room} only="root" /> });
+    else panels.push({ key: 'who', next: story.who?.length ? 'Who feels it' : 'How it began', view: <People {...room} only={both ? undefined : story.who?.length ? 'who' : 'root'} /> });
+  }
+  if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
+  if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
+  if (!story.why && story.points.length) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} /> });
+  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} /> });
+
+  const go = (i: number) => {
+    pager.current?.scrollTo({ x: i * W, animated: true });
+    if (Platform.OS === 'web') setPanel(i);
+    if (i > 0) markRead(story.id);
+  };
+  const next = panels[panel + 1];
+  // The buttons share the row with the dots, also on the narrowest phones.
+  const side = W < 380 ? 13 : 17, iconW = W < 380 ? 37 : 42;
+  const dot = W < 380 ? 5 : 6, apart = W < 380 ? 2.5 : 4, dots = panels.length * (dot + apart) + 13;
+  // The label is as large as its button allows, also when the reader chose very large text.
+  const label = next ? next.next : onNext ? 'Next story' : 'Start again', wide = W - 2 * side - 3 * iconW - dots;
+  const labelSize = fit([15, 14, 13, 12], (x) => textWidth(label, x * k, 'bold'), wide - (W < 380 ? 50 : 56));
+  const icon = { width: iconW, height: 46, alignItems: 'center', justifyContent: 'center' } as const;
+  return (
+    <View style={{ height, backgroundColor: c.bg }}>
+      <ScrollView
+        ref={pager}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const i = Math.round(e.nativeEvent.contentOffset.x / W);
+          if (i !== panel && i >= 0 && i < panels.length) { setPanel(i); if (i > 0) markRead(story.id); }
+        }}
+        style={[{ flex: 1 }, SIDEWAYS]}
+      >
+        {panels.map((p) => <View key={p.key} style={{ width: W, height: height - FOOT }}>{p.key === 'what' ? p.view : <Shrink height={height - FOOT}>{p.view}</Shrink>}</View>)}
+      </ScrollView>
+      <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: side, borderTopWidth: 1, borderTopColor: c.line }}>
+        <Press label={next ? `Next: ${next.next}` : onNext ? 'Next story' : 'Back to the start'} onPress={() => { tick(); if (next || !onNext) go(next ? panel + 1 : 0); else onNext(); }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.ink, borderRadius: 8, height: 42, paddingLeft: W < 380 ? 13 : 16, paddingRight: W < 380 ? 8 : 11, maxWidth: wide }}>
+          <Txt size={labelSize} lh={20} font="bold" color={c.bg} numberOfLines={1} style={{ flexShrink: 1 }}>{label}</Txt>
+          <Icon name={next ? 'chevron-right' : onNext ? 'chevron-down' : 'rotate-ccw'} size={next || onNext ? 19 : 16} color={c.bg} weight={2.4} />
+        </Press>
+        <View style={{ flex: 1, flexDirection: 'row', gap: apart, paddingLeft: 9 }} accessibilityLabel={`Panel ${panel + 1} of ${panels.length}`}>
+          {panels.map((p, i) => <View key={p.key} style={{ width: dot, height: dot, borderRadius: 4, backgroundColor: i === panel ? c.ink : c.tick }} />)}
+        </View>
+        <Press label={saved ? 'Remove from saved' : 'Save'} selected={saved} onPress={() => { tick(); toggleSaved(story); }} style={icon}><Icon name="bookmark" fill={saved ? c.ink : 'none'} /></Press>
+        <Press label="Share" onPress={() => void shareItem(story)} style={icon}><Icon name="share-2" size={21} /></Press>
+        <Press label="Sources, X posts and more" onPress={() => { tick(); set({ explain: { id: story.id } }); }} style={icon}><Icon name="list" /></Press>
+      </View>
+    </View>
+  );
+});
+const FOOT = 62;
+/** On the web, up and down belongs to the deck and only sideways to the panels. */
+const SIDEWAYS = Platform.OS === 'web' ? ({ touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : null;
+
+function Cover({ story, width, height, mark }: { story: Story; width: number; height: number; mark: Mark }) {
+  const { c, k } = useTheme();
+  const [box, setBox] = useState(0);
+  const marker = MARKER[story.topic];
+  // The largest text that still leaves room for the picture.
+  const need = (b: number) => lines(story.headline, b * 1.55 * k, width - 40, 'extra', true) * b * 1.78 * k + lines(story.summary, b * k, width - 40, 'medium') * b * 1.47 * k + 58 + 24 * k + 19 * k;
+  const easy = fit([18.5, 17.5, 16.5, 15.5, 14.5], need, height - Math.max(110, height * 0.27));
+  // With very large text or on a very short phone, the picture gives way first, then the text gets smaller.
+  const body = need(easy) <= height - Math.max(110, height * 0.27) ? easy : fit([14.5, 13.5, 12.5, 11.8], need, height - 74);
+  const small = body < 16;
+  // "Beverly Hills" when "Beverly Hills, United States" does not fit beside the topic and the mark.
+  const room = width - 40 - 18 - 12 - 15 - textWidth(`${story.show ? showName(story.show) : topicName(story.topic)}To read`, 14 * k, 'bold');
+  const place = textWidth(story.place, 14 * k, 'medium') <= room ? story.place : story.place.split(',')[0];
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, minHeight: 70, backgroundColor: marker }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+        <StoryPicture story={story} width={width} height={box} />
+      </View>
+      <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: small ? 10 : 16, gap: small ? 7 : 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <TopicTag topic={story.topic} show={story.show} />
+          <Txt size={14} lh={19} font="medium" color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{place}</Txt>
+          <ReadMark id={story.id} mark={mark} />
+        </View>
+        <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
+        <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} />
+        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} label={coverage(story)}>
+          <Txt size={14} lh={19} color={c.soft}>{coverage(story)}, {ago(story.updatedAt ?? story.publishedAt)}</Txt>
+        </Press>
+      </View>
+    </View>
+  );
+}
+
+function Points({ points, marker }: { points: string[]; marker: string }) {
+  return (
+    <View style={{ flex: 1, padding: 22, gap: 20, justifyContent: 'center' }}>
+      <Txt size={27} lh={31} font="extra" tight accessibilityRole="header">What others add</Txt>
+      {points.map((p, i) => {
+        const [who, ...rest] = p.split(': ');
+        return (
+          <View key={i} style={{ gap: 5 }}>
+            <Swatch color={marker} size={16}>{who}</Swatch>
+            <Txt size={17.5} lh={25}>{rest.join(': ')}</Txt>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function WordsAndWorld({ story, width, height }: { story: Story; width: number; height: number }) {
+  const { c } = useTheme();
+  const marker = MARKER[story.topic];
+  const { k } = useTheme();
+  const nations = [...new Set(story.sources.map((s) => s.country).filter(Boolean))];
+  const map = ((width - 44) * 51) / 113;
+  // The words take the room that the map leaves, as large as that allows.
+  const under = map + 24 * k + 40 * k + 48 + 36, room = width - 44;
+  const tall = (n: number, x: number) => story.words.slice(0, n).reduce((h, w) => h + x * 1.95 * k + lines(w.meaning, x * k, room - 34, 'medium') * x * 1.38 * k + 44, 0) + 46 * k;
+  const free = height - 44, showMap = !story.words.length || tall(1, 15) + under <= free;
+  const left = free - (showMap ? under : under - map);
+  const n = [3, 2, 1].find((i) => i <= story.words.length && tall(i, 15) <= left) ?? 1;
+  const b = fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => tall(n, x), left);
+  return (
+    <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', gap: 14 }}>
+      {story.words.length ? (
+        <View style={{ gap: 12 }}>
+          <Txt size={29} lh={34} font="extra" tight accessibilityRole="header">Hard words</Txt>
+          {story.words.slice(0, n).map((w) => (
+            <View key={w.term} style={{ backgroundColor: c.surface, borderRadius: 14, paddingHorizontal: 17, paddingTop: 13, paddingBottom: 15, gap: 5 }}>
+              <Swatch color={marker} size={b * 1.24} font="extra">{w.term}</Swatch>
+              <Txt size={b} lh={b * 1.38} font="medium">{w.meaning}</Txt>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View style={{ gap: 11 }}>
+        <Txt size={19} lh={24} font="extra" tight>{coverage(story)}</Txt>
+        {showMap ? <DotMap lit={nations} width={width - 44} color={c.pen} dim={c.tick} /> : null}
+        <Txt size={14} lh={20} color={c.soft} numberOfLines={2}>{nations.map(countryName).filter(Boolean).slice(0, 9).join(', ')}</Txt>
+        <Button kind="quiet" icon="list" onPress={() => useStore.getState().set({ explain: { id: story.id } })}>See their headlines and X posts</Button>
+      </View>
+    </View>
+  );
+}

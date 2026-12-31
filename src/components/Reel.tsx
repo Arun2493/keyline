@@ -1,0 +1,220 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from '../lib/move';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { fit, lines, textWidth } from '../lib/fit';
+import { regionName } from '../lib/geo';
+import { lastWeek, now, shortDay, weekday } from '../lib/time';
+import { likes, markOf, useStore } from '../store';
+import { MARKER, useTheme } from '../theme';
+import type { Story } from '../types';
+import { Rise } from './Rise';
+import { MAX_WIDTH } from './Sheet';
+import { StoryArt } from './StoryArt';
+import { focus, from } from './StoryPicture';
+import { Icon, Marked, Press, Swatch, tick, Txt } from './ui';
+
+/** One screen of the recap. With a story there is a picture behind the words, with a number there is a poster. */
+interface Slide { key: string; color: string; tag?: string; text: string; keyline?: string; title?: string; story?: Story; number?: { value: string; label: string }; steps?: { date: string; text: string }[]; all?: Story[]; end?: boolean }
+
+const count = (t: string) => t.split(/\s+/).length;
+/** Long enough to read it calmly. */
+const time = (s: Slide) => Math.min(13000, 2600 + (count(s.text) + (s.title ? 3 : 0) + (s.steps ?? []).reduce((n, x) => n + count(x.text) + 2, 0) + (s.number ? 6 : 0)) * 300);
+
+function useSlides(kind: 'day' | 'week'): Slide[] {
+  const edition = useStore((s) => s.edition), picks = useStore((s) => s.picks);
+  return useMemo(() => {
+    const story = (id?: string) => edition?.stories.find((s) => s.id === id);
+    const numbers = (list: { value: string; label: string; storyId?: string }[]) => list.map((n, i): Slide => { const s = story(n.storyId); return { key: `n${i}`, color: s ? MARKER[s.topic] : MARKER.world, text: n.label, number: n, story: s }; });
+    if (kind === 'day') {
+      const d = edition?.day;
+      if (!d) return [];
+      return [
+        { key: 'top', color: MARKER.health, title: `${weekday(now())} around the world`, text: d.lead, keyline: d.keyline, all: d.lines.flatMap((l) => story(l.storyId) ?? []) },
+        ...d.lines.map((l): Slide => { const s = story(l.storyId); return { key: l.region, color: s ? MARKER[s.topic] : MARKER.world, tag: regionName(l.region), text: l.text, story: s }; }),
+        ...numbers(d.numbers), { key: 'end', color: MARKER.health, text: '', end: true },
+      ];
+    }
+    const w = edition?.week;
+    if (!w) return [];
+    const more = w.more.filter((m) => likes(m.topic, picks));
+    return [
+      { key: 'top', color: MARKER.tech, title: lastWeek(), text: w.lead, keyline: w.keyline, all: [...w.threads.map((t) => t.storyIds[0]), ...more.map((m) => m.storyId)].flatMap((id) => story(id) ?? []) },
+      ...w.threads.map((t): Slide => ({ key: t.title, color: MARKER[t.topic], title: t.title, text: '', story: story(t.storyIds[0]), steps: t.steps })),
+      ...more.slice(0, 4).map((m, i): Slide => ({ key: `m${i}`, color: MARKER[m.topic], tag: 'Also this week', text: m.text, story: story(m.storyId) })),
+      ...numbers(w.numbers), { key: 'end', color: MARKER.tech, text: '', end: true },
+    ];
+  }, [edition?.generatedAt, kind, picks]);
+}
+
+/** How many minutes the film takes. */
+export const useLength = (kind: 'day' | 'week') => { const l = useSlides(kind); return l.length > 2 ? l.reduce((n, s) => n + (s.end ? 0 : time(s)), 0) / 60000 : 0; };
+
+/** The day or the week as a short film of pictures. It plays by itself. Tap to go on, hold to stop. */
+export function Reel({ kind }: { kind: 'day' | 'week' }) {
+  const slides = useSlides(kind);
+  const inset = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const W = Math.min(win.width, MAX_WIDTH), H = win.height;
+  const still = useReducedMotion();
+  const [i, setI] = useState(0);
+  const [held, setHeld] = useState(false);
+  const [reader, setReader] = useState(false);
+  const rest = useRef(0), since = useRef(0), down = useRef(0);
+  const p = useSharedValue(0);
+  const close = useCallback(() => useStore.getState().set({ reel: undefined }), []);
+  const go = useCallback((d: number) => setI((n) => Math.max(0, Math.min(slides.length - 1, n + d))), [slides.length]);
+  const s = slides[i];
+  useEffect(() => { void AccessibilityInfo.isScreenReaderEnabled().then(setReader).catch(() => {}); }, []);
+  useEffect(() => { if (!slides.length) close(); }, [slides.length]);
+  useEffect(() => { if (s) { rest.current = time(s); p.value = 0; } }, [i, s]);
+  useEffect(() => {
+    if (!s || s.end || held || reader) return;
+    since.current = Date.now();
+    p.value = withTiming(1, { duration: rest.current, easing: Easing.linear });
+    const t = setTimeout(() => go(1), rest.current);
+    return () => { clearTimeout(t); cancelAnimation(p); rest.current = Math.max(300, rest.current - (Date.now() - since.current)); };
+  }, [i, s, held, reader, go]);
+  // The next picture is ready before it is needed.
+  useEffect(() => { const u = slides[i + 1]?.story?.picture?.url; if (u) void Image.prefetch(u).catch(() => {}); }, [i, slides]);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [go, close]);
+  if (!s) return null;
+  const zone = (d: number, style: object) => (
+    <Press label={d > 0 ? 'Next' : 'Back'} hit={0} style={[{ position: 'absolute', top: 0, bottom: 0 }, style]}
+      onPressIn={() => { down.current = Date.now(); setHeld(true); }} onPressOut={() => setHeld(false)} onPress={() => { if (Date.now() - down.current < 350) go(d); }}><View /></Press>
+  );
+  const dark = !s.number && !s.end;
+  const fg = dark ? '#FFFFFF' : '#000000';
+  return (
+    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: dark ? '#000000' : s.color }]}>
+      {s.end ? null : s.number ? <Poster key={s.key} slide={s} width={W} top={inset.top + 74} height={H - inset.top - 74 - inset.bottom} still={still} /> : <Scene key={s.key} slide={s} width={W} height={H} bottom={inset.bottom} ms={time(s)} still={still} />}
+      {zone(-1, { left: 0, width: '32%' })}
+      {s.end ? null : zone(1, { right: 0, width: '68%' })}
+      {s.end ? <End kind={kind} onAgain={() => setI(0)} onClose={close} top={inset.top + 70} /> : null}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: inset.top + 10, left: 14, right: 14, gap: 8 }}>
+        <View style={{ flexDirection: 'row', gap: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {slides.map((x, n) => <Bar key={x.key} state={n < i || s.end ? 'done' : n === i ? 'now' : 'next'} p={p} color={fg} />)}
+        </View>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Txt size={14.5} lh={20} font="bold" color={fg}>{kind === 'day' ? 'The day' : 'The week'}</Txt>
+          <Press label="Close" onPress={() => { tick(); close(); }} style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.5)' }}><Icon name="x" size={22} weight={2.6} color={fg} /></Press>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Bar({ state, p, color }: { state: 'done' | 'now' | 'next'; p: { value: number }; color: string }) {
+  const w = useAnimatedStyle(() => ({ width: `${(state === 'done' ? 1 : state === 'now' ? p.value : 0) * 100}%` }));
+  return <View style={{ flex: 1, height: 3.5, borderRadius: 2, overflow: 'hidden', backgroundColor: color === '#FFFFFF' ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.2)' }}><Animated.View style={[{ height: '100%', backgroundColor: color }, w]} /></View>;
+}
+
+/** A picture that fills the screen and moves very slowly, with the words on it. */
+function Scene({ slide: s, width, height, bottom, ms, still }: { slide: Slide; width: number; height: number; bottom: number; ms: number; still: boolean }) {
+  const { k } = useTheme();
+  const pictures = useStore((x) => x.settings.pictures);
+  const [tried, setTried] = useState(0);
+  const pic = pictures ? s.story?.picture : undefined, uri = [pic?.url, pic?.back].filter(Boolean)[tried] as string | undefined;
+  const z = useSharedValue(1);
+  useEffect(() => { if (!still) z.value = withTiming(1.09, { duration: ms + 600, easing: Easing.linear }); }, []);
+  const zoom = useAnimatedStyle(() => ({ transform: [{ scale: z.value }] }));
+  const room = width - 44, steps = s.steps ?? [], tall = steps.length > 0;
+  // A picture is wide and a phone is high, so the picture keeps the upper part and the words get the rest.
+  const size = fit([31, 29, 27, 25, 23, 21, 19], (x) => lines(s.text || ' ', x * k, room, 'bold', true) * x * 1.24 * k, height * (s.title ? 0.27 : 0.32));
+  const small = fit([18, 17, 16, 15, 14, 13], (x) => steps.reduce((n, t) => n + lines(t.text, x * k, room - 86, 'medium') * x * 1.38 * k + 12, 0), height * 0.44);
+  // The picture reaches down to where the words begin.
+  const words = steps.reduce((n, t) => n + lines(t.text, small * k, room - 86, 'medium') * small * 1.38 * k + 12, 0) + lines(s.title ?? '', 33 * k, room, 'extra', true) * 37 * k + 74 + bottom;
+  const box = Math.round(tall ? Math.max(height * 0.3, Math.min(height * 0.62, height - words + 34)) : height * 0.68);
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <View style={{ height: box, overflow: 'hidden', backgroundColor: s.color }}>
+        <Animated.View style={[{ width, height: box }, zoom]}>
+          {s.all ? <Mosaic list={s.all} width={width} height={box} /> : uri ? <Image source={from(uri)} style={{ width, height: box }} contentFit="cover" contentPosition={focus(pic?.focusY)} onError={() => setTried((n) => n + 1)} accessibilityLabel={pic?.caption} /> : s.story ? <StoryArt story={s.story} width={width} height={box} /> : null}
+        </Animated.View>
+        <Svg width={width} height={box} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="up" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity={0.62} /><Stop offset="0.24" stopColor="#000000" stopOpacity={0} /><Stop offset="0.52" stopColor="#000000" stopOpacity={0} /><Stop offset="1" stopColor="#000000" stopOpacity={1} /></LinearGradient>
+          </Defs>
+          <Rect width={width} height={box} fill="url(#up)" />
+        </Svg>
+      </View>
+      <View style={{ position: 'absolute', left: 22, right: 22, bottom: bottom + 26, gap: 12 }}>
+        <Rise>
+          {s.title ? <Txt size={tall ? 33 : 40} lh={tall ? 37 : 43} font="extra" tight color="#FFFFFF" accessibilityRole="header">{s.title}</Txt> : s.tag ? <Swatch color={s.color} size={17} font="extra">{s.tag}</Swatch> : null}
+        </Rise>
+        {s.text ? <Rise after={140}><Marked text={s.text} keyline={s.keyline} marker={s.color} size={s.title ? Math.min(size, 23) : size} lh={(s.title ? Math.min(size, 23) : size) * 1.24} font={s.title ? 'medium' : 'bold'} tight={!s.title} color="#FFFFFF" /></Rise> : null}
+        {steps.map((t, i) => (
+          <Rise key={i} after={220 + i * 520}>
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ width: 74 }}><Swatch color={s.color} size={13.5} font="extra">{shortDay(Date.parse(t.date))}</Swatch></View>
+              <Txt size={small} lh={small * 1.38} font="medium" color="#FFFFFF" style={{ flex: 1 }}>{t.text}</Txt>
+            </View>
+          </Rise>
+        ))}
+        {uri && pic ? <Txt size={11.5} lh={15} color="#FFFFFF" numberOfLines={2} style={{ opacity: 0.72 }}>{[pic.caption, pic.credit, pic.license].filter(Boolean).join(', ')}</Txt> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Pictures of several stories side by side. */
+export function Mosaic({ list, width, height, rows: want = 3 }: { list: Story[]; width: number; height: number; rows?: number }) {
+  const pictures = useStore((x) => x.settings.pictures);
+  // High on a full screen, wide on a card.
+  const across = want === 3 ? 2 : 3, six = [...list.filter((s) => s.picture), ...list.filter((s) => !s.picture)].slice(0, want * across), rows = Math.max(1, Math.ceil(six.length / across));
+  const w = (width - (across - 1) * 4) / across - 0.01, h = (height - (rows - 1) * 4) / rows;
+  return (
+    <View style={{ width, height, flexDirection: 'row', flexWrap: 'wrap', gap: 4, backgroundColor: '#000000' }}>
+      {six.map((s) => (pictures && s.picture
+        ? <Image key={s.id} source={from(s.picture.url)} style={{ width: w, height: h }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} />
+        : <View key={s.id} style={{ width: w, height: h }}><StoryArt story={s} width={w} height={h} /></View>))}
+    </View>
+  );
+}
+
+/** A number as large as the screen allows. */
+function Poster({ slide: s, width, top, height, still }: { slide: Slide; width: number; top: number; height: number; still: boolean }) {
+  const { k } = useTheme();
+  const room = width - 44, n = s.number!;
+  const size = fit([190, 170, 150, 132, 118, 104, 92, 80, 70, 60, 50], (x) => textWidth(n.value, x * k, 'extra', true), room - 4);
+  const art = Math.min(300, height * 0.42);
+  return (
+    <View style={[StyleSheet.absoluteFill, { paddingTop: top, justifyContent: 'space-between' }]}>
+      {s.story ? <Rise><StoryArt story={s.story} width={width} height={art} /></Rise> : <View />}
+      <View style={{ paddingHorizontal: 22, paddingBottom: 54 }}>
+        <Rise after={160}><Txt size={size} lh={size * 1.2} font="extra" tight color="#000000" numberOfLines={1} style={{ marginVertical: -size * 0.08 }}>{n.value}</Txt></Rise>
+        <Rise after={320}><Txt size={26} lh={34} font="semi" color="#000000">{n.label}</Txt></Rise>
+      </View>
+    </View>
+  );
+}
+
+function End({ kind, onAgain, onClose, top }: { kind: 'day' | 'week'; onAgain: () => void; onClose: () => void; top: number }) {
+  const { edition, read, set } = useStore();
+  const all = edition?.stories ?? [], done = all.filter((s) => markOf(s, read, edition?.mode) === 'read').length, left = all.length - done;
+  const line = !left ? 'You have read every story. Well done.' : done ? `You have read ${done} of ${all.length} stories.` : `${all.length} stories are waiting for you.`;
+  const B = ({ children, onPress, dark }: { children: string; onPress: () => void; dark?: boolean }) => (
+    <Press label={children} onPress={() => { tick(); onPress(); }} style={{ minHeight: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? '#000000' : 'transparent', borderWidth: 2, borderColor: '#000000' }}><Txt size={17.5} lh={23} font="bold" color={dark ? '#FFFFFF' : '#000000'}>{children}</Txt></Press>
+  );
+  return (
+    <View style={[StyleSheet.absoluteFill, { paddingTop: top, paddingHorizontal: 22, paddingBottom: 40, justifyContent: 'space-between' }]} pointerEvents="box-none">
+      <View style={{ gap: 14, paddingTop: 24 }}>
+        <Txt size={54} lh={55} font="extra" tight color="#000000" accessibilityRole="header">{kind === 'day' ? `That was ${weekday(now())}.` : 'That was the week.'}</Txt>
+        <Txt size={21} lh={29} font="medium" color="#000000">{line}</Txt>
+        <View style={{ flexDirection: 'row', gap: 3 }} accessibilityElementsHidden>{all.map((s, i) => <View key={s.id} style={{ flex: 1, height: 22, backgroundColor: i < done ? '#000000' : 'rgba(0,0,0,0.18)' }} />)}</View>
+      </View>
+      <View style={{ gap: 10 }}>
+        {left ? <B dark onPress={() => { onClose(); set(done ? { tab: 'today', visit: [], unread: true } : { tab: 'today', visit: undefined, unread: false }); }}>{done ? 'Read what you missed' : 'Start reading'}</B> : null}
+        <B onPress={onAgain}>Play it again</B>
+        <B onPress={onClose}>Close</B>
+      </View>
+    </View>
+  );
+}

@@ -1,0 +1,203 @@
+/**
+ * The newsroom. Runs once an hour: reads the world's news sites, picks what matters, writes it in plain words, checks it,
+ * and puts one file on the web that every phone reads.
+ */
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { group, tokens } from '../../src/lib/cluster';
+import { editionFrom } from '../../src/lib/compose';
+import near from '../../src/data/near.json';
+import { collectEarth } from '../../src/lib/earth';
+import { regionOf } from '../../src/lib/geo';
+import { dayRecap, weekRecap } from '../../src/lib/recap';
+import { coverWorld } from '../../src/lib/world';
+import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
+import { Claude } from './claude';
+import { addContext } from './context';
+import { applyCorrections, readCorrections, skipped } from './corrections';
+import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from './desk';
+import { homePage, privacyPage, supportPage } from './pages';
+import { writeFacts } from './facts';
+import { addPictures, copyPictures } from './pictures';
+import { FeedReport, readAll, SourceRow } from './read';
+import { makeDay, makeWeek } from './recaps';
+import { settings } from './settings';
+import { Brief, loadState, Own, saveState, State } from './state';
+import { addPosts } from './xposts';
+
+const HOUR = 3.6e6;
+const notes: string[] = [];
+const log = (s: string) => { notes.push(s); console.log(s); };
+
+export async function run(): Promise<Edition> {
+  const at = settings.now();
+  const started = Date.now();
+  mkdirSync(settings.cache, { recursive: true });
+  const { state, from } = await loadState();
+  log(from === 'new' ? 'First run: starting with an empty memory' : `Memory from the ${from}: ${Object.keys(state.briefs).length} stories`);
+  try {
+    return await work(state, at, started);
+  } catch (e) {
+    // Keep what was already written and paid for. The next run goes on from there.
+    saveState(state, at);
+    throw e;
+  }
+}
+
+async function work(state: State, at: number, started: number): Promise<Edition> {
+  const by = readCorrections(log);
+  applyCorrections(state, by);
+  const sources = (JSON.parse(readFileSync(settings.sources, 'utf8')) as SourceRow[]).filter((s) => !skipped(s.url, by));
+  const nature = readNature(state, at), local = goneSites(state, at);
+  const reading = await readAll(sources, state, at, log);
+  // An outlet can also turn up through somebody else's feed.
+  for (const list of [reading.news, reading.opinion, reading.facts]) for (let i = list.length - 1; i >= 0; i--) if (skipped(list[i].url, by)) list.splice(i, 1);
+  const everything = [...reading.news, ...reading.opinion, ...reading.facts];
+  if (reading.news.length < 30) throw new Error(`Only ${reading.news.length} news articles arrived. The old edition stays online.`);
+
+  const claude = new Claude(state, at);
+  const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
+  let edition: Edition;
+  if (claude.client) {
+    const events = await findEvents(reading.news, claude, state, at, log);
+    const news = await pickEvents(events, claude, at, log);
+    const picks = woven(news, await pickShow(events, news, claude, at, log));
+    const briefs = await writeStories(picks, claude, state, at, log);
+    await addContext(briefs, claude, state, at, log);
+    const opinions = await writeOpinions(reading.opinion, claude, state, at, log);
+    const facts = await writeFacts(reading.facts, claude, state, at, log);
+    applyCorrections(state, by);
+    const gone = new Set(by.hide);
+    const stories = editionStories(briefs, state, at).filter((s) => !gone.has(s.id));
+    if (stories.length < 5) throw new Error(`Only ${stories.length} stories could be written. ${claude.reasonStopped ?? ''} The old edition stays online.`);
+    await addPictures(stories, claude, at, log);
+    await addPosts(stories, claude, state, at, log);
+    edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
+    if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
+    log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
+  } else {
+    // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
+    log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
+    const english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
+    edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts)), counts };
+    for (const s of edition.stories) state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+    const week = Object.values(state.briefs).map((b) => b.story);
+    edition.day = dayRecap(week, at);
+    edition.week = weekRecap(week, at);
+  }
+  const earth = await nature;
+  if (earth?.length) edition.earth = earth;
+  // Phones read a few sites by themselves, so they need to know this too.
+  const skip = [...by.skipSites, ...(await local)];
+  if (skip.length) edition.skip = skip;
+  await publish(edition, state, reading.reports, at);
+  log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
+  summary(reading.reports);
+  return edition;
+}
+
+/** A little entertainment between the news: one story after every ten, and the rest at the end. */
+export function woven<T>(news: T[], show: T[]): T[] {
+  const out = [...news];
+  show.forEach((e, i) => out.splice(Math.min(out.length, 10 + i * 11), 0, e));
+  return out;
+}
+
+/** One question an hour for everybody, so the phones do not all ask these services. Keeps the last answer for half a day. */
+async function readNature(state: State, at: number): Promise<EarthEvent[] | undefined> {
+  if (!settings.earth) return undefined;
+  try {
+    const list = await collectEarth(true);
+    state.earth = { list, at };
+    log(`Nature: ${list.length} events, ${[...new Set(list.map((e) => e.kind))].join(', ')}`);
+  } catch (e) { log(`${(e as Error).message}`); }
+  return state.earth && at - state.earth.at < 12 * HOUR ? state.earth.list : undefined;
+}
+
+/** The local news sites that phones read by themselves, for "Near you". */
+const localRows = (near.local as unknown as [string, string, string, number, number, string][]).map(([outlet, country, , , , url]): SourceRow => ({ outlet, country, url, topic: 'world' }));
+/** Once a day we look which of them are gone or silent, so that phones take the next one. A site that only refuses us may still work on a phone. */
+async function goneSites(state: State, at: number): Promise<string[]> {
+  if (!settings.local) return [];
+  if (!state.local || at - state.local.at > 20 * HOUR) {
+    const { reports } = await readAll(localRows, { fails: {}, firstSeen: {} } as unknown as State, at, () => {});
+    const gone = reports.filter((r) => (r.ok ? !r.items : /HTTP 4(04|10)|ENOTFOUND|no articles/.test(r.note)));
+    // When most of them fail, the trouble is ours.
+    if (gone.length > localRows.length / 2) log('Most local news sites did not answer, so the last list stays');
+    else {
+      state.local = { gone: gone.map((r) => r.url), at };
+      log(`Local news sites: ${localRows.length - gone.length} of ${localRows.length} work${gone.length ? `. Gone or silent: ${gone.map((r) => r.outlet).slice(0, 30).join(', ')}` : ''}`);
+    }
+  }
+  return state.local?.gone ?? [];
+}
+
+/** This hour's picks first, then the rest of the last day, so nobody misses a story by looking later. */
+export function editionStories(briefs: Brief[], state: State, at: number): Story[] {
+  const now = new Set(briefs.map((b) => b.story.id));
+  const older = Object.values(state.briefs)
+    .filter((b) => !now.has(b.story.id) && at - Date.parse(b.story.updatedAt ?? b.story.publishedAt) < 26 * HOUR)
+    .sort((a, b) => b.score - a.score || Date.parse(b.story.publishedAt) - Date.parse(a.story.publishedAt));
+  const list = [...briefs, ...older];
+  // On a quiet day a part of the world keeps its last big stories a little longer.
+  const kept = Object.values(state.briefs).filter((b) => !list.includes(b) && at - Date.parse(b.story.updatedAt ?? b.story.publishedAt) < 60 * HOUR).sort((a, b) => Date.parse(b.story.publishedAt) - Date.parse(a.story.publishedAt));
+  // If an older story turns out to be the same event as a newer one, only the first stays.
+  const same = group(list.map((b, i) => ({ id: b.story.id, title: b.story.headline, summary: b.story.summary, outlet: b.story.id, country: '', url: '', published: Date.parse(b.story.publishedAt), depth: i / list.length })), { join: 0.5, merge: 0.55, hours: 60 });
+  const first = new Set(same.map((g) => g.docs.map((d) => d.id).sort((a, b) => list.findIndex((x) => x.story.id === a) - list.findIndex((x) => x.story.id === b))[0]));
+  const once = list.filter((b) => first.has(b.story.id));
+  const most = settings.stories + settings.entertainment + 15;
+  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b) => regionOf(b.story.countries[0] ?? ''), Math.max(1, settings.perRegion - 2), most).map((b) => b.story);
+}
+
+/** Dates to watch, taken from the stories: what happens, on which day, and where. */
+export function comingUp(stories: (Story & Own)[], at: number): ComingUp[] {
+  const today = new Date(at).toISOString().slice(0, 10);
+  const all = stories.flatMap((s) => (s.dates ?? []).map((d) => ({ date: d.date, text: d.text, countries: s.countries.slice(0, 2), storyId: s.id, ...(s.topic === 'entertainment' ? { topic: s.topic } : {}) })))
+    .filter((d) => d.date >= today).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const out: ComingUp[] = [];
+  for (const d of all) {
+    const mine = new Set(tokens(d.text));
+    const twice = out.some((o) => o.date === d.date && tokens(o.text).filter((t) => mine.has(t)).length >= Math.min(3, mine.size * 0.5));
+    if (!twice) out.push(d);
+  }
+  return out.slice(0, 22);
+}
+
+async function publish(edition: Edition, state: State, reports: FeedReport[], at: number) {
+  const { out } = settings;
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  const put = (name: string, text: string) => writeFileSync(join(out, name), text);
+  const { files, stories } = await copyPictures(edition.stories, log);
+  if (files.size) mkdirSync(join(out, 'pictures'), { recursive: true });
+  for (const [name, data] of files) writeFileSync(join(out, 'pictures', name), data);
+  // Some notes are only for us.
+  put('edition.json', JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }: Story & Own) => s) }));
+  put('state.json', saveState(state, at));
+  put('health.json', JSON.stringify({ checkedAt: new Date(at).toISOString(), working: reports.filter((r) => r.ok).length, failing: reports.filter((r) => !r.ok).length, notes, feeds: reports.sort((a, b) => Number(a.ok) - Number(b.ok) || a.outlet.localeCompare(b.outlet)) }, null, 1));
+  put('index.html', homePage(edition, existsSync(settings.web)));
+  put('privacy.html', privacyPage());
+  put('support.html', supportPage(edition));
+  if (existsSync(settings.web)) cpSync(settings.web, join(out, 'app'), { recursive: true });
+}
+
+function summary(reports: FeedReport[]) {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  const bad = reports.filter((r) => !r.ok);
+  appendFileSync(file, `## This hour\n\n${notes.map((n) => `- ${n}`).join('\n')}\n\n<details><summary>${bad.length} feeds did not answer</summary>\n\n| Outlet | Address | Reason |\n|---|---|---|\n${bad.map((r) => `| ${r.outlet} | ${r.url} | ${r.note.replace(/\|/g, '/')} |`).join('\n')}\n\n</details>\n`);
+}
+
+/** `npm run feeds`: asks every site once and shows which ones do not answer. Writes no stories and costs nothing. */
+async function checkFeeds() {
+  const { state } = await loadState();
+  const rows = JSON.parse(readFileSync(settings.sources, 'utf8')) as SourceRow[], known = new Set(rows.map((r) => r.url));
+  const { reports } = await readAll([...rows, ...localRows.filter((r) => !known.has(r.url))], state, settings.now(), log);
+  const bad = reports.filter((r) => !r.ok).sort((a, b) => a.outlet.localeCompare(b.outlet));
+  for (const r of bad) console.log(`${r.outlet.padEnd(34).slice(0, 34)} ${r.note.padEnd(26).slice(0, 26)} ${r.url}`);
+  console.log(`${reports.length - bad.length} of ${reports.length} feeds work. The ${bad.length} above do not answer from here.`);
+}
+
+if (process.argv[1] && /(newsroom\.mjs|run\.ts)$/.test(process.argv[1])) {
+  (process.argv.includes('--check') ? checkFeeds() : run()).then(() => process.exit(0), (e) => { console.error(`::error::${(e as Error).message}`); process.exit(1); });
+}

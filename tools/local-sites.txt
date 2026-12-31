@@ -1,0 +1,162 @@
+# Local news sites by city: outlet | country | state (US only) | city | feed
+# A star instead of a city stands for news about the whole country.
+# The phone reads the ones nearest to its owner by itself. `npm run feeds` checks them all.
+NPR|US||*|https://feeds.npr.org/1003/rss.xml
+CBS News|US||*|https://www.cbsnews.com/latest/rss/us
+PBS News|US||*|https://www.pbs.org/newshour/feeds/rss/nation
+Fox News|US||*|https://moxie.foxnews.com/google-publisher/us.xml
+BBC News|GB||*|https://feeds.bbci.co.uk/news/uk/rss.xml
+The Guardian|GB||*|https://www.theguardian.com/uk-news/rss
+The Independent|GB||*|https://www.independent.co.uk/news/uk/rss
+The Hindu|IN||*|https://www.thehindu.com/news/national/feeder/default.rss
+The Indian Express|IN||*|https://indianexpress.com/section/india/feed/
+CBC News|CA||*|https://www.cbc.ca/webfeed/rss/rss-canada
+Global News|CA||*|https://globalnews.ca/canada/feed/
+The Guardian|AU||*|https://www.theguardian.com/australia-news/rss
+KTLA|US|CA|Los Angeles|https://ktla.com/feed/
+KRON4|US|CA|San Francisco|https://www.kron4.com/feed/
+FOX 5 San Diego|US|CA|San Diego|https://fox5sandiego.com/feed/
+FOX40|US|CA|Sacramento|https://fox40.com/feed/
+KGET|US|CA|Bakersfield|https://www.kget.com/feed/
+Your Central Valley|US|CA|Fresno|https://www.yourcentralvalley.com/feed/
+KOIN|US|OR|Portland|https://www.koin.com/feed/
+MyNorthwest|US|WA|Seattle|https://mynorthwest.com/feed/
+KTAR News|US|AZ|Phoenix|https://ktar.com/feed/
+Arizona Mirror|US|AZ|Phoenix|https://azmirror.com/feed/
+ABC4 Utah|US|UT|Salt Lake City|https://www.abc4.com/feed/
+FOX31 Denver|US|CO|Denver|https://kdvr.com/feed/
+FOX21 News|US|CO|Colorado Springs|https://www.fox21news.com/feed/
+WesternSlopeNow|US|CO|Grand Junction|https://www.westernslopenow.com/feed/
+8 News Now|US|NV|Las Vegas|https://www.8newsnow.com/feed/
+KRQE|US|NM|Albuquerque|https://www.krqe.com/feed/
+KXAN|US|TX|Austin|https://www.kxan.com/feed/
+CW39 Houston|US|TX|Houston|https://cw39.com/feed/
+CW33|US|TX|Dallas|https://cw33.com/feed/
+KTSM|US|TX|El Paso|https://www.ktsm.com/feed/
+ValleyCentral|US|TX|McAllen|https://www.valleycentral.com/feed/
+EverythingLubbock|US|TX|Lubbock|https://www.everythinglubbock.com/feed/
+MyHighPlains|US|TX|Amarillo|https://www.myhighplains.com/feed/
+KETK|US|TX|Tyler|https://www.ketk.com/feed/
+KFOR|US|OK|Oklahoma City|https://kfor.com/feed/
+KARK|US|AR|Little Rock|https://www.kark.com/feed/
+WGNO|US|LA|New Orleans|https://wgno.com/feed/
+BRProud|US|LA|Baton Rouge|https://www.brproud.com/feed/
+KTAL|US|LA|Shreveport|https://www.ktalnews.com/feed/
+WJTV|US|MS|Jackson|https://www.wjtv.com/feed/
+WKRG|US|AL|Mobile|https://www.wkrg.com/feed/
+WHNT|US|AL|Huntsville|https://whnt.com/feed/
+CBS 42|US|AL|Birmingham|https://www.cbs42.com/feed/
+WKRN|US|TN|Nashville|https://www.wkrn.com/feed/
+WREG|US|TN|Memphis|https://wreg.com/feed/
+WATE|US|TN|Knoxville|https://www.wate.com/feed/
+FOX 56 News|US|KY|Lexington|https://fox56news.com/feed/
+WFLA|US|FL|Tampa|https://www.wfla.com/feed/
+MyPanhandle|US|FL|Panama City|https://www.mypanhandle.com/feed/
+WSAV|US|GA|Savannah|https://www.wsav.com/feed/
+WRBL|US|GA|Columbus|https://www.wrbl.com/feed/
+WJBF|US|GA|Augusta|https://www.wjbf.com/feed/
+Count on News 2|US|SC|Charleston|https://www.counton2.com/feed/
+WSPA|US|SC|Greenville|https://www.wspa.com/feed/
+Queen City News|US|NC|Charlotte|https://www.qcnews.com/feed/
+CBS17|US|NC|Raleigh|https://www.cbs17.com/feed/
+FOX8|US|NC|Greensboro|https://myfox8.com/feed/
+WAVY|US|VA|Norfolk|https://www.wavy.com/feed/
+WRIC|US|VA|Richmond|https://www.wric.com/feed/
+WFXR|US|VA|Roanoke|https://www.wfxrtv.com/feed/
+DC News Now|US|DC|Washington, D.C.|https://www.dcnewsnow.com/feed/
+Maryland Matters|US|MD|Baltimore|https://marylandmatters.org/feed/
+WOWK|US|WV|Charleston|https://www.wowktv.com/feed/
+abc27|US|PA|Harrisburg|https://www.abc27.com/feed/
+PHL17|US|PA|Philadelphia|https://phl17.com/feed/
+YourErie|US|PA|Erie|https://www.yourerie.com/feed/
+PAHomepage|US|PA|Scranton|https://www.pahomepage.com/feed/
+PIX11|US|NY|New York|https://pix11.com/feed/
+NEWS10|US|NY|Albany|https://www.news10.com/feed/
+RochesterFirst|US|NY|Rochester|https://www.rochesterfirst.com/feed/
+LocalSYR|US|NY|Syracuse|https://www.localsyr.com/feed/
+WIVB|US|NY|Buffalo|https://www.wivb.com/feed/
+NJ Spotlight News|US|NJ|Newark|https://www.njspotlightnews.org/feed/
+Spotlight Delaware|US|DE|Wilmington|https://spotlightdelaware.org/feed/
+WTNH|US|CT|New Haven|https://www.wtnh.com/feed/
+WPRI|US|RI|Providence|https://www.wpri.com/feed/
+WWLP|US|MA|Springfield|https://www.wwlp.com/feed/
+Universal Hub|US|MA|Boston|https://www.universalhub.com/rss.xml
+MyChamplainValley|US|VT|Burlington|https://www.mychamplainvalley.com/feed/
+New Hampshire Bulletin|US|NH|Concord|https://newhampshirebulletin.com/feed/
+The Maine Monitor|US|ME|Portland|https://themainemonitor.org/feed/
+FOX 8 Cleveland|US|OH|Cleveland|https://fox8.com/feed/
+NBC4|US|OH|Columbus|https://www.nbc4i.com/feed/
+WDTN|US|OH|Dayton|https://www.wdtn.com/feed/
+WKBN|US|OH|Youngstown|https://www.wkbn.com/feed/
+WOOD TV8|US|MI|Grand Rapids|https://www.woodtv.com/feed/
+WLNS|US|MI|Lansing|https://www.wlns.com/feed/
+FOX59|US|IN|Indianapolis|https://fox59.com/feed/
+WANE|US|IN|Fort Wayne|https://www.wane.com/feed/
+Eyewitness News|US|IN|Evansville|https://www.tristatehomepage.com/feed/
+WGN|US|IL|Chicago|https://wgntv.com/feed/
+WCIA|US|IL|Champaign|https://www.wcia.com/feed/
+CIProud|US|IL|Peoria|https://www.centralillinoisproud.com/feed/
+WFRV|US|WI|Green Bay|https://www.wearegreenbay.com/feed/
+KSTP|US|MN|Minneapolis|https://kstp.com/feed/
+WHO 13|US|IA|Des Moines|https://who13.com/feed/
+OurQuadCities|US|IA|Davenport|https://www.ourquadcities.com/feed/
+FOX 2|US|MO|St. Louis|https://fox2now.com/feed/
+FOX4|US|MO|Kansas City|https://fox4kc.com/feed/
+OzarksFirst|US|MO|Springfield|https://www.ozarksfirst.com/feed/
+KSN|US|KS|Wichita|https://www.ksn.com/feed/
+KSNT|US|KS|Topeka|https://www.ksnt.com/feed/
+Nebraska Examiner|US|NE|Lincoln|https://nebraskaexaminer.com/feed/
+KELOLAND|US|SD|Sioux Falls|https://www.keloland.com/feed/
+KX News|US|ND|Bismarck|https://www.kxnet.com/feed/
+Montana Free Press|US|MT|Helena|https://montanafreepress.org/feed/
+WyoFile|US|WY|Casper|https://wyofile.com/feed/
+Idaho Capital Sun|US|ID|Boise|https://idahocapitalsun.com/feed/
+Alaska Beacon|US|AK|Anchorage|https://alaskabeacon.com/feed/
+KHON2|US|HI|Honolulu|https://www.khon2.com/feed/
+The Hindu|IN||Kochi|https://www.thehindu.com/news/cities/Kochi/feeder/default.rss
+The Hindu|IN||Thiruvananthapuram|https://www.thehindu.com/news/cities/Thiruvananthapuram/feeder/default.rss
+The Hindu|IN||Kozhikode|https://www.thehindu.com/news/cities/kozhikode/feeder/default.rss
+The Hindu|IN||Thrissur|https://www.thehindu.com/news/national/kerala/feeder/default.rss
+The Hindu|IN||Bengaluru|https://www.thehindu.com/news/cities/bangalore/feeder/default.rss
+The Hindu|IN||Mangaluru|https://www.thehindu.com/news/cities/Mangalore/feeder/default.rss
+The Hindu|IN||Davangere|https://www.thehindu.com/news/national/karnataka/feeder/default.rss
+The Hindu|IN||Chennai|https://www.thehindu.com/news/cities/chennai/feeder/default.rss
+The Hindu|IN||Coimbatore|https://www.thehindu.com/news/cities/Coimbatore/feeder/default.rss
+The Hindu|IN||Madurai|https://www.thehindu.com/news/cities/Madurai/feeder/default.rss
+The Hindu|IN||Puducherry|https://www.thehindu.com/news/cities/puducherry/feeder/default.rss
+The Hindu|IN||Tiruchirappalli|https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss
+The Hindu|IN||Hyderabad|https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss
+The Hindu|IN||Warangal|https://www.thehindu.com/news/national/telangana/feeder/default.rss
+The Hindu|IN||Vijayawada|https://www.thehindu.com/news/cities/Vijayawada/feeder/default.rss
+The Hindu|IN||Visakhapatnam|https://www.thehindu.com/news/cities/Visakhapatnam/feeder/default.rss
+The Hindu|IN||Delhi|https://www.thehindu.com/news/cities/Delhi/feeder/default.rss
+The Hindu|IN||Mumbai|https://www.thehindu.com/news/cities/mumbai/feeder/default.rss
+BBC News|GB||London|https://feeds.bbci.co.uk/news/england/london/rss.xml
+BBC News|GB||Manchester|https://feeds.bbci.co.uk/news/england/manchester/rss.xml
+BBC News|GB||Birmingham|https://feeds.bbci.co.uk/news/england/birmingham_and_black_country/rss.xml
+BBC News|GB||Liverpool|https://feeds.bbci.co.uk/news/england/merseyside/rss.xml
+BBC News|GB||Leeds|https://feeds.bbci.co.uk/news/england/leeds_and_west_yorkshire/rss.xml
+BBC News|GB||Bristol|https://feeds.bbci.co.uk/news/england/bristol/rss.xml
+BBC News|GB||Nottingham|https://feeds.bbci.co.uk/news/england/nottingham/rss.xml
+BBC News|GB||Edinburgh|https://feeds.bbci.co.uk/news/scotland/edinburgh_east_and_fife/rss.xml
+BBC News|GB||Glasgow|https://feeds.bbci.co.uk/news/scotland/glasgow_and_west/rss.xml
+BBC News|GB||Aberdeen|https://feeds.bbci.co.uk/news/scotland/rss.xml
+BBC News|GB||Cardiff|https://feeds.bbci.co.uk/news/wales/rss.xml
+BBC News|GB||Belfast|https://feeds.bbci.co.uk/news/northern_ireland/rss.xml
+CBC News|CA||Toronto|https://www.cbc.ca/webfeed/rss/rss-canada-toronto
+CBC News|CA||Ottawa|https://www.cbc.ca/webfeed/rss/rss-canada-ottawa
+CBC News|CA||Montréal|https://www.cbc.ca/webfeed/rss/rss-canada-montreal
+CBC News|CA||Vancouver|https://www.cbc.ca/webfeed/rss/rss-canada-britishcolumbia
+CBC News|CA||Calgary|https://www.cbc.ca/webfeed/rss/rss-canada-calgary
+CBC News|CA||Edmonton|https://www.cbc.ca/webfeed/rss/rss-canada-edmonton
+CBC News|CA||Winnipeg|https://www.cbc.ca/webfeed/rss/rss-canada-manitoba
+CBC News|CA||Halifax|https://www.cbc.ca/webfeed/rss/rss-canada-novascotia
+CBC News|CA||Saskatoon|https://www.cbc.ca/webfeed/rss/rss-canada-saskatoon
+CBC News|CA||Regina|https://www.cbc.ca/webfeed/rss/rss-canada-saskatchewan
+CBC News|CA||St. John's|https://www.cbc.ca/webfeed/rss/rss-canada-newfoundland
+The Guardian|AU||Sydney|https://www.theguardian.com/australia-news/new-south-wales/rss
+The Guardian|AU||Melbourne|https://www.theguardian.com/australia-news/victoria/rss
+The Guardian|AU||Brisbane|https://www.theguardian.com/australia-news/queensland/rss
+The Guardian|AU||Perth|https://www.theguardian.com/australia-news/western-australia/rss
+The Guardian|AU||Adelaide|https://www.theguardian.com/australia-news/south-australia/rss
+The Guardian|AU||Hobart|https://www.theguardian.com/australia-news/tasmania/rss

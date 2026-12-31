@@ -1,0 +1,170 @@
+import React, { useEffect } from 'react';
+import { AppState, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { SchibstedGrotesk_400Regular } from '@expo-google-fonts/schibsted-grotesk/400Regular';
+import { SchibstedGrotesk_500Medium } from '@expo-google-fonts/schibsted-grotesk/500Medium';
+import { SchibstedGrotesk_600SemiBold } from '@expo-google-fonts/schibsted-grotesk/600SemiBold';
+import { SchibstedGrotesk_700Bold } from '@expo-google-fonts/schibsted-grotesk/700Bold';
+import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grotesk/800ExtraBold';
+import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
+import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
+import { Reel } from './src/components/Reel';
+import { Root } from './src/components/Root';
+import { Safe } from './src/components/Safe';
+import { MAX_WIDTH } from './src/components/Sheet';
+import { Mark } from './src/components/Mark';
+import { StorySheet } from './src/components/StorySheet';
+import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
+import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
+import { startHourly } from './src/lib/background';
+import { refresh } from './src/lib/edition';
+import { refreshNear } from './src/lib/near';
+import { listenForTaps, plan } from './src/lib/reminders';
+import { refreshWeather } from './src/lib/weather';
+import { followMe } from './src/lib/where';
+import { Recap } from './src/screens/Recap';
+import { Today } from './src/screens/Today';
+import { Views } from './src/screens/Views';
+import { World } from './src/screens/World';
+import { You } from './src/screens/You';
+import { Tab, useStore } from './src/store';
+import { useTheme } from './src/theme';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const TABS: { key: Tab; name: string; icon: IconName }[] = [
+  { key: 'today', name: 'Today', icon: 'newspaper' },
+  { key: 'views', name: 'Editorials', icon: 'feather' },
+  { key: 'world', name: 'World', icon: 'globe' },
+  { key: 'recap', name: 'Recap', icon: 'history' },
+];
+
+export default function App() {
+  const [fonts, failed] = useFonts({
+    SchibstedGrotesk_400Regular, SchibstedGrotesk_500Medium, SchibstedGrotesk_600SemiBold, SchibstedGrotesk_700Bold, SchibstedGrotesk_800ExtraBold,
+    Newsreader_400Regular, Newsreader_500Medium,
+  });
+  const ready = fonts || !!failed;
+  useEffect(() => { if (ready) void SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+  if (!ready) return null;
+  return (
+    <Root>
+      <SafeAreaProvider>
+        <Safe what="app"><Shell /></Safe>
+      </SafeAreaProvider>
+    </Root>
+  );
+}
+
+function Shell() {
+  const { c, dark } = useTheme();
+  const { width } = useWindowDimensions();
+  const tab = useStore((s) => s.tab);
+  const reel = useStore((s) => s.reel);
+  const wide = width > MAX_WIDTH;
+
+  // New edition when the app opens, when it comes back, and while it stays open.
+  useEffect(() => {
+    const update = async () => { await followMe(); await Promise.allSettled([refresh(), refreshWeather(), refreshNear()]); await plan(); };
+    void update();
+    void startHourly();
+    const stopTaps = listenForTaps();
+    const timer = setInterval(update, CHECK_EVERY_MIN * 60000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void update(); else if (st === 'background') void plan(); });
+    return () => { clearInterval(timer); sub.remove(); stopTaps(); };
+  }, []);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const s = useStore.getState();
+      if (s.reel) { s.set({ reel: undefined }); return true; }
+      if (s.tab !== 'today') { s.set({ tab: s.tab === 'you' ? s.from ?? 'today' : 'today' }); return true; }
+      if (s.visit || s.unread) { s.set({ visit: undefined, unread: false }); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, []);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: wide ? c.surface : c.bg, alignItems: 'center' }}>
+      <StatusBar style={dark || reel ? 'light' : 'dark'} />
+      <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, backgroundColor: c.bg, overflow: 'hidden' }}>
+        <View style={{ flex: 1 }}>
+          {/* Today stays alive so you come back to the same story. */}
+          <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
+          {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
+        </View>
+        <TabBar />
+        {reel ? <Safe key={reel} what="extra"><Reel kind={reel} /></Safe> : null}
+        <Alert />
+        <Toast />
+      </View>
+      <Safe what="extra"><StorySheet /></Safe>
+    </View>
+  );
+}
+
+function TabBar() {
+  const { c } = useTheme();
+  const inset = useSafeAreaInsets();
+  const small = useWindowDimensions().width < 390;
+  const { tab, set, visit } = useStore();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(inset.bottom - 6, 4), paddingTop: 5 }}>
+      {TABS.map((t) => {
+        const on = t.key === tab;
+        return (
+          <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 48, gap: 2 }}>
+            <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />
+            <Txt size={small ? 11.5 : 12} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{t.name}</Txt>
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+function Toast() {
+  const { c } = useTheme();
+  const toast = useStore((s) => s.toast);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => useStore.getState().set({ toast: undefined }), 2600);
+    return () => clearTimeout(t);
+  }, [toast?.key]);
+  if (!toast) return null;
+  return (
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: 78, alignItems: 'center' }}>
+      <View style={{ backgroundColor: c.ink, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 11 }}><Txt size={15.5} lh={21} font="semi" color={c.bg}>{toast.text}</Txt></View>
+    </View>
+  );
+}
+
+/** What a reminder looks like, for places that cannot send real ones. */
+function Alert() {
+  const { c } = useTheme();
+  const inset = useSafeAreaInsets();
+  const { alert, set } = useStore();
+  useEffect(() => {
+    if (!alert) return;
+    const t = setTimeout(() => set({ alert: undefined }), 9000);
+    return () => clearTimeout(t);
+  }, [alert?.key]);
+  if (!alert) return null;
+  return (
+    <View style={{ position: 'absolute', top: inset.top + 8, left: 10, right: 10 }}>
+      <Press label={`${alert.title}. ${alert.body}`} onPress={() => set({ alert: undefined, ...(alert.period ? { tab: 'recap', recap: alert.period } : { tab: 'today', visit: undefined, unread: false }) })}
+        style={{ backgroundColor: c.bg, borderRadius: 18, borderWidth: 1, borderColor: c.line, padding: 14, flexDirection: 'row', gap: 12 }}>
+        <Mark size={38} />
+        <View style={{ flex: 1 }}>
+          <Txt size={13} lh={17} color={c.soft}>{APP_NAME}, now</Txt>
+          <Txt size={16} lh={22} font="bold">{alert.title}</Txt>
+          <Txt size={15} lh={21} numberOfLines={4}>{alert.body}</Txt>
+        </View>
+      </Press>
+    </View>
+  );
+}
