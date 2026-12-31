@@ -559,9 +559,9 @@ for (const [name, v] of Object.entries(kite)) {
 for (const x of out) { const land = /feeds\.thelocal\.com\/rss\/([a-z]{2})$/.exec(x.url)?.[1]; if (land) Object.assign(x, { outlet: 'The Local', country: land.toUpperCase() }); }
 // Over an open connection somebody on the way could change the news.
 for (const x of out) x.url = x.url.replace(/^http:/, 'https:');
-// The Economist has a free feed for every section. Its business pages come from the list above, and they are a magazine too.
-for (const x of out) if (x.url === 'https://www.economist.com/business/rss.xml') x.kind = 'magazine';
-for (const [part, topic] of [['the-world-this-week', 'world'], ['briefing', 'world'], ['by-invitation', 'world'], ['international', 'world'], ['finance-and-economics', 'business'], ['science-and-technology', 'science'], ['culture', 'culture'], ['graphic-detail', 'world'], ['united-states', 'world'], ['europe', 'world'], ['britain', 'world'], ['the-americas', 'world'], ['middle-east-and-africa', 'world'], ['asia', 'world'], ['china', 'world'], ['special-report', 'world'], ['1843', 'culture']]) add({ url: `https://www.economist.com/${part}/rss.xml`, outlet: 'The Economist', country: 'GB', topic, kind: 'magazine', lang: 'en' });
+// The Economist has a free feed for every section. Its leaders and business pages come from the lists above, and they are a magazine too.
+for (const x of out) if (/economist\.com\/(business|leaders)\//.test(x.url)) x.kind = 'magazine';
+for (const [part, topic] of [['briefing', 'world'], ['by-invitation', 'world'], ['international', 'world'], ['finance-and-economics', 'business'], ['science-and-technology', 'science'], ['culture', 'culture'], ['graphic-detail', 'world'], ['united-states', 'world'], ['europe', 'world'], ['britain', 'world'], ['the-americas', 'world'], ['middle-east-and-africa', 'world'], ['asia', 'world'], ['china', 'world'], ['special-report', 'world'], ['1843', 'culture']]) add({ url: `https://www.economist.com/${part}/rss.xml`, outlet: 'The Economist', country: 'GB', topic, kind: 'magazine', lang: 'en' });
 writeFileSync('newsroom/sources.json', '[\n' + out.map((x) => JSON.stringify(x)).join(',\n') + '\n]\n');
 const nations = new Set(out.map((x) => x.country).filter(Boolean));
 console.log(out.length, 'feeds,', nations.size, 'countries,', out.filter((x) => x.kind === 'opinion').length, 'opinion,', out.filter((x) => x.kind === 'magazine').length, 'magazines,', out.filter((x) => x.kind === 'fact').length, 'fact checks, languages', [...new Set(out.map((x) => x.lang).filter(Boolean))].length);

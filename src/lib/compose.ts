@@ -113,9 +113,17 @@ export function storyId(c: Cluster): string {
 }
 
 /** Editorials and magazine pieces in one edition. The page opens with the first ones, and the reader finds the rest by topic, place and publication. */
-export const MOST_VIEWS = { editorials: 48, magazines: 72 };
-/** Writes one short line under every title, and readers asked for it: it leads the pieces of its country and gets more room than the others. */
+export const MOST_VIEWS = { editorials: 48, magazines: 64 };
+/** Readers asked for the main articles of this one. It writes one short line under every title. */
 const BRIEF = 'The Economist';
+/** Its leaders open every issue and the briefing is its big subject, so they come first. Then its sections take turns, the newest piece of each. */
+export function mainPieces(list: Opinion[], most = 18): Opinion[] {
+  const by = new Map<string, Opinion[]>(), part = (o: Opinion) => /economist\.com\/([\w-]+)\//.exec(o.url)?.[1] ?? '';
+  for (const o of [...list].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))) by.set(part(o), [...(by.get(part(o)) ?? []), o]);
+  const first = [...(by.get('leaders') ?? []).slice(0, 5), ...(by.get('briefing') ?? []).slice(0, 2)], others = [...by].filter(([k]) => k !== 'leaders' && k !== 'briefing').map(([, l]) => l);
+  const turns = Array.from({ length: Math.max(0, ...others.map((l) => l.length)) }, (_, n) => others.flatMap((l) => l[n] ?? [])).flat();
+  return [...first, ...turns].slice(0, most);
+}
 
 /** Not a view of today, although it stands among them. */
 const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
@@ -128,7 +136,7 @@ export const opinionFrom = careful((d: Doc): Opinion | null => {
   const w = new Map(tokens(`${d.title} ${summary}`).map((t) => [t, 1] as const));
   return {
     id: hash(d.url),
-    kind: d.magazine ? 'Magazine' : /editorial|economist\.com\/leaders/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
+    kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
     // A science magazine writes about science, also when the words do not say so.
     topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
@@ -247,7 +255,10 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     return [s];
   });
   const views = opinion.filter((d) => now - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
-  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), (outlet) => (outlet === BRIEF ? 10 : 3), MOST_VIEWS.magazines, 32, BRIEF)];
+  const mags = takeTurns(views.filter((o) => o.kind === 'Magazine' && o.outlet !== BRIEF), 3, MOST_VIEWS.magazines, 24);
+  // The first card, and every fourth one after it.
+  mainPieces(views.filter((o) => o.kind === 'Magazine' && o.outlet === BRIEF)).forEach((o, n) => mags.splice(n * 4, 0, o));
+  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...mags];
   return {
     version: 1,
     generatedAt: new Date(now).toISOString(),
