@@ -9,12 +9,17 @@ on:
     # While the edition is still fresh, a run stops after a few seconds, so there is one edition an hour and not six.
     - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
+    inputs:
+      try:
+        description: Only try it. The log shows the edition, and nothing goes online.
+        type: boolean
+        default: false
 
 permissions: {}
 
 # Never two at once. A run that has started may finish.
 concurrency:
-  group: newsroom
+  group: newsroom${{ inputs.try && '-try' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -94,6 +99,7 @@ jobs:
 
       # The voices for "Read aloud". They are free and run right here. If any of this fails, the edition still goes out and phones read with their own voice.
       - name: Get the voices
+        if: ${{ !inputs.try }}
         id: voice
         continue-on-error: true
         uses: actions/cache@v6
@@ -102,7 +108,7 @@ jobs:
           key: voice-kokoro-1.0-fp16
 
       - name: Download the voices, only the first time
-        if: steps.voice.outputs.cache-hit != 'true'
+        if: ${{ !inputs.try && steps.voice.outputs.cache-hit != 'true' }}
         continue-on-error: true
         run: |
           from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
@@ -112,6 +118,7 @@ jobs:
           } || { rm -rf ~/keyline-voice; exit 1; }
 
       - uses: actions/setup-python@v7
+        if: ${{ !inputs.try }}
         continue-on-error: true
         with:
           python-version: '3.12'
@@ -119,6 +126,7 @@ jobs:
           cache-dependency-path: newsroom/voice/requirements.txt
 
       - name: Read the stories aloud
+        if: ${{ !inputs.try }}
         continue-on-error: true
         timeout-minutes: 20
         run: |
@@ -127,19 +135,21 @@ jobs:
 
       # Also after a failed run, so nothing that was already written and paid for is lost.
       - name: Remember it for the next run
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.try }}
         uses: actions/cache/save@v6
         with:
           path: newsroom/.cache
           key: newsroom-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/upload-pages-artifact@v5
+        if: ${{ !inputs.try }}
         with:
           path: site
 
   publish:
     name: Put it online
     needs: edition
+    if: ${{ !inputs.try }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

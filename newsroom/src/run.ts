@@ -94,8 +94,34 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   if (skip.length) edition.skip = skip;
   await publish(edition, state, reading.reports, at);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
+  // Only for us. It must never keep an edition from going out.
+  try { report(edition); } catch (e) { log(`Report: ${(e as Error).message}`); }
   summary(reading.reports);
   return edition;
+}
+
+/** Everything a reader gets to see, in short, so that an edition can be checked in the log. */
+function report(edition: Edition) {
+  // GitHub reads "::" at the start of a line and "##[" anywhere as an order, and these words come from other sites.
+  const say = (t: string) => console.log(`  ${t.replace(/\s+/g, ' ').replace(/##\[/g, '# [')}`);
+  const cut = (t: string, n = 170) => (t.length > n ? `${t.slice(0, n)}...` : t);
+  console.log('::group::What every story says');
+  for (const s of edition.stories) {
+    const k = s.known;
+    say(`- [${s.topic}] ${s.countries.join(' ') || 'no country'} | ${s.headline}`);
+    say(`  text: ${cut(s.summary)}`);
+    if (s.why || k?.why) say(`  why: ${s.why ?? `${k!.why!.text} (${k!.why!.by})`}`);
+    for (const c of k?.context ?? []) say(`  context: ${cut(c.text)} (${c.by === 'Wikipedia' ? decodeURIComponent(c.url.split('/').pop() ?? '') : c.by})`);
+    for (const f of k?.facts ?? []) say(`  fact: ${f.text} (${f.by})`);
+    for (const x of s.points) say(`  others: ${x}`);
+  }
+  console.log('::endgroup::');
+  console.log('::group::The recap, the editorials and the magazines');
+  const d = edition.day, w = edition.week;
+  if (d) { say(`day: ${d.lead}`); for (const l of d.lines) say(`  ${l.region}: ${l.text}`); for (const n of d.numbers) say(`  number: ${n.value} | ${n.label}`); }
+  if (w) { say(`week: ${w.lead}`); for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`); }
+  for (const o of edition.opinions) say(`- ${o.kind} [${o.topic}] ${o.outlet}${o.author ? `, ${o.author}` : ''}: ${o.headline}`);
+  console.log('::endgroup::');
 }
 
 /** A little entertainment between the news: one story after every ten, and the rest at the end. */

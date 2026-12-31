@@ -11796,8 +11796,8 @@ ${status} && ${bashReport(marker, '"$__ant_status"')} || \\builtin exit
 `;
 }
 function bashReport(marker, status) {
-  const report = `\\builtin printf '%s%s%d\\n' ${marker.slice(0, 8)} ${marker.slice(8)} ${status}`;
-  return `${report} >&31 && ${report} >&30`;
+  const report2 = `\\builtin printf '%s%s%d\\n' ${marker.slice(0, 8)} ${marker.slice(8)} ${status}`;
+  return `${report2} >&31 && ${report2} >&30`;
 }
 async function bashOutput(opts) {
   const { stdout, stderr, exitCode, savedOutput } = opts;
@@ -48061,8 +48061,41 @@ async function work(state, at, started) {
   if (skip.length) edition.skip = skip;
   await publish(edition, state, reading.reports, at);
   log(`Done in ${Math.round((Date.now() - started) / 1e3)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
+  try {
+    report(edition);
+  } catch (e) {
+    log(`Report: ${e.message}`);
+  }
   summary(reading.reports);
   return edition;
+}
+function report(edition) {
+  const say = (t) => console.log(`  ${t.replace(/\s+/g, " ").replace(/##\[/g, "# [")}`);
+  const cut2 = (t, n = 170) => t.length > n ? `${t.slice(0, n)}...` : t;
+  console.log("::group::What every story says");
+  for (const s of edition.stories) {
+    const k = s.known;
+    say(`- [${s.topic}] ${s.countries.join(" ") || "no country"} | ${s.headline}`);
+    say(`  text: ${cut2(s.summary)}`);
+    if (s.why || k?.why) say(`  why: ${s.why ?? `${k.why.text} (${k.why.by})`}`);
+    for (const c2 of k?.context ?? []) say(`  context: ${cut2(c2.text)} (${c2.by === "Wikipedia" ? decodeURIComponent(c2.url.split("/").pop() ?? "") : c2.by})`);
+    for (const f of k?.facts ?? []) say(`  fact: ${f.text} (${f.by})`);
+    for (const x of s.points) say(`  others: ${x}`);
+  }
+  console.log("::endgroup::");
+  console.log("::group::The recap, the editorials and the magazines");
+  const d = edition.day, w = edition.week;
+  if (d) {
+    say(`day: ${d.lead}`);
+    for (const l of d.lines) say(`  ${l.region}: ${l.text}`);
+    for (const n of d.numbers) say(`  number: ${n.value} | ${n.label}`);
+  }
+  if (w) {
+    say(`week: ${w.lead}`);
+    for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`);
+  }
+  for (const o of edition.opinions) say(`- ${o.kind} [${o.topic}] ${o.outlet}${o.author ? `, ${o.author}` : ""}: ${o.headline}`);
+  console.log("::endgroup::");
 }
 function woven(news, show) {
   const out = [...news];
