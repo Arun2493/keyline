@@ -1,0 +1,59 @@
+import type { ComingUp, EarthEvent, Edition, FactCheck, Opinion, Said, SourceRef, Story, Topic } from '../types';
+import { webLink } from './address';
+import { COUNTRIES } from './geo';
+
+const TOPIC = new Set<Topic>(['world', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'entertainment']);
+const is = (x: unknown): x is string => typeof x === 'string';
+const words = (x: unknown): x is string => is(x) && !!x.trim();
+const list = <T>(x: unknown, ok: (v: T) => boolean): T[] => (Array.isArray(x) ? (x as T[]).filter((v) => !!v && ok(v)) : []);
+const day = (x: unknown) => is(x) && Number.isFinite(Date.parse(x));
+const number = (x: unknown, or: number) => (typeof x === 'number' && Number.isFinite(x) ? x : or);
+const lands = (x: unknown) => list<string>(x, (c) => is(c) && (c === 'UN' || !!COUNTRIES[c]));
+const said = (x: Said | undefined) => (!!x && words(x.text) && is(x.by) && webLink(x.url) ? x : undefined);
+/** A photo comes from the web, or lies next to the edition. */
+const photo = (x: unknown) => is(x) && (!!webLink(x) || /^(\.{0,2}\/)?[\w-][\w./-]*$/.test(x));
+
+function story(s: Story): Story | undefined {
+  if (!words(s.id) || !TOPIC.has(s.topic) || !words(s.headline) || !is(s.summary) || !day(s.publishedAt)) return undefined;
+  const p = s.picture, k = s.known, why = said(k?.why), context = list<Said>(k?.context, (x) => !!said(x)), facts = list<Said>(k?.facts, (x) => !!said(x));
+  return {
+    ...s,
+    countries: lands(s.countries), place: is(s.place) ? s.place : '', keyline: is(s.keyline) ? s.keyline : '', why: is(s.why) ? s.why : '',
+    points: list<string>(s.points, is), words: list(s.words, (w) => is(w.term) && is(w.meaning)),
+    sources: list<SourceRef>(s.sources, (r) => is(r.outlet) && !!webLink(r.url)),
+    outlets: number(s.outlets, 1), nations: number(s.nations, 1), updatedAt: day(s.updatedAt) ? s.updatedAt : undefined,
+    picture: p && photo(p.url) ? { ...p, credit: is(p.credit) ? p.credit : '', small: photo(p.small) ? p.small : undefined, back: photo(p.back) ? p.back : undefined, link: webLink(p.link) } : undefined,
+    known: why || context.length || facts.length ? { ...(why ? { why } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) } : undefined,
+    voice: s.voice && is(s.voice.at) && Array.isArray(s.voice.by) ? s.voice : undefined,
+    aid: s.aid && is(s.aid.title) && Array.isArray(s.aid.items) ? s.aid : undefined,
+    who: s.who ? list(s.who, (w) => is(w.name) && is(w.text)) : undefined,
+    posts: s.posts ? list(s.posts, (x) => is(x.name) && is(x.text) && !!webLink(x.url)) : undefined,
+    more: s.more ? list(s.more, (x) => is(x.title) && !!webLink(x.url)) : undefined,
+  };
+}
+const view = (o: Opinion) => words(o.id) && TOPIC.has(o.topic) && words(o.headline) && is(o.summary) && is(o.outlet) && is(o.country) && day(o.publishedAt) && !!webLink(o.url) && Array.isArray(o.points) && Array.isArray(o.words) && (!o.other || (is(o.other.text) && !!webLink(o.other.url)));
+const check = (f: FactCheck) => words(f.id) && TOPIC.has(f.topic) && words(f.claim) && is(f.verdict) && is(f.truth) && is(f.outlet) && day(f.publishedAt) && !!webLink(f.url);
+
+/**
+ * What comes over the internet is looked at before the app keeps it. A part that is broken or leads somewhere strange is left out,
+ * so one bad story can never take the app down, not even when somebody changed the file on its way.
+ */
+export function soundEdition(raw: unknown): Edition {
+  const e = raw as Edition;
+  if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.stories) || !day(e.generatedAt)) throw new Error('Unknown edition format');
+  const stories = e.stories.flatMap((s) => (s && story(s)) || []), c = e.counts;
+  if (e.stories.length && !stories.length) throw new Error('No sound story in this edition');
+  const { day: d, week: w } = e;
+  return {
+    ...e, stories,
+    counts: { outlets: number(c?.outlets, 0), countries: number(c?.countries, 0), articles: number(c?.articles, 0) },
+    ...(e.lands ? { lands: list<Story>(e.lands, () => true).flatMap((s) => story(s) ?? []) } : {}),
+    opinions: list(e.opinions, view),
+    ...(e.facts ? { facts: list(e.facts, check) } : {}),
+    day: d && is(d.lead) && Array.isArray(d.lines) && Array.isArray(d.numbers) ? d : undefined,
+    week: w && is(w.lead) && Array.isArray(w.threads) && Array.isArray(w.more) && Array.isArray(w.numbers) && w.threads.every((t) => TOPIC.has(t?.topic) && Array.isArray(t.steps) && Array.isArray(t.storyIds)) ? w : undefined,
+    ...(e.coming ? { coming: list<ComingUp>(e.coming, (x) => is(x.date) && is(x.text) && Array.isArray(x.countries)) } : {}),
+    ...(e.earth ? { earth: list<EarthEvent>(e.earth, (x) => is(x.kind) && is(x.title) && Number.isFinite(x.lat) && Number.isFinite(x.lng) && day(x.at)) } : {}),
+    ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
+  };
+}

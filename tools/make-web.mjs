@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 const from = 'dist-web', to = 'newsroom/web';
+const start = readFileSync(join(to, 'start.js'), 'utf8');
 execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', from], { stdio: 'inherit', env: { ...process.env, EXPO_PUBLIC_EDITION_URL: '../edition.json', CI: '1' } });
 rmSync(to, { recursive: true, force: true });
 mkdirSync(join(to, 'fonts'), { recursive: true });
@@ -16,6 +17,7 @@ for (const f of walk(join(from, 'assets')).filter((x) => x.endsWith('.ttf'))) {
 }
 if (/"\/assets\//.test(code)) throw new Error('A file is missing from the web version');
 writeFileSync(join(to, 'app.js'), code);
+writeFileSync(join(to, 'start.js'), start);
 cpSync('src/data/places.json', join(to, 'places.json'));
 for (const n of ['icon-192.png', 'icon-512.png', 'icon.png']) cpSync(join('store/web', n), join(to, n));
 const preview = readFileSync('tools/make-preview.mjs', 'utf8');
@@ -26,6 +28,8 @@ writeFileSync(join(to, 'index.html'), `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only the app's own files may run here. Code that somebody hides in a headline, a link or a picture is refused by the browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Keyline</title>
 <meta name="description" content="World news in plain words, with the key line highlighted. Updated all through the day.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,10 +46,8 @@ writeFileSync(join(to, 'index.html'), `<!doctype html>
 <div id="wait">${mark}Getting the news</div>
 <noscript>Keyline needs JavaScript.</noscript>
 <div id="root"></div>
+<script src="./start.js" defer></script>
 <script src="./app.js" defer></script>
-<script>
-new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
-</script>
 </body>
 </html>
 `);

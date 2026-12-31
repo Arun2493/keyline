@@ -29,6 +29,8 @@ A test app for Android: Actions, Android test app, Run workflow. The file then a
 
 How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. Only for "Near you" a phone reads a few sites of its own area by itself. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
 
+What protects the app against attacks, and what its owner has to do: [SECURITY.md](.github/SECURITY.md).
+
 ## Credits
 
 News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Context: Wikipedia (CC BY-SA 4.0), with a link under each text. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).

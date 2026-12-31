@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewS
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import icons from '../data/icons.json';
+import { webLink } from '../lib/address';
 import { openLink } from '../lib/links';
 import { F, MARKER, MAX_SCALE, useTheme } from '../theme';
 import type { Show, Topic } from '../types';
@@ -39,8 +40,8 @@ type PressProps = {
   disabled?: boolean; selected?: boolean; role?: 'button' | 'link' | 'tab' | 'switch' | 'radio' | 'checkbox'; hit?: number;
 };
 /** A touch target. With `href` it opens the outlet's own page. */
-export function Press({ onPress, onPressIn, onPressOut, href, label, children, style, disabled, selected, role, hit = 4 }: PressProps) {
-  const web = Platform.OS === 'web';
+export function Press({ onPress, onPressIn, onPressOut, href: raw, label, children, style, disabled, selected, role, hit = 4 }: PressProps) {
+  const web = Platform.OS === 'web', href = webLink(raw);
   const link = web && href ? { href, hrefAttrs: { target: '_blank', rel: 'noreferrer' } } : {};
   return (
     <Pressable

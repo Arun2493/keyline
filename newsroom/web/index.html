@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Only the app's own files may run here. Code that somebody hides in a headline, a link or a picture is refused by the browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Keyline</title>
 <meta name="description" content="World news in plain words, with the key line highlighted. Updated all through the day.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -27,9 +29,7 @@ div::-webkit-scrollbar{display:none}
 <div id="wait"><svg viewBox="0 0 1024 1024" width="116" height="116" aria-hidden="true"><defs><clipPath id="wl"><path d="M100 528H960L924 693H64Z" transform="rotate(-4 512 512)"/></clipPath></defs><path d="M100 528H960L924 693H64Z" transform="rotate(-4 512 512)" fill="#FFE84D"/><path id="wk" d="M61 0V-703.1H261.2V-445.8L508.3 -703.1H746.6L494.1 -443.8L774.9 0H548.3L360.8 -311L261.2 -207.5V0Z" transform="translate(119.5 842) scale(.9387)" fill="#fff"/><g clip-path="url(#wl)"><path d="M61 0V-703.1H261.2V-445.8L508.3 -703.1H746.6L494.1 -443.8L774.9 0H548.3L360.8 -311L261.2 -207.5V0Z" transform="translate(119.5 842) scale(.9387)"/></g></svg>Getting the news</div>
 <noscript>Keyline needs JavaScript.</noscript>
 <div id="root"></div>
+<script src="./start.js" defer></script>
 <script src="./app.js" defer></script>
-<script>
-new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
-</script>
 </body>
 </html>

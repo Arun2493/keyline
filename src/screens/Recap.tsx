@@ -259,7 +259,7 @@ function WeekTop() {
       <Txt size={38} lh={40} font="extra" tight color="#000000" accessibilityRole="header">
         {lastWeek()}
       </Txt>
-      {week ? <Marked text={week.lead} keyline={week.keyline} marker="#FFFFFF" size={19} lh={27} font="medium" color="#000000" /> : null}
+      {week?.lead ? <Marked text={week.lead} keyline={week.keyline} marker="#FFFFFF" size={19} lh={27} font="medium" color="#000000" /> : null}
       <Watch kind="week" />
       {total ? <View style={{ gap: 8 }}>
         <Txt size={16.5} lh={23} font="bold" color="#000000">{`You read ${total} ${total === 1 ? 'piece' : 'pieces'} this week`}</Txt>

@@ -5,8 +5,8 @@ name: Android test app
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
+# The job that builds uses hundreds of packages by other people, so it may not change anything here. Only the small one after it may.
+permissions: {}
 
 concurrency:
   group: android-test
@@ -14,38 +14,65 @@ concurrency:
 
 jobs:
   apk:
+    name: Build the app
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
         with:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # 6.3.0
         with:
           distribution: temurin
           java-version: 17
 
-      - name: Get the building blocks
-        run: npm ci
+      - name: Get the building blocks, without running any code of theirs
+        run: npm ci --ignore-scripts
 
       - name: Give the test app its own name, so it can sit next to the one from the store
         run: node tools/test-app.mjs
 
       - name: Make the Android project
-        run: npx expo prebuild --platform android --no-install
+        run: npx --no-install expo prebuild --platform android --no-install
 
       - name: Build the app
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
+      - name: Give it a name
+        run: cp android/app/build/outputs/apk/release/app-release.apk keyline-test.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # 7.0.2
+        with:
+          name: keyline-test
+          path: keyline-test.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    name: Put it on the Releases page
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # 8.0.2
+        with:
+          name: keyline-test
+
       - name: Put it on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk keyline-test.apk
           gh release view test-app > /dev/null 2>&1 || gh release create test-app --prerelease --title "Keyline test app" --notes "For trying the app on an Android phone. Tap keyline-test.apk, then open the download. This version is not for the store."
           gh release upload test-app keyline-test.apk --clobber

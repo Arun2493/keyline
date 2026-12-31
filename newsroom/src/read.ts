@@ -6,6 +6,7 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
 import { languageOf, splitWords } from './language';
+import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
 import type { State } from './state';
 
@@ -33,16 +34,15 @@ async function download(url: string): Promise<string> {
   for (let go = 0; go < 2; go++) {
     if (go) await wait(1500);
     try {
-      const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+      const res = await getPublic(url, { headers, signal: AbortSignal.timeout(15000) });
       if (res.status === 304) return readFileSync(`${base}.xml`, 'utf8');
       if (!res.ok) {
         last = new Error(`HTTP ${res.status}`);
         if (res.status >= 500) continue;
         throw last;
       }
-      const body = await res.arrayBuffer();
-      if (body.byteLength > 6e6) throw new Error('Too big');
-      const text = decodeBody(body, res.headers.get('content-type') ?? '');
+      const body = await bodyOf(res, 6e6);
+      const text = decodeBody(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer, res.headers.get('content-type') ?? '');
       writeFileSync(`${base}.xml`, text);
       writeFileSync(`${base}.json`, JSON.stringify({ etag: res.headers.get('etag') ?? undefined, modified: res.headers.get('last-modified') ?? undefined }));
       return text;
@@ -54,6 +54,8 @@ async function download(url: string): Promise<string> {
   throw last;
 }
 
+/** "bbc.co.uk" from "https://feeds.bbc.co.uk/news.xml". */
+const siteOf = (url: string) => new URL(url).hostname.split('.').slice(/\.(com?|org|gov|net|ac|edu|gob|or|ne)\.[a-z]{2}$/i.test(new URL(url).hostname) ? -3 : -2).join('.');
 const letters = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stories|breaking news|all news|news feed)\b/gi;
 /** A readable name from the feed's own title, such as "Free Press Journal" from "Home | Free Press Journal". */
@@ -82,12 +84,15 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
   const reports: FeedReport[] = [];
   const all = new Map<string, Article>();
   const stopAt = Date.now() + 8 * 60000;
+  // A site without a name in our list says itself what it is called. It may not take the name of another one.
+  const owner = new Map(sources.filter((s) => s.outlet).map((s) => [letters(s.outlet), siteOf(s.url)]));
 
   const one = async (s: SourceRow) => {
     try {
       const feed = parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error('no articles in it');
-      const outlet = s.outlet || outletName(feed.title, s.url);
+      const own = s.outlet || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
+      const outlet = taken && taken !== siteOf(s.url) ? siteOf(s.url) : own;
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);

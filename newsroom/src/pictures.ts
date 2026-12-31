@@ -6,6 +6,7 @@ import { checkCaption, tidy } from './check';
 import { Claude, inParallel, StopWriting } from './claude';
 import { PHOTO } from './prompts';
 import { settings } from './settings';
+import { bodyOf } from './net';
 import type { Own } from './state';
 import { polite, wikimedia } from './wikimedia';
 
@@ -67,8 +68,9 @@ async function candidates(searches: string[], used: Set<string>): Promise<Photo[
 async function download(url: string): Promise<Buffer | null> {
   const res = await polite(url);
   if (!res.ok || !/^image\/jpeg/.test(res.headers.get('content-type') ?? '')) return null;
-  const data = Buffer.from(await res.arrayBuffer());
-  return data.length > 100 && data.length < 3e6 ? data : null;
+  const data = await bodyOf(res, 3e6);
+  // A photo starts with these three signs, whatever its name says.
+  return data.length > 100 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff ? data : null;
 }
 
 /** Claude looks at the photos and picks the one that shows what the story is about, or none. */

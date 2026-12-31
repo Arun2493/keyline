@@ -1,10 +1,10 @@
-const NAMED: Record<string, string> = {
+const NAMED = new Map(Object.entries({
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
   ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·', copy: '©', reg: '®', trade: '™', deg: '°', pound: '£',
   euro: '€', yen: '¥', cent: '¢', times: '×', frac12: '½', eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë', aacute: 'á',
   agrave: 'à', acirc: 'â', auml: 'ä', atilde: 'ã', aring: 'å', ccedil: 'ç', iacute: 'í', icirc: 'î', iuml: 'ï', ntilde: 'ñ',
   oacute: 'ó', ocirc: 'ô', ouml: 'ö', otilde: 'õ', oslash: 'ø', uacute: 'ú', ucirc: 'û', uuml: 'ü', szlig: 'ß',
-};
+}));
 
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (all, code: string) => {
@@ -12,7 +12,7 @@ export function decodeEntities(s: string): string {
       const n = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
       return n > 0 && n < 0x10ffff ? String.fromCodePoint(n) : ' ';
     }
-    return NAMED[code] ?? NAMED[code.toLowerCase()] ?? all;
+    return NAMED.get(code) ?? NAMED.get(code.toLowerCase()) ?? all;
   });
 }
 
@@ -89,7 +89,9 @@ const PLACE_FIRST = new RegExp([
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?\\([^)]{2,30}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   // RIYADH — A projectile ... and ALBAWABA - Italian ...
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:—–]|-{1,2})\\s+`,
-  `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+  `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  // KEY POINTS Dangote refinery ...
+  `^(?:KEY (?:POINTS?|TAKEAWAYS?|FACTS|HIGHLIGHTS)|HIGHLIGHTS|AT A GLANCE|TL;?DR)\\s?:?\\s+(?=[\\p{Lu}\\d])`,
   // BEIJING/TAIPEI, Dec 31 - Chinese ... and by our Correspondent Roseau, Dominica – December 31 2026 – Dominican ...
   `^[A-Z][A-Z.'’ -]{2,28}/[A-Z][A-Z.'’ /-]{2,28}(?:, ${DAY})?\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:—–]|-{1,2})\\s+`,
   `^[Bb]y (?:our|a|the) (?:\\p{L}+ )?[Cc]orrespondent\\s+`,
@@ -133,13 +135,17 @@ const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(
 const BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'’-]+(?:'s|’s)?\\s+[\\p{Ll}\\d]))`, 'u');
 /** "Noriko Watanabe, Chika Mori, and Kanako Mita Modern Tokyo Times At least 34 ..." and "By Felicia J. Persaud News Americas, NEW YORK, NY, Weds. Dec. 30, 2026: Eleven ..." */
 const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{3,20}, [^:!?]{3,40}20\\d\\d: `, 'u');
+const MORE_HEAD = new RegExp(`^(?:…|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, 'u');
 /** What a paper sends in front of its news: where it was written, by whom, its own name, or an advertisement for itself. */
 export function fromPaper(text: string, title: string, outlet: string): string {
   let t = noPlace(text).replace(/\b(?:[A-Z][\w’']+ )?live\s?[–—-]\s?latest updates\s*/g, '').replace(/^THE (?=\p{L})/u, 'The ');
   // "Lee Jay Walker Modern Tokyo Times The Japanese artist ..."
   const at = outlet.length > 7 ? t.slice(0, 120).indexOf(outlet) : -1, rest = at >= 0 ? t.slice(at + outlet.length).replace(/^[\s:|,–—-]+/, '') : '';
   if (at >= 0 && /^["“‘']?(\p{Lu}|\d)/u.test(rest) && wordCount(rest) >= 9 && (at > 3 ? /^(?:[Bb]y )?[\p{Lu}\s,.&'’-][^.!?]*$/u.test(t.slice(0, at)) && !/\b(said|says|told|reports?|according|the)\b/i.test(t.slice(0, at)) : / /.test(outlet) && /^(An?|The|In|On|At|As|After|When|It|\d)\b/.test(rest))) t = rest;
-  t = noPlace(t.replace(BYLINE, '').replace(WRITERS, ''));
+  // "…as he warns about crime By Moorosi Tsiane Deputy Commander ..." goes on from the headline.
+  t = noPlace(t.replace(MORE_HEAD, '').replace(BYLINE, '').replace(WRITERS, ''));
+  // "* Plans for 427 homes* Government pledges ..." is a list of points without full stops.
+  if (/^[*•]\s?\S/.test(t)) t = t.split(/\s*[*•]\s*/).filter(Boolean).map((x) => (/[.!?…]["”’)]?$/.test(x) ? x : `${x}.`)).join(' ');
   if (ADS.test(t)) t = noPlace(sentences(t).filter((x) => !ADS.test(x)).join(' '));
   // Some begin with the headline once more, with or without their own name in front of it.
   const head = title.replace(/[.!?…]+$/, ''), twice = head.length > 24 ? t.slice(0, head.length + 60).toLowerCase().indexOf(head.toLowerCase()) : -1;

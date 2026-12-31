@@ -6,7 +6,7 @@ import { packed, Packed } from './places.data';
 interface Row { place: Place; key: string; rank: number }
 
 /** Names people type that the list spells in another way. */
-const ALSO: Record<string, string> = {
+const ALSO: Record<string, string> = Object.assign(Object.create(null), {
   bangalore: 'Bengaluru', bombay: 'Mumbai', calcutta: 'Kolkata', madras: 'Chennai', cochin: 'Kochi', ernakulam: 'Kochi', trivandrum: 'Thiruvananthapuram', calicut: 'Kozhikode',
   trichur: 'Thrissur', alleppey: 'Alappuzha', quilon: 'Kollam', cannanore: 'Kannur', palghat: 'Palakkad', trichy: 'Tiruchirappalli', poona: 'Pune', baroda: 'Vadodara', vizag: 'Visakhapatnam',
   mysore: 'Mysuru', mangalore: 'Mangaluru', gurgaon: 'Gurugram', pondicherry: 'Puducherry', allahabad: 'Prayagraj', benares: 'Varanasi', banaras: 'Varanasi', goa: 'Panaji', tanjore: 'Thanjavur',
@@ -14,7 +14,7 @@ const ALSO: Record<string, string> = {
   koln: 'Cologne', munchen: 'Munich', nurnberg: 'Nuremberg', wien: 'Vienna', praha: 'Prague', warszawa: 'Warsaw', roma: 'Rome', milano: 'Milan', napoli: 'Naples', firenze: 'Florence', venezia: 'Venice',
   torino: 'Turin', lisboa: 'Lisbon', sevilla: 'Seville', geneve: 'Geneva', genf: 'Geneva', kobenhavn: 'Copenhagen', goteborg: 'Gothenburg', antwerpen: 'Antwerp', bruxelles: 'Brussels', moskva: 'Moscow',
   nyc: 'New York', 'new york city': 'New York', la: 'Los Angeles', sf: 'San Francisco', dc: 'Washington, D.C.', vegas: 'Las Vegas', makkah: 'Mecca', madinah: 'Medina', kuwait: 'Kuwait City',
-};
+});
 export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/[’'‘ʻ`.,-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function unpack({ z, c }: Packed): Row[] {

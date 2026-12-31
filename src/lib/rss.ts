@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { webLink } from './address';
 import { decodeEntities, plain } from './text';
 
 export interface FeedItem {
@@ -57,8 +58,11 @@ export function parseDate(raw: string): number | undefined {
   return Number.isNaN(t) ? undefined : t;
 }
 
-const isWeb = (u: string) => /^https?:\/\//i.test(u);
-const badPicture = (u: string) => !isWeb(u) || /\.(gif|svg|mp3|mp4|m4a)(\?|$)|pixel|tracking|feedburner|gravatar|\/1x1|spacer|undefined|doubleclick/i.test(u);
+/** No real headline or summary is this long. One endless text from a hacked site would keep the app busy for hours. */
+const LONG = { title: 1200, text: 16000, page: 60000, items: 90 };
+const upTo = (s: string, n: number) => (s.length > n ? s.replace(/data:[\w/+.-]{1,60};base64,[A-Za-z0-9+/=]+/g, '').slice(0, n) : s);
+
+const badPicture = (u: string) => !webLink(u) || /\.(gif|svg|mp3|mp4|m4a)(\?|$)|pixel|tracking|feedburner|gravatar|\/1x1|spacer|undefined|doubleclick/i.test(u);
 
 function pictureOf(it: Node): string | undefined {
   const found: { url: string; width: number }[] = [];
@@ -79,8 +83,8 @@ function pictureOf(it: Node): string | undefined {
   for (const e of list(it.enclosure)) if (/image/.test(e['@type'] ?? '') && e['@url']) add(e['@url'], 700);
   for (const i of list(it.image)) { const u = text(i?.url ?? i); if (u) add(u, 500); }
   if (!found.length) {
-    const html = decodeEntities(text(it['content:encoded']) || text(it.content) || text(it.description) || text(it.summary));
-    const m = /<img[^>]+src=["']([^"']+)["']/i.exec(html);
+    const html = decodeEntities(upTo(text(it['content:encoded']) || text(it.content) || text(it.description) || text(it.summary), LONG.page));
+    const m = /<img[^<>]+src=["']([^"']+)["']/i.exec(html);
     if (m) add(m[1]);
   }
   if (!found.length) return undefined;
@@ -92,15 +96,12 @@ function pictureOf(it: Node): string | undefined {
 
 function linkOf(it: Node): string {
   for (const l of list(it.link)) {
-    if (typeof l === 'string' && isWeb(l)) return decodeEntities(l);
-    if (l && typeof l === 'object') {
-      const href = l['@href'] ?? l['#'];
-      if (href && isWeb(href) && (!l['@rel'] || l['@rel'] === 'alternate')) return decodeEntities(href);
-    }
+    const href = typeof l === 'string' ? l : l && typeof l === 'object' && (!l['@rel'] || l['@rel'] === 'alternate') ? l['@href'] ?? l['#'] : undefined;
+    const to = typeof href === 'string' ? webLink(decodeEntities(href)) : undefined;
+    if (to) return to;
   }
   const guid = list(it.guid ?? it.id)[0];
-  const g = text(guid);
-  return isWeb(g) && guid?.['@isPermaLink'] !== 'false' ? decodeEntities(g) : '';
+  return guid?.['@isPermaLink'] !== 'false' ? webLink(decodeEntities(text(guid))) ?? '' : '';
 }
 
 /** Reads RSS 2.0, RSS 1.0 (RDF) and Atom. Throws when the text is none of them. */
@@ -111,15 +112,15 @@ export function parseFeed(xml: string): Feed {
   const channel = doc.rss?.channel ?? rdf?.channel ?? doc.feed ?? doc.channel;
   if (!channel) throw new Error('Not a news feed');
   const first = Array.isArray(channel) ? channel[0] : channel;
-  const raw = list(first.item ?? rdf?.item ?? first.entry);
+  const raw = list(first.item ?? rdf?.item ?? first.entry).slice(0, LONG.items);
   const items: FeedItem[] = [];
   for (const it of raw) {
     if (!it || typeof it !== 'object') continue;
-    const title = plain(text(it.title));
+    const title = plain(upTo(text(it.title), LONG.title)).slice(0, 400);
     const link = linkOf(it);
     if (!title || !link) continue;
     const full = text(it['content:encoded']) || text(it.content);
-    let summary = plain(text(it.description) || text(it.summary) || text(it['media:description']) || text(it['media:group']?.['media:description']));
+    let summary = plain(upTo(text(it.description) || text(it.summary) || text(it['media:description']) || text(it['media:group']?.['media:description']), LONG.text)).slice(0, 6000);
     if (summary.length < 60 && full) summary = plain(full.slice(0, 6000));
     if (summary.toLowerCase() === title.toLowerCase()) summary = '';
     // Many sites end the text with their own headline, as a link back to the page.
@@ -130,11 +131,11 @@ export function parseFeed(xml: string): Feed {
       summary,
       picture: pictureOf(it),
       published: parseDate(text(it.pubDate) || text(it['dc:date']) || text(it.published) || text(it.updated) || text(it.date)),
-      author: plain(text(it['dc:creator']) || text(it.author?.name ?? it.author)) || undefined,
-      categories: list(it.category).map((c) => plain(text(c) || c?.['@term'] || '')).filter(Boolean).slice(0, 8),
+      author: plain(upTo(text(it['dc:creator']) || text(it.author?.name ?? it.author), LONG.title)).slice(0, 200) || undefined,
+      categories: list(it.category).slice(0, 8).map((c) => plain(upTo(text(c) || text(c?.['@term']), LONG.title)).slice(0, 100)).filter(Boolean),
     });
   }
-  return { title: plain(text(first.title)), items, rights: plain(text(first.copyright) || text(first.rights) || text(first['dc:rights'])) || undefined };
+  return { title: plain(upTo(text(first.title), LONG.title)).slice(0, 300), items, rights: plain(upTo(text(first.copyright) || text(first.rights) || text(first['dc:rights']), LONG.title)) || undefined };
 }
 
 const CP1252 = '€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ';

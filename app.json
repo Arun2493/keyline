@@ -2,7 +2,6 @@
   "expo": {
     "name": "Keyline",
     "slug": "keyline",
-    "scheme": "keyline",
     "version": "1.0.0",
     "description": "World news in plain words, with the key line highlighted.",
     "orientation": "portrait",
@@ -123,7 +122,8 @@
           "isIosReducedAccuracyByDefault": true
         }
       ],
-      "./tools/no-location-service"
+      "./tools/no-location-service",
+      "./tools/only-https"
     ]
   }
 }

@@ -4,11 +4,13 @@ import * as WebBrowser from 'expo-web-browser';
 import { APP_NAME, PREVIEW, SUPPORT_EMAIL } from '../config';
 import { isStory, useStore } from '../store';
 import type { Opinion, Story } from '../types';
+import { webLink } from './address';
 import { countryName } from './geo';
 
 /** Opens the outlet's own page, with its own ads and rules, in the phone's browser view. */
-export function openLink(url: string) {
-  if (Platform.OS === 'web') return;
+export function openLink(raw: string) {
+  const url = webLink(raw);
+  if (Platform.OS === 'web' || !url) return;
   WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() => Linking.openURL(url).catch(() => {}));
 }
 

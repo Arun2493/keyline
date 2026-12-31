@@ -15,6 +15,7 @@ on:
         type: boolean
         default: false
 
+# No rights at all, unless a job below asks for one. Every building block has its exact version, so nobody can swap it for another one.
 permissions: {}
 
 # Never two at once. A run that has started may finish.
@@ -65,22 +66,23 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
         with:
           node-version: 24
 
       - name: Get what the last run remembered
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
           path: newsroom/.cache
           key: newsroom-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: newsroom-
 
       - name: Read, choose, write and check
+        timeout-minutes: 35
         run: node newsroom/newsroom.mjs
         # All of these are optional: Settings, Secrets and variables, Actions. What each one does is in newsroom/src/settings.ts.
         env:
@@ -100,24 +102,24 @@ jobs:
       # The voices for "Read aloud". They are free and run right here. If any of this fails, the edition still goes out and phones read with their own voice.
       - name: Get the voices
         if: ${{ !inputs.try }}
-        id: voice
         continue-on-error: true
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
           path: ~/keyline-voice
           key: voice-kokoro-1.0-fp16
 
-      - name: Download the voices, only the first time
-        if: ${{ !inputs.try && steps.voice.outputs.cache-hit != 'true' }}
+      - name: Download the voices the first time, and check them every time
+        if: ${{ !inputs.try }}
         continue-on-error: true
         run: |
-          from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
           mkdir -p ~/keyline-voice && cd ~/keyline-voice
-          { curl -fsSL --retry 3 -o kokoro.onnx "$from/kokoro-v1.0.fp16.onnx" && curl -fsSL --retry 3 -o voices.bin "$from/voices-v1.0.bin" &&
-            printf '%s  %s\n' c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204 kokoro.onnx bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d voices.bin | sha256sum -c -
-          } || { rm -rf ~/keyline-voice; exit 1; }
+          real() { printf '%s  %s\n' c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204 kokoro.onnx bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d voices.bin | sha256sum -c -; }
+          if ! real; then
+            from=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+            { curl -fsSL --retry 3 -o kokoro.onnx "$from/kokoro-v1.0.fp16.onnx" && curl -fsSL --retry 3 -o voices.bin "$from/voices-v1.0.bin" && real; } || { rm -rf ~/keyline-voice; exit 1; }
+          fi
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
         if: ${{ !inputs.try }}
         continue-on-error: true
         with:
@@ -136,12 +138,12 @@ jobs:
       # Also after a failed run, so nothing that was already written and paid for is lost.
       - name: Remember it for the next run
         if: ${{ !cancelled() && !inputs.try }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
           path: newsroom/.cache
           key: newsroom-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # 5.0.1
         if: ${{ !inputs.try }}
         with:
           path: site
@@ -160,4 +162,4 @@ jobs:
       url: ${{ steps.online.outputs.page_url }}
     steps:
       - id: online
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # 5.0.1

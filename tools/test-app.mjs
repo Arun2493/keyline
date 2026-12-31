@@ -3,7 +3,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const config = JSON.parse(readFileSync('app.json', 'utf8'));
 config.expo.name = `${config.expo.name} test`;
-config.expo.scheme = `${config.expo.scheme}-test`;
 config.expo.android.package += '.test';
 writeFileSync('app.json', JSON.stringify(config, null, 2));
 console.log(`Test app: ${config.expo.name}, ${config.expo.android.package}`);

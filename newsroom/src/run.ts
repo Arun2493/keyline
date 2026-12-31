@@ -5,7 +5,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { group, once, rank, teller, tokens } from '../../src/lib/cluster';
-import { editionFrom, landsFrom, NO_NEWS } from '../../src/lib/compose';
+import { editionFrom, landsFrom, NO_NEWS, odd } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
@@ -22,13 +22,14 @@ import { writeFacts } from './facts';
 import { addPictures, copyPictures } from './pictures';
 import { FeedReport, readAll, SourceRow } from './read';
 import { makeDay, makeWeek } from './recaps';
+import { calm } from './net';
 import { settings } from './settings';
 import { Brief, loadState, Own, saveState, State } from './state';
 import { addPosts } from './xposts';
 
 const HOUR = 3.6e6;
 const notes: string[] = [];
-const log = (s: string) => { notes.push(s); console.log(s); };
+const log = (s: string) => { const t = calm(s); notes.push(t); console.log(t); };
 
 export async function run(): Promise<Edition> {
   const at = settings.now();
@@ -96,6 +97,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const skip = [...by.skipSites, ...(await local)];
   if (skip.length) edition.skip = skip;
   await publish(edition, state, reading.reports, at);
+  if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.
   try { report(edition, reading.reports); } catch (e) { log(`Report: ${(e as Error).message}`); }
@@ -109,7 +111,7 @@ export function everyCountry(lands: Story[], stories: Story[], state: State, at:
   const has = new Set<string>();
   for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
   // The rules get better, so what was right yesterday has to pass them again.
-  const holds = (s: Story, iso: string) => !NO_NEWS.test(s.headline) && (placesIn(s.headline, s.summary)[0] ?? iso) === iso;
+  const holds = (s: Story, iso: string) => { const at = placesIn(s.headline, s.summary); return !NO_NEWS.test(s.headline) && (!at.length || at.includes(iso)); };
   for (const [iso, s] of Object.entries(last)) if (!holds(s, iso)) delete last[iso];
   let kept = 0;
   for (const [iso, s] of Object.entries(last)) if (!has.has(iso) && !gone.has(s.id) && at - Date.parse(s.publishedAt) < 7 * 24 * HOUR && isNew(s)) { out.push(s); has.add(iso); kept++; }
@@ -122,8 +124,7 @@ export function everyCountry(lands: Story[], stories: Story[], state: State, at:
 
 /** Everything a reader gets to see, in short, so that an edition can be checked in the log. */
 function report(edition: Edition, feeds: FeedReport[]) {
-  // GitHub reads "::" at the start of a line and "##[" anywhere as an order, and these words come from other sites.
-  const say = (t: string) => console.log(`  ${t.replace(/\s+/g, ' ').replace(/##\[/g, '# [')}`);
+  const say = (t: string) => console.log(`  ${calm(t)}`);
   const cut = (t: string, n = 170) => (t.length > n ? `${t.slice(0, n)}...` : t);
   const tell = (s: Story) => {
     const k = s.known;
@@ -147,7 +148,7 @@ function report(edition: Edition, feeds: FeedReport[]) {
   console.log('::group::The recap, the editorials and the magazines');
   const d = edition.day, w = edition.week;
   if (d) { say(`day: ${d.lead}`); for (const l of d.lines) say(`  ${l.region}: ${l.text}`); for (const n of d.numbers) say(`  number: ${n.value} | ${n.label}`); }
-  if (w) { say(`week: ${w.lead}`); for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`); }
+  if (w) { if (w.lead) say(`week: ${w.lead}`); for (const t of w.threads) { say(`week: ${t.title}`); for (const x of t.steps) say(`  ${new Date(x.date).toUTCString().slice(0, 7)} ${x.text}`); } for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`); }
   for (const o of edition.opinions) say(`- ${o.kind} [${o.topic}] ${o.outlet}${o.author ? `, ${o.author}` : ''}: ${o.headline}`);
   console.log('::endgroup::');
 }
@@ -229,8 +230,10 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   for (const [name, data] of files) writeFileSync(join(out, 'pictures', name), data);
   // Some notes are only for us.
   put('edition.json', JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }: Story & Own) => s) }));
-  put('state.json', saveState(state, at));
-  put('health.json', JSON.stringify({ checkedAt: new Date(at).toISOString(), working: reports.filter((r) => r.ok).length, failing: reports.filter((r) => !r.ok).length, notes, feeds: reports.sort((a, b) => Number(a.ok) - Number(b.ok) || a.outlet.localeCompare(b.outlet)) }, null, 1));
+  saveState(state, at);
+  // Everybody can read these two. What the writing costs is nobody's business.
+  put('state.json', JSON.stringify({ ...state, spent: undefined, x: undefined }));
+  put('health.json', JSON.stringify({ checkedAt: new Date(at).toISOString(), working: reports.filter((r) => r.ok).length, failing: reports.filter((r) => !r.ok).length, notes: notes.filter((n) => !/\$\d/.test(n)), feeds: reports.sort((a, b) => Number(a.ok) - Number(b.ok) || a.outlet.localeCompare(b.outlet)) }, null, 1));
   put('index.html', homePage(edition, existsSync(settings.web)));
   put('privacy.html', privacyPage());
   put('support.html', supportPage(edition));
@@ -241,7 +244,7 @@ function summary(reports: FeedReport[]) {
   const file = process.env.GITHUB_STEP_SUMMARY;
   if (!file) return;
   const bad = reports.filter((r) => !r.ok);
-  appendFileSync(file, `## This hour\n\n${notes.map((n) => `- ${n}`).join('\n')}\n\n<details><summary>${bad.length} feeds did not answer</summary>\n\n| Outlet | Address | Reason |\n|---|---|---|\n${bad.map((r) => `| ${r.outlet} | ${r.url} | ${r.note.replace(/\|/g, '/')} |`).join('\n')}\n\n</details>\n`);
+  appendFileSync(file, `## This hour\n\n${notes.map((n) => `- ${n}`).join('\n')}\n\n<details><summary>${bad.length} feeds did not answer</summary>\n\n| Outlet | Address | Reason |\n|---|---|---|\n${bad.map((r) => `| ${[r.outlet, r.url, r.note].map((t) => t.replace(/[|<>[\]`\r\n]/g, ' ')).join(' | ')} |`).join('\n')}\n\n</details>\n`);
 }
 
 /** `npm run feeds`: asks every site once and shows which ones do not answer. Writes no stories and costs nothing. */
@@ -255,5 +258,5 @@ async function checkFeeds() {
 }
 
 if (process.argv[1] && /(newsroom\.mjs|run\.ts)$/.test(process.argv[1])) {
-  (process.argv.includes('--check') ? checkFeeds() : run()).then(() => process.exit(0), (e) => { console.error(`::error::${(e as Error).message}`); process.exit(1); });
+  (process.argv.includes('--check') ? checkFeeds() : run()).then(() => process.exit(0), (e) => { console.error(`::error::${calm((e as Error).message)}`); process.exit(1); });
 }

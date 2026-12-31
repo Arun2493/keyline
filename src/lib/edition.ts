@@ -10,17 +10,25 @@ import { dayRecap, weekRecap } from './recap';
 import { decodeBody, parseFeed } from './rss';
 import { SOURCES, Source } from './sources';
 import { leftOut } from './skip';
+import { soundEdition } from './guard';
 import { now, setPreviewClock } from './time';
+import { webLink } from './address';
 
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
 
+const MOST = 6e6;
 export async function getText(url: string, ms = 12000): Promise<string> {
+  if (!webLink(url)) throw new Error('Not a public address');
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), ms);
   try {
     const res = await fetch(url, { signal: stop.signal, headers: { Accept: ACCEPT } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return decodeBody(await res.arrayBuffer(), res.headers.get('content-type') ?? '');
+    // No feed is this big. A phone must not fill its memory with one.
+    if (Number(res.headers.get('content-length') ?? 0) > MOST) throw new Error('Too big');
+    const body = await res.arrayBuffer();
+    if (body.byteLength > MOST) throw new Error('Too big');
+    return decodeBody(body, res.headers.get('content-type') ?? '');
   } finally {
     clearTimeout(timer);
   }
@@ -54,8 +62,7 @@ async function fromNewsroom(): Promise<Edition | 'same'> {
   const res = await fetch(EDITION_URL, { headers: has && tag ? { 'If-None-Match': tag } : {} });
   if (res.status === 304) return 'same';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const e = (await res.json()) as Edition;
-  if (e.version !== 1 || !Array.isArray(e.stories)) throw new Error('Unknown edition format');
+  const e = soundEdition(await res.json());
   const next = res.headers.get('etag');
   if (next) await AsyncStorage.setItem('keyline-etag', next).catch(() => {});
   return e.generatedAt === useStore.getState().edition?.generatedAt ? 'same' : e;
@@ -137,12 +144,12 @@ export async function findFeed(input: string): Promise<{ url: string; name: stri
     if (!f.items.length) throw new Error('Empty feed');
     return { url: u, name: f.title.slice(0, 60) || root.hostname.replace(/^www\./, '') };
   };
-  const page = await getText(url, 9000);
+  const page = (await getText(url, 9000)).slice(0, 600000);
   try {
     const f = parseFeed(page);
     if (f.items.length) return { url, name: f.title.slice(0, 60) || root.hostname };
   } catch { /* It is a web page, so look for its feed. */ }
-  const tags = page.match(/<link[^>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>/gi) ?? [];
+  const tags = page.match(/<link[^<>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>/gi) ?? [];
   const found = tags.map((t) => /href=["']([^"']+)["']/i.exec(t)?.[1]).filter(Boolean).map((h) => new URL(h!.replace(/&amp;/g, '&'), url).href);
   for (const u of [...found.slice(0, 3), ...['/feed/', '/rss', '/rss.xml', '/feed.xml', '/index.xml', '/atom.xml'].map((p) => root.origin + p)]) {
     try {

@@ -251,7 +251,7 @@ FrontPageAfrica|LR|https://frontpageafricaonline.com/feed/
 Liberian Observer|LR|https://www.liberianobserver.com/search/?f=rss
 The New Dawn|LR|https://thenewdawnliberia.com/feed/
 Mauritius Times|MU|https://www.mauritiustimes.com/mt/feed/
-Seychelles News Agency|SC|http://www.seychellesnewsagency.com/rss
+Seychelles News Agency|SC|https://www.seychellesnewsagency.com/rss
 Sierraloaded|SL|https://sierraloaded.sl/feed/
 The Sierra Leone Telegraph|SL|https://www.thesierraleonetelegraph.com/feed/
 Somali Guardian|SO|https://somaliguardian.com/feed/
@@ -512,6 +512,8 @@ for (const [name, v] of Object.entries(kite)) {
 }
 // The Local has one edition for each country, all at the same address.
 for (const x of out) { const land = /feeds\.thelocal\.com\/rss\/([a-z]{2})$/.exec(x.url)?.[1]; if (land) Object.assign(x, { outlet: 'The Local', country: land.toUpperCase() }); }
+// Over an open connection somebody on the way could change the news.
+for (const x of out) x.url = x.url.replace(/^http:/, 'https:');
 writeFileSync('newsroom/sources.json', '[\n' + out.map((x) => JSON.stringify(x)).join(',\n') + '\n]\n');
 const nations = new Set(out.map((x) => x.country).filter(Boolean));
 console.log(out.length, 'feeds,', nations.size, 'countries,', out.filter((x) => x.kind === 'opinion').length, 'opinion,', out.filter((x) => x.kind === 'magazine').length, 'magazines,', out.filter((x) => x.kind === 'fact').length, 'fact checks, languages', [...new Set(out.map((x) => x.lang).filter(Boolean))].length);

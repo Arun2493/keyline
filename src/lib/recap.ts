@@ -17,6 +17,19 @@ export const dayKey = (t: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const WEEKDAY = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/**
+ * The day a sentence speaks of. "Swapped 350 prisoners on Thursday" happened on Thursday, also in a story that began on Tuesday.
+ * What is planned does not count. The time is one at which it is the same day nearly everywhere on earth.
+ */
+export function dayIn(text: string, at: number): number {
+  const m = new RegExp(`\\b(${WEEKDAY.join('|')})\\b`, 'i').exec(text), before = m ? text.slice(0, m.index) : '';
+  if (!m || /\b(next|until|till|by|from|since|before|after|through|every|each|coming)\s+(the\s+|on\s+|this\s+|last\s+)?$/i.test(before) || /\b(will|due|expected|scheduled|set to|plans? to|planned|ahead of|to (be|meet|hold|start|begin|open|take))\b[^.!?]{0,60}$/i.test(before)) return at;
+  const back = (new Date(at).getUTCDay() - WEEKDAY.indexOf(m[1].toLowerCase()) + 7) % 7;
+  // "Early Friday in Sydney" while it is still Thursday in London is not last week.
+  return back > 4 ? at : Date.parse(`${new Date(at - back * DAY).toISOString().slice(0, 10)}T10:30:00Z`);
+}
+
 /** The day in one line per region, made on the phone from the stories it already has. No story comes twice, also not as a number. */
 export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
   const pool = once(stories.filter((s) => now - when(s) < DAY).sort((a, b) => weight(b) - weight(a)));
@@ -43,18 +56,20 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
   ).map((g) => g.docs.map((d) => byId.get(d.id)!).sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)));
   groups.sort((a, b) => b.reduce((n, s) => n + weight(s), 0) - a.reduce((n, s) => n + weight(s), 0));
   const threads = groups.slice(0, 5).map((g) => {
-    const days = new Map<string, Story>();
-    for (const s of g) {
-      const k = dayKey(Date.parse(s.publishedAt));
-      const old = days.get(k);
-      if (!old || weight(s) > weight(old)) days.set(k, s);
-    }
     const lead = [...g].sort((a, b) => weight(b) - weight(a))[0];
+    const days = new Map<string, { s: Story; text: string; on: number }>();
+    // The headline of the first story stands above the steps, so its step tells more than that.
+    const more = (s: Story) => { const line = lineOf(s); return line.replace(/[.!?]$/, '') === s.headline.replace(/[.!?]$/, '') ? sentences(noPlace(s.summary))[0] ?? line : line; };
+    for (const s of g) {
+      const text = s === lead ? more(s) : s.headline, on = dayIn(text, Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt));
+      const k = dayKey(on), old = days.get(k);
+      if (!old || weight(s) > weight(old.s)) days.set(k, { s, text, on });
+    }
     return {
       title: lead.headline,
       topic: lead.topic,
       countries: [...new Set(g.flatMap((s) => s.countries))].slice(0, 6),
-      steps: [...days.values()].map((s) => ({ date: s.publishedAt, text: g.length === 1 || s === lead ? lineOf(s) : s.headline })),
+      steps: [...days.values()].sort((a, b) => a.on - b.on).map(({ text, on }) => ({ date: new Date(on).toISOString(), text })),
       storyIds: g.map((s) => s.id),
     };
   });
@@ -64,15 +79,15 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
     const s = pool.filter((x) => x.topic === topic && !inThreads.has(x.id)).sort((a, b) => weight(b) - weight(a))[0];
     if (s) more.push({ topic, text: lineOf(s), storyId: s.id });
   }
-  const lead = groups[0][groups[0].length - 1];
   return {
     from: new Date(now - 6 * DAY).toISOString(),
     to: new Date(now).toISOString(),
-    lead: lineOf(lead),
+    // The biggest story opens the film right below, so it does not stand above it as well.
+    lead: '',
     keyline: '',
     threads,
     more,
-    numbers: numbersIn([...pool].sort((a, b) => weight(b) - weight(a)), new Set([lead.id, ...threads.flatMap((t) => t.storyIds), ...more.flatMap((m) => m.storyId ?? [])])),
+    numbers: numbersIn([...pool].sort((a, b) => weight(b) - weight(a)), new Set([...threads.flatMap((t) => t.storyIds), ...more.flatMap((m) => m.storyId ?? [])])),
   };
 }
 

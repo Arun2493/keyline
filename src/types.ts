@@ -83,6 +83,8 @@ export interface Story {
   nations: number;
   publishedAt: string;
   updatedAt?: string;
+  /** When the article came out that the headline and the text are from. */
+  toldAt?: string;
 }
 
 export interface Opinion {

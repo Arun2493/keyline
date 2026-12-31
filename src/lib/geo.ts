@@ -3,7 +3,9 @@ import gazetteer from '../data/gazetteer.json';
 import type { Region } from '../types';
 
 type Country = { name: string; region: Region; lat: number; lng: number; id: string };
-export const COUNTRIES = geo.countries as unknown as Record<string, Country>;
+/** "constructor" is a word in a text and also a name inside every JavaScript object. These tables have only what we put in. */
+const table = <T>(x: unknown) => Object.assign(Object.create(null), x) as Record<string, T>;
+export const COUNTRIES = table<Country>(geo.countries);
 export const REGIONS: { key: Region; name: string }[] = [
   { key: 'africa', name: 'Africa' },
   { key: 'asia', name: 'Asia' },
@@ -33,7 +35,7 @@ export function landsOf(r: Region): { countries: string[]; places: string[] } {
 export const partOf = (s: { countries: string[] }): Region | undefined => regionOf(s.countries[0] ?? '');
 export const regionsOf = (isos: string[]): Region[] => [...new Set(isos.map(regionOf).filter(Boolean) as Region[])];
 
-const WORDS = gazetteer as Record<string, string>;
+const WORDS = table<string>(gazetteer);
 /** How many words the longest name has that starts with a word: "democratic" 5, for the Democratic Republic of the Congo. */
 const LONGEST = new Map<string, number>();
 for (const w of Object.keys(WORDS)) { const parts = w.split(' '); LONGEST.set(parts[0], Math.max(LONGEST.get(parts[0]) ?? 0, parts.length)); }
@@ -49,6 +51,11 @@ const MAYBE: Record<string, (x: { word: string; last: string; next: string; all:
   reunion: ({ word }) => (/é/i.test(word) ? 'RE' : undefined),
   turkey: ({ next }) => (/^(dinner|sandwich|sandwiches|breast|recipes?|trot|farm|farms|farmers?|meat|leg|shoot|bacon)\b/i.test(next) ? undefined : 'TR'),
 };
+/** Nathan Lyon, Tom Holland and Mark Cuban are people. The first name in front of them says so. */
+const FAMILY = new Set('lyon london berlin houston washington holland ireland england france cuban cuba german lima dallas israel paris milan santiago valencia cordoba medina french english irish brazil perth malta'.split(' '));
+const GIVEN = new Set('aaron adam adriana alan albert alessandra alex alexander amanda amy anatole andrea andrew angela anna anthony ashley barbara ben benjamin bill billy bob booker brandon brenda brian bruce carl carol charles chris christian christina christopher cynthia daniel david dawn deborah denis dennis denzel diane domingo donald donna douglas edward elizabeth emily emma eric ethan eugene evelyn frank fred gary george gerald gina greg gregory harold harry heather helen henry irving isaiah jack jacob james janet jason jeff jennifer jeremy jerry jessica jim joan joe john johnny jon jonathan jose joseph joshua joyce judith julie justin kamasi karen katherine kathleen kathy keith kelly kenneth kerry kevin kimberly kyle larry laura lauren lawrence linda lisa luke maria mark martha mary matt matthew megan melissa michael michelle mike nathan nicholas nicole olivia pamela patricia patrick paul peter philip phil rachel ralph randy raymond rebecca richard robert rod roger ronald roy ryan sam samantha samuel sandra sarah scott sean sharon shirley simon stephanie stephen steve steven susan theo thomas tim timothy todd tom tyler vincent walter whitney william zachary'.split(' '));
+/** And in "Israel Adesanya" or "Sydney Sweeney" the first name is the place. */
+const FIRST: Record<string, RegExp> = Object.assign(Object.create(null), { israel: /^(Adesanya|Folau|Keyes|Broussard)\b/, sydney: /^(Sweeney|McLaughlin|Pollack|Chandler|Lemmon)/, santiago: /^(Gim[eé]nez|Abascal|Pe[ñn]a|Caputo|Solari|Ca[ñn]izares|Lange|Espinal)\b/, milan: /^(Kundera|Lucic|Momcilovic|[ŠS]kriniar|Baro[sš])\b/, india: /^(Walton|Arie|Royale|Willoughby)\b/, kenya: /^(Moore|Barris)\b/, cairo: /^Santos\b/, ireland: /^Baldwin\b/, dallas: /^(Goedert|Turner|Jenkins)\b/, austin: /^Butler\b/, vienna: /^Teng\b/ });
 /** "Jordan Bardella" is a person. "Jordan Valley" and "Chad President" are not. */
 const surname = (w: string) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
 
@@ -78,6 +85,9 @@ export function placesIn(title: string, body = ''): string[] {
         iso = WORDS[name] ?? WORDS[name.replace(/[.,'-]+$/, '')];
         if (iso) break;
       }
+      // Not a place but somebody with its name. Then the word counts for nothing.
+      const one = w[i].replace(/[.,'-]+$/, '');
+      if (iso && n === 1 && ((FAMILY.has(one) && GIVEN.has(w[i - 1] ?? '') && /^\p{Lu}/u.test(text[i])) || (one === w[i] && FIRST[one]?.test(text[i + 1] ?? '')))) continue;
       if (iso) i += n - 1;
       else {
         const word = w[i].replace(/[.,'-]+$/, '');

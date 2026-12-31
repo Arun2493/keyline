@@ -36,7 +36,7 @@ const notTwice = (text: string, title: string) => {
 };
 
 /** Lists, advice, quizzes, live pages and notices stand among the news, but they do not tell any. */
-export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto) (results?|numbers)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/iu;
+export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/iu;
 /** A headline that asks or argues instead of telling what happened. */
 const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 
@@ -45,36 +45,44 @@ const headOf = (d: Doc) => {
   const t = tidyTitle(d.title, d.outlet), m = /^([A-Z][A-Z0-9 &’'/-]{4,34}):\s+(?=\S+\s+\S+\s+\S)/.exec(t);
   return m && /[a-z]/.test(t) && !placesIn(m[1].toLowerCase()).length ? t.slice(m[0].length) : t;
 };
+/** One odd article must never take the whole edition down. It is left out, and `odd` counts them for the log. */
+export const odd = { n: 0 };
+const careful = <A extends unknown[], T>(make: (...a: A) => T | null) => (...a: A): T | null => { try { return make(...a); } catch { odd.n++; return null; } };
+
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
-export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): Story | null {
+export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Map()): Story | null => {
   // The article that has most of the words of all the others tells the story itself, and not something on its edge.
   const core = new Map(c.docs.map((d) => { const t = [...new Set(tokens(d.title))]; return [d, t.reduce((n, x) => n + (c.weights.get(x) ?? 0), 0) / Math.sqrt(t.length || 1)] as const; }));
   const most = Math.max(...core.values()) || 1;
   // A text that its site cut off comes after a whole one.
   const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most : 0)
     - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : 0);
-  const docs = [...c.docs].sort((a, b) => quality(b) - quality(a));
-  const lead = docs.find((d) => wordCount(d.summary) >= 9) ?? docs[0];
+  const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
+  const lead = best.find((d) => wordCount(d.summary) >= 9) ?? best[0];
   if (wordCount(lead.summary) < 9) return null;
+  // The same words about another country are another story: an appeal for blood donors in the Cayman Islands is not the one in South Africa.
+  const where = (d: Doc) => placesIn(d.title, d.summary.slice(0, 400)), here = best.length < 5 ? where(lead) : [];
+  const docs = here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return !w.length || w.some((x) => here.includes(x)); }) : best;
+  const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
   const summary = shorten(notTwice(tidyText(lead.summary), lead.title), 60);
   const text = `${lead.title}. ${summary}`;
   // An article on the edge of a story knows little about it, so what it says is no fact about this one. And a party needs no reason.
-  const near = c.docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
+  const near = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
   const { why, before, facts, points } = isParty(lead.title) ? { why: undefined, before: undefined, facts: [], points: [] } : explain(near, lead, text);
   const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
-  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined, c.outlets > 1 || !!lead.home);
+  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, nations === 1 ? lead.country : undefined, outlets > 1 || !!lead.home);
   const votes = new Map<string, number>();
-  for (const d of c.docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
+  for (const d of docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
   // More than half of the outlets have to put it under a topic. One of two is not enough.
-  const topic = guessTopic(lead.title, summary, hint && hint[1] * 2 > c.docs.length ? hint[0] : undefined);
+  const topic = guessTopic(lead.title, summary, hint && hint[1] * 2 > docs.length ? hint[0] : undefined);
   const seen = new Set<string>();
   const sources = [lead, ...docs.filter((d) => d !== lead)]
     .filter((d) => !seen.has(d.outlet) && seen.add(d.outlet))
     .slice(0, 12)
     .map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
   const withPicture = lead.picture ? lead : docs.find((d) => d.picture);
-  const oldest = Math.min(...c.docs.map((d) => d.published));
+  const oldest = Math.min(...docs.map((d) => d.published));
   return {
     id: storyId(c),
     topic,
@@ -90,12 +98,13 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
     words: hardWords([lead.title, summary, why?.text, before?.text, ...facts.map((f) => f.text), ...points].filter(Boolean).join(' ')),
     picture: withPicture?.picture ? { url: withPicture.picture, credit: withPicture.outlet, link: withPicture.url } : undefined,
     sources,
-    outlets: c.outlets,
-    nations: c.countries,
+    outlets,
+    nations,
     publishedAt: new Date(oldest).toISOString(),
     updatedAt: new Date(c.newest).toISOString(),
+    toldAt: new Date(lead.published).toISOString(),
   };
-}
+});
 
 /** Stays the same from hour to hour as more outlets join, because the oldest article names the story. */
 export function storyId(c: Cluster): string {
@@ -109,7 +118,7 @@ export const MOST_VIEWS = { editorials: 48, magazines: 60 };
 /** Not a view of today, although it stands among them. */
 const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 
-export function opinionFrom(d: Doc): Opinion | null {
+export const opinionFrom = careful((d: Doc): Opinion | null => {
   if (wordCount(d.summary) < 10 || NO_VIEW.test(d.title)) return null;
   const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined);
   const summary = shorten(notTwice(tidyText(d.summary), title), 60);
@@ -130,7 +139,7 @@ export function opinionFrom(d: Doc): Opinion | null {
     url: d.url,
     publishedAt: new Date(d.published).toISOString(),
   };
-}
+});
 
 /** Takes the strongest stories but keeps the edition mixed: no topic or country can fill it. */
 export function choose(ranked: Cluster[], want: number, topicOf: (c: Cluster) => Topic, countryOf: (c: Cluster) => string | undefined): Cluster[] {
