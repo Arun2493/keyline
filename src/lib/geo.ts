@@ -22,6 +22,8 @@ export const regionOf = (iso: string): Region | undefined => COUNTRIES[iso]?.reg
 const PLACES = new Set('AW AI AX AS BL SH BM BQ CC CK CW CX KY EH FK FO GG GI GP GL GF GU HK IM IO JE XK MO MF MP MS MQ YT NC NF NU PN PR PF RE SJ PM SX TC TK TW UM VG VI WF'.split(' '));
 /** The 193 members of the United Nations, Vatican City and Palestine. */
 export const isCountry = (iso: string): boolean => !!COUNTRIES[iso] && !PLACES.has(iso);
+/** The maps of the news show all of them alike. A country in grey looks forgotten, and none is. */
+export const EVERYWHERE = Object.keys(COUNTRIES);
 /** Every country of a part of the world from A to Z, and apart from them the other places there. */
 export function landsOf(r: Region): { countries: string[]; places: string[] } {
   const all = Object.keys(COUNTRIES).filter((iso) => COUNTRIES[iso].region === r).sort((a, b) => countryName(a).localeCompare(countryName(b)));

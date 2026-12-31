@@ -33,6 +33,9 @@ body{margin:0;overflow:hidden;background:#fff}
 #root{display:flex;flex:1}
 #wait{position:fixed;inset:0;display:grid;place-content:center;background:#1B3BD6;color:#fff;font:500 17px/1.5 system-ui,sans-serif;justify-items:center;gap:14px}
 @media (prefers-color-scheme:dark){body{background:#17181C}}
+/* On a computer a scroll bar would take room away from the page, and pictures would stick out. */
+div{scrollbar-width:none}
+div::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>

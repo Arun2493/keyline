@@ -27,7 +27,7 @@ writeFileSync(join(to, 'index.html'), `<!doctype html>
 <head>
 <meta charset="utf-8">
 <title>Keyline</title>
-<meta name="description" content="World news in plain words, with the key line highlighted. Updated every hour.">
+<meta name="description" content="World news in plain words, with the key line highlighted. Updated all through the day.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17181C" media="(prefers-color-scheme: dark)">

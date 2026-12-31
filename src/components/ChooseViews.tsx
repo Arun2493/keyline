@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { REGIONS } from '../lib/geo';
+import { EVERYWHERE, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
 import { flip, piecesOf, tagsOf, useStore, viewPickName, ViewPart, ViewPick, viewsFor } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -61,8 +61,7 @@ export function ChooseViews({ part, open, onClose }: { part: ViewPart; open: boo
         {regions.map((r, i) => {
           // The longest name gets a row of its own when it would start one.
           const width = r.key === 'oceania' && i % 3 === 0 ? room : third;
-          const lit = [...new Set(all.map((o) => o.country))];
-          return tile(`at:${r.key}`, REGION_COLOR[r.key], width, <View style={{ height: PIC, alignItems: 'center', justifyContent: 'center' }}><RegionMap region={r.key} lit={lit} width={width - 26} height={PIC - 10} middle /></View>);
+          return tile(`at:${r.key}`, REGION_COLOR[r.key], width, <View style={{ height: PIC, alignItems: 'center', justifyContent: 'center' }}><RegionMap region={r.key} lit={EVERYWHERE} width={width - 26} height={PIC - 10} middle /></View>);
         })}
       </View>
       {outlets.length ? head(mag ? 'Magazines' : 'Newspapers and sites') : null}

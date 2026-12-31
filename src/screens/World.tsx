@@ -8,7 +8,7 @@ import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
 import { Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
 import { allOf } from '../lib/all';
-import { countryName, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
+import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
 import { newsSearch, xSearch } from '../lib/links';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -31,7 +31,6 @@ export function World() {
   const home = homeOf(useStore());
   // Films, music and games are for those who choose them.
   const stories = useMemo(() => allOf(edition).filter((s) => s.topic !== 'entertainment'), [edition?.generatedAt]);
-  const lit = useMemo(() => [...new Set(stories.flatMap((s) => s.countries))], [edition?.generatedAt]);
   const parts = useMemo(() => REGIONS.map((r) => ({ ...r, list: storiesIn(stories, r.key) })), [edition?.generatedAt]);
   const chosen = continents.length > 0, one = part === 'news' && continents.length === 1 ? continents[0] : undefined;
   const field = part === 'earth' ? MARKER.tech : part === 'near' ? MARKER.entertainment : one ? REGION_COLOR[one] : MARKER.world;
@@ -62,7 +61,7 @@ export function World() {
           </View>
           {part === 'near' ? <NearTop /> : part === 'earth' ? <Txt size={16} lh={22} color="#000000">The weather where you want to know it, and storms, floods, fires and more around the world.</Txt> : null}
         </View>
-        {one ? <RegionMap region={one} lit={lit} width={W} height={W * MAP_SHAPE} middle onCountry={visitLand} /> : <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={QUIET} only={part === 'news' ? continents : undefined}
+        {one ? <RegionMap region={one} lit={EVERYWHERE} width={W} height={W * MAP_SHAPE} middle onCountry={visitLand} /> : <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? EVERYWHERE.filter((x) => continents.includes(regionOf(x) as Region)) : EVERYWHERE} width={W} color="#000000" dim={QUIET} only={part === 'news' ? continents : undefined}
           pins={part === 'earth' ? [...[...list].reverse().map((e) => ({ lat: e.lat, lng: e.lng, color: PIN[e.kind], size: e.kind === 'quake' ? Math.max(1, (e.size! - 4) * 0.95) : e.level ? 2.3 : 1.6 })), ...mine.map((p) => ({ lat: p.lat, lng: p.lng, color: '#FFFFFF', size: 1.7 }))] : part === 'near' && home ? [{ lat: home.lat, lng: home.lng, color: '#FFFFFF', size: 2.3 }] : undefined}
           onCountry={part === 'news' ? (iso) => { tick(); toggle(regionOf(iso)); } : undefined} />}
       </View>
@@ -111,7 +110,6 @@ function Continent({ region, name, list, width, many, alone, onOpen }: { region:
   const lead = list.slice(0, 3).find((s) => s.picture) ?? list[0];
   const rows = list.filter((s) => s !== lead).slice(0, many ? 3 : 7);
   const left = list.filter((s) => !read[s.id]).length;
-  const lit = [...new Set(list.flatMap((s) => s.countries))];
   return (
     <View style={{ paddingTop: alone ? 26 : 36 }}>
       {alone ? (
@@ -122,7 +120,7 @@ function Continent({ region, name, list, width, many, alone, onOpen }: { region:
         </View>
       ) : (
         <View style={{ height: 104, borderRadius: 14, backgroundColor: REGION_COLOR[region], overflow: 'hidden', marginBottom: 12 }}>
-          <View style={{ position: 'absolute', right: 10, top: 6, bottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RegionMap region={region} lit={lit} width={168} height={92} /></View>
+          <View style={{ position: 'absolute', right: 10, top: 6, bottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RegionMap region={region} lit={EVERYWHERE} width={168} height={92} /></View>
           <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 15, paddingBottom: 12, paddingRight: 150 }}>
             <Txt size={name.length > 14 ? 23 : 30} lh={name.length > 14 ? 25 : 32} font="extra" tight color="#000000" accessibilityRole="header">{name}</Txt>
             {list.length ? <Txt size={14.5} lh={20} font="bold" color="#000000">{left ? `${left} to read` : 'All read'}</Txt> : null}

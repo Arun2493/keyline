@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Keyline</title>
-<meta name="description" content="World news in plain words, with the key line highlighted. Updated every hour.">
+<meta name="description" content="World news in plain words, with the key line highlighted. Updated all through the day.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17181C" media="(prefers-color-scheme: dark)">
@@ -18,6 +18,9 @@ body{margin:0;overflow:hidden;background:#fff}
 #root{display:flex;flex:1}
 #wait{position:fixed;inset:0;display:grid;place-content:center;background:#1B3BD6;color:#fff;font:500 17px/1.5 system-ui,sans-serif;justify-items:center;gap:14px}
 @media (prefers-color-scheme:dark){body{background:#17181C}}
+/* On a computer a scroll bar would take room away from the page, and pictures would stick out. */
+div{scrollbar-width:none}
+div::-webkit-scrollbar{display:none}
 </style>
 </head>
 <body>

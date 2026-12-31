@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { allOf } from '../lib/all';
 import { fit, textWidth } from '../lib/fit';
-import { inCountry, REGIONS } from '../lib/geo';
+import { EVERYWHERE, inCountry, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
 import { Choice, choiceName, deckFor, flip, homeOf, useStore } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -30,7 +29,6 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
     const n = (p: Choice[]) => (open && s.edition ? deckFor({ picks: p }, s.edition, s).length : undefined);
     return new Map<Choice | 'top', number | undefined>([['top', n([])], ...(['following', 'mine', 'near', ...TOPICS.map((t) => t.key), ...REGIONS.map((r) => `at:${r.key}`)] as Choice[]).map((p) => [p, n([p])] as const)]);
   }, [open, s.edition?.generatedAt, s.mine.length, s.follows.join(), s.home]);
-  const lit = useMemo(() => (open ? [...new Set(allOf(s.edition).flatMap((x) => (x.topic === 'entertainment' ? [] : x.countries)))] : []), [open, s.edition?.generatedAt]);
   const same = (a: Choice[], b: Choice[]) => [...a].sort().join() === [...b].sort().join();
   const leave = (show: boolean) => {
     if (show) s.set({ picks, unread, visit: undefined, tab: 'today' });
@@ -72,7 +70,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
         {REGIONS.map((r, i) => {
           // The last one has the longest name, so it gets a row of its own.
           const width = i === REGIONS.length - 1 && i % 3 === 0 ? room : third;
-          return tile(`at:${r.key}`, REGION_COLOR[r.key], width, <View style={{ height: PIC, alignItems: 'center', justifyContent: 'center' }}><RegionMap region={r.key} lit={lit} width={width - 26} height={PIC - 10} middle /></View>);
+          return tile(`at:${r.key}`, REGION_COLOR[r.key], width, <View style={{ height: PIC, alignItems: 'center', justifyContent: 'center' }}><RegionMap region={r.key} lit={EVERYWHERE} width={width - 26} height={PIC - 10} middle /></View>);
         })}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 24 }}>

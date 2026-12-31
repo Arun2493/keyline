@@ -84,6 +84,8 @@ export function figureIn(text: string, head = 0): { value: string; label: string
   for (const m of text.matchAll(/((?:US|A|C|NZ|HK|S)?[$€£¥₹₦]\s?)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s?(?:million|billion|trillion|crore|lakh|percent|per cent|pc\b|%|bn\b|m\b))?/gi)) {
     const [all, money = '', digits, unit = ''] = m, from = m.index!, before = text.slice(0, from), n = +digits.replace(/,/g, '');
     let after = text.slice(from + all.length);
+    // "50m" is a sum of money only behind a sign for money. Else it is how far.
+    if (/^m$/i.test(unit.trim()) && !money) continue;
     if (/[\w.,:/–-]$/.test(before) || /^(st|nd|rd|th|s)\b|^[-–:/]|^[A-Za-z]|^\.\d/.test(after)) continue;
     if (!money && !unit) {
       if (DATE_BEFORE.test(before) || DATE_AFTER.test(after) || (n >= 1900 && n <= 2100 && !digits.includes(',')) || n < 10) continue;
