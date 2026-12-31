@@ -98,7 +98,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
       // In a small country few papers write in English, and not every day.
-      const maxAge = s.kind === 'fact' ? 21 * 24 : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === 'fact' || s.kind === 'magazine' ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);

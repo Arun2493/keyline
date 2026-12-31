@@ -41051,9 +41051,10 @@ var groupBy = (list3, key) => {
   for (const x of list3) by.set(key(x), [...by.get(key(x)) ?? [], x]);
   return [...by.values()];
 };
-function takeTurns(list3, perOutlet, most, perCountry = Infinity) {
+function takeTurns(list3, perOutlet, most, perCountry = Infinity, first = "") {
+  const some = (outlet) => typeof perOutlet === "number" ? perOutlet : perOutlet(outlet);
   const newest = [...list3].sort((a, b2) => Date.parse(b2.publishedAt) - Date.parse(a.publishedAt));
-  return round(groupBy(newest, (x) => x.country).map((l) => round(groupBy(l, (x) => x.outlet).map((o) => o.slice(0, perOutlet))).slice(0, perCountry))).slice(0, most);
+  return round(groupBy(newest, (x) => x.country).map((l) => round(groupBy(l, (x) => x.outlet).sort((a, b2) => Number(b2[0].outlet === first) - Number(a[0].outlet === first)).map((o) => o.slice(0, some(o[0].outlet)))).slice(0, perCountry))).slice(0, most);
 }
 
 // src/lib/compose.ts
@@ -41155,16 +41156,18 @@ function storyId(c2) {
   const first = [...c2.docs].sort((a, b2) => a.published - b2.published || (a.url < b2.url ? -1 : 1))[0];
   return hash(first.url);
 }
-var MOST_VIEWS = { editorials: 48, magazines: 60 };
+var MOST_VIEWS = { editorials: 48, magazines: 72 };
+var BRIEF = "The Economist";
 var NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 var opinionFrom = careful((d) => {
-  if (wordCount(d.summary) < 10 || NO_VIEW.test(d.title)) return null;
+  const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
+  if (!enough || NO_VIEW.test(d.title)) return null;
   const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0);
   const summary2 = shorten(notTwice(tidyText(d.summary), title), 60);
   const w = new Map(tokens(`${d.title} ${summary2}`).map((t) => [t, 1]));
   return {
     id: hash(d.url),
-    kind: d.magazine ? "Magazine" : /editorial/i.test(`${d.url} ${d.title}`) ? "Editorial" : /theconversation/.test(d.url) ? "Analysis" : "Opinion",
+    kind: d.magazine ? "Magazine" : /editorial|economist\.com\/leaders/i.test(`${d.url} ${d.title}`) ? "Editorial" : /theconversation/.test(d.url) ? "Analysis" : "Opinion",
     // A science magazine writes about science, also when the words do not say so.
     topic: d.topic && d.topic !== "world" ? d.topic : viewTopic(d.title, summary2),
     outlet: d.outlet,
@@ -41261,8 +41264,8 @@ function editionFrom(news, opinion, now2, want = 45, checks = [], older = []) {
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
     return [s];
   });
-  const views = opinion.filter((d) => now2 - d.published < 7 * 864e5).map(opinionFrom).filter((o) => !!o);
-  const opinions = [...takeTurns(views.filter((o) => o.kind !== "Magazine"), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === "Magazine"), 3, MOST_VIEWS.magazines, 24)];
+  const views = opinion.filter((d) => now2 - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o) => !!o);
+  const opinions = [...takeTurns(views.filter((o) => o.kind !== "Magazine"), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === "Magazine"), (outlet) => outlet === BRIEF ? 10 : 3, MOST_VIEWS.magazines, 32, BRIEF)];
   return {
     version: 1,
     generatedAt: new Date(now2).toISOString(),
@@ -48121,7 +48124,7 @@ async function readAll(sources, state, at, log2) {
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s.lang);
-      const maxAge = s.kind === "fact" ? 21 * 24 : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === "fact" || s.kind === "magazine" ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);

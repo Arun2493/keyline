@@ -113,19 +113,22 @@ export function storyId(c: Cluster): string {
 }
 
 /** Editorials and magazine pieces in one edition. The page opens with the first ones, and the reader finds the rest by topic, place and publication. */
-export const MOST_VIEWS = { editorials: 48, magazines: 60 };
+export const MOST_VIEWS = { editorials: 48, magazines: 72 };
+/** Writes one short line under every title, and readers asked for it: it leads the pieces of its country and gets more room than the others. */
+const BRIEF = 'The Economist';
 
 /** Not a view of today, although it stands among them. */
 const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 
 export const opinionFrom = careful((d: Doc): Opinion | null => {
-  if (wordCount(d.summary) < 10 || NO_VIEW.test(d.title)) return null;
+  const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
+  if (!enough || NO_VIEW.test(d.title)) return null;
   const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined);
   const summary = shorten(notTwice(tidyText(d.summary), title), 60);
   const w = new Map(tokens(`${d.title} ${summary}`).map((t) => [t, 1] as const));
   return {
     id: hash(d.url),
-    kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
+    kind: d.magazine ? 'Magazine' : /editorial|economist\.com\/leaders/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
     // A science magazine writes about science, also when the words do not say so.
     topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
@@ -243,8 +246,8 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
     return [s];
   });
-  const views = opinion.filter((d) => now - d.published < 7 * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
-  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), 3, MOST_VIEWS.magazines, 24)];
+  const views = opinion.filter((d) => now - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
+  const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), (outlet) => (outlet === BRIEF ? 10 : 3), MOST_VIEWS.magazines, 32, BRIEF)];
   return {
     version: 1,
     generatedAt: new Date(now).toISOString(),

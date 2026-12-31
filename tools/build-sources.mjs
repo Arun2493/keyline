@@ -521,7 +521,6 @@ The Guardian|GB|https://www.theguardian.com/world/liechtenstein/rss
 The Guardian|GB|https://www.theguardian.com/world/san-marino/rss
 InSight Crime|US|https://insightcrime.org/feed/
 Croatia Week|HR|https://www.croatiaweek.com/feed/|h
-La Prensa Latina|US|https://www.laprensalatina.com/feed/
 Prensa Latina|CU|https://www.plenglish.com/feed/
 Roya News|JO|https://en.royanews.tv/rss|h
 MEED|AE|https://www.meed.com/countries/gcc/bahrain/rss/feed
@@ -529,14 +528,9 @@ MEED|AE|https://www.meed.com/countries/levant/jordan/rss/feed
 News Moris|MU|https://newsmoris.com/feed/|h
 VBTC News|VU|https://www.vbtc.vu/feed/|h
 In-depth Solomons|SB|https://indepthsolomons.com.sb/feed/|h
-Kiribati Updates|KI|https://www.kiribatiupdates.com.ki/feed/|h
 The New Humanitarian|CH|https://www.thenewhumanitarian.org/rss/all.xml
 South China Morning Post|HK|https://www.scmp.com/rss/519143/feed
-GDN Online|BH|https://www.gdnonline.com/rss|h
-News of Bahrain|BH|https://www.newsofbahrain.com/rss|h
 Jordan News|JO|https://www.jordannews.jo/rss|h
-The Kaselehlie Press|FM|https://www.kpress.info/index.php?format=feed&type=rss|h
-Benin Web TV|BJ|https://www.beninwebtv.com/en/feed/|h
 `.trim().split('\n').map((l) => l.split('|'));
 // With an h: it writes about its own country, also when it does not name it.
 for (const [outlet, country, url, h] of everywhere) add({ url, outlet, country, topic: 'world', ...(h ? { home: true } : {}) });
@@ -565,6 +559,9 @@ for (const [name, v] of Object.entries(kite)) {
 for (const x of out) { const land = /feeds\.thelocal\.com\/rss\/([a-z]{2})$/.exec(x.url)?.[1]; if (land) Object.assign(x, { outlet: 'The Local', country: land.toUpperCase() }); }
 // Over an open connection somebody on the way could change the news.
 for (const x of out) x.url = x.url.replace(/^http:/, 'https:');
+// The Economist has a free feed for every section. Its business pages come from the list above, and they are a magazine too.
+for (const x of out) if (x.url === 'https://www.economist.com/business/rss.xml') x.kind = 'magazine';
+for (const [part, topic] of [['the-world-this-week', 'world'], ['briefing', 'world'], ['by-invitation', 'world'], ['international', 'world'], ['finance-and-economics', 'business'], ['science-and-technology', 'science'], ['culture', 'culture'], ['graphic-detail', 'world'], ['united-states', 'world'], ['europe', 'world'], ['britain', 'world'], ['the-americas', 'world'], ['middle-east-and-africa', 'world'], ['asia', 'world'], ['china', 'world'], ['special-report', 'world'], ['1843', 'culture']]) add({ url: `https://www.economist.com/${part}/rss.xml`, outlet: 'The Economist', country: 'GB', topic, kind: 'magazine', lang: 'en' });
 writeFileSync('newsroom/sources.json', '[\n' + out.map((x) => JSON.stringify(x)).join(',\n') + '\n]\n');
 const nations = new Set(out.map((x) => x.country).filter(Boolean));
 console.log(out.length, 'feeds,', nations.size, 'countries,', out.filter((x) => x.kind === 'opinion').length, 'opinion,', out.filter((x) => x.kind === 'magazine').length, 'magazines,', out.filter((x) => x.kind === 'fact').length, 'fact checks, languages', [...new Set(out.map((x) => x.lang).filter(Boolean))].length);

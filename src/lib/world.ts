@@ -87,8 +87,9 @@ const groupBy = <T>(list: T[], key: (x: T) => string): T[][] => {
   for (const x of list) by.set(key(x), [...(by.get(key(x)) ?? []), x]);
   return [...by.values()];
 };
-/** Countries take turns, and so do the outlets of one country, newest first. So no country and no paper fills the top of a list. */
-export function takeTurns<T extends { outlet: string; country: string; publishedAt: string }>(list: T[], perOutlet: number, most: number, perCountry = Infinity): T[] {
+/** Countries take turns, and so do the outlets of one country, newest first. So no country and no paper fills the top of a list. `first` leads its country. */
+export function takeTurns<T extends { outlet: string; country: string; publishedAt: string }>(list: T[], perOutlet: number | ((outlet: string) => number), most: number, perCountry = Infinity, first = ''): T[] {
+  const some = (outlet: string) => (typeof perOutlet === 'number' ? perOutlet : perOutlet(outlet));
   const newest = [...list].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
-  return round(groupBy(newest, (x) => x.country).map((l) => round(groupBy(l, (x) => x.outlet).map((o) => o.slice(0, perOutlet))).slice(0, perCountry))).slice(0, most);
+  return round(groupBy(newest, (x) => x.country).map((l) => round(groupBy(l, (x) => x.outlet).sort((a, b) => Number(b[0].outlet === first) - Number(a[0].outlet === first)).map((o) => o.slice(0, some(o[0].outlet)))).slice(0, perCountry))).slice(0, most);
 }
