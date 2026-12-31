@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DotMap, QUIET, RegionMap } from '../components/DotMap';
+import { DotMap, MAP_SHAPE, QUIET, RegionMap } from '../components/DotMap';
 import { LeadCard } from '../components/LeadCard';
 import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
-import { Button, Icon, Line1, Option, Press, Row, tick, Txt } from '../components/ui';
-import { partOf, REGIONS, regionOf } from '../lib/geo';
+import { Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
+import { allOf } from '../lib/all';
+import { countryName, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
 import { newsSearch, xSearch } from '../lib/links';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
@@ -29,11 +30,11 @@ export function World() {
   const { events, load } = useEarth(part !== 'news');
   const home = homeOf(useStore());
   // Films, music and games are for those who choose them.
-  const stories = useMemo(() => (edition?.stories ?? []).filter((s) => s.topic !== 'entertainment'), [edition?.generatedAt]);
+  const stories = useMemo(() => allOf(edition).filter((s) => s.topic !== 'entertainment'), [edition?.generatedAt]);
   const lit = useMemo(() => [...new Set(stories.flatMap((s) => s.countries))], [edition?.generatedAt]);
   const parts = useMemo(() => REGIONS.map((r) => ({ ...r, list: storiesIn(stories, r.key) })), [edition?.generatedAt]);
-  const field = part === 'earth' ? MARKER.tech : part === 'near' ? MARKER.entertainment : MARKER.world;
-  const chosen = continents.length > 0;
+  const chosen = continents.length > 0, one = part === 'news' && continents.length === 1 ? continents[0] : undefined;
+  const field = part === 'earth' ? MARKER.tech : part === 'near' ? MARKER.entertainment : one ? REGION_COLOR[one] : MARKER.world;
   const shown = chosen ? parts.filter((r) => continents.includes(r.key)) : parts;
   const inside = new Set(shown.flatMap((r) => r.list.map((s) => s.id))).size;
   const places = continents.map((r): Choice => `at:${r}`);
@@ -42,6 +43,11 @@ export function World() {
   const hits = word.length > 1 ? stories.filter((s) => matches(s, [word])) : [];
 
   const open = (id: string, r?: Region) => { tick(); set({ tab: 'today', visit: !r ? [] : continents.length > 1 ? places : [`at:${r}`], unread: false, jump: id }); };
+  // A tap on a country opens its news. When there is none today, the search looks further.
+  const visitLand = (iso: string) => {
+    const all = stories.filter((s) => s.countries[0] === iso), s = all.find((x) => !read[x.id]) ?? all[0] ?? stories.find((x) => x.countries.includes(iso));
+    if (s) open(s.id, partOf(s)); else { tick(); setQ(countryName(iso)); }
+  };
   const list = (Array.isArray(events) ? events : []).filter((e) => !kinds.length || kinds.includes(e.kind));
 
   return (
@@ -56,9 +62,9 @@ export function World() {
           </View>
           {part === 'near' ? <NearTop /> : part === 'earth' ? <Txt size={16} lh={22} color="#000000">The weather where you want to know it, and storms, floods, fires and more around the world.</Txt> : null}
         </View>
-        <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={QUIET} only={part === 'news' ? continents : undefined}
+        {one ? <RegionMap region={one} lit={lit} width={W} height={W * MAP_SHAPE} middle onCountry={visitLand} /> : <DotMap lit={part === 'near' ? home ? [home.country] : [] : part !== 'news' ? [] : chosen ? lit.filter((x) => continents.includes(regionOf(x) as Region)) : lit} width={W} color="#000000" dim={QUIET} only={part === 'news' ? continents : undefined}
           pins={part === 'earth' ? [...[...list].reverse().map((e) => ({ lat: e.lat, lng: e.lng, color: PIN[e.kind], size: e.kind === 'quake' ? Math.max(1, (e.size! - 4) * 0.95) : e.level ? 2.3 : 1.6 })), ...mine.map((p) => ({ lat: p.lat, lng: p.lng, color: '#FFFFFF', size: 1.7 }))] : part === 'near' && home ? [{ lat: home.lat, lng: home.lng, color: '#FFFFFF', size: 2.3 }] : undefined}
-          onCountry={part === 'news' ? (iso) => { tick(); toggle(regionOf(iso)); } : undefined} />
+          onCountry={part === 'news' ? (iso) => { tick(); toggle(regionOf(iso)); } : undefined} />}
       </View>
 
       {part === 'near' ? <NearYou events={events} /> : part === 'earth' ? (
@@ -87,7 +93,7 @@ export function World() {
             ) : (
               <>
                 {continents.length > 1 && inside ? <Button onPress={() => { tick(); set({ tab: 'today', visit: places, unread: false }); }} style={{ marginTop: 14 }}>{`Swipe through these ${inside}`}</Button> : null}
-                {shown.map((r) => <Continent key={r.key} region={r.key} name={r.name} list={r.list} many={!chosen} width={W - 44} onOpen={(id) => open(id, r.key)} />)}
+                {shown.map((r) => <Continent key={r.key} region={r.key} name={r.name} list={r.list} many={!chosen} alone={!!one} width={W - 44} onOpen={(id) => open(id, r.key)} />)}
               </>
             )}
           </View>
@@ -98,36 +104,80 @@ export function World() {
   );
 }
 
-/** One part of the world: its biggest story with a picture, then the other major ones. */
-function Continent({ region, name, list, width, many, onOpen }: { region: Region; name: string; list: Story[]; width: number; many: boolean; onOpen: (id: string) => void }) {
+/** One part of the world: its biggest story with a picture, then the other major ones, and then the news of every other country there. */
+function Continent({ region, name, list, width, many, alone, onOpen }: { region: Region; name: string; list: Story[]; width: number; many: boolean; alone: boolean; onOpen: (id: string) => void }) {
   const { c } = useTheme();
   const { read, set } = useStore();
   const lead = list.slice(0, 3).find((s) => s.picture) ?? list[0];
-  const rest = list.filter((s) => s !== lead);
+  const rows = list.filter((s) => s !== lead).slice(0, many ? 3 : 7);
   const left = list.filter((s) => !read[s.id]).length;
   const lit = [...new Set(list.flatMap((s) => s.countries))];
   return (
-    <View style={{ paddingTop: 36 }}>
-      <View style={{ height: 104, borderRadius: 14, backgroundColor: REGION_COLOR[region], overflow: 'hidden', marginBottom: 12 }}>
-        <View style={{ position: 'absolute', right: 10, top: 6, bottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RegionMap region={region} lit={lit} width={168} height={92} /></View>
-        <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 15, paddingBottom: 12, paddingRight: 150 }}>
-          <Txt size={name.length > 14 ? 23 : 30} lh={name.length > 14 ? 25 : 32} font="extra" tight color="#000000" accessibilityRole="header">{name}</Txt>
-          {list.length ? <Txt size={14.5} lh={20} font="bold" color="#000000">{left ? `${left} to read` : 'All read'}</Txt> : null}
+    <View style={{ paddingTop: alone ? 26 : 36 }}>
+      {alone ? (
+        // The map of this part of the world stands at the top of the page already.
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingBottom: 12 }}>
+          <Txt size={name.length > 14 ? 25 : 32} lh={name.length > 14 ? 30 : 36} font="extra" tight accessibilityRole="header" style={{ flexShrink: 1 }}>{name}</Txt>
+          {list.length ? <Txt size={14.5} lh={20} font="bold" color={c.soft}>{left ? `${left} to read` : 'All read'}</Txt> : null}
         </View>
-      </View>
-      {!lead ? (
-        <>
-          <Txt size={16} lh={23} color={c.soft}>No big story from here in this edition.</Txt>
-          <Row icon="search" title={`Search the news from ${name}`} href={newsSearch(name)} />
-        </>
       ) : (
+        <View style={{ height: 104, borderRadius: 14, backgroundColor: REGION_COLOR[region], overflow: 'hidden', marginBottom: 12 }}>
+          <View style={{ position: 'absolute', right: 10, top: 6, bottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RegionMap region={region} lit={lit} width={168} height={92} /></View>
+          <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 15, paddingBottom: 12, paddingRight: 150 }}>
+            <Txt size={name.length > 14 ? 23 : 30} lh={name.length > 14 ? 25 : 32} font="extra" tight color="#000000" accessibilityRole="header">{name}</Txt>
+            {list.length ? <Txt size={14.5} lh={20} font="bold" color="#000000">{left ? `${left} to read` : 'All read'}</Txt> : null}
+          </View>
+        </View>
+      )}
+      {lead ? (
         <>
           <LeadCard story={lead} width={width} onOpen={() => onOpen(lead.id)} />
           <Line1 />
-          {rest.slice(0, many ? 3 : 7).map((s) => <StoryRow key={s.id} story={s} faded={!!read[s.id]} onPress={() => onOpen(s.id)} />)}
+          {rows.map((s) => <StoryRow key={s.id} story={s} faded={!!read[s.id]} onPress={() => onOpen(s.id)} />)}
           {list.length > 1 ? <Button kind="quiet" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${region}`], unread: false }); }} style={{ marginTop: 14 }}>{`Swipe through all ${list.length}`}</Button> : null}
         </>
-      )}
+      ) : null}
+      {many ? <Row icon="map-pin" title="Country by country" onPress={() => { tick(); set({ continents: [region] }); }} /> : <Lands region={region} list={list} above={lead ? [lead, ...rows] : []} onOpen={onOpen} />}
     </View>
+  );
+}
+
+/** Every country that is not on the page yet, from A to Z, with its top story. Those without one today lead to a search. */
+function Lands({ region, list, above, onOpen }: { region: Region; list: Story[]; above: Story[]; onOpen: (id: string) => void }) {
+  const { c } = useTheme();
+  const { read } = useStore();
+  const { countries, places } = landsOf(region), told = new Set(above.map((s) => s.countries[0]));
+  const of = (iso: string) => list.find((s) => s.countries[0] === iso && !above.includes(s));
+  const quiet = [...countries, ...places].filter((iso) => !told.has(iso) && !of(iso));
+  const row = (iso: string) => {
+    const s = told.has(iso) ? undefined : of(iso);
+    if (!s) return null;
+    const old = !!read[s.id];
+    return (
+      <React.Fragment key={iso}>
+        <Press onPress={() => onOpen(s.id)} label={`${countryName(iso)}. ${s.headline}. ${old ? 'Read' : 'To read'}`} style={{ paddingVertical: 12, gap: 3 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt size={15} lh={20} font="extra" color={old ? c.soft : c.ink} style={{ flex: 1 }}>{countryName(iso)}</Txt>
+            {old ? <Icon name="check" size={16} color={c.soft} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.pen }} />}
+          </View>
+          <Txt size={16.5} lh={23} color={old ? c.soft : c.ink}>{s.headline}</Txt>
+        </Press>
+        <Line1 />
+      </React.Fragment>
+    );
+  };
+  const head = (t: string) => <Txt size={21} lh={26} font="extra" tight accessibilityRole="header" style={{ paddingTop: 30, paddingBottom: 6 }}>{t}</Txt>;
+  const rows = countries.map(row).filter(Boolean), more = places.map(row).filter(Boolean);
+  return (
+    <>
+      {rows.length ? <>{head('Country by country')}{rows}</> : null}
+      {more.length ? <>{head('Also on the map')}{more}</> : null}
+      {quiet.length ? <>{head('Look up the news from')}<Options>{quiet.map((iso) => (
+        <Press key={iso} href={newsSearch(countryName(iso))} label={`Search the news from ${countryName(iso)}`} style={{ minHeight: 44, paddingHorizontal: 13, gap: 7, flexDirection: 'row', alignItems: 'center', borderRadius: 6, backgroundColor: c.surface }}>
+          <Icon name="search" size={15} color={c.soft} />
+          <Txt size={15.5} lh={21} font="bold">{countryName(iso)}</Txt>
+        </Press>
+      ))}</Options></> : null}
+    </>
   );
 }

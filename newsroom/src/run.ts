@@ -4,11 +4,11 @@
  */
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { group, once, tokens } from '../../src/lib/cluster';
-import { editionFrom } from '../../src/lib/compose';
+import { group, once, rank, teller, tokens } from '../../src/lib/cluster';
+import { editionFrom, landsFrom } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
-import { regionOf } from '../../src/lib/geo';
+import { COUNTRIES, countryName, isCountry, partOf, regionOf, REGIONS } from '../../src/lib/geo';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
@@ -58,6 +58,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
 
   const claude = new Claude(state, at);
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
+  const gone = new Set(by.hide), english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
   let edition: Edition;
   if (claude.client) {
     const events = await findEvents(reading.news, claude, state, at, log);
@@ -68,20 +69,22 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     const opinions = await writeOpinions(reading.opinion, claude, state, at, log);
     const facts = await writeFacts(reading.facts, claude, state, at, log);
     applyCorrections(state, by);
-    const gone = new Set(by.hide);
     const stories = editionStories(briefs, state, at).filter((s) => !gone.has(s.id));
     if (stories.length < 5) throw new Error(`Only ${stories.length} stories could be written. ${claude.reasonStopped ?? ''} The old edition stays online.`);
     await addPictures(stories, claude, at, log);
     await addPosts(stories, claude, state, at, log);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
+    // The other countries come in the words of their own papers.
+    edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at), stories, state, at, gone, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
-    const english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
     edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts)), counts };
-    await addBackground(edition.stories, state, at, log);
+    edition.stories = edition.stories.filter((s) => !gone.has(s.id));
+    edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log);
+    await addBackground([...edition.stories, ...edition.lands], state, at, log);
     for (const s of edition.stories) state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
     // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
     edition.day = dayRecap(edition.stories, at);
@@ -100,21 +103,39 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   return edition;
 }
 
+/** A country keeps its last story until a newer one comes, for a week at most. So a paper that does not answer leaves no gap. */
+export function everyCountry(lands: Story[], stories: Story[], state: State, at: number, gone: Set<string>, log: (s: string) => void): Story[] {
+  const isNew = teller(), out = lands.filter((s) => !gone.has(s.id)), last = (state.lands ??= {});
+  const has = new Set<string>();
+  for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
+  let kept = 0;
+  for (const [iso, s] of Object.entries(last)) if (!has.has(iso) && !gone.has(s.id) && at - Date.parse(s.publishedAt) < 7 * 24 * HOUR && isNew(s)) { out.push(s); has.add(iso); kept++; }
+  for (const s of [...stories, ...out].reverse()) if (s.topic !== 'entertainment' && s.countries[0] && !gone.has(s.id)) last[s.countries[0]] = s;
+  const all = Object.keys(COUNTRIES).filter(isCountry), none = all.filter((iso) => !has.has(iso)), more = [...has].filter((iso) => !isCountry(iso));
+  log(`Countries with a story of their own: ${all.length - none.length} of ${all.length}, and ${more.length} other places. ${out.length} of these stories stand beside the main ones, ${kept} are from before`);
+  for (const { key, name } of REGIONS) { const l = none.filter((iso) => regionOf(iso) === key); if (l.length) log(`No story yet from ${name}: ${l.map(countryName).join(', ')}`); }
+  return out;
+}
+
 /** Everything a reader gets to see, in short, so that an edition can be checked in the log. */
 function report(edition: Edition) {
   // GitHub reads "::" at the start of a line and "##[" anywhere as an order, and these words come from other sites.
   const say = (t: string) => console.log(`  ${t.replace(/\s+/g, ' ').replace(/##\[/g, '# [')}`);
   const cut = (t: string, n = 170) => (t.length > n ? `${t.slice(0, n)}...` : t);
-  console.log('::group::What every story says');
-  for (const s of edition.stories) {
+  const tell = (s: Story) => {
     const k = s.known;
     say(`- [${s.topic}] ${s.countries.join(' ') || 'no country'} | ${s.headline}`);
     say(`  text: ${cut(s.summary)}`);
-    if (s.why || k?.why) say(`  why: ${s.why ?? `${k!.why!.text} (${k!.why!.by})`}`);
+    if (s.why || k?.why) say(`  why: ${s.why || `${k!.why!.text} (${k!.why!.by})`}`);
     for (const c of k?.context ?? []) say(`  context: ${cut(c.text)} (${c.by === 'Wikipedia' ? decodeURIComponent(c.url.split('/').pop() ?? '') : c.by})`);
     for (const f of k?.facts ?? []) say(`  fact: ${f.text} (${f.by})`);
     for (const x of s.points) say(`  others: ${x}`);
-  }
+  };
+  console.log('::group::What every story says');
+  edition.stories.forEach(tell);
+  console.log('::endgroup::');
+  console.log('::group::The top story of every other country');
+  [...(edition.lands ?? [])].sort((a, b) => String(partOf(a)).localeCompare(String(partOf(b)))).forEach(tell);
   console.log('::endgroup::');
   console.log('::group::The recap, the editorials and the magazines');
   const d = edition.day, w = edition.week;

@@ -56,7 +56,7 @@ export function sentences(s: string): string[] {
   while ((m = re.exec(s))) {
     const end = m.index + m[0].trimEnd().length;
     const piece = s.slice(start, end);
-    if (ABBR.test(piece)) continue;
+    if (ABBR.test(piece) || /\b[ap]\.m\.$/i.test(piece)) continue;
     out.push(piece.trim());
     start = m.index + m[0].length;
   }
@@ -90,16 +90,33 @@ const PLACE_FIRST = new RegExp([
   // RIYADH — A projectile ... and ALBAWABA - Italian ...
   `^[A-Z][A-Z.'’ -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:—–]|-{1,2})\\s+`,
   `^\\([A-Z][^)]{2,24}\\)\\s?(?:[—–]|-{1,2})\\s*`,
+  // Dec 31 (Reuters) - The UN ...
+  `^${DAY}\\s?\\([^)]{2,30}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  // Kathmandu, December 31 US President ...
+  `^\\p{Lu}[\\p{L}.'’ -]{2,28}, ${DAY}\\s+(?=\\p{Lu})`,
+  // Peter Hoskins Business reporter (BBC) – US President ...
+  `^(?:\\p{Lu}[\\p{L}.'’-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:—–]|-{1,2})\\s+`,
+  // BBC A Catholic bishop ...
+  `^(?:BBC|AFP|AP|CNN|DW|ANI|PTI|IANS|EFE|dpa|ANSA|Reuters|Xinhua|Bernama)\\s+(?=(?:An?|The)\\s)`,
+  // (Photo: Social media) At least 65 ...
+  `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`,
 ].map((x) => `(?:${x})`).join('|') + '', 'u');
 /** "WASHINGTON, Dec 31 (Reuters) - " in front of a text says where it was written, not what happened. */
 export const noPlace = (s: string) => s.replace(PLACE_FIRST, (all, at: number, text: string) => (/^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? '' : all));
 
+/** "BREAKING:" in front of a headline and "(VIDEOS)" behind it are signs of a website, not news. */
+const KICKER = /^(breaking( news)?|exclusive|just in|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
+export const tidyTitle = (t: string) => t.replace(KICKER, '').replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').trim();
+
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
 /** The line under a photo tells what the photo shows, not what happened. */
-export const CAPTION = /\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
+export const CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
+/** Some sites lose the end of a paragraph: "... in a crowded area An army plane ...". There the full stop comes back. */
+export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`));
+
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
-  let t = noPlace(s.trim());
+  let t = withStops(noPlace(s.trim()));
   const news = sentences(t).filter((x) => !CAPTION.test(x)).join(' ');
   if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
   if (!CUT.test(t)) return t;

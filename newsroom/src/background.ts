@@ -1,19 +1,31 @@
 import { tokens } from '../../src/lib/cluster';
+import { COUNTRIES } from '../../src/lib/geo';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
 import { settings } from './settings';
 import type { State } from './state';
 import { wikimedia } from './wikimedia';
 
-export interface Page { title: string; index?: number; extract?: string; fullurl?: string; pageprops?: { disambiguation?: string } }
+export interface Page { title: string; /** Under which other names it was asked for. */ also?: string[]; index?: number; extract?: string; fullurl?: string; pageprops?: { disambiguation?: string } }
 
-/** Calendars and lists explain nothing, and a film with the same name is about something else. */
-const DULL = /^(\d{4} in\b|lists? of\b|timeline of\b|index of\b|outline of\b|deaths in\b|(january|february|march|april|may|june|july|august|september|october|november|december) \d|criticism of\b)|\b(controversies|in popular culture|filmography|discography|awards and nominations|named in)\b|\((film|\d{4} film|album|song|tv series|novel|video game|band|given name|surname)\)/i;
-/** An article about an event tells what came before. One about a place or a person tells less. */
-const EVENT = /\b(19|20)\d\d\b|\b(war|conflict|crisis|epidemic|outbreak|pandemic|election|trial|attacks?|strikes?|blockade|invasion|protests?|dispute|accord|treaty|negotiations|season|cup)\b/i;
+/** Calendars, seasons and lists explain nothing, and a film with the same name is about something else. */
+const DULL = /^(\d{4}$|\d{4} in\b|\d{4}[–-]\d{2,4} |lists? of\b|timeline of\b|index of\b|outline of\b|deaths in\b|(january|february|march|april|may|june|july|august|september|october|november|december)\b|(criticism|reforms?|members|leaders|effects|impact|causes|aftermath) of\b|(economy|politics|history|geography|demographics|culture|education|religion|sport|women|human rights|health ?care|government|president|prime minister|parliament|flag|law) (of|in) |new year|christmas|easter$)|\b(controversies|in popular culture|filmography|discography|awards and nominations|named in|season)\b|\bF\.?C\.?$|\bC\.?F\.?$|\((film|\d{4} film|album|song|tv series|novel|video game|band|given name|surname|name|magazine|newspaper)\)/i;
+/** Everybody knows these, or they say nothing about the news. */
+const KNOWN = new Set('donald trump,joe biden,barack obama,vladimir putin,xi jinping,elon musk,benjamin netanyahu,narendra modi,volodymyr zelenskyy,volodymyr zelensky,king charles iii,white house,washington,washington d.c.,new york,new york city,london,paris,tokyo,beijing,moscow,berlin,rome,madrid,delhi,new delhi,mumbai,cairo,istanbul,dubai,sydney,toronto,los angeles,chicago,united nations,european union,african union,nato,middle east,africa,europe,asia,west asia,south asia,southeast asia,north america,south america,latin america,west africa,east africa,gulf,the gulf,earth,world,west,the west,reuters,associated press,agence france presse,bbc,bbc news,cnn,al jazeera,fox news,the new york times,the guardian,x,twitter,facebook,instagram,whatsapp,telegram,youtube,tiktok,google,apple,microsoft,amazon,supreme court,high court,court of appeal,parliament,congress,senate,national assembly,house of representatives,president,prime minister,foreign minister,ministry of foreign affairs,democrats,republicans,democratic party,republican party,premier league,champions league,world cup,god,islam,christianity,christian,muslim,muslims,christians,english,state,government,police,army,air force,navy,internet,covid 19,artificial intelligence,ai,ceo,gdp,the hague'.split(','));
+/** Words that tell what kind of event it was. "Attack" in the story and "strikes" in the article are the same kind. */
+const KINDS = ['war conflict crisis attack strike siege blockade invasion offensive campaign violence battle insurgency uprising unrest clash raid bombing massacre', 'election referendum vote runoff', 'outbreak epidemic pandemic virus infection', 'protest demonstration unrest riot', 'trial case lawsuit', 'earthquake quake tremor', 'crash accident disaster', 'flood storm cyclone hurricane typhoon rain', 'fire wildfire blaze', 'accord treaty agreement deal pact plan negotiation talk truce ceasefire', 'summit meeting conference'].map((l) => new Set(l.split(' ').flatMap((w) => tokens(w))));
+const EVENT = /\b(19|20)\d\d\b|\b(wars?|conflict|crisis|epidemic|outbreak|pandemic|elections?|referendum|trial|attacks?|strikes?|siege|blockade|invasion|offensives?|campaign|protests?|unrest|insurgency|dispute|accord|treaty|agreement|negotiations|summit|earthquake|crash|floods?|massacre|murders?)\b/i;
+/** Words that make no difference between two events. */
+const NEUTRAL = new Set(['political', 'armed', 'military', 'naval', 'civil', 'ongoing', 'present', 'national', 'united', 'republic'].flatMap((w) => tokens(w)));
 
-/** The season of 2016 says nothing about the season of today, unless the story speaks of it. */
-const longAgo = (title: string, words: string, year: number) => (title.match(/\b(1[89]|20)\d\d\b/g) ?? []).some((y) => +y < year - 1 && !words.includes(y)) && !/\bpresent\b/i.test(title);
+const flat = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[’ʻ‘`]/g, "'").replace(/[–—-]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
+const named = (name: string, text: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(text);
+const nameOf = (title: string) => title.replace(/\s*\([^)]*\)/g, '').trim();
+/** "Cuba" and "Cuban", "Lebanon" and "Lebanese". */
+const kin = (a: string, b: string) => { if (a === b) return true; let n = 0; while (n < a.length && a[n] === b[n]) n++; return n >= 4 && n >= Math.max(a.length, b.length) * 0.6; };
+/** A name, and not a word like "interest rate": every word has a capital, except the little ones. */
+const isName = (t: string) => t.split(' ').every((w) => /^[\p{Lu}\p{N}'‘(]/u.test(w) || /^(of|the|and|for|in|on|de|del|la|le|al|bin|van|von|da|dos|di|du|el|et|y)$/.test(w) || /^(al|el|as|ad|ar|an|at)-\p{Lu}/u.test(w));
+const COUNTRY = new Set(Object.values(COUNTRIES).map((c) => flat(c.name)));
 
 /** The first lines without names in other scripts and without how to say them. */
 export function firstLines(extract: string): string {
@@ -48,54 +60,110 @@ export function searchFor(s: Story, most: number): string {
   return [...n.values()].sort((a, b) => worth(b) - worth(a) || a.first - b.first).slice(0, most).map((x) => x.word).join(' ');
 }
 
-/** The article that fits a story, or none. It has to share its name and its words with the story. */
-export function fits(s: Story, pages: Page[], year = new Date().getFullYear()): { title: string; text: string; url: string } | undefined {
-  const words = [s.headline, s.summary, s.place, ...s.points, ...s.sources.map((x) => x.title), ...[s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].map((x) => x?.text ?? '')].join(' ');
-  const about = new Set(tokens(words + (/\bU\.?N\.?\b/.test(words) ? ' United Nations' : '') + (/\bU\.?S\.?\b/.test(words) ? ' United States' : '')));
-  let best: { title: string; text: string; url: string } | undefined, top = 1.7;
-  for (const p of pages) {
-    const text = firstLines(p.extract ?? '');
-    if (wordCount(text) < 9 || wordCount(text) > 62 || DULL.test(p.title) || longAgo(p.title, words, year) || p.pageprops?.disambiguation !== undefined) continue;
-    const name = tokens(p.title.replace(/\([^)]*\)/g, '')).filter((t) => !/^\d+(st|nd|rd|th)?$/.test(t)), hit = name.filter((t) => about.has(t)).length / Math.max(1, name.length);
-    const both = [...new Set(tokens(text))].filter((t) => about.has(t)).length;
-    // "UNIFIL" in the story and in the article is as good as the full name.
-    const short = (p.extract ?? '').match(/\b[A-Z]{3,8}\b/g)?.some((x) => new RegExp(`\\b${x}\\b`).test(words)) ? 1 : 0;
-    if ((hit < 0.5 && !short) || both < 3) continue;
-    const score = Math.max(hit, short * 0.8) * 1.5 + Math.min(1.5, both / 6) + (p.index === 1 ? 0.5 : p.index === 2 ? 0.25 : 0) + (EVENT.test(p.title) ? 0.35 : 0);
-    if (score > top) { top = score; best = { title: p.title, text, url: p.fullurl ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` }; }
-  }
-  return best;
+/** Names in the text that may have an article of their own: people, places, laws and groups. The longest first. */
+export function namesIn(s: Story, most = 8): string[] {
+  const out = new Map<string, number>(), media = new Set(s.sources.map((x) => flat(x.outlet)));
+  const add = (text: string, title: boolean) => {
+    const long = (text.match(/[\p{L}'-]{4,}/gu) ?? []), loud = title && long.filter((w) => /^\p{Lu}/u.test(w)).length > long.length * 0.7;
+    if (loud) return;
+    for (const m of text.matchAll(/\p{Lu}[\p{L}\p{M}'’-]*(?:\s+(?:(?:of|the|and|for|de|del|la|bin|van|von|da|dos|di|du|al)\s+){0,2}\p{Lu}[\p{L}\p{M}'’-]*)*/gu)) {
+      const start = m.index === 0 || /[.!?:]["”’)]?\s+["“‘(]?$/.test(text.slice(0, m.index));
+      const name = m[0].replace(/['’]s?$/, '').replace(/^(The|A|An|In|On|At|But|And|When|After|As|For|From|His|Her|Its|Their|This|That|President|Prime Minister|Minister|Foreign Minister|Mr|Mrs|Ms|Dr|Sir|General|Gen|Colonel|King|Queen|Sheikh|Pope|Governor|Senator|Judge|Justice|Captain)\s+/, '').trim();
+      const words = name.split(/\s+/).length, f = flat(name);
+      if (name.length < 4 || words > 7 || (words === 1 && (start || name.length < 5)) || KNOWN.has(f) || COUNTRY.has(f) || media.has(f) || /^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(f)) continue;
+      out.set(name, (out.get(name) ?? 0) + (words > 1 ? 2 : 1) + (title ? 1 : 0));
+    }
+  };
+  add(s.headline, true);
+  add(s.summary, false);
+  return [...out].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, most).map(([n]) => n);
 }
 
-const search = async (words: string): Promise<Page[]> => {
-  const j = await wikimedia(settings.wikipedia, { generator: 'search', gsrsearch: words, gsrlimit: '5', gsrnamespace: '0', prop: 'extracts|info|pageprops', ppprop: 'disambiguation', inprop: 'url', exintro: '1', explaintext: '1', exlimit: '5', exsentences: '3' });
-  return j.query?.pages ?? [];
+export interface About { title: string; text: string; url: string }
+/**
+ * The articles that fit a story, the best one first. An article counts when the story itself names it, or when it is about
+ * the very event: then all of its words are in the story and its year is right. Something that only sounds alike explains nothing.
+ */
+export function fitting(s: Story, pages: Page[], year = new Date().getFullYear()): About[] {
+  const titles = s.sources.map((x) => x.title ?? '').filter(Boolean), head = flat(s.headline), body = flat(s.summary), others = titles.map(flat).filter((t) => t !== head);
+  const words = [s.headline, s.summary, s.place, ...s.points, ...titles, ...[s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].map((x) => x?.text ?? '')].join(' ');
+  const about = [...new Set(tokens(words + (/\bU\.?N\.?\b/.test(words) ? ' United Nations' : '') + (/\bU\.?S\.?\b/.test(words) ? ' United States American' : '')))];
+  const has = (t: string) => about.some((x) => kin(x, t)), shown = new Set(tokens(`${s.headline} ${s.summary} ${s.place}`)), media = new Set(s.sources.map((x) => flat(x.outlet)));
+  // Names in the story: words with a capital that do not begin a sentence.
+  const capitals = [...new Set(tokens([...`${s.summary} ${s.place}`.matchAll(/(?<![.!?]\s|^)\b\p{Lu}[\p{L}\p{M}'’-]+/gu)].map((m) => m[0]).join(' ') + ` ${s.place}`))];
+  const good: { page: About; score: number }[] = [];
+  for (const p of pages) {
+    const text = firstLines(p.extract ?? ''), name = nameOf(p.title), f = flat(name);
+    if (wordCount(text) < 9 || wordCount(text) > 62 || DULL.test(p.title) || KNOWN.has(f) || COUNTRY.has(f) || media.has(f) || p.pageprops?.disambiguation !== undefined || /\bmay (also )?refer to\b/.test(text)) continue;
+    const t = [...new Set(tokens(name))].filter((x) => !/^\d+(st|nd|rd|th)?$/.test(x)), own = new Set(t);
+    const inText = [...new Set(tokens(text))], beyond = inText.filter((x) => !own.has(x) && has(x)).length, news = inText.filter((x) => !shown.has(x)).length;
+    // It has to tell something that the story does not say.
+    if (news < 4) continue;
+    const years = (p.title.match(/\b(1[89]|20)\d\d\b/g) ?? []).map(Number), inTime = /\bpresent\b/i.test(p.title) || years.every((y) => words.includes(String(y)) || y === year || y === year - 1);
+    const names = [f, f.replace(/ [ivx]+$/, ''), ...(p.also ?? []).map(flat)].filter((x) => x.length > 3), short = (p.extract ?? '').slice(0, 260).match(/\b[A-Z]{3,8}\b/g)?.find((x) => !KNOWN.has(x.toLowerCase()) && !/^(US|UK|USA|UAE|EU|UN)$/.test(x) && new RegExp(`\\b${x}\\b`).test(`${s.headline} ${s.summary}`));
+    let score = 0;
+    if ((isName(name) || p.also?.length) && inTime) {
+      const capital = (n: string) => t.length > 1 || new RegExp(`[\\p{Ll},] ${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(s.summary.replace(/[’ʻ‘]/g, "'")) || names.some((x) => named(x, head));
+      const where = names.some((n) => named(n, head)) ? 2.4 : names.some((n) => named(n, body)) ? 1.8 : others.filter((o) => names.some((n) => named(n, o))).length > 1 ? 1.6 : short ? 1.7 : 0;
+      if (where && beyond >= (where > 2 ? 1 : 2) && capital(name)) score = where + Math.min(0.5, t.length * 0.12) + Math.min(0.6, beyond * 0.1);
+      // Not named, but nearly all of its long name is there: the mission of the United Nations in Lebanon. Or it is new this year and speaks of the same things.
+      const part = t.filter(has).length / t.length;
+      if (!score && !EVENT.test(p.title) && isName(name) && ((t.length > 3 && part >= 0.75 && beyond >= 4) || (part >= 0.5 && beyond >= 6 && t.length > 2 && new RegExp(`\\b${year}\\b`).test(p.extract ?? '')))) score = 1.5;
+    }
+    if (EVENT.test(p.title) && inTime && t.length > 1) {
+      const missing = t.filter((x) => !NEUTRAL.has(x) && !has(x) && !KINDS.some((k) => k.has(x) && about.some((y) => k.has(y))));
+      const real = t.filter((x) => !NEUTRAL.has(x)), sure = real.filter((x) => !KINDS.some((k) => k.has(x)));
+      const proper = new Set((name.match(/\p{Lu}[\p{L}\p{M}'’]*/gu) ?? []).flatMap((w) => tokens(w)));
+      const loose = missing.length === 1 && real.length > 3 && !proper.has(missing[0]);
+      // The names of the event have to be in the story, and at least one of them has to be a real name.
+      if ((!missing.length || loose) && sure.some((x) => capitals.some((y) => kin(x, y))) && beyond >= 1) score = Math.max(score, 2.6 + Math.min(0.6, beyond * 0.08) + Math.min(0.75, sure.length * 0.25) + (years.includes(year) ? 0.3 : 0) - missing.length * 0.5);
+    }
+    if (!score) continue;
+    good.push({ score: score + (p.index ? 0.3 / p.index : 0), page: { title: p.title, text, url: p.fullurl ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}` } });
+  }
+  const seen = new Set<string>();
+  return good.sort((a, b) => b.score - a.score).map((x) => x.page).filter((x) => !seen.has(x.title) && seen.add(x.title));
+}
+export const fits = (s: Story, pages: Page[], year?: number): About | undefined => fitting(s, pages, year)[0];
+
+const WHAT = { prop: 'extracts|info|pageprops', ppprop: 'disambiguation', inprop: 'url', exintro: '1', explaintext: '1', exsentences: '3' };
+const search = async (words: string): Promise<Page[]> => (await wikimedia(settings.wikipedia, { ...WHAT, generator: 'search', gsrsearch: words, gsrlimit: '5', gsrnamespace: '0', exlimit: '5' })).query?.pages ?? [];
+/** The articles with exactly these names. A name that leads on to another article is remembered. */
+const byName = async (names: string[]): Promise<Page[]> => {
+  const q = (await wikimedia(settings.wikipedia, { ...WHAT, titles: names.join('|'), redirects: '1', exlimit: '20' })).query ?? {};
+  const from = [...(q.normalized ?? []), ...(q.redirects ?? [])] as { from: string; to: string }[];
+  return ((q.pages ?? []) as (Page & { missing?: boolean })[]).filter((p) => !p.missing && p.extract).map((p) => ({ ...p, also: from.filter((r) => r.to === p.title).map((r) => r.from) }));
 };
 
+/** So many questions in one hour are fair. What is left gets its turn in the next hour. */
+const MOST = 420;
 /** Without a writer, what came before is taken from Wikipedia: the first lines of the article that fits, with a link. Asked once for every story. */
 export async function addBackground(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
+  const known = (state.about ??= {}), year = new Date(at).getFullYear(), told = new Set<string>();
   let asked = 0, found = 0, failed = 0;
   for (const s of stories) {
-    const key = `story ${s.id}`;
-    if (!state.intros[key]) {
-      if (asked >= 220) continue;
+    if (!known[s.id]) {
+      if (asked >= MOST) continue;
       try {
-        let page: ReturnType<typeof fits>;
-        for (const most of [5, 3]) { const words = searchFor(s, most); if (!words) break; asked++; page = fits(s, await search(words)); if (page) break; }
-        state.intros[key] = page ? { ...page, at } : { text: '', at };
+        const pages: Page[] = [], words = searchFor(s, 5), names = namesIn(s);
+        if (words) { asked++; pages.push(...(await search(words))); }
+        if (names.length) { asked++; pages.push(...(await byName(names))); }
+        known[s.id] = { at, pages: fitting(s, pages, year).slice(0, 3) };
         failed = 0;
       } catch (e) {
         // One slow answer costs one story. After three in a row the others wait for the next hour.
-        if (++failed >= 3) { asked = 999; log(`Background: Wikipedia does not answer (${(e as Error).message}). The rest gets it next hour.`); }
+        if (++failed >= 3) { asked = Infinity; log(`Background: Wikipedia does not answer (${(e as Error).message}). The rest gets it next hour.`); }
         continue;
       }
     }
-    const i = state.intros[key];
-    if (!i.text) continue;
-    const p = i as { title: string; text: string; url: string }, said: Said = { text: p.text, by: 'Wikipedia', url: p.url };
-    s.known = { ...s.known, context: [said, ...(s.known?.context ?? [])].slice(0, 2) };
+    // The same lines under two stories would be one of them too many.
+    const p = known[s.id].pages.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
+    if (!p) { if (s.known?.context) s.known = { ...s.known, context: rest }; s.more = undefined; continue; }
+    told.add(p.title);
+    const said: Said = { text: p.text, by: 'Wikipedia', url: p.url };
+    s.known = { ...s.known, context: [said, ...rest].slice(0, 2) };
     s.more = [{ title: p.title, url: p.url }];
     found++;
   }
-  log(`Background from Wikipedia for ${found} of ${stories.length} stories`);
+  log(`Background from Wikipedia for ${found} of ${stories.length} stories, ${Number.isFinite(asked) ? asked : 'some'} questions`);
 }

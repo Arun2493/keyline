@@ -1,9 +1,9 @@
 import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
-import { Cluster, Doc, group, rank, sameNews, tokens } from './cluster';
-import { placesIn, countryName, regionOf } from './geo';
+import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './cluster';
+import { COUNTRIES, countryName, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, viewTopic } from './topics';
-import { hash, sentences, shorten, tidyText, viewTitle, wordCount } from './text';
+import { hash, sentences, shorten, tidyText, tidyTitle, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -35,10 +35,19 @@ const notTwice = (text: string, title: string) => {
   return wordCount(rest) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(rest) ? rest : text;
 };
 
+/** Lists, advice, quizzes, live pages and notices stand among the news, but they do not tell any. */
+export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b|best \d|top \d+|\d+ (things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes)\b|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|lottery (results?|numbers)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week) in (review|pictures|photos)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/i;
+/** A headline that asks or argues instead of telling what happened. */
+const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
+
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
 export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): Story | null {
+  // The article that has most of the words of all the others tells the story itself, and not something on its edge.
+  const core = new Map(c.docs.map((d) => { const t = [...new Set(tokens(d.title))]; return [d, t.reduce((n, x) => n + (c.weights.get(x) ?? 0), 0) / Math.sqrt(t.length || 1)] as const; }));
+  const most = Math.max(...core.values()) || 1;
   // A text that its site cut off comes after a whole one.
-  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0);
+  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most : 0)
+    - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : 0);
   const docs = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = docs.find((d) => wordCount(d.summary) >= 9) ?? docs[0];
   if (wordCount(lead.summary) < 9) return null;
@@ -46,7 +55,7 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
   const text = `${lead.title}. ${summary}`;
   const { why, before, facts, points } = explain(docs, lead, text);
   const known = { ...(why ? { why } : {}), ...(before ? { context: [before] } : {}), ...(facts.length ? { facts } : {}) };
-  const places = placesIn(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`);
+  const places = placesOf(lead.title, `${summary} ${docs.slice(0, 5).map((d) => d.title).join(' ')}`, c.countries === 1 ? lead.country : undefined);
   const votes = new Map<string, number>();
   for (const d of c.docs) if (d.topic && d.topic !== 'world') votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
@@ -65,7 +74,7 @@ export function storyFrom(c: Cluster, used: Map<string, number> = new Map()): St
     ...(topic === 'entertainment' ? { show: guessShow(lead.title, summary) } : {}),
     countries: places,
     place: places.slice(0, 2).map(countryName).join(', '),
-    headline: lead.title,
+    headline: tidyTitle(lead.title),
     summary,
     keyline: pickKeyline(summary, c.weights),
     points,
@@ -140,6 +149,40 @@ export const LEAST_PER_REGION = 8;
 /** Films, series, music and games in each edition, from as many countries as possible. */
 export const LEAST_SHOW = 10;
 
+/** So much happens in these countries that one story is not enough. */
+const BIG = new Set('US CA MX BR AR GB FR DE IT ES PL UA RU TR IL IR SA EG NG ZA KE ET CN IN PK BD JP KR ID AU'.split(' '));
+/**
+ * The rule that no country is left out. Every country without a story of its own in the edition gets its strongest one, and the
+ * big countries get two. News about the state, the people and the economy comes before sport, and a paper from the country itself
+ * before one that looks at it from afar. `ranked` may hold everything that was read.
+ */
+export function landsFrom(ranked: Cluster[], stories: Story[], now: number): Story[] {
+  const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1), least = (iso: string) => (BIG.has(iso) ? 2 : 1);
+  for (const s of stories) if (s.countries[0] && s.topic !== 'entertainment') one(s.countries[0]);
+  const by = new Map<string, { c: Cluster; points: number }[]>();
+  for (const c of ranked) {
+    const d = c.docs[0];
+    if (now - c.newest > 72 * 3.6e6 || wordCount(d.summary) < 12) continue;
+    const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined)[0];
+    if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
+    const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
+    if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
+    const points = c.score + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.4 : 0) - (TALKS.test(d.title) ? 1.5 : 0);
+    by.set(land, [...(by.get(land) ?? []), { c, points }]);
+  }
+  const told = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
+  stories.forEach(isNew);
+  for (const [land, list] of by) for (const { c, points } of list.sort((a, b) => b.points - a.points).slice(0, 12)) {
+    if ((has.get(land) ?? 0) >= least(land)) break;
+    const s = storyFrom(c, told);
+    if (!s || s.countries[0] !== land || s.topic === 'entertainment' || NO_NEWS.test(s.headline) || !isNew(s)) continue;
+    told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
+    one(land);
+    out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
+  }
+  return out.sort((a, b) => b.points - a.points).map((x) => x.s);
+}
+
 export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = []): Edition {
   const ranked = rank(group(news), now);
   const memo = new Map<Cluster, Story | null>();
@@ -147,7 +190,9 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     if (!memo.has(c)) memo.set(c, storyFrom(c));
     return memo.get(c) ?? null;
   };
-  const usable = ranked.slice(0, want * 5).filter((c) => story(c));
+  // One paper alone with a title that asks or argues is a comment that stands among the news.
+  const tells = (c: Cluster) => !c.docs.every((d) => NO_NEWS.test(d.title) || (c.outlets === 1 && TALKS.test(d.title)));
+  const usable = ranked.slice(0, want * 5).filter((c) => tells(c) && story(c));
   const chosen = choose(usable, want, (c) => story(c)!.topic, (c) => story(c)!.countries[0]);
   // Quiet parts of the world rarely reach the top on their own, so look further down the list for them.
   const near = new Map<Cluster, ReturnType<typeof regionOf>>();
@@ -157,17 +202,19 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     if (!near.has(c)) near.set(c, (memo.has(c) ? story(c)?.topic === 'entertainment' : isShow(c)) ? undefined : regionOf((memo.has(c) ? story(c)?.countries : placesIn(c.docs[0].title, c.docs[0].summary))?.[0] ?? ''));
     return near.get(c);
   };
-  const further = ranked.filter((c) => (memo.has(c) ? !!story(c) : wordCount(c.docs[0].summary) >= 12));
+  const further = ranked.filter((c) => tells(c) && (memo.has(c) ? !!story(c) : wordCount(c.docs[0].summary) >= 12));
   const whole = coverWorld(chosen, further, partOf, LEAST_PER_REGION, want);
   const spread = spreadOut(whole, further, (c) => ({ outlets: c.outlets, outlet: c.docs[0].outlet, part: partOf(c) }), LEAST_PER_REGION);
   const shows = takeTurns(further.filter((c) => isShow(c) && !spread.includes(c)).map((c) => ({ c, outlet: c.docs[0].outlet, country: c.docs[0].country, publishedAt: new Date(c.newest).toISOString() })), 2, 60, 6).map((x) => x.c);
   // Two clusters can still tell the same news. Then the first one stays.
   const mixed = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))].reduce<Cluster[]>((out, x) => (out.some((y) => sameNews(y.docs[0].title, x.docs[0].title)) ? out : [...out, x]), []);
+  const isNew = teller();
   const told = new Map<string, number>();
   const stories = mixed.flatMap((c) => {
     const s = storyFrom(c, told);
-    if (s) told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
-    return s ? [s] : [];
+    if (!s || !isNew(s)) return [];
+    told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
+    return [s];
   });
   const views = opinion.filter((d) => now - d.published < 7 * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
   const opinions = [...takeTurns(views.filter((o) => o.kind !== 'Magazine'), 3, MOST_VIEWS.editorials, 12), ...takeTurns(views.filter((o) => o.kind === 'Magazine'), 3, MOST_VIEWS.magazines, 24)];
@@ -181,6 +228,7 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
       articles: news.length + opinion.length,
     },
     stories,
+    lands: landsFrom(ranked, stories, now),
     opinions,
     facts: takeTurns(checks.filter((d) => now - d.published < 21 * 864e5).map(factFrom).filter((f): f is FactCheck => !!f), 3, 12),
   };

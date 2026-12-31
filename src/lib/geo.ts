@@ -18,6 +18,15 @@ export const regionName = (r: Region) => REGIONS.find((x) => x.key === r)?.name 
 export const inCountry = (iso: string) => { const n = countryName(iso); return /^(United|Netherlands|Philippines|Maldives|Bahamas|Gambia|UAE|UK|US|Dominican|Central African|Comoros|Seychelles|DR Congo|Vatican)|( Islands| Republic| Territories)$/.test(n) ? `the ${n}` : n; };
 export const countryName = (iso: string) => (iso === 'UN' ? 'United Nations' : COUNTRIES[iso]?.name ?? iso);
 export const regionOf = (iso: string): Region | undefined => COUNTRIES[iso]?.region;
+/** Territories and places that not every country recognizes. They are on the maps, but they are not among the 195 countries. */
+const PLACES = new Set('AW AI AX AS BL SH BM BQ CC CK CW CX KY EH FK FO GG GI GP GL GF GU HK IM IO JE XK MO MF MP MS MQ YT NC NF NU PN PR PF RE SJ PM SX TC TK TW UM VG VI WF'.split(' '));
+/** The 193 members of the United Nations, Vatican City and Palestine. */
+export const isCountry = (iso: string): boolean => !!COUNTRIES[iso] && !PLACES.has(iso);
+/** Every country of a part of the world from A to Z, and apart from them the other places there. */
+export function landsOf(r: Region): { countries: string[]; places: string[] } {
+  const all = Object.keys(COUNTRIES).filter((iso) => COUNTRIES[iso].region === r).sort((a, b) => countryName(a).localeCompare(countryName(b)));
+  return { countries: all.filter(isCountry), places: all.filter((iso) => !isCountry(iso)) };
+}
 /** The part of the world where a story happens. It has one, so it never shows up twice on a page. */
 export const partOf = (s: { countries: string[] }): Region | undefined => regionOf(s.countries[0] ?? '');
 export const regionsOf = (isos: string[]): Region[] => [...new Set(isos.map(regionOf).filter(Boolean) as Region[])];
@@ -40,6 +49,15 @@ const MAYBE: Record<string, (x: { word: string; last: string; next: string; all:
 };
 /** "Jordan Bardella" is a person. "Jordan Valley" and "Chad President" are not. */
 const surname = (w: string) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
+
+/** In these countries so much happens, and so many papers write about the rest of the world, that a text without a place can be about anything. */
+const LARGE = new Set('US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH VN DE FR IT ES PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA IL IR SA AE QA EG ZA NG KE GH ET MA BR MX AR CO CL VA'.split(' '));
+const HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
+/** The countries of a story. A small country's own paper rarely names it: "Prime minister opens new school" is about home. */
+export const placesOf = (title: string, body: string, paper?: string): string[] => {
+  const found = placesIn(title, body);
+  return found.length || !paper || LARGE.has(paper) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+};
 
 /** Countries a text talks about, most mentioned first. */
 export function placesIn(title: string, body = ''): string[] {

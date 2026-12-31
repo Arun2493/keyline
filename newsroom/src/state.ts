@@ -37,6 +37,10 @@ export interface State {
   day?: { recap: DayRecap; at: number };
   week?: { recap: WeekRecap; at: number };
   earth?: { list: EarthEvent[]; at: number };
+  /** Articles of Wikipedia that fit a story, by the id of the story. */
+  about?: Record<string, { at: number; pages: { title: string; text: string; url: string }[] }>;
+  /** The last story of every country, for hours in which its papers are silent. */
+  lands?: Record<string, Story>;
   /** Feeds of local news sites that are gone. We look once a day. */
   local?: { gone: string[]; at: number };
 }
@@ -67,6 +71,8 @@ export function saveState(s: State, at: number): string {
   s.opinions = keep(s.opinions, (o) => at - o.at < 12 * DAY);
   s.facts = keep(s.facts, (f) => at - f.at < 25 * DAY);
   s.intros = keep(s.intros, (i) => at - i.at < 10 * DAY);
+  if (s.about) s.about = keep(s.about, (a) => at - a.at < 8 * DAY);
+  if (s.lands) s.lands = keep(s.lands, (x) => at - Date.parse(x.publishedAt) < 7 * DAY);
   s.gists = keep(s.gists, (g) => at - g.at < 4 * DAY);
   s.firstSeen = keep(s.firstSeen, (t) => at - t < 9 * DAY);
   const text = JSON.stringify(s);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
+import { allOf } from '../lib/all';
 import { DRAWINGS, guessScene } from '../lib/scenes';
 import { hash } from '../lib/text';
 import { useStore } from '../store';
@@ -195,7 +196,7 @@ function turn(edition: Edition | null | undefined, s: Story): number {
   let map = turns.get(edition);
   if (!map) {
     const seen = new Map<string, number>();
-    map = new Map(edition.stories.map((x) => { const k = kindOf(x), n = seen.get(k) ?? 0; seen.set(k, n + 1); return [x.id, n] as const; }));
+    map = new Map(allOf(edition).map((x) => { const k = kindOf(x), n = seen.get(k) ?? 0; seen.set(k, n + 1); return [x.id, n] as const; }));
     turns.set(edition, map);
   }
   return map.get(s.id) ?? parseInt(hash(`${s.id}${kindOf(s)}`).slice(-3), 36);

@@ -225,6 +225,8 @@ export interface Edition {
   mode: 'newsroom' | 'direct' | 'preview';
   counts: { outlets: number; countries: number; articles: number };
   stories: Story[];
+  /** The top story of every country that has none among `stories`, so that no country is left out. */
+  lands?: Story[];
   opinions: Opinion[];
   day?: DayRecap;
   week?: WeekRecap;

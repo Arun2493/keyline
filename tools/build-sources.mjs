@@ -237,6 +237,233 @@ o2|PL|https://rozrywka.o2.pl/rss/aktualnosci|pl
 Soul Arabia|EG|https://soularabia.net/ar/category/%d8%aa%d8%b1%d9%81%d9%8a%d9%87/feed/|ar`.trim().split('\n').map((l) => l.split('|'));
 for (const [outlet, country, url, lang] of fun) add({ url, outlet, country, topic: 'entertainment', ...(lang ? { lang } : {}) });
 
+// Papers in English from countries that had none or few. The app gives every country its own story, so each one needs a voice.
+const everywhere = `
+Ver Angola|AO|https://www.verangola.net/va/en/rss
+Mmegi|BW|https://www.mmegi.bw/feed
+The Voice|BW|https://thevoicebw.com/feed/
+Sunday Standard|BW|https://www.sundaystandard.info/feed/
+Iwacu|BI|https://www.iwacu-burundi.org/englishnews/feed/
+Swaziland News|SZ|https://www.swazilandnews.co.za/rss
+The Standard|GM|https://standard.gm/feed/
+The Point|GM|https://thepoint.gm/feed
+The Fatu Network|GM|https://fatunetwork.net/feed/
+Kerr Fatou|GM|https://www.kerrfatou.com/feed/
+FrontPageAfrica|LR|https://frontpageafricaonline.com/feed/
+Liberian Observer|LR|https://www.liberianobserver.com/search/?f=rss
+The New Dawn|LR|https://thenewdawnliberia.com/feed/
+Mauritius Times|MU|https://www.mauritiustimes.com/mt/feed/
+Seychelles News Agency|SC|http://www.seychellesnewsagency.com/rss
+Seychelles Nation|SC|https://www.nation.sc/rss
+Sierraloaded|SL|https://sierraloaded.sl/feed/
+The Sierra Leone Telegraph|SL|https://www.thesierraleonetelegraph.com/feed/
+Awoko|SL|https://awokonewspaper.sl/feed/
+Hiiraan Online|SO|https://www.hiiraan.com/news_rss.aspx
+Garowe Online|SO|https://www.garoweonline.com/en/feed
+Somali Guardian|SO|https://somaliguardian.com/feed/
+Horseed Media|SO|https://horseedmedia.net/feed/
+Shabelle Media|SO|https://shabellemedia.com/feed/
+Radio Tamazuj|SS|https://www.radiotamazuj.org/en/feed
+Eye Radio|SS|https://www.eyeradio.org/feed/
+Sudans Post|SS|https://www.sudanspost.com/feed/
+Togo First|TG|https://www.togofirst.com/en?format=feed&type=rss
+APA News|SN|https://apanews.net/feed/
+Ecofin Agency|CH|https://www.ecofinagency.com/?format=feed&type=rss
+The North Africa Post|MA|https://northafricapost.com/feed
+Business in Cameroon|CM|https://www.businessincameroon.com/?format=feed&type=rss
+Deutsche Welle|DE|https://rss.dw.com/rdf/rss-en-africa
+Deutsche Welle|DE|https://rss.dw.com/rdf/rss-en-ger
+Algeria Press Service|DZ|https://www.aps.dz/en/?format=feed&type=rss
+Carthage Magazine|TN|https://carthagemagazine.com/feed/
+The New Times|RW|https://www.newtimes.co.rw/rssFeed/1
+KT Press|RW|https://www.ktpress.rw/feed/
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/centralafrica/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/westafrica/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/southernafrica/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/eastafrica/headlines.rdf
+Armenpress|AM|https://armenpress.am/en/rss
+CivilNet|AM|https://www.civilnet.am/en/feed/
+News.am|AM|https://news.am/eng/rss/
+The Armenian Weekly|AM|https://armenianweekly.com/feed/
+Azernews|AZ|https://www.azernews.az/feed.php
+Report|AZ|https://report.az/en/rss/
+Trend|AZ|https://en.trend.az/feeds/index.rss
+OC Media|GE|https://oc-media.org/feed/
+JAMnews|GE|https://jam-news.net/feed/
+Georgia Today|GE|https://georgiatoday.ge/feed/
+Agenda.ge|GE|https://agenda.ge/en/rss
+Borneo Bulletin|BN|https://borneobulletin.com.bn/feed/
+The Scoop|BN|https://thescoop.co/feed/
+24.kg|KG|https://24.kg/english/rss/
+The Times of Central Asia|KG|https://timesca.com/feed/
+Asia-Plus|TJ|https://www.asiaplustj.info/en/rss.xml
+Chronicles of Turkmenistan|TM|https://en.hronikatm.com/feed/
+Turkmenportal|TM|https://turkmenportal.com/en/rss
+Eurasianet|US|https://eurasianet.org/rss
+Montsame|MN|https://montsame.mn/en/rss
+News.mn|MN|https://news.mn/en/feed/
+NK News|KR|https://www.nknews.org/feed/
+Daily NK|KR|https://www.dailynk.com/english/feed/
+The Irrawaddy|MM|https://www.irrawaddy.com/feed
+Mizzima|MM|https://eng.mizzima.com/feed
+Myanmar Now|MM|https://myanmar-now.org/en/feed/
+China Daily|CN|http://www.chinadaily.com.cn/rss/china_rss.xml
+Global Times|CN|https://www.globaltimes.cn/rss/outbrain.xml
+CGTN|CN|https://www.cgtn.com/subscribe/rss/section/china.xml
+Sixth Tone|CN|https://www.sixthtone.com/rss
+Malay Mail|MY|https://www.malaymail.com/feed/rss/malaysia
+Free Malaysia Today|MY|https://www.freemalaysiatoday.com/feed/
+The Star|MY|https://www.thestar.com.my/rss/News/Nation
+Albanian Daily News|AL|https://albaniandailynews.com/rss
+Tirana Times|AL|https://www.tiranatimes.com/feed/
+Euronews Albania|AL|https://euronews.al/en/feed/
+All Andorra|AD|https://all-andorra.com/feed/
+The Local|AT|https://feeds.thelocal.com/rss/at
+Vindobona|AT|https://www.vindobona.org/rss
+BelTA|BY|https://eng.belta.by/rss
+Belsat|BY|https://belsat.eu/en/feed
+Charter97|BY|https://charter97.org/en/rss/all/
+The Local|DK|https://feeds.thelocal.com/rss/dk
+The Copenhagen Post|DK|https://cphpost.dk/feed/
+ERR News|EE|https://news.err.ee/rss
+Estonian World|EE|https://estonianworld.com/feed/
+El País|ES|https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada
+The Olive Press|ES|https://www.theolivepress.es/feed/
+Euro Weekly News|ES|https://euroweeklynews.com/feed/
+Yle News|FI|https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS
+Helsinki Times|FI|https://www.helsinkitimes.fi/?format=feed&type=rss
+Local.fo|FO|https://local.fo/feed/
+Kathimerini|GR|https://www.ekathimerini.com/feed/
+Greek Reporter|GR|https://greekreporter.com/feed/
+Keep Talking Greece|GR|https://www.keeptalkinggreece.com/feed/
+BBC News|GG|https://feeds.bbci.co.uk/news/world/europe/guernsey/rss.xml
+BBC News|JE|https://feeds.bbci.co.uk/news/world/europe/jersey/rss.xml
+BBC News|IM|https://feeds.bbci.co.uk/news/world/europe/isle_of_man/rss.xml
+Gibraltar Chronicle|GI|https://www.chronicle.gi/feed/
+Arctic Today|US|https://www.arctictoday.com/feed/
+High North News|NO|https://www.highnorthnews.com/en/rss.xml
+Iceland Review|IS|https://www.icelandreview.com/feed/
+RÚV|IS|https://www.ruv.is/rss/english
+RTL Today|LU|https://today.rtl.lu/rss/news
+Luxembourg Times|LU|https://www.luxtimes.lu/rss
+Chronicle.lu|LU|https://chronicle.lu/rss
+LRT|LT|https://www.lrt.lt/en/news-in-english?rss
+Monaco Life|MC|https://monacolife.net/feed/
+Monaco Tribune|MC|https://www.monaco-tribune.com/en/feed/
+Moldova 1|MD|https://moldova1.md/rss/en
+Moldpres|MD|https://www.moldpres.md/en/rss
+Vijesti|ME|https://en.vijesti.me/rss
+CdM|ME|https://www.cdm.me/english/feed/
+MIA|MK|https://mia.mk/en/rss
+Meta.mk|MK|https://meta.mk/en/feed/
+Republika|MK|https://english.republika.mk/feed/
+Times of Malta|MT|https://timesofmalta.com/rss
+MaltaToday|MT|https://www.maltatoday.com.mt/rss
+Newsbook|MT|https://newsbook.com.mt/en/feed/
+The Local|NO|https://feeds.thelocal.com/rss/no
+News in English|NO|https://www.newsinenglish.no/feed/
+The Barents Observer|NO|https://www.thebarentsobserver.com/rss
+The Portugal News|PT|https://www.theportugalnews.com/rss
+Portugal Resident|PT|https://www.portugalresident.com/feed/
+ECO News|PT|https://econews.pt/feed/
+N1|RS|https://n1info.rs/english/feed/
+Serbian Monitor|RS|https://www.serbianmonitor.com/en/feed/
+The Slovenia Times|SI|https://sloveniatimes.com/feed
+Vatican News|VA|https://www.vaticannews.va/en.rss.xml
+Prishtina Insight|XK|https://prishtinainsight.com/feed/
+Telegrafi|XK|https://telegrafi.com/en/feed/
+Sarajevo Times|BA|https://sarajevotimes.com/feed/
+The Brussels Times|BE|https://www.brusselstimes.com/feed
+Hungary Today|HU|https://hungarytoday.hu/feed/
+Novinite|BG|https://www.novinite.com/services/news_rdf.php
+Romania Insider|RO|https://www.romania-insider.com/feed
+Swissinfo|CH|https://www.swissinfo.ch/eng/rss
+NL Times|NL|https://nltimes.nl/rss.xml
+DutchNews|NL|https://www.dutchnews.nl/feed/
+ANSA|IT|https://www.ansa.it/english/english_rss.xml
+The Local|IT|https://feeds.thelocal.com/rss/it
+The Local|DE|https://feeds.thelocal.com/rss/de
+The Local|FR|https://feeds.thelocal.com/rss/fr
+The Local|SE|https://feeds.thelocal.com/rss/se
+Total Croatia News|HR|https://total-croatia-news.com/feed/
+Radio Prague International|CZ|https://english.radio.cz/rcz-rss/en
+TVP World|PL|https://tvpworld.com/rss
+The Anguillian|AI|https://theanguillian.com/feed/
+Aruba Today|AW|https://www.arubatoday.com/feed/
+The Royal Gazette|BM|https://www.royalgazette.com/rss/
+Bernews|BM|https://bernews.com/feed/
+BES Reporter|BQ|https://bes-reporter.com/feed/
+Breaking Belize News|BZ|https://www.breakingbelizenews.com/feed/
+Amandala|BZ|https://amandala.com.bz/news/feed/
+Love FM|BZ|https://lovefm.com/feed/
+Curaçao Chronicle|CW|https://www.curacaochronicle.com/feed
+Dominica News Online|DM|https://dominicanewsonline.com/news/feed/
+Penguin News|FK|https://penguin-news.com/feed/
+MercoPress|UY|https://en.mercopress.com/rss/falkland-islands
+NOW Grenada|GD|https://nowgrenada.com/feed/
+Stabroek News|GY|https://www.stabroeknews.com/feed/
+Kaieteur News|GY|https://www.kaieteurnewsonline.com/feed/
+News Room|GY|https://newsroom.gy/feed/
+Cayman Compass|KY|https://www.caymancompass.com/feed/
+Cayman News Service|KY|https://caymannewsservice.com/feed/
+The Montserrat Reporter|MS|https://www.themontserratreporter.com/feed/
+The Daily Herald|SX|https://www.thedailyherald.sx/?format=feed&type=rss
+StMaartenNews|SX|https://stmaartennews.com/feed/
+TC Weekly News|TC|https://tcweeklynews.com/feed
+Magnetic Media|TC|https://magneticmediatv.com/feed/
+BVI News|VG|https://bvinews.com/feed/
+The BVI Beacon|VG|https://www.bvibeacon.com/feed/
+St. Thomas Source|VI|https://stthomassource.com/feed/
+Venezuelanalysis|VE|https://venezuelanalysis.com/feed/
+Caracas Chronicles|VE|https://www.caracaschronicles.com/feed/
+Colombia One|CO|https://colombiaone.com/feed/
+Andina|PE|https://andina.pe/ingles/rss
+Newsroom Panama|PA|https://newsroompanama.com/feed
+Havana Times|CU|https://havanatimes.org/feed/
+Global News|CA|https://globalnews.ca/feed/
+National Post|CA|https://nationalpost.com/feed/
+Samoa News|AS|https://www.samoanews.com/rss.xml
+Talanei|AS|https://www.talanei.com/feed/
+Pacific Island Times|GU|https://www.pacificislandtimes.com/blog-feed.xml
+The Guam Daily Post|GU|https://www.postguam.com/search/?f=rss
+The Marshall Islands Journal|MH|https://marshallislandsjournal.com/feed/
+Marianas Variety|MP|https://www.mvariety.com/search/?f=rss
+TV Niue|NU|https://tvniue.com/feed/
+Island Times|PW|https://islandtimes.org/feed/
+Vanuatu Daily Post|VU|https://www.dailypost.vu/search/?f=rss
+Samoa Global News|WS|https://samoaglobalnews.com/feed/
+Samoa Observer|WS|https://www.samoaobserver.ws/feed
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/benin/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/burkinafaso/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/centralafricanrepublic/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/congo_kinshasa/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/congo_brazzaville/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/comoros/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/djibouti/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/gabon/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/guinea/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/guineabissau/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/equatorialguinea/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/mali/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/mauritania/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/niger/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/saotomeandprincipe/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/chad/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/capeverde/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/madagascar/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/cotedivoire/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/togo/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/burundi/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/lesotho/headlines.rdf
+AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/eritrea/headlines.rdf
+UN News|UN|https://news.un.org/feed/subscribe/en/news/region/africa/feed/rss.xml
+UN News|UN|https://news.un.org/feed/subscribe/en/news/region/asia-pacific/feed/rss.xml
+UN News|UN|https://news.un.org/feed/subscribe/en/news/region/americas/feed/rss.xml
+UN News|UN|https://news.un.org/feed/subscribe/en/news/region/europe/feed/rss.xml
+UN News|UN|https://news.un.org/feed/subscribe/en/news/region/middle-east/feed/rss.xml
+PINA|FJ|https://pina.com.fj/feed/`.trim().split('\n').map((l) => l.split('|'));
+for (const [outlet, country, url] of everywhere) add({ url, outlet, country, topic: 'world' });
+
 const take = (feeds, limit, base) => {
   const hosts = new Map();
   const scored = feeds.filter((u) => typeof u === 'string' && /^https?:/.test(u) && !junk.test(u) && !skip.test(u) && (base.topic === 'world' || nameOf.has(host(u)) || trusted.test(host(u))))
@@ -257,6 +484,8 @@ for (const [name, v] of Object.entries(kite)) {
   else if (topics[name]) take(v.feeds, 9, { country: '', topic: topics[name] });
   else if (wide[name]) take(v.feeds, 30, { country: '', topic: 'world' });
 }
+// The Local has one edition for each country, all at the same address.
+for (const x of out) { const land = /feeds\.thelocal\.com\/rss\/([a-z]{2})$/.exec(x.url)?.[1]; if (land) Object.assign(x, { outlet: 'The Local', country: land.toUpperCase() }); }
 writeFileSync('newsroom/sources.json', '[\n' + out.map((x) => JSON.stringify(x)).join(',\n') + '\n]\n');
 const nations = new Set(out.map((x) => x.country).filter(Boolean));
 console.log(out.length, 'feeds,', nations.size, 'countries,', out.filter((x) => x.kind === 'opinion').length, 'opinion,', out.filter((x) => x.kind === 'magazine').length, 'magazines,', out.filter((x) => x.kind === 'fact').length, 'fact checks, languages', [...new Set(out.map((x) => x.lang).filter(Boolean))].length);

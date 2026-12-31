@@ -1,6 +1,6 @@
 // Copies the few Lucide icons the app uses (ISC licence) into src/data/icons.json
 import { readFileSync, writeFileSync } from 'node:fs';
-const names = 'headphones bookmark share-2 check circle chevron-down chevron-right chevron-left x search newspaper feather history user play pause skip-forward type image bell globe plus trash-2 external-link info list rotate-ccw mail arrow-up book-open smile refresh-cw sun moon cloud-sun cloud-moon cloud cloud-fog cloud-drizzle cloud-rain cloud-rain-wind cloud-snow cloud-hail cloud-lightning wind thermometer flame waves mountain activity snowflake triangle-alert map-pin locate-fixed pencil circle-user'.split(' ');
+const names = 'maximize-2 headphones bookmark share-2 check circle chevron-down chevron-right chevron-left x search newspaper feather history user play pause skip-forward type image bell globe plus trash-2 external-link info list rotate-ccw mail arrow-up book-open smile refresh-cw sun moon cloud-sun cloud-moon cloud cloud-fog cloud-drizzle cloud-rain cloud-rain-wind cloud-snow cloud-hail cloud-lightning wind thermometer flame waves mountain activity snowflake triangle-alert map-pin locate-fixed pencil circle-user'.split(' ');
 const out = {};
 for (const n of names) {
   const svg = readFileSync(`node_modules/lucide-static/icons/${n}.svg`, 'utf8');

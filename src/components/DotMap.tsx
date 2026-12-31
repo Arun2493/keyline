@@ -36,8 +36,8 @@ const W = maps.world;
 /** The height of the world map for a width of 1. */
 export const MAP_SHAPE = W.rows / W.cols;
 /** Countries without a story on a coloured page. Lighter than those in the news, but never hard to see. */
-export const QUIET = 'rgba(0,0,0,0.4)';
-const FAR = 'rgba(0,0,0,0.12)';
+export const QUIET = 'rgba(0,0,0,0.5)';
+const FAR = 'rgba(0,0,0,0.13)';
 const miller = (lat: number) => 1.25 * Math.log(Math.tan(Math.PI / 4 + (0.4 * lat * Math.PI) / 180));
 /** Where a place on Earth sits on the world map. */
 const spot = (lat: number, lng: number) => ({ x: (lng + 180) / W.step, y: (miller(W.top) - miller(lat)) / ((W.step * Math.PI) / 180) });
@@ -45,21 +45,45 @@ const spot = (lat: number, lng: number) => ({ x: (lng + 180) / W.step, y: (mille
 export interface MapPin { lat: number; lng: number; size: number; color: string }
 const PIN = 3.2 / W.step;
 
+/** Where on the map a finger or a mouse went down. Phones say it right away, browsers say where on the page it was. */
+const spotOf = (e: GestureResponderEvent): { x: number; y: number } => {
+  const n = e.nativeEvent as unknown as { locationX?: number; locationY?: number; clientX: number; clientY: number };
+  if (typeof n.locationX === 'number') return { x: n.locationX, y: n.locationY! };
+  const box = (e.currentTarget as unknown as { getBoundingClientRect: () => { left: number; top: number } }).getBoundingClientRect();
+  return { x: n.clientX - box.left, y: n.clientY - box.top };
+};
+/** The country whose dot is closest to a tap, when there is one nearby. */
+const nearest = (m: Grid, x: number, y: number, ok: (iso: string) => boolean = () => true): string | undefined => {
+  let best: string | undefined, near = 16;
+  for (const d of dotsOf(m)) {
+    const far = (d.x + 0.5 - x) ** 2 + (d.y + 0.5 - y) ** 2, iso = far < near ? d.of.find(ok) : undefined;
+    if (iso) { near = far; best = iso; }
+  }
+  return best;
+};
+
 /** One part of the world with all its countries. Those in the news are black. The land around it is faint. */
-export function RegionMap({ region, lit, width, height, middle }: { region: Region; lit: string[]; width: number; height: number; middle?: boolean }) {
+export function RegionMap({ region, lit, width, height, middle, onCountry }: { region: Region; lit: string[]; width: number; height: number; middle?: boolean; onCountry?: (iso: string) => void }) {
   const m = maps.parts[region];
   const key = lit.join();
   const l = useMemo(() => {
     const set = new Set(lit), here = (iso: string) => regionOf(iso) === region;
     return layers(m, (d) => d.of.some((iso) => set.has(iso) && here(iso)), (d) => d.of.some(here));
   }, [region, key]);
-  return (
+  const map = (
     <Svg width={width} height={height} viewBox={`0 0 ${m.cols} ${m.rows}`} preserveAspectRatio={middle ? 'xMidYMid meet' : 'xMaxYMid meet'}>
       <Dots d={l.far} color={FAR} size={0.8} />
       <Dots d={l.off} color={QUIET} size={0.8} />
       <Dots d={l.on} color="#000000" size={0.98} />
     </Svg>
   );
+  if (!onCountry) return map;
+  const step = Math.min(width / m.cols, height / m.rows), left = (width - step * m.cols) / (middle ? 2 : 1), top = (height - step * m.rows) / 2;
+  const tap = (e: GestureResponderEvent) => {
+    const { x, y } = spotOf(e), iso = nearest(m, (x - left) / step, (y - top) / step, (z) => regionOf(z) === region);
+    if (iso) onCountry(iso);
+  };
+  return <Pressable onPress={tap} accessibilityLabel="Map. Tap a country for its news, or use the list below.">{map}</Pressable>;
 }
 
 /** The world in dots. Countries in `lit` stand out. With `only`, the other parts of the world step back. `pins` mark exact places. */
@@ -83,13 +107,8 @@ export function DotMap({ lit, width, color, dim, only, onCountry, pins }: { lit:
   );
   if (!onCountry) return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{map}</View>;
   const tap = (e: GestureResponderEvent) => {
-    const x = (e.nativeEvent.locationX / width) * W.cols, y = (e.nativeEvent.locationY / height) * W.rows;
-    let best: Dot | undefined, near = 16;
-    for (const d of dotsOf(W)) {
-      const far = (d.x + 0.5 - x) ** 2 + (d.y + 0.5 - y) ** 2;
-      if (far < near) { near = far; best = d; }
-    }
-    if (best) onCountry(best.of[0]);
+    const { x, y } = spotOf(e), iso = nearest(W, (x / width) * W.cols, (y / height) * W.rows);
+    if (iso) onCountry(iso);
   };
   return <Pressable onPress={tap} accessibilityLabel="World map. Tap a part of the world, or use the list below.">{map}</Pressable>;
 }

@@ -1,12 +1,17 @@
 import type { DayRecap, Region, Story, Topic, WeekRecap } from '../types';
 import { group, once, tokens } from './cluster';
 import { partOf, REGIONS } from './geo';
-import { sentences } from './text';
+import { noPlace, sentences, wordCount } from './text';
 
 const DAY = 864e5;
 const when = (s: Story) => Date.parse(s.updatedAt ?? s.publishedAt);
 const weight = (s: Story) => Math.log2(1 + s.outlets) + 1.3 * Math.log2(1 + s.nations);
-const lineOf = (s: Story) => sentences(s.summary)[0] ?? s.headline;
+/** The first sentence tells more than the headline. But when it does not speak of the news itself, the headline does it better. */
+const lineOf = (s: Story) => {
+  const one = sentences(noPlace(s.summary))[0] ?? '', head = [...new Set(tokens(s.headline))], has = new Set(tokens(one));
+  const same = head.filter((t) => has.has(t)).length;
+  return wordCount(one) >= 7 && wordCount(one) <= 38 && same >= Math.min(3, head.length * 0.4) ? one : /[.!?]["”’)]?$/.test(s.headline) ? s.headline : `${s.headline}.`;
+};
 export const dayKey = (t: number) => {
   const d = new Date(t);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -110,7 +115,9 @@ function numbersIn(stories: Story[], shown: Set<string>): DayRecap['numbers'] {
     const f = figureIn(`${s.headline}. ${s.summary}`, s.headline.length);
     // "48 years" above "leave Lebanon after 48 years" would say it twice.
     const again = f && s.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!]?$`, 'i'));
-    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(' ').length > 1 ? f.label : again && again > 12 ? s.headline.slice(0, again) : s.headline, storyId: s.id });
+    // "23" above "23 dead as tour bus plunges off road" as well.
+    const rest = f && s.headline.startsWith(f.value) ? s.headline.slice(f.value.length).trim() : s.headline;
+    if (f && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: f.label.split(' ').length > 1 ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
   }
   return out;
 }

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
+import { allOf, storyOf } from './lib/all';
 import { partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import { now } from './lib/time';
 import { TOPICS, topicName } from './lib/topics';
@@ -92,8 +93,12 @@ interface State {
   toast?: { text: string; key: number };
   alert?: { title: string; body: string; period?: 'day' | 'week'; key: number };
   recap: 'day' | 'week' | 'next';
+  /** The reader would rather read the recap than watch it. */
+  recapText?: boolean;
   /** The recap that plays as a film of pictures right now. */
   reel?: 'day' | 'week';
+  /** The picture the film opens with, when it was playing in the page before. */
+  reelAt?: string;
   set: (p: Partial<State>) => void;
   setSettings: (p: Partial<Settings>) => void;
   markRead: (id: string) => void;
@@ -148,7 +153,7 @@ export const useStore = create<State>()(
       markRead: (id) => {
         const s = get();
         if (s.read[id]) return;
-        const story = s.edition?.stories.find((x) => x.id === id) ?? s.mine.find((x) => x.id === id);
+        const story = storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id);
         set({ read: { ...s.read, [id]: now() }, ...(story?.countries.length ? { been: { ...s.been, ...Object.fromEntries(story.countries.slice(0, 4).map((c) => [c, now()])) } } : {}) });
       },
       markUnread: (id) => { const read = { ...get().read }; delete read[id]; set({ read }); },
@@ -186,7 +191,7 @@ export const useStore = create<State>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         edition: s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered,
+        picks: s.picks, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
@@ -278,8 +283,9 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   const there = (x: Story) => x.topic !== 'entertainment' && places.includes(partOf(x)!);
   const land = homeOf(s)?.country;
   const other = (x: Story) => want.some((p) => (p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && x.topic !== 'entertainment' && x.countries.includes(land) : p === x.topic));
-  const all = (e?.stories ?? []).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
   const front = !want.length && !visit;
+  // The front page takes the big stories. The top story of every other country is there for those who choose or follow something.
+  const all = allOf(e).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
   // Top stories are the news. Films, music and games are for those who choose them.
   const news = front ? all.filter((x) => x.topic !== 'entertainment' || matches(x, s.follows)) : all;
   const list = want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;

@@ -13,7 +13,7 @@ import type { Story } from '../types';
 import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
 import { StoryArt } from './StoryArt';
-import { focus, from } from './StoryPicture';
+import { focus, from, Photo } from './StoryPicture';
 import { Icon, Marked, Press, Swatch, tick, Txt } from './ui';
 
 /** One screen of the recap. With a story there is a picture behind the words, with a number there is a poster. */
@@ -49,8 +49,16 @@ function useSlides(kind: 'day' | 'week'): Slide[] {
   }, [edition?.generatedAt, kind, picks]);
 }
 
-/** How many minutes the film takes. */
-export const useLength = (kind: 'day' | 'week') => { const l = useSlides(kind); return l.length > 2 ? l.reduce((n, s) => n + (s.end ? 0 : time(s)), 0) / 60000 : 0; };
+/** With a screen reader on, nothing moves on by itself. A browser cannot tell, and what it answers is always yes, so there we do not ask. */
+function useReader(): boolean {
+  const [on, set] = useState(false);
+  useEffect(() => { if (Platform.OS !== 'web') void AccessibilityInfo.isScreenReaderEnabled().then(set).catch(() => {}); }, []);
+  return on;
+}
+
+/** What the film in the page shows. The words above it and the numbers below it stand on the page already. */
+const inPage = (x: Slide) => !x.end && !x.number && x.key !== 'top';
+export const useHasFilm = (kind: 'day' | 'week'): boolean => useSlides(kind).some(inPage);
 
 /** The day or the week as a short film of pictures. It plays by itself. Tap to go on, hold to stop. */
 export function Reel({ kind }: { kind: 'day' | 'week' }) {
@@ -58,16 +66,14 @@ export function Reel({ kind }: { kind: 'day' | 'week' }) {
   const inset = useSafeAreaInsets();
   const win = useWindowDimensions();
   const W = Math.min(win.width, MAX_WIDTH), H = win.height;
-  const still = useReducedMotion();
-  const [i, setI] = useState(0);
+  const still = useReducedMotion(), reader = useReader();
+  const [i, setI] = useState(() => Math.max(0, slides.findIndex((x) => x.key === useStore.getState().reelAt)));
   const [held, setHeld] = useState(false);
-  const [reader, setReader] = useState(false);
   const rest = useRef(0), since = useRef(0), down = useRef(0);
   const p = useSharedValue(0);
-  const close = useCallback(() => useStore.getState().set({ reel: undefined }), []);
+  const close = useCallback(() => useStore.getState().set({ reel: undefined, reelAt: undefined }), []);
   const go = useCallback((d: number) => setI((n) => Math.max(0, Math.min(slides.length - 1, n + d))), [slides.length]);
   const s = slides[i];
-  useEffect(() => { void AccessibilityInfo.isScreenReaderEnabled().then(setReader).catch(() => {}); }, []);
   useEffect(() => { if (!slides.length) close(); }, [slides.length]);
   useEffect(() => { if (s) { rest.current = time(s); p.value = 0; } }, [i, s]);
   useEffect(() => {
@@ -111,13 +117,65 @@ export function Reel({ kind }: { kind: 'day' | 'week' }) {
   );
 }
 
+/**
+ * The same film inside the page. It starts by itself, without a sound, and rests at the end. A tap opens the story you see.
+ */
+export function Film({ kind, width, onStory }: { kind: 'day' | 'week'; width: number; onStory: (id: string) => void }) {
+  const all = useSlides(kind), slides = useMemo(() => all.filter(inPage), [all]);
+  const height = Math.round(Math.max(350, Math.min(width * 1.2, useWindowDimensions().height * 0.62)));
+  const still = useReducedMotion(), reader = useReader(), full = useStore((x) => !!x.reel);
+  const [at, setAt] = useState(0);
+  const [on, setOn] = useState(!still);
+  const [seen, setSeen] = useState(true);
+  const box = useRef<React.ComponentRef<typeof View>>(null), rest = useRef(0), since = useRef(0), p = useSharedValue(0);
+  const i = Math.min(at, slides.length - 1), s = slides[i], run = on && seen && !full && !reader;
+  // Nobody watches a film that is not on the screen.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof IntersectionObserver === 'undefined' || !box.current) return;
+    const o = new IntersectionObserver((l) => setSeen(l[l.length - 1].isIntersecting), { threshold: 0.25 });
+    o.observe(box.current as unknown as Element);
+    return () => o.disconnect();
+  }, [!s]);
+  useEffect(() => { if (s) { rest.current = time(s); p.value = 0; } }, [i, s]);
+  useEffect(() => {
+    if (!s || !run) return;
+    since.current = Date.now();
+    p.value = withTiming(1, { duration: rest.current, easing: Easing.linear });
+    const t = setTimeout(() => { if (i + 1 < slides.length) setAt(i + 1); else { setAt(0); setOn(false); } }, rest.current);
+    return () => { clearTimeout(t); cancelAnimation(p); rest.current = Math.max(300, rest.current - (Date.now() - since.current)); };
+  }, [i, s, run, slides.length]);
+  useEffect(() => { const u = slides[i + 1]?.story?.picture?.url; if (u) void Image.prefetch(u).catch(() => {}); }, [i, slides]);
+  if (!s) return null;
+  const round = (label: string, icon: 'play' | 'pause' | 'maximize-2', act: () => void) => (
+    <Press label={label} hit={3} onPress={() => { tick(); act(); }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.55)' }}>
+      <Icon name={icon} size={18} weight={2.4} color="#FFFFFF" fill={icon === 'maximize-2' ? 'none' : '#FFFFFF'} />
+    </Press>
+  );
+  return (
+    <View ref={box} style={{ width, height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000000' }}>
+      <Press disabled={!s.story} label={[s.tag, s.title, s.text].filter(Boolean).join(': ')} hit={0} onPress={() => { tick(); if (s.story) onStory(s.story.id); }} style={{ width, height }}>
+        <Scene key={s.key} slide={s} width={width} height={height} bottom={-8} side={16} ms={time(s)} still={still || !run} />
+      </Press>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 11, left: 12, right: 12, gap: 9 }}>
+        <View style={{ flexDirection: 'row', gap: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {slides.map((x, n) => <Bar key={x.key} state={n < i ? 'done' : n === i ? 'now' : 'next'} p={p} color="#FFFFFF" />)}
+        </View>
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+          {round(on ? 'Pause' : 'Play', on ? 'pause' : 'play', () => setOn(!on))}
+          {round('Show it on the whole screen', 'maximize-2', () => useStore.getState().set({ reel: kind, reelAt: s.key }))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function Bar({ state, p, color }: { state: 'done' | 'now' | 'next'; p: { value: number }; color: string }) {
   const w = useAnimatedStyle(() => ({ width: `${(state === 'done' ? 1 : state === 'now' ? p.value : 0) * 100}%` }));
   return <View style={{ flex: 1, height: 3.5, borderRadius: 2, overflow: 'hidden', backgroundColor: color === '#FFFFFF' ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.2)' }}><Animated.View style={[{ height: '100%', backgroundColor: color }, w]} /></View>;
 }
 
 /** A picture that fills the screen and moves very slowly, with the words on it. */
-function Scene({ slide: s, width, height, bottom, ms, still }: { slide: Slide; width: number; height: number; bottom: number; ms: number; still: boolean }) {
+function Scene({ slide: s, width, height, bottom, ms, still, side = 22 }: { slide: Slide; width: number; height: number; bottom: number; ms: number; still: boolean; side?: number }) {
   const { k } = useTheme();
   const pictures = useStore((x) => x.settings.pictures);
   const [tried, setTried] = useState(0);
@@ -125,12 +183,14 @@ function Scene({ slide: s, width, height, bottom, ms, still }: { slide: Slide; w
   const z = useSharedValue(1);
   useEffect(() => { if (!still) z.value = withTiming(1.09, { duration: ms + 600, easing: Easing.linear }); }, []);
   const zoom = useAnimatedStyle(() => ({ transform: [{ scale: z.value }] }));
-  const room = width - 44, steps = s.steps ?? [], tall = steps.length > 0;
+  const room = width - 2 * side, steps = s.steps ?? [], tall = steps.length > 0;
   // A picture is wide and a phone is high, so the picture keeps the upper part and the words get the rest.
   const size = fit([31, 29, 27, 25, 23, 21, 19], (x) => lines(s.text || ' ', x * k, room, 'bold', true) * x * 1.24 * k, height * (s.title ? 0.27 : 0.32));
   const small = fit([18, 17, 16, 15, 14, 13], (x) => steps.reduce((n, t) => n + lines(t.text, x * k, room - 86, 'medium') * x * 1.38 * k + 12, 0), height * 0.44);
+  // A long headline gets smaller letters, so that it never runs over the top.
+  const big = tall ? fit([33, 30, 27, 24, 22, 20, 18], (x) => lines(s.title ?? '', x * k, room, 'extra', true) * x * 1.12 * k, height * 0.27) : 40;
   // The picture reaches down to where the words begin.
-  const words = steps.reduce((n, t) => n + lines(t.text, small * k, room - 86, 'medium') * small * 1.38 * k + 12, 0) + lines(s.title ?? '', 33 * k, room, 'extra', true) * 37 * k + 74 + bottom;
+  const words = steps.reduce((n, t) => n + lines(t.text, small * k, room - 86, 'medium') * small * 1.38 * k + 12, 0) + lines(s.title ?? '', big * k, room, 'extra', true) * big * 1.12 * k + 74 + bottom;
   const box = Math.round(tall ? Math.max(height * 0.3, Math.min(height * 0.62, height - words + 34)) : height * 0.68);
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -145,9 +205,9 @@ function Scene({ slide: s, width, height, bottom, ms, still }: { slide: Slide; w
           <Rect width={width} height={box} fill="url(#up)" />
         </Svg>
       </View>
-      <View style={{ position: 'absolute', left: 22, right: 22, bottom: bottom + 26, gap: 12 }}>
+      <View style={{ position: 'absolute', left: side, right: side, bottom: bottom + 26, gap: 12 }}>
         <Rise>
-          {s.title ? <Txt size={tall ? 33 : 40} lh={tall ? 37 : 43} font="extra" tight color="#FFFFFF" accessibilityRole="header">{s.title}</Txt> : s.tag ? <Swatch color={s.color} size={17} font="extra">{s.tag}</Swatch> : null}
+          {s.title ? <Txt size={big} lh={tall ? big * 1.12 : 43} font="extra" tight color="#FFFFFF" accessibilityRole="header">{s.title}</Txt> : s.tag ? <Swatch color={s.color} size={17} font="extra">{s.tag}</Swatch> : null}
         </Rise>
         {s.text ? <Rise after={140}><Marked text={s.text} keyline={s.keyline} marker={s.color} size={s.title ? Math.min(size, 23) : size} lh={(s.title ? Math.min(size, 23) : size) * 1.24} font={s.title ? 'medium' : 'bold'} tight={!s.title} color="#FFFFFF" /></Rise> : null}
         {steps.map((t, i) => (
@@ -166,15 +226,12 @@ function Scene({ slide: s, width, height, bottom, ms, still }: { slide: Slide; w
 
 /** Pictures of several stories side by side. */
 export function Mosaic({ list, width, height, rows: want = 3 }: { list: Story[]; width: number; height: number; rows?: number }) {
-  const pictures = useStore((x) => x.settings.pictures);
   // High on a full screen, wide on a card.
   const across = want === 3 ? 2 : 3, six = [...list.filter((s) => s.picture), ...list.filter((s) => !s.picture)].slice(0, want * across), rows = Math.max(1, Math.ceil(six.length / across));
   const w = (width - (across - 1) * 4) / across - 0.01, h = (height - (rows - 1) * 4) / rows;
   return (
     <View style={{ width, height, flexDirection: 'row', flexWrap: 'wrap', gap: 4, backgroundColor: '#000000' }}>
-      {six.map((s) => (pictures && s.picture
-        ? <Image key={s.id} source={from(s.picture.url)} style={{ width: w, height: h }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} />
-        : <View key={s.id} style={{ width: w, height: h }}><StoryArt story={s} width={w} height={h} /></View>))}
+      {six.map((s) => <Photo key={s.id} story={s} width={w} height={h} />)}
     </View>
   );
 }

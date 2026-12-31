@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { storyOf } from '../lib/all';
 import { countryName } from '../lib/geo';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
@@ -16,7 +17,7 @@ export function StorySheet() {
   const explain = useStore((s) => s.explain);
   const story = useStore((s) => {
     const id = s.explain?.id;
-    return id ? (s.edition?.stories.find((x) => x.id === id) ?? s.mine.find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
+    return id ? (storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
   });
   const close = () => useStore.getState().set({ explain: undefined });
   const last = React.useRef<Story | undefined>(undefined);

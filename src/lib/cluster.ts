@@ -67,15 +67,25 @@ const both = (A: Set<string>, B: Set<string>) => { let n = 0; for (const t of A)
 const alike = (A: Set<string>, B: Set<string>) => { const n = both(A, B); return n >= 3 && n / Math.min(A.size, B.size) >= 0.7; };
 /** The story of this hour and the one of the hour before can have another headline. Then they still name the same articles. */
 const sameArticles = (A: Set<string>, B: Set<string>) => { const n = both(A, B); return n >= 2 || (n === 1 && Math.min(A.size, B.size) <= 2); };
-/** Every story once. The first of two that tell the same news stays. */
-export function once<T extends { id: string; headline: string; sources?: { url: string }[] }>(list: T[]): T[] {
-  const kept: { s: T; words: Set<string>; urls: Set<string> }[] = [];
-  for (const s of list) {
-    const x = { s, words: new Set(tokens(s.headline)), urls: new Set((s.sources ?? []).map((q) => q.url)) };
-    if (!kept.some((k) => k.s.id === s.id || k.s.headline === s.headline || alike(k.words, x.words) || sameArticles(k.urls, x.urls))) kept.push(x);
-  }
-  return kept.map((k) => k.s);
+/** The whole world celebrates on the same evening, and every paper writes about it. One story tells it. */
+const PARTY = /\bnew year['’]?s?['’]? (eve|day|fireworks|celebrations?|part(y|ies)|countdown|concert)\b|\b(ring(s|ing)?|usher(s|ed|ing)?) in (the )?(new year|20\d\d)\b|\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|greet(s|ed|ing)?|count(s|ed|ing)? down|countdown|fireworks|farewell|goodbye)\b.*\b(new year|20\d\d)\b|\bnew year\b.*\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|fireworks|countdown|revell?ers)\b/i, SAD = /\b(killed|dead|dies|died|deaths?|injured|crash\w*|attack\w*|shooting|shot|stabbed|fire|explosion|blast|police|arrest\w*|ban(s|ned)?|storm)\b/i;
+/** A New Year's party, but not a crash on New Year's Eve. */
+export const isParty = (headline: string) => PARTY.test(headline) && !SAD.test(headline);
+type Told = { id: string; headline: string; sources?: { url: string }[] };
+/** Remembers what was told. Says whether a story is new, and then remembers it too. */
+export function teller(): (s: Told) => boolean {
+  const kept: { id: string; headline: string; words: Set<string>; urls: Set<string> }[] = [];
+  let party = false;
+  return (s) => {
+    if (isParty(s.headline)) { if (party) return false; party = true; }
+    const x = { id: s.id, headline: s.headline, words: new Set(tokens(s.headline)), urls: new Set((s.sources ?? []).map((q) => q.url)) };
+    if (kept.some((k) => k.id === x.id || k.headline === x.headline || alike(k.words, x.words) || sameArticles(k.urls, x.urls))) return false;
+    kept.push(x);
+    return true;
+  };
 }
+/** Every story once. The first of two that tell the same news stays. */
+export const once = <T extends Told>(list: T[]): T[] => list.filter(teller());
 
 export function group(docs: Doc[], { join = 0.3, merge = 0.36, hours = 72 } = {}): Cluster[] {
   const df = new Map<string, number>();

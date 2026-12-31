@@ -12,6 +12,7 @@ import { Drawing } from '../components/StoryArt';
 import { StoryThumb } from '../components/StoryPicture';
 import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL } from '../config';
+import { allOf, storyOf } from '../lib/all';
 import { findFeed, readMine } from '../lib/edition';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
 import { reportMistake } from '../lib/links';
@@ -161,7 +162,7 @@ function YourWorld() {
   const { been, read, edition, set } = useStore();
   const month = now() - 31 * 864e5, lit = Object.keys(been).filter((iso) => been[iso] > month && countryName(iso));
   const stories = Object.values(read).filter((t) => t > month).length, seen = new Set(lit.map(regionOf));
-  const has = (key: string) => (edition?.stories ?? []).some((x) => x.topic !== 'entertainment' && !read[x.id] && partOf(x) === key);
+  const has = (key: string) => allOf(edition).some((x) => x.topic !== 'entertainment' && !read[x.id] && partOf(x) === key);
   const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
@@ -193,7 +194,7 @@ function SavedRow({ x, onOpen }: { x: Story | Opinion; onOpen?: () => void }) {
   const { c } = useTheme();
   const { set, toggleSaved, edition } = useStore();
   const story = isStory(x);
-  const inDeck = story && edition?.stories.some((e) => e.id === x.id);
+  const inDeck = story && !!storyOf(edition, x.id);
   const open = () => {
     onOpen?.();
     if (inDeck) set({ tab: 'today', jump: x.id });
@@ -238,7 +239,7 @@ function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
     }
   };
   const list = PREVIEW || s.edition?.mode === 'newsroom'
-    ? [...new Map((s.edition ? [...s.edition.stories.flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
+    ? [...new Map((s.edition ? [...allOf(s.edition).flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
     : [...new Map(SOURCES.map((r) => [r.outlet, r])).values()];
   return (
     <Sheet open={open} onClose={onClose} title="News sites" tall>
@@ -269,21 +270,24 @@ function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 const P = ({ children }: { children: React.ReactNode }) => <Txt size={17} lh={26} style={{ paddingBottom: 14 }}>{children}</Txt>;
 function How() {
-  const ai = PREVIEW || !!EDITION_URL;
+  // Without a writer the stories are in the words of the outlets. What stands here has to fit the edition on this phone.
+  const mode = useStore((x) => x.edition?.mode), ai = PREVIEW || mode === 'newsroom', voices = PREVIEW || !!EDITION_URL;
   return (
     <>
       <P>Every hour we read news sites around the world. We group reports about the same event and rank each story by how many outlets and countries cover it.</P>
-      <P>No outlet speaks alone for the world. At most one story in five may come from a single outlet, and no outlet may be the only source of more than two. Exceptions are quiet parts of the world where only one outlet reports.</P>
+      <P>No outlet speaks alone for the world. Among the big stories, at most one in five may come from a single outlet, and no outlet may be the only source of more than two. Exceptions are quiet parts of the world where only one outlet reports.</P>
+      <P>Every country also gets a story of its own, as long as a paper there writes in English or others report from it. In quiet countries that is often one paper. Its name stands on the story.</P>
       {ai ? <P>AI then writes each story in plain words, using only what the listed outlets report. AI can make mistakes. Tap the list button on any story to read the original reports.</P>
         : <P>The words on each story come from the outlets named on it. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0). Tap the list button to read the full reports on the outlets’ own sites.</P>}
       {PREVIEW ? <P>This preview is one fixed edition, written by Claude on 30 December 2026 from the outlets listed on each story.</P> : null}
       <P>Editorials and magazine pieces are opinions. They have their own pages and colours so you can always tell them from news. Where we can, we show the other side.</P>
-      {ai ? <P>The voices that read the stories are made by a computer as well. They are from Kokoro, which everybody may use.</P> : null}
+      {voices ? <P>The voices that read the stories are made by a computer. They are from Kokoro, which everybody may use.</P> : null}
       <P>We name who pays for an outlet when we are sure: a government, a public broadcaster, a non-profit or a private owner.</P>
       {ai ? <P>Photos come from Wikimedia Commons under free licences, with the photographer’s name on each. A line on every photo says what it shows, because many come from an archive and not from the event itself. When no photo fits a story, you see a drawing.</P>
         : <P>Photos come from the outlet named on them. When there is no photo, you see a drawing.</P>}
       <P>See a mistake? Use “Report a mistake” on the story. It goes straight to the publisher.</P>
       <P>Weather: Open-Meteo, MET Norway and the US National Weather Service. Nature: USGS, NASA and GDACS. Towns: GeoNames, CC BY 4.0. Maps: Natural Earth. Icons: Lucide. Typefaces: Schibsted Grotesk and Newsreader.</P>
+      <Row icon="newspaper" title="AllAfrica" note="Collects the news of many African papers. Some of our stories from Africa come from there" href="https://allafrica.com" />
     </>
   );
 }

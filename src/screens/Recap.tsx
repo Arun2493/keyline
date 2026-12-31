@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Me } from '../components/Me';
-import { useLength } from '../components/Reel';
+import { Film, useHasFilm } from '../components/Reel';
 import { MAX_WIDTH } from '../components/Sheet';
 import { Drawing, StoryArt } from '../components/StoryArt';
-import { focus, from, StoryThumb } from '../components/StoryPicture';
+import { Photo, StoryThumb } from '../components/StoryPicture';
 import { Button, Icon, Line1, Marked, Press, Swatch, tick, TopicTag, Txt } from '../components/ui';
 import { fit, textWidth } from '../lib/fit';
 import { countryName, regionName } from '../lib/geo';
+import { useReducedMotion } from '../lib/move';
 import { dayKey } from '../lib/recap';
 import { plan, turnOnRecaps } from '../lib/reminders';
 import { dayMonth, lastWeek, now, shortDay, weekday } from '../lib/time';
@@ -55,7 +55,7 @@ const daysTo = (date: string, today: string) => Math.round((Date.parse(`${date}T
 
 function NextTop() {
   const { next, today, storyOf } = useDates();
-  const set = useStore((s) => s.set), pictures = useStore((x) => x.settings.pictures);
+  const set = useStore((s) => s.set);
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, H = Math.round(W * 0.66);
   const s = storyOf(next?.storyId), n = next ? daysTo(next.date, today) : 0;
   return (
@@ -64,7 +64,7 @@ function NextTop() {
       <Txt size={19} lh={27} font="medium" color="#000000">Dates from the news, so nothing takes you by surprise.</Txt>
       {next ? (
         <Press disabled={!s} onPress={() => { tick(); set({ tab: 'today', jump: next.storyId }); }} label={next.text} style={{ width: W, height: H, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000000' }}>
-          {s && pictures && s.picture ? <Image source={from(s.picture.url)} style={{ width: W, height: H }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} /> : s ? <StoryArt story={s} width={W} height={H} /> : null}
+          {s ? <Photo story={s} width={W} height={H} /> : null}
           <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
             <Defs><LinearGradient id="next" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.25" stopColor="#000000" stopOpacity={0} /><Stop offset="0.62" stopColor="#000000" stopOpacity={0.6} /><Stop offset="1" stopColor="#000000" stopOpacity={0.92} /></LinearGradient></Defs>
             <Rect width={W} height={H} fill="url(#next)" />
@@ -151,35 +151,23 @@ const useSplit = () => {
   return { all, done: all.filter((s) => markOf(s, read, edition?.mode) === 'read'), left: all.filter((s) => markOf(s, read, edition?.mode) !== 'read') };
 };
 
-/** Three pictures of the recap and a button that plays all of them. */
-function Play({ kind, ids }: { kind: 'day' | 'week'; ids: (string | undefined)[] }) {
-  const { edition, set, settings } = useStore();
-  const W = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, H = Math.round(W * 0.62), big = Math.round(W * 0.64), side = W - big - 4;
-  const minutes = useLength(kind);
-  const list = [...new Set(ids)].flatMap((id) => edition?.stories.find((s) => s.id === id) ?? []);
-  const show = [...list.filter((s) => s.picture), ...list.filter((s) => !s.picture)].slice(0, 3);
-  if (!minutes || !show.length) return null;
-  const one = (s: Story | undefined, width: number, height: number) => (!s ? null : settings.pictures && s.picture
-    ? <Image key={s.id} source={from(s.picture.url)} style={{ width, height }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} />
-    : <StoryArt key={s.id} story={s} width={width} height={height} />);
+/** The recap is a film or a list, never both at once, so nothing stands there twice. Who wants less motion starts with the list. */
+const useWatch = (kind: 'day' | 'week') => {
+  const has = useHasFilm(kind), still = useReducedMotion(), text = useStore((x) => x.recapText);
+  return has && !(text ?? still);
+};
+function Watch({ kind }: { kind: 'day' | 'week' }) {
+  const set = useStore((x) => x.set), has = useHasFilm(kind), watch = useWatch(kind);
+  const W = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, words = watch ? 'Read it instead' : 'Play it instead';
+  if (!has) return null;
   return (
-    <Press onPress={() => { tick(); set({ reel: kind }); }} label={`Play the ${kind}`} style={{ width: W, height: H, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000000' }}>
-      <View style={{ flexDirection: 'row', gap: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {one(show[0], show.length > 1 ? big : W, H)}
-        {show.length > 1 ? <View style={{ gap: 4 }}>{one(show[1], side, show.length > 2 ? (H - 4) / 2 : H)}{one(show[2], side, (H - 4) / 2)}</View> : null}
-      </View>
-      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
-        <Defs><LinearGradient id="play" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.25" stopColor="#000000" stopOpacity={0} /><Stop offset="1" stopColor="#000000" stopOpacity={0.86} /></LinearGradient></Defs>
-        <Rect width={W} height={H} fill="url(#play)" />
-      </Svg>
-      <View style={{ position: 'absolute', left: 16, right: 16, bottom: 15, flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', paddingLeft: 4 }}><Icon name="play" size={26} color="#000000" fill="#000000" /></View>
-        <View style={{ flex: 1 }}>
-          <Txt size={23} lh={27} font="extra" tight color="#FFFFFF">{kind === 'day' ? 'Play the day' : 'Play the week'}</Txt>
-          <Txt size={15} lh={20} font="medium" color="#FFFFFF">{minutes < 1.4 ? 'About a minute' : `About ${Math.round(minutes)} minutes`}</Txt>
-        </View>
-      </View>
-    </Press>
+    <View style={{ gap: 4 }}>
+      {watch ? <Film kind={kind} width={W} onStory={(id) => set({ tab: 'today', jump: id })} /> : null}
+      <Press label={words} onPress={() => { tick(); set({ recapText: watch }); }} style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+        <Icon name={watch ? 'list' : 'play'} size={19} weight={2.4} color="#000000" />
+        <Txt size={16.5} lh={22} font="bold" color="#000000">{words}</Txt>
+      </Press>
+    </View>
   );
 }
 
@@ -191,7 +179,7 @@ function DayTop() {
     <View style={{ gap: 16, paddingTop: 18 }}>
       <Txt size={38} lh={40} font="extra" tight color="#000000" accessibilityRole="header">{weekday(now())} around the world</Txt>
       {day ? <Marked text={day.lead} keyline={day.keyline} marker="#FFFFFF" size={19} lh={27} font="medium" color="#000000" /> : null}
-      {day ? <Play kind="day" ids={day.lines.map((l) => l.storyId)} /> : null}
+      <Watch kind="day" />
       <View style={{ gap: 10, paddingTop: 4 }}>
         <View style={{ flexDirection: 'row', gap: 3 }} accessibilityElementsHidden>
           {all.map((s, i) => <View key={s.id} style={{ flex: 1, height: 16, backgroundColor: i < done.length ? '#000000' : 'rgba(0,0,0,0.2)' }} />)}
@@ -208,7 +196,7 @@ function DayTop() {
 function DayBody() {
   const { c } = useTheme();
   const { edition, set } = useStore();
-  const { done, left } = useSplit();
+  const { done, left } = useSplit(), watch = useWatch('day');
   const day = edition?.day;
   const open = (id?: string) => { if (id) { tick(); set({ tab: 'today', jump: id }); } };
   // What stands on the page as a picture or a number is not in the lists below it again.
@@ -217,10 +205,10 @@ function DayBody() {
   if (!day) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>Your recap fills up as the day goes on. Come back this evening.</Txt>;
   return (
     <>
-      <H>Part by part</H>
+      {watch ? null : <><H>Part by part</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 6 }}>
         {day.lines.map((l, i) => <PartTile key={l.region} name={regionName(l.region)} text={l.text} story={edition?.stories.find((s) => s.id === l.storyId)} wide={i === 0 || (day.lines.length % 2 === 0 && i === day.lines.length - 1)} onPress={() => open(l.storyId)} />)}
-      </View>
+      </View></>}
       <Numbers title="Today in numbers" facts={day.numbers} open={open} />
       {had.length ? <><H>You also read</H>{had.map((s) => <StoryRow key={s.id} story={s} faded onPress={() => open(s.id)} />)}</> : null}
       {missed.length && done.length ? <><H>You missed</H>{missed.map((s) => <StoryRow key={s.id} story={s} onPress={() => open(s.id)} />)}</> : null}
@@ -232,13 +220,12 @@ function DayBody() {
 /** One part of the world: its picture and what happened there. */
 function PartTile({ name, text, story: s, wide, onPress }: { name: string; text: string; story?: Story; wide: boolean; onPress: () => void }) {
   const { c } = useTheme();
-  const pictures = useStore((x) => x.settings.pictures), read = useStore((x) => !!s && !!x.read[s.id]);
+  const read = useStore((x) => !!s && !!x.read[s.id]);
   const all = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, W = wide ? all : (all - 12) / 2, H = Math.round(W * (wide ? 0.5 : 0.66));
   const color = MARKER[s?.topic ?? 'world'];
   return (
     <Press onPress={onPress} disabled={!s} label={`${name}: ${text}${read ? '. Read' : ''}`} style={{ width: W, borderRadius: 12, overflow: 'hidden', backgroundColor: c.surface }}>
-      {s && pictures && s.picture ? <Image source={from(wide ? s.picture.url : s.picture.small ?? s.picture.url)} style={{ width: W, height: H }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} />
-        : s ? <View style={{ width: W, height: H }}><StoryArt story={s} width={W} height={H} /></View> : <Drawing art="world" marker={color} width={W} height={H} />}
+      {s ? <Photo story={s} width={W} height={H} small={!wide} /> : <Drawing art="world" marker={color} width={W} height={H} />}
       <View style={{ marginTop: -13, paddingHorizontal: wide ? 14 : 11, paddingBottom: 14, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <Swatch color={color} size={wide ? 16 : 14} font="extra">{name}</Swatch>
@@ -273,7 +260,7 @@ function WeekTop() {
         {lastWeek()}
       </Txt>
       {week ? <Marked text={week.lead} keyline={week.keyline} marker="#FFFFFF" size={19} lh={27} font="medium" color="#000000" /> : null}
-      {week ? <Play kind="week" ids={[...week.threads.flatMap((t) => t.storyIds), ...week.more.map((m) => m.storyId)]} /> : null}
+      <Watch kind="week" />
       {total ? <View style={{ gap: 8 }}>
         <Txt size={16.5} lh={23} font="bold" color="#000000">{`You read ${total} ${total === 1 ? 'piece' : 'pieces'} this week`}</Txt>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', height: 74 }} accessibilityLabel={days.map((d) => `${weekday(d.from)} ${d.n}`).join(', ')}>
@@ -291,14 +278,16 @@ function WeekTop() {
 
 function WeekBody() {
   const { c } = useTheme();
-  const { edition, set } = useStore(), week = useWeek();
+  const { edition, set } = useStore(), week = useWeek(), watch = useWatch('week');
   const has = (id?: string) => !!id && !!edition?.stories.some((s: Story) => s.id === id);
   const open = (id?: string) => { if (id && has(id)) { tick(); set({ tab: 'today', jump: id }); } };
   if (!week) return <Txt size={18} lh={26} color={c.soft} style={{ paddingTop: 24 }}>The week recap needs a few days of news. It grows every hour and is complete on Sunday.</Txt>;
+  // The first four are in the film.
+  const more = watch ? week.more.slice(4) : week.more;
   return (
     <>
-      <H>How the big stories moved</H>
-      {week.threads.map((t) => (
+      {watch ? null : <H>How the big stories moved</H>}
+      {(watch ? [] : week.threads).map((t) => (
         <View key={t.title} style={{ paddingTop: 10, paddingBottom: 22, gap: 12 }}>
           <ThreadTop title={t.title} color={MARKER[t.topic]} story={edition?.stories.find((s) => s.id === t.storyIds[0])} onPress={() => open(t.storyIds[0])} />
           <View>
@@ -323,8 +312,8 @@ function WeekBody() {
           ) : null}
         </View>
       ))}
-      {week.more.length ? <H>Also this week</H> : null}
-      {week.more.map((m, i) => (
+      {more.length ? <H>Also this week</H> : null}
+      {more.map((m, i) => (
         <View key={i}>
           <Press onPress={() => open(m.storyId)} disabled={!has(m.storyId)} label={m.text} style={{ paddingVertical: 13, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
             <View style={{ flex: 1, gap: 6 }}>
@@ -345,11 +334,10 @@ function WeekBody() {
 
 /** A big story of the week: its picture with the title on it. */
 function ThreadTop({ title, color, story: s, onPress }: { title: string; color: string; story?: Story; onPress: () => void }) {
-  const pictures = useStore((x) => x.settings.pictures);
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44, H = Math.round(W * 0.5);
   return (
     <Press onPress={onPress} disabled={!s} label={title} style={{ width: W, height: H, borderRadius: 12, overflow: 'hidden', backgroundColor: color }}>
-      {s && pictures && s.picture ? <Image source={from(s.picture.url)} style={{ width: W, height: H }} contentFit="cover" contentPosition={focus(s.picture.focusY)} transition={160} /> : s ? <StoryArt story={s} width={W} height={H} /> : null}
+      {s ? <Photo story={s} width={W} height={H} /> : null}
       <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
         <Defs><LinearGradient id="thread" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.3" stopColor="#000000" stopOpacity={0} /><Stop offset="1" stopColor="#000000" stopOpacity={0.85} /></LinearGradient></Defs>
         <Rect width={W} height={H} fill="url(#thread)" />

@@ -8,6 +8,7 @@ import { kmBetween, plain } from './places';
 import { leftOut } from './skip';
 import { hash } from './text';
 import { now } from './time';
+import { allOf } from './all';
 
 /** News from where the reader is. The phone reads a few news sites of the city, the state or the country by itself. */
 type Local = [outlet: string, country: string, state: string, lat: number, lng: number, url: string];
@@ -44,7 +45,7 @@ export async function readNear(p: Place, skip?: string[], get: (url: string, ms?
 /** The preview cannot read news sites. It has the local headlines of some cities, and the sources of its own stories for the country. */
 function fromPreview(e: Edition | undefined, p: Place): Headline[] {
   const spot = (e?.near ?? []).map((x) => ({ x, km: kmBetween(p, x) })).sort((a, b) => a.km - b.km)[0];
-  const all = (e?.stories ?? []).filter((s) => s.topic !== 'entertainment'), about = all.filter((s) => s.countries.includes(p.country));
+  const all = allOf(e).filter((s) => s.topic !== 'entertainment'), about = all.filter((s) => s.countries.includes(p.country));
   const from = (l: Story[]) => l.flatMap((s) => s.sources.filter((r) => r.country === p.country && r.title && !r.lang).map((r): Headline => ({ id: hash(r.url), title: r.title!, outlet: r.outlet, url: r.url, at: s.publishedAt })));
   const own = from(about), land = own.length > 3 ? own : from(all);
   return arrange([...(spot && spot.km < 120 ? spot.x.list : []), ...land], p.name);

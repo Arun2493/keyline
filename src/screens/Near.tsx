@@ -6,6 +6,7 @@ import { Drawing } from '../components/StoryArt';
 import { Button, Icon, Line1, Marked, Press, tick, Txt } from '../components/ui';
 import { useFindMe, Where } from '../components/Where';
 import { PREVIEW } from '../config';
+import { allOf } from '../lib/all';
 import { inCountry } from '../lib/geo';
 import { refreshNear } from '../lib/near';
 import { kmBetween, placeNote } from '../lib/places';
@@ -81,7 +82,7 @@ export function NearYou({ events }: { events: EarthEvent[] | 'busy' | 'offline' 
   if (!home) return null;
   const land = inCountry(home.country), list = near?.place === home.id ? near.list : [];
   const town = list.filter((h) => h.local), wide = list.filter((h) => !h.local);
-  const stories = (edition?.stories ?? []).filter((x) => x.topic !== 'entertainment' && x.countries.includes(home.country));
+  const stories = allOf(edition).filter((x) => x.topic !== 'entertainment' && x.countries.includes(home.country));
   const close = (Array.isArray(events) ? events : []).map((e) => ({ e, km: kmBetween(home, e) })).filter((x) => x.km < 1500).sort((a, b) => a.km - b.km).slice(0, 5);
   const open = (id: string) => { tick(); set({ tab: 'today', visit: ['near'], unread: false, jump: id }); };
   return (

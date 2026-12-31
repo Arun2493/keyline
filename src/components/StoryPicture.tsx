@@ -22,6 +22,14 @@ function useAddress(list: (string | undefined)[]): [string | undefined, () => vo
   return [all[tried], () => setTried((n) => n + 1)];
 }
 
+/** Only the picture, for places that have their own words. When the photo cannot be loaded, there is a drawing. */
+export function Photo({ story: s, width, height, small }: { story: Story; width: number; height: number; small?: boolean }) {
+  const pictures = useStore((x) => x.settings.pictures), p = pictures ? s.picture : undefined;
+  const [uri, failed] = useAddress([small ? p?.small ?? p?.url : p?.url, p?.back]);
+  return uri ? <Image source={from(uri)} style={{ width, height }} contentFit="cover" contentPosition={focus(p?.focusY)} transition={160} onError={failed} />
+    : <View style={{ width, height }}><StoryArt story={s} width={width} height={height} /></View>;
+}
+
 /** The same picture, small, for a row in a list. */
 export function StoryThumb({ story: s, width = 92, height = 74, faded }: { story: Story; width?: number; height?: number; faded?: boolean }) {
   const pictures = useStore((x) => x.settings.pictures);

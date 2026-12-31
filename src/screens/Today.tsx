@@ -12,6 +12,7 @@ import { Safe } from '../components/Safe';
 import { StoryCard } from '../components/StoryCard';
 import { Button, Icon, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
 import { PREVIEW } from '../config';
+import { allOf } from '../lib/all';
 import { refresh } from '../lib/edition';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
@@ -212,7 +213,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
   const { read, set, edition, picks, visit, unread } = useStore();
   const left = list.filter((x) => !read[x.id]).length;
   const places = new Set(list.flatMap((x) => x.countries)).size;
-  const more = (edition?.stories ?? []).filter((x) => likes(x.topic, picks) && !list.some((y) => y.id === x.id)).length;
+  const more = allOf(edition).filter((x) => likes(x.topic, picks) && !list.some((y) => y.id === x.id)).length;
   const part = !!visit?.length || (!visit && picks.length > 0);
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH);
   // Pictures of the stories you just saw, when there is room for them.
@@ -231,7 +232,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
         {edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
         {left && left < list.length ? <Button onPress={() => set({ unread: true })} kind="line">Show what is left</Button> : null}
         {visit || unread ? <End onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</End>
-          : part ? <End onPress={() => set({ visit: [] })}>{`See all ${edition!.stories.length} stories`}</End>
+          : part ? <End onPress={() => set({ visit: [] })}>{`See all ${allOf(edition).length} stories`}</End>
             : more > 0 ? <End onPress={() => set({ tab: 'world', world: 'news' })}>{`${more} more stories by continent`}</End> : null}
         {edition?.opinions.length ? <End onPress={() => set({ tab: 'views' })}>Read the editorials</End> : null}
         <End onPress={onAgain}>Back to the first story</End>

@@ -1,6 +1,6 @@
 import type { Said } from '../types';
 import { Doc, tokens } from './cluster';
-import { CAPTION, noPlace, sentences, wordCount } from './text';
+import { CAPTION, noPlace, sentences, withStops, wordCount } from './text';
 
 /** Words that give a reason away: what may come of it, what changes, how rare it is. */
 const REASON: [RegExp, number][] = [
@@ -10,6 +10,8 @@ const REASON: [RegExp, number][] = [
   [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost|affect|decide|determine)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/i, 2],
   [/\b(could|may|might|risks?|warn(s|ed|ing)?|pressure|crisis|shortages?|escalat\w+|setback|blow|impact|consequences?|expected to|likely to|worsen\w*|critical|crucial|key|criticism)\b/i, 1],
 ];
+/** How many died changes from hour to hour. The cover has the newest number, so no other one may stand beside it. */
+const TOLL = /\b(killed|dead|died|dies|deaths?|death toll|bodies|perished|lost their lives)\b/i;
 /** Words that tell what came before. */
 const BEFORE: [RegExp, number][] = [
   [/\bsince (early |late |mid-?|the )?(\w+ )?(19|20)\d\d\b|\b(began|started|founded|formed|launched|signed|elected|introduced|established) (\w+ ){0,3}(in|on|after|last)\b|\b(\d+|two|three|four|five|six|seven|eight|nine|ten|\w+ty)[- ](year|month|week|decade)s?[- ](old|long|war|conflict|ago|campaign|siege)\b/i, 3],
@@ -26,10 +28,14 @@ const shared = (a: string, b: string) => {
   for (const t of A) if (B.has(t)) n++;
   return n / Math.max(1, Math.min(A.size, B.size));
 };
+/** A site that speaks about itself, or sends the reader somewhere. */
+const PROMO = /https?:|\bwww\.|@|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/i;
+/** Somebody's own words are not a fact and do not explain what came before. */
+const QUOTE = /^["“‘']/;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
 const whole = (s: string) => {
   const n = wordCount(s);
-  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !/https?:|\bwww\.|@|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|photo:|image:|getty|watch:|video:)\b/i.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
+  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
 };
 
 export interface Told { why?: Said; before?: Said; facts: Said[]; points: string[] }
@@ -40,14 +46,20 @@ export interface Told { why?: Said; before?: Said; facts: Said[]; points: string
 export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const all: { s: string; d: Doc }[] = [];
   const known = new Set<string>();
-  for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(d.summary)) {
+  const cover = new Set(tokens(shown)), title = new Set(tokens(lead.title)), dead = TOLL.test(shown);
+  // Most of the headline in other words, or nothing that the cover does not say: that is the same news once more.
+  const again = (s: string) => {
+    const t = [...new Set(tokens(s))], old = t.filter((x) => cover.has(x)).length, head = t.filter((x) => title.has(x)).length;
+    return old >= t.length * 0.55 || (title.size > 2 && head >= title.size * 0.6) || t.length - old < 4 || (dead && TOLL.test(s));
+  };
+  for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
     const s = noPlace(x).trim(), key = s.toLowerCase();
-    if (!whole(s) || known.has(key) || shared(s, shown) > 0.6) continue;
+    if (!whole(s) || known.has(key) || again(s)) continue;
     known.add(key);
     all.push({ s, d });
   }
   const used: string[] = [];
-  const fresh = (s: string) => used.every((u) => shared(s, u) <= 0.5);
+  const fresh = (s: string) => used.every((u) => shared(s, u) <= 0.4);
   const take = (score: (s: string) => number, least: number, ok: (d: Doc) => boolean = () => true): { s: string; d: Doc } | undefined => {
     let best: { s: string; d: Doc } | undefined, top = least - 0.001;
     for (const x of all) {
@@ -60,10 +72,10 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
     return best;
   };
   const said = (x: { s: string; d: Doc } | undefined): Said | undefined => (x ? { text: x.s, by: x.d.outlet, url: x.d.url } : undefined);
-  const why = said(take((s) => points(s, REASON), 2));
-  const before = said(take((s) => points(s, BEFORE), 3));
+  const why = said(take((s) => (QUOTE.test(s) ? 0 : points(s, REASON)), 2));
+  const before = said(take((s) => (QUOTE.test(s) ? 0 : points(s, BEFORE)), 3));
   const facts: Said[] = [];
-  for (let i = 0; i < 3; i++) { const f = said(take(numbers, 1)); if (f) facts.push(f); }
+  for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) ? 0 : numbers(s)), 1)); if (f) facts.push(f); }
   // Then the voices that have not been heard yet, one sentence each.
   const heard = new Set([lead.outlet, why?.by, before?.by, ...facts.map((f) => f.by)]), more: string[] = [];
   for (let i = 0; i < 3; i++) { const x = take(() => 1, 1, (d) => !heard.has(d.outlet)); if (!x) break; heard.add(x.d.outlet); more.push(`${x.d.outlet}: ${x.s}`); }
