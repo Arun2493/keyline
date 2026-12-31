@@ -86,48 +86,33 @@ The Africa Report|FR|https://www.theafricareport.com/feed/|m
 The Independent|GB|https://www.independent.co.uk/voices/rss|o
 The Telegraph|GB|https://www.telegraph.co.uk/opinion/rss.xml|o
 Le Monde|FR|https://www.lemonde.fr/en/opinion/rss_full.xml|o
-The Kyiv Independent|UA|https://kyivindependent.com/tag/opinion/rss/|o
 The Moscow Times|RU|https://www.themoscowtimes.com/rss/opinion|o
 National Post|CA|https://nationalpost.com/category/opinion/feed.xml|o
 Toronto Star|CA|https://www.thestar.com/search/?f=rss&t=article&c=opinion*&l=50&s=start_time&sd=desc|o
-Jamaica Gleaner|JM|https://jamaica-gleaner.com/feed/commentary.xml|o
-Stabroek News|GY|https://www.stabroeknews.com/category/opinion/editorial/feed/|o
 Hindustan Times|IN|https://www.hindustantimes.com/feeds/rss/opinion/rssfeed.xml|o
 The Japan Times|JP|https://www.japantimes.co.jp/opinion/feed/|o
-Taipei Times|TW|https://www.taipeitimes.com/xml/editorials.rss|o
-East Asia Forum|AU|https://eastasiaforum.org/feed/|o
-The Sydney Morning Herald|AU|https://www.smh.com.au/rss/opinion.xml|o
 NZ Herald|NZ|https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/opinion/?outputType=xml&_website=nzh|o
 The National|AE|https://www.thenationalnews.com/arc/outboundfeeds/rss/category/opinion/?outputType=xml|o
 Daily News Egypt|EG|https://www.dailynewsegypt.com/category/opinion/feed/|o
 The Jerusalem Post|IL|https://www.jpost.com/rss/rssfeedsopinion.aspx|o
 Premium Times|NG|https://www.premiumtimesng.com/category/opinion/feed|o
 The Punch|NG|https://punchng.com/topics/editorial/feed/|o
-Daily Maverick|ZA|https://www.dailymaverick.co.za/section/opinionista/feed/|o
 The Nation|US|https://www.thenation.com/feed/?post_type=article|m
 Jacobin|US|https://jacobin.com/feed/|m
 Mother Jones|US|https://www.motherjones.com/feed/|m
 The American Conservative|US|https://www.theamericanconservative.com/feed/|m
 Commentary|US|https://www.commentary.org/feed/|m
 The Dispatch|US|https://thedispatch.com/feed/|m
-Harper’s Magazine|US|https://harpers.org/feed/|m
-The Spectator World|US|https://thespectator.com/feed/|m
 UnHerd|GB|https://unherd.com/feed/|m
-The Critic|GB|https://thecritic.co.uk/feed/|m
-The Walrus|CA|https://thewalrus.ca/feed/|m
-Maclean’s|CA|https://macleans.ca/feed/|m
 Inside Story|AU|https://insidestory.org.au/feed/|m
-The Spinoff|NZ|https://thespinoff.co.nz/feed|m
 New African|GB|https://newafricanmagazine.com/feed/|m
 African Arguments|GB|https://africanarguments.org/feed/|m
-Worldcrunch|FR|https://worldcrunch.com/feeds/feed.rss|m
 New Eastern Europe|PL|https://neweasterneurope.eu/feed/|m
 Social Europe|DE|https://www.socialeurope.eu/feed|m
 IEEE Spectrum|US|https://spectrum.ieee.org/feeds/feed.rss|m||tech
 Undark|US|https://undark.org/feed/|m||science
 Science News|US|https://www.sciencenews.org/feed|m||science
 Big Think|US|https://bigthink.com/feed/|m||science
-Cosmos|AU|https://cosmosmagazine.com/feed/|m||science
 Our World in Data|GB|https://ourworldindata.org/atom.xml|m||science
 Grist|US|https://grist.org/feed/|m||climate
 Yale Environment 360|US|https://e360.yale.edu/feed.xml|m||climate
@@ -144,10 +129,8 @@ Vanity Fair|US|https://www.vanityfair.com/feed/rss|m||culture
 Condé Nast Traveler|US|https://www.cntraveler.com/feed/rss|m||culture
 London Review of Books|GB|https://www.lrb.co.uk/feeds/rss|m||culture
 History Today|GB|https://www.historytoday.com/feed/rss.xml|m||culture
-ArtReview|GB|https://artreview.com/feed/|m||culture
 Nippon.com|JP|https://www.nippon.com/en/rss-all/|m||culture
 Tokyo Weekender|JP|https://www.tokyoweekender.com/feed/|m||culture
-Little White Lies|GB|https://lwlies.com/feed/|m||entertainment
 World Soccer|GB|https://www.worldsoccer.com/feed|m||sport
 Mexico News Daily|MX|https://mexiconewsdaily.com/feed/|n
 The Moscow Times|RU|https://www.themoscowtimes.com/rss/news|n

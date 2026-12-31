@@ -7,7 +7,7 @@ This repository has what is needed to run and build the app. The tests, the stor
 | Folder | What is in it |
 |---|---|
 | `App.tsx`, `src/` | The app (Expo, React Native, TypeScript) |
-| `newsroom/` | Made to run every hour: reads 1,364 feeds, chooses, writes, checks, reads the stories aloud, publishes one file |
+| `newsroom/` | Made to run every hour: reads 1,347 feeds, chooses, writes, checks, reads the stories aloud, publishes one file |
 | `newsroom/src/prompts.ts` | What Claude is asked to do. Change the tone here |
 | `newsroom/src/check.ts` | The checks every story has to pass |
 | `newsroom/voice/` | Records every story with four natural voices |

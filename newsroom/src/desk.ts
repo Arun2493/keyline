@@ -108,10 +108,12 @@ export async function pickEvents(all: Event[], claude: Claude, at: number, log: 
   const local = REGIONS.flatMap((r) => events.filter((e) => partOf(e) === r.key && e.cluster.docs[0].summary.length > 60).slice(0, 16));
   const list = [...new Set([...strong, ...local, ...solo((e) => /science|health|climate|culture|tech/.test(topicOf(e)), 28), ...solo((e) => topicOf(e) === 'world', 15)])];
   const least = settings.perRegion;
+  // The World page leaves films, music and games out, so they do not count for a part of the world here either.
+  const news = (e: Event) => (topicOf(e) === 'entertainment' ? undefined : partOf(e));
   const whole = (picked: Event[]) => {
     const ranked = [...list].sort((a, b) => b.score - a.score), low = Math.max(1, least - 1);
-    const full = spreadOut(coverWorld(picked, ranked, partOf, low, want + 6), ranked, (e) => ({ outlets: e.outlets, outlet: e.all[0].outlet, part: partOf(e) }), low);
-    log(`Stories per part of the world: ${REGIONS.map((r) => `${r.name} ${full.filter((e) => partOf(e) === r.key).length}`).join(', ')}. ${full.filter((e) => e.outlets === 1).length} of ${full.length} rest on one outlet`);
+    const full = spreadOut(coverWorld(picked, ranked, news, low, want + 6), ranked, (e) => ({ outlets: e.outlets, outlet: e.all[0].outlet, part: news(e) }), low);
+    log(`Stories per part of the world: ${REGIONS.map((r) => `${r.name} ${full.filter((e) => news(e) === r.key).length}`).join(', ')}. ${full.filter((e) => e.outlets === 1).length} of ${full.length} rest on one outlet`);
     return full;
   };
   if (claude.client) {

@@ -1,10 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { Icon, Press, Txt } from './ui';
 
 export const MAX_WIDTH = 460;
+
+/** The width inside a sheet. The scroll bar of a computer takes some of it, so the real width is measured. */
+export function useRoom(): [number, (e: LayoutChangeEvent) => void] {
+  const [real, setReal] = useState(0);
+  const full = Math.min(useWindowDimensions().width, MAX_WIDTH) - 40;
+  return [real ? Math.min(real, full) : full, (e) => setReal(Math.floor(e.nativeEvent.layout.width))];
+}
 
 /** A panel that slides up. Drag the top down, tap outside or press back to close it. */
 export function Sheet({ open, onClose, title, children, tall, footer }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; tall?: boolean; footer?: React.ReactNode }) {

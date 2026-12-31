@@ -16,20 +16,32 @@ export function decodeEntities(s: string): string {
   });
 }
 
+/** A whole tag, even when one of its attributes holds ">" or more code. */
+const TAG = /<[/!?]?[a-z](?:[^>=]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*>/gi;
+
+const untag = (s: string) => s
+  .replace(/<(script|style|figure|figcaption|table)[\s\S]*?<\/\1>/gi, ' ')
+  // A paragraph without a full stop would run into the next one, on the page and in the voice.
+  .replace(/([a-zA-Z0-9À-ɏ”’"])\s*<\/(?:p|P|h\d|H\d|li|LI|div|DIV)>(?=(?:\s|<[^>]*>|&nbsp;)*["“‘']?[A-ZÀ-Þ])/g, '$1. ')
+  .replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, ' ')
+  .replace(TAG, '')
+  .replace(/<[^>]*>/g, '')
+  // The site cut its own text in the middle of a tag.
+  .replace(/<\/?(p|a|b|i|em|strong|br|div|span|img|figure|ul|ol|li|h\d|iframe|blockquote)\b[^<>]*$/i, '');
+
 /** Turns feed HTML into one clean line of text. */
 export function plain(html: string | undefined): string {
   if (!html) return '';
-  let s = String(html);
-  if (/&lt;\/?[a-z]/i.test(s)) s = decodeEntities(s);
-  s = s
-    .replace(/<(script|style|figure|figcaption|table)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, ' ')
-    .replace(/<[^>]*>/g, '');
+  // The real tags go first: a photo caption can hold code of its own, which must not be unpacked before that.
+  let s = untag(String(html));
+  if (/&lt;\/?[a-z]/i.test(s)) s = untag(decodeEntities(s));
   s = decodeEntities(decodeEntities(s)).replace(/[\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '').replace(/\s+/g, ' ').trim();
   return s
     .replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, '')
-    .replace(/\s*(Continue reading|Read more|Read the full story|Click here)[ .…>»-]*$/i, '')
-    .replace(/\s*\[(…|\.\.\.|&#8230;)\]\s*$/, '…')
+    .replace(/[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»-]*$/i, '')
+    .replace(/\s*\[(…|\.\.\.)\]/g, '…')
+    .replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, '')
+    .replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, '$1')
     .trim();
 }
 

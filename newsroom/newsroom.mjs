@@ -40572,6 +40572,28 @@ function guessTopic(title, body, hint) {
   }
   return best;
 }
+var VIEWS = [
+  ["world", /\b(wars?|military|troops|army|air ?strikes?|strikes? (on|in|against)|invasion|sovereignty|diploma(cy|tic|ts?)|foreign (policy|ministers?|affairs)|regimes?|dictators?|elections?|voters?|parliament|congress|senate|president(s|ial)?|prime minister|ministers?|constitution(al)?|politic(s|al|ians?)|opposition|leftists?|socialists?|far[- ]right|nato|united nations|u\.?n\.?|peacekeep(ing|ers?)|humanitarians?|borders?|refugees?|migrants?|immigration|ceasefire|treaty|alliance|geopolitic(s|al)|defen[cs]e|security|kremlin|putin|trump|gaza|hamas|junta|militias?|militants?|coup|courts?|judges?|judiciary|corruption|impunity|impeach(ed|ment)|protest(s|ers)?|doctrine|imperialis[mt])\b/gi],
+  ["business", /\b(stocks?|shares|markets?|inflation|interest rates?|central banks?|gdp|tariffs?|trade|earnings|profits?|oil prices?|econom(y|ics?|ies|ically)|layoffs?|merger|imf|currency|loans?|lend(ing|ers?)|borrow(ing|ers?)|debts?|budgets?|tax(es|ation)?|vat|prices?|cost[- ]of[- ]living|savings?|wages?|salar(y|ies)|jobs?|employe(rs?|es)|workers?|workplace|unemployment|poverty|inequality|billionaires?|wealth|invest(ors?|ments?|ing)|industr(y|ies|ial)|textiles?|banks?|banking|cash|cashless|consumers?|private equity|infrastructure|mining|miners?|supply chains?|pensions?|housing|compan(y|ies)|corporate|entrepreneurs?|privati[sz]ation)\b/gi],
+  ["health", /\b(vaccin\w*|virus(es)?|outbreaks?|cancer|hospitals?|diseases?|ebola|malaria|patients|epidemics?|pandemic|obesity|surgeons?|(mental|public|world) health|health ?care|healthy?|doctors|nurses?|medicines?|drugs?|therap(y|ies)|age?ing|births?|baby bust|fertility|diets?|sleep|addiction|abortion|disabilit(y|ies)|dementia|well-?being)\b/gi],
+  ["climate", /\b(climate|emissions?|carbon|heatwaves?|droughts?|floods?|wildfires?|deforestation|glaciers?|cop3\d|biodiversity|cyclones?|hurricanes?|typhoons?|storms?|renewables?|solar|wind farms?|nuclear (power|energy)|energy|endangered|pollution|conservation|environment(al)?|sea levels?|coal|fossil fuels?|natural beauty|wildlife|rainforests?)\b/gi],
+  ["science", /\b(scien(ces?|tists?|tific)|researchers?|telescope|nasa|spacecraft|asteroids?|galax(y|ies)|fossils?|physics|quantum|astronom\w+|species|archaeolog\w+|dna|genom\w+|evolution|mathematics|brains?|neuroscien\w+|psycholog\w+)\b/gi],
+  ["tech", /\b(artificial intelligence|a\.?i\.?|chatbots?|openai|google|apple|microsoft|nvidia|semiconductors?|chips?|smartphones?|software|cyber\w*|hackers?|crypto\w*|bitcoin|startups?|robots?|social media|tiktok|data cent(er|re)s?|algorithms?|internet|online|digital|tech(nolog(y|ies))?)\b/gi],
+  ["sport", /\b(cricket|football(ers?)?|soccer|rugby|tennis|olympics?|world cup|premier league|nba|nfl|athletes?|coach(es)?|hockey|championships?|stadiums?|sports?|marathon|golf|boxing)\b/gi],
+  ["entertainment", /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|anime|music(al|ians?)?|albums?|singers?|rappers?|songs?|concerts?|actors?|actress(es)?|oscars?|grammys?|netflix|tv|television|documentar(y|ies)|video ?games?|broadway|comed(y|ians?)|celebrit(y|ies)|supervillains?|superhero(es)?)\b/gi],
+  ["culture", /\b(festivals?|museums?|novel(s|ists?)?|authors?|books?|poe(ts?|try)|painters?|artists?|exhibitions?|heritage|cuisine|food|fashion|temples?|monuments?|languages?|histor(y|ians?|ical)|awards?|litera(ture|ry)|writers?|theatre|religio(n|us)|church|clergy|christmas|santa claus|hind(us?|utva)|mosque|education|schools?|universit(y|ies)|students?|scholarships?|child(hood|care)|marriage|parent(s|ing|hood)|teenagers?|masculinity|beauty|pleasure|friendship|travel(l?ers?)?|architecture|philosoph(y|ers?|ical)|cultur(es?|al)|nostalgia|traditions?)\b/gi]
+];
+function viewTopic(title, body) {
+  let best = "world", top = 1;
+  for (const [t, re2] of VIEWS) {
+    const n = 2 * (title.match(re2)?.length ?? 0) + (body.match(re2)?.length ?? 0);
+    if (n > top) {
+      top = n;
+      best = t;
+    }
+  }
+  return best;
+}
 
 // src/lib/text.ts
 var NAMED = {
@@ -40634,13 +40656,14 @@ function decodeEntities(s) {
     return NAMED[code] ?? NAMED[code.toLowerCase()] ?? all;
   });
 }
+var TAG = /<[/!?]?[a-z](?:[^>=]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*>/gi;
+var untag = (s) => s.replace(/<(script|style|figure|figcaption|table)[\s\S]*?<\/\1>/gi, " ").replace(/([a-zA-Z0-9À-ɏ”’"])\s*<\/(?:p|P|h\d|H\d|li|LI|div|DIV)>(?=(?:\s|<[^>]*>|&nbsp;)*["“‘']?[A-ZÀ-Þ])/g, "$1. ").replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, " ").replace(TAG, "").replace(/<[^>]*>/g, "").replace(/<\/?(p|a|b|i|em|strong|br|div|span|img|figure|ul|ol|li|h\d|iframe|blockquote)\b[^<>]*$/i, "");
 function plain(html) {
   if (!html) return "";
-  let s = String(html);
-  if (/&lt;\/?[a-z]/i.test(s)) s = decodeEntities(s);
-  s = s.replace(/<(script|style|figure|figcaption|table)[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, " ").replace(/<[^>]*>/g, "");
+  let s = untag(String(html));
+  if (/&lt;\/?[a-z]/i.test(s)) s = untag(decodeEntities(s));
   s = decodeEntities(decodeEntities(s)).replace(/[\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, "").replace(/\s+/g, " ").trim();
-  return s.replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, "").replace(/\s*(Continue reading|Read more|Read the full story|Click here)[ .…>»-]*$/i, "").replace(/\s*\[(…|\.\.\.|&#8230;)\]\s*$/, "\u2026").trim();
+  return s.replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, "").replace(/[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»-]*$/i, "").replace(/\s*\[(…|\.\.\.)\]/g, "\u2026").replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, "").replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, "$1").trim();
 }
 var ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Lt|Col|Prof|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
 function sentences(s) {
@@ -40843,7 +40866,7 @@ function opinionFrom(d) {
     id: hash(d.url),
     kind: d.magazine ? "Magazine" : /editorial/i.test(`${d.url} ${d.title}`) ? "Editorial" : /theconversation/.test(d.url) ? "Analysis" : "Opinion",
     // A science magazine writes about science, also when the words do not say so.
-    topic: guessTopic(d.title, summary2, d.topic),
+    topic: d.topic && d.topic !== "world" ? d.topic : viewTopic(d.title, summary2),
     outlet: d.outlet,
     country: d.country,
     author: d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0,
@@ -40885,14 +40908,14 @@ function editionFrom(news, opinion, now2, want = 45, checks = []) {
   const usable = ranked.slice(0, want * 5).filter((c2) => story(c2));
   const chosen = choose(usable, want, (c2) => story(c2).topic, (c2) => story(c2).countries[0]);
   const near2 = /* @__PURE__ */ new Map();
+  const isShow = (c2) => c2.docs.filter((d) => d.topic === "entertainment").length * 2 > c2.docs.length;
   const partOf2 = (c2) => {
-    if (!near2.has(c2)) near2.set(c2, regionOf((memo.has(c2) ? story(c2)?.countries : placesIn(c2.docs[0].title, c2.docs[0].summary))?.[0] ?? ""));
+    if (!near2.has(c2)) near2.set(c2, (memo.has(c2) ? story(c2)?.topic === "entertainment" : isShow(c2)) ? void 0 : regionOf((memo.has(c2) ? story(c2)?.countries : placesIn(c2.docs[0].title, c2.docs[0].summary))?.[0] ?? ""));
     return near2.get(c2);
   };
   const further = ranked.filter((c2) => memo.has(c2) ? !!story(c2) : wordCount(c2.docs[0].summary) >= 12);
   const whole = coverWorld(chosen, further, partOf2, LEAST_PER_REGION, want);
   const spread = spreadOut(whole, further, (c2) => ({ outlets: c2.outlets, outlet: c2.docs[0].outlet, part: partOf2(c2) }), LEAST_PER_REGION);
-  const isShow = (c2) => c2.docs.filter((d) => d.topic === "entertainment").length * 2 > c2.docs.length;
   const shows = takeTurns(further.filter((c2) => isShow(c2) && !spread.includes(c2)).map((c2) => ({ c: c2, outlet: c2.docs[0].outlet, country: c2.docs[0].country, publishedAt: new Date(c2.newest).toISOString() })), 2, 60, 6).map((x) => x.c);
   const mixed2 = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))];
   const told = /* @__PURE__ */ new Map();
@@ -42559,10 +42582,11 @@ async function pickEvents(all, claude, at, log2) {
   const local = REGIONS.flatMap((r) => events2.filter((e) => partOf(e) === r.key && e.cluster.docs[0].summary.length > 60).slice(0, 16));
   const list3 = [.../* @__PURE__ */ new Set([...strong, ...local, ...solo((e) => /science|health|climate|culture|tech/.test(topicOf(e)), 28), ...solo((e) => topicOf(e) === "world", 15)])];
   const least = settings.perRegion;
+  const news = (e) => topicOf(e) === "entertainment" ? void 0 : partOf(e);
   const whole = (picked) => {
     const ranked = [...list3].sort((a, b2) => b2.score - a.score), low = Math.max(1, least - 1);
-    const full = spreadOut(coverWorld(picked, ranked, partOf, low, want + 6), ranked, (e) => ({ outlets: e.outlets, outlet: e.all[0].outlet, part: partOf(e) }), low);
-    log2(`Stories per part of the world: ${REGIONS.map((r) => `${r.name} ${full.filter((e) => partOf(e) === r.key).length}`).join(", ")}. ${full.filter((e) => e.outlets === 1).length} of ${full.length} rest on one outlet`);
+    const full = spreadOut(coverWorld(picked, ranked, news, low, want + 6), ranked, (e) => ({ outlets: e.outlets, outlet: e.all[0].outlet, part: news(e) }), low);
+    log2(`Stories per part of the world: ${REGIONS.map((r) => `${r.name} ${full.filter((e) => news(e) === r.key).length}`).join(", ")}. ${full.filter((e) => e.outlets === 1).length} of ${full.length} rest on one outlet`);
     return full;
   };
   if (claude.client) {
@@ -47391,6 +47415,7 @@ function parseFeed(xml) {
     let summary2 = plain(text2(it.description) || text2(it.summary) || text2(it["media:description"]) || text2(it["media:group"]?.["media:description"]));
     if (summary2.length < 60 && full) summary2 = plain(full.slice(0, 6e3));
     if (summary2.toLowerCase() === title.toLowerCase()) summary2 = "";
+    else if (summary2.slice(-title.length).toLowerCase() === title.toLowerCase()) summary2 = plain(summary2.slice(0, -title.length));
     items.push({
       title,
       link,
@@ -47797,7 +47822,7 @@ function editionStories(briefs, state, at) {
   const first = new Set(same2.map((g) => g.docs.map((d) => d.id).sort((a, b2) => list3.findIndex((x) => x.story.id === a) - list3.findIndex((x) => x.story.id === b2))[0]));
   const once = list3.filter((b2) => first.has(b2.story.id));
   const most = settings.stories + settings.entertainment + 15;
-  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b2) => regionOf(b2.story.countries[0] ?? ""), Math.max(1, settings.perRegion - 2), most).map((b2) => b2.story);
+  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b2) => b2.story.topic === "entertainment" ? void 0 : regionOf(b2.story.countries[0] ?? ""), Math.max(1, settings.perRegion - 2), most).map((b2) => b2.story);
 }
 function comingUp(stories, at) {
   const today = new Date(at).toISOString().slice(0, 10);

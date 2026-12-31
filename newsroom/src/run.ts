@@ -146,7 +146,7 @@ export function editionStories(briefs: Brief[], state: State, at: number): Story
   const first = new Set(same.map((g) => g.docs.map((d) => d.id).sort((a, b) => list.findIndex((x) => x.story.id === a) - list.findIndex((x) => x.story.id === b))[0]));
   const once = list.filter((b) => first.has(b.story.id));
   const most = settings.stories + settings.entertainment + 15;
-  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b) => regionOf(b.story.countries[0] ?? ''), Math.max(1, settings.perRegion - 2), most).map((b) => b.story);
+  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b) => (b.story.topic === 'entertainment' ? undefined : regionOf(b.story.countries[0] ?? '')), Math.max(1, settings.perRegion - 2), most).map((b) => b.story);
 }
 
 /** Dates to watch, taken from the stories: what happens, on which day, and where. */

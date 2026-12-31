@@ -122,6 +122,8 @@ export function parseFeed(xml: string): Feed {
     let summary = plain(text(it.description) || text(it.summary) || text(it['media:description']) || text(it['media:group']?.['media:description']));
     if (summary.length < 60 && full) summary = plain(full.slice(0, 6000));
     if (summary.toLowerCase() === title.toLowerCase()) summary = '';
+    // Many sites end the text with their own headline, as a link back to the page.
+    else if (summary.slice(-title.length).toLowerCase() === title.toLowerCase()) summary = plain(summary.slice(0, -title.length));
     items.push({
       title,
       link,

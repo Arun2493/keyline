@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
 import { flip, piecesOf, tagsOf, useStore, viewPickName, ViewPart, ViewPick, viewsFor } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import { ART, GAP, PIC, Sign, Tile } from './Choose';
 import { RegionMap } from './DotMap';
-import { MAX_WIDTH, Sheet } from './Sheet';
+import { Sheet, useRoom } from './Sheet';
 import { Drawing } from './StoryArt';
 import { Button, Option, Options, Press, tick, Txt } from './ui';
 
@@ -19,11 +19,11 @@ const order = (name: string) => name.replace(/^The /, '').toLowerCase();
 export function ChooseViews({ part, open, onClose }: { part: ViewPart; open: boolean; onClose: () => void }) {
   const { c } = useTheme();
   const { viewPicks, edition, outletsOff, set } = useStore();
-  const room = Math.min(useWindowDimensions().width, MAX_WIDTH) - 40, third = Math.floor((room - 2 * GAP) / 3);
+  const [room, measure] = useRoom(), third = Math.floor((room - 2 * GAP) / 3);
   // The page behind this sheet changes when the sheet closes, so every tap here is instant.
   const [picks, setPicks] = useState<ViewPick[]>(viewPicks[part]);
   useEffect(() => { if (open) setPicks(viewPicks[part]); }, [open, part]);
-  const all = useMemo(() => (open ? piecesOf(part, edition, outletsOff) : []), [open, part, edition?.generatedAt, outletsOff]);
+  const all = useMemo(() => piecesOf(part, edition, outletsOff), [part, edition?.generatedAt, outletsOff]);
   const count = useMemo(() => {
     const m = new Map<ViewPick, number>();
     for (const o of all) for (const t of tagsOf(o)) m.set(t, (m.get(t) ?? 0) + 1);
@@ -34,7 +34,7 @@ export function ChooseViews({ part, open, onClose }: { part: ViewPart; open: boo
   const outlets = [...new Set([...count.keys(), ...picks])].filter((p) => p.startsWith('by:')).sort((a, b) => order(viewPickName(a)).localeCompare(order(viewPickName(b))));
   const topics = TOPICS.filter((t) => there(t.key)), regions = REGIONS.filter((r) => there(`at:${r.key}`));
   const mag = part === 'magazines', top = !picks.length, ink = top ? c.bg : c.ink;
-  const n = open ? viewsFor(part, picks, edition, outletsOff).length : 0;
+  const n = viewsFor(part, picks, edition, outletsOff).length;
   const leave = () => {
     if ([...picks].sort().join('\n') !== [...viewPicks[part]].sort().join('\n')) set({ viewPicks: { ...viewPicks, [part]: picks } });
     onClose();
@@ -53,7 +53,7 @@ export function ChooseViews({ part, open, onClose }: { part: ViewPart; open: boo
         </View>
       </Press>
       {topics.length ? head('Topics') : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+      <View onLayout={measure} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
         {topics.map((t) => tile(t.key, MARKER[t.key], third, <Drawing art={ART[t.key]} marker={MARKER[t.key]} width={third} height={PIC} />))}
       </View>
       {regions.length ? head('Where it was written') : null}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { fit, textWidth } from '../lib/fit';
 import { inCountry, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
@@ -7,7 +7,7 @@ import { Choice, choiceName, deckFor, flip, homeOf, useStore } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Scene, Show, Topic } from '../types';
 import { RegionMap } from './DotMap';
-import { MAX_WIDTH, Sheet } from './Sheet';
+import { Sheet, useRoom } from './Sheet';
 import { Drawing } from './StoryArt';
 import { Where } from './Where';
 import { Button, Icon, Option, Options, Press, tick, Toggle, Txt } from './ui';
@@ -20,7 +20,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
   const { c } = useTheme();
   const s = useStore(), home = homeOf(s);
   const [asking, setAsking] = useState(false);
-  const room = Math.min(useWindowDimensions().width, MAX_WIDTH) - 40, third = Math.floor((room - 2 * GAP) / 3);
+  const [room, measure] = useRoom(), third = Math.floor((room - 2 * GAP) / 3);
   // The deck behind this sheet changes when the sheet closes, so every tap here is instant.
   const [picks, setPicks] = useState<Choice[]>(s.picks);
   const [unread, setUnread] = useState(s.unread);
@@ -54,7 +54,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
       </Press>
       {s.follows.length || s.mySources.length ? <View style={{ paddingTop: 10 }}><Options>{s.follows.length ? one('following') : null}{s.mySources.length ? one('mine') : null}</Options></View> : null}
       {head('Topics')}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+      <View onLayout={measure} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
         {TOPICS.map((t) => tile(t.key, MARKER[t.key], third, <Drawing art={ART[t.key]} marker={MARKER[t.key]} width={third} height={PIC} />))}
       </View>
       {head('Places')}

@@ -2,7 +2,7 @@ import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
 import { Cluster, Doc, group, rank, tokens } from './cluster';
 import { placesIn, countryName, regionOf } from './geo';
 import { hardWords } from './glossary';
-import { guessShow, guessTopic } from './topics';
+import { guessShow, guessTopic, viewTopic } from './topics';
 import { hash, sentences, shorten, wordCount } from './text';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -101,7 +101,7 @@ export function opinionFrom(d: Doc): Opinion | null {
     id: hash(d.url),
     kind: d.magazine ? 'Magazine' : /editorial/i.test(`${d.url} ${d.title}`) ? 'Editorial' : /theconversation/.test(d.url) ? 'Analysis' : 'Opinion',
     // A science magazine writes about science, also when the words do not say so.
-    topic: guessTopic(d.title, summary, d.topic),
+    topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
     country: d.country,
     author: d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined,
@@ -150,14 +150,15 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
   const chosen = choose(usable, want, (c) => story(c)!.topic, (c) => story(c)!.countries[0]);
   // Quiet parts of the world rarely reach the top on their own, so look further down the list for them.
   const near = new Map<Cluster, ReturnType<typeof regionOf>>();
+  const isShow = (c: Cluster) => c.docs.filter((d) => d.topic === 'entertainment').length * 2 > c.docs.length;
+  // The World page leaves films, music and games out, so they do not count for a part of the world here either.
   const partOf = (c: Cluster) => {
-    if (!near.has(c)) near.set(c, regionOf((memo.has(c) ? story(c)?.countries : placesIn(c.docs[0].title, c.docs[0].summary))?.[0] ?? ''));
+    if (!near.has(c)) near.set(c, (memo.has(c) ? story(c)?.topic === 'entertainment' : isShow(c)) ? undefined : regionOf((memo.has(c) ? story(c)?.countries : placesIn(c.docs[0].title, c.docs[0].summary))?.[0] ?? ''));
     return near.get(c);
   };
   const further = ranked.filter((c) => (memo.has(c) ? !!story(c) : wordCount(c.docs[0].summary) >= 12));
   const whole = coverWorld(chosen, further, partOf, LEAST_PER_REGION, want);
   const spread = spreadOut(whole, further, (c) => ({ outlets: c.outlets, outlet: c.docs[0].outlet, part: partOf(c) }), LEAST_PER_REGION);
-  const isShow = (c: Cluster) => c.docs.filter((d) => d.topic === 'entertainment').length * 2 > c.docs.length;
   const shows = takeTurns(further.filter((c) => isShow(c) && !spread.includes(c)).map((c) => ({ c, outlet: c.docs[0].outlet, country: c.docs[0].country, publishedAt: new Date(c.newest).toISOString() })), 2, 60, 6).map((x) => x.c);
   const mixed = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))];
   const told = new Map<string, number>();
