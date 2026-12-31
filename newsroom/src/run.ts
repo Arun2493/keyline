@@ -11,6 +11,7 @@ import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
+import { isSoft } from '../../src/lib/topics';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
 import { Claude } from './claude';
@@ -119,10 +120,10 @@ export function everyCountry(lands: Story[], stories: Story[], state: State, at:
   // Something from two weeks ago makes room for what we told a few days ago.
   const out = lands.filter((s) => { const l = last[s.countries[0]]; return !gone.has(s.id) && !(late(s) && l && holds(l, s.countries[0]) && when(l) > when(s)); });
   const has = new Set<string>();
-  for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
+  for (const s of [...stories, ...out]) { isNew(s); if (!isSoft(s.topic) && s.countries[0]) has.add(s.countries[0]); }
   let kept = 0;
   for (const [iso, s] of Object.entries(last)) if (!has.has(iso) && !gone.has(s.id) && at - Date.parse(s.publishedAt) < 7 * 24 * HOUR && isNew(s)) { out.push(s); has.add(iso); kept++; }
-  for (const s of [...stories, ...out].reverse()) if (s.topic !== 'entertainment' && s.countries[0] && !gone.has(s.id)) last[s.countries[0]] = s;
+  for (const s of [...stories, ...out].reverse()) if (!isSoft(s.topic) && s.countries[0] && !gone.has(s.id)) last[s.countries[0]] = s;
   const all = Object.keys(COUNTRIES).filter(isCountry), none = all.filter((iso) => !has.has(iso)), more = [...has].filter((iso) => !isCountry(iso));
   log(`Countries with a story of their own: ${all.length - none.length} of ${all.length}, and ${more.length} other places. ${out.length} of these stories stand beside the main ones, ${kept} are from before, ${out.filter(late).length} are older than five days`);
   for (const { key, name } of REGIONS) { const l = none.filter((iso) => regionOf(iso) === key); if (l.length) log(`No story yet from ${name}: ${l.map(countryName).join(', ')}`); }
@@ -216,7 +217,7 @@ export function editionStories(briefs: Brief[], state: State, at: number): Story
   const first = new Set(same.map((g) => g.docs.map((d) => d.id).sort((a, b) => list.findIndex((x) => x.story.id === a) - list.findIndex((x) => x.story.id === b))[0]));
   const once = list.filter((b) => first.has(b.story.id));
   const most = settings.stories + settings.entertainment + 15;
-  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b) => (b.story.topic === 'entertainment' ? undefined : regionOf(b.story.countries[0] ?? '')), Math.max(1, settings.perRegion - 2), most).map((b) => b.story);
+  return coverWorld(once.slice(0, most), [...once.slice(most), ...kept], (b) => (isSoft(b.story.topic) ? undefined : regionOf(b.story.countries[0] ?? '')), Math.max(1, settings.perRegion - 2), most).map((b) => b.story);
 }
 
 /** Dates to watch, taken from the stories: what happens, on which day, and where. */

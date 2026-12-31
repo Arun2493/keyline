@@ -13,6 +13,7 @@ import { kmBetween, placeNote } from '../lib/places';
 import { guessScene } from '../lib/scenes';
 import { ago } from '../lib/time';
 import { degrees, outlook, skyName, usesFahrenheit, useWeather } from '../lib/weather';
+import { isSoft } from '../lib/topics';
 import { homeOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { EarthEvent, Headline, Scene, Topic } from '../types';
@@ -82,7 +83,7 @@ export function NearYou({ events }: { events: EarthEvent[] | 'busy' | 'offline' 
   if (!home) return null;
   const land = inCountry(home.country), list = near?.place === home.id ? near.list : [];
   const town = list.filter((h) => h.local), wide = list.filter((h) => !h.local);
-  const stories = allOf(edition).filter((x) => x.topic !== 'entertainment' && x.countries.includes(home.country));
+  const stories = allOf(edition).filter((x) => !isSoft(x.topic) && x.countries.includes(home.country));
   const close = (Array.isArray(events) ? events : []).map((e) => ({ e, km: kmBetween(home, e) })).filter((x) => x.km < 1500).sort((a, b) => a.km - b.km).slice(0, 5);
   const open = (id: string) => { tick(); set({ tab: 'today', visit: ['near'], unread: false, jump: id }); };
   return (

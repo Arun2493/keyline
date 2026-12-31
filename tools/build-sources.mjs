@@ -237,6 +237,88 @@ o2|PL|https://rozrywka.o2.pl/rss/aktualnosci|pl
 Soul Arabia|EG|https://soularabia.net/ar/category/%d8%aa%d8%b1%d9%81%d9%8a%d9%87/feed/|ar`.trim().split('\n').map((l) => l.split('|'));
 for (const [outlet, country, url, lang] of fun) add({ url, outlet, country, topic: 'entertainment', ...(lang ? { lang } : {}) });
 
+// Food, travel, home and family, for the section Lifestyle.
+const life = `
+The Guardian|GB|https://www.theguardian.com/lifeandstyle/rss
+The Guardian|GB|https://www.theguardian.com/food/rss
+The Guardian|GB|https://www.theguardian.com/travel/rss
+The Independent|GB|https://www.independent.co.uk/life-style/rss
+The Independent|GB|https://www.independent.co.uk/travel/rss
+BBC Travel|GB|https://www.bbc.com/travel/feed.rss
+Good Food|GB|https://www.bbcgoodfood.com/feed
+Dezeen|GB|https://www.dezeen.com/feed/
+Wanderlust|GB|https://www.wanderlustmagazine.com/feed/
+NPR|US|https://feeds.npr.org/1053/rss.xml
+HuffPost|US|https://www.huffpost.com/section/life/feed
+Fox News|US|https://moxie.foxnews.com/google-publisher/travel.xml
+CBS News|US|https://www.cbsnews.com/latest/rss/moneywatch/travel
+Bon Appétit|US|https://www.bonappetit.com/feed/rss
+Epicurious|US|https://www.epicurious.com/feed/rss
+Eater|US|https://www.eater.com/rss/index.xml
+The Kitchn|US|https://www.thekitchn.com/main.rss
+Apartment Therapy|US|https://www.apartmenttherapy.com/main.rss
+Delish|US|https://www.delish.com/rss/all.xml/
+Good Housekeeping|US|https://www.goodhousekeeping.com/rss/all.xml/
+House Beautiful|US|https://www.housebeautiful.com/rss/all.xml/
+Men’s Health|US|https://www.menshealth.com/rss/all.xml/
+Women’s Health|US|https://www.womenshealthmag.com/rss/all.xml/
+Runner’s World|US|https://www.runnersworld.com/rss/all.xml/
+ELLE|US|https://www.elle.com/rss/all.xml/
+GQ|US|https://www.gq.com/feed/rss
+Allure|US|https://www.allure.com/feed/rss
+SELF|US|https://www.self.com/feed/rss
+Well+Good|US|https://www.wellandgood.com/feed/
+Hindustan Times|IN|https://www.hindustantimes.com/feeds/rss/lifestyle/rssfeed.xml
+The Indian Express|IN|https://indianexpress.com/section/lifestyle/feed/
+The Times of India|IN|https://timesofindia.indiatimes.com/rssfeeds/2886704.cms
+News18|IN|https://www.news18.com/commonfeeds/v1/eng/rss/lifestyle.xml
+The Hindu|IN|https://www.thehindu.com/life-and-style/feeder/default.rss
+NDTV Food|IN|https://feeds.feedburner.com/ndtvcooks-latest
+The Straits Times|SG|https://www.straitstimes.com/news/life/rss.xml
+CNA Lifestyle|SG|https://cnalifestyle.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml
+South China Morning Post|HK|https://www.scmp.com/rss/94/feed
+Malay Mail|MY|https://www.malaymail.com/feed/rss/life
+Malay Mail|MY|https://www.malaymail.com/feed/rss/eat-drink
+The Star|MY|https://www.thestar.com.my/rss/lifestyle
+Bangkok Post|TH|https://www.bangkokpost.com/rss/data/life.xml
+Inquirer|PH|https://lifestyle.inquirer.net/feed
+Philstar|PH|https://www.philstar.com/rss/lifestyle
+Rappler|PH|https://www.rappler.com/life-and-style/feed/
+The Daily Star|BD|https://www.thedailystar.net/life-living/rss.xml
+Daily Sabah|TR|https://www.dailysabah.com/rssFeed/life
+Euronews|FR|https://www.euronews.com/rss?format=mrss&level=vertical&name=travel
+RTE News|IE|https://www.rte.ie/feeds/rss/?index=/lifestyle/
+NZ Herald|NZ|https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/lifestyle/?outputType=xml&_website=nzh
+RNZ|NZ|https://www.rnz.co.nz/rss/life.xml
+news.com.au|AU|https://www.news.com.au/content-feeds/latest-news-lifestyle/
+The South African|ZA|https://www.thesouthafrican.com/lifestyle/feed/
+The Guardian Nigeria|NG|https://guardian.ng/life/feed/
+The Punch|NG|https://punchng.com/topics/lifestyle/feed/
+The Standard|KE|https://www.standardmedia.co.ke/rss/evewoman.php
+The National|AE|https://www.thenationalnews.com/arc/outboundfeeds/rss/category/lifestyle/?outputType=xml`.trim().split('\n').map((l) => l.split('|'));
+for (const [outlet, country, url] of life) add({ url, outlet, country, topic: 'lifestyle' });
+
+// Pages about politics at home, for the section Politics.
+const polit = `
+BBC News|GB|https://feeds.bbci.co.uk/news/politics/rss.xml
+The Guardian|GB|https://www.theguardian.com/politics/rss
+The Guardian|US|https://www.theguardian.com/us-news/us-politics/rss
+Sky News|GB|https://feeds.skynews.com/feeds/rss/politics.xml
+The Independent|GB|https://www.independent.co.uk/news/uk/politics/rss
+Politico|US|https://rss.politico.com/politics-news.xml
+Politico|US|https://rss.politico.com/congress.xml
+The Hill|US|https://thehill.com/homenews/feed/
+NPR|US|https://feeds.npr.org/1014/rss.xml
+CBS News|US|https://www.cbsnews.com/latest/rss/politics
+ABC News|US|https://abcnews.go.com/abcnews/politicsheadlines
+NBC News|US|https://feeds.nbcnews.com/nbcnews/public/politics
+Fox News|US|https://moxie.foxnews.com/google-publisher/politics.xml
+PBS News|US|https://www.pbs.org/newshour/feeds/rss/politics
+RNZ|NZ|https://www.rnz.co.nz/rss/political.xml
+India Today|IN|https://www.indiatoday.in/rss/1206550
+Premium Times|NG|https://www.premiumtimesng.com/category/news/headlines/feed`.trim().split('\n').map((l) => l.split('|'));
+for (const [outlet, country, url] of polit) add({ url, outlet, country, topic: 'politics' });
+
 // Papers in English from countries that had none or few. The app gives every country its own story, so each one needs a voice.
 const everywhere = `
 Ver Angola|AO|https://www.verangola.net/va/en/rss

@@ -75,7 +75,7 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
   });
   const inThreads = new Set(threads.flatMap((t) => t.storyIds));
   const more: WeekRecap['more'] = [];
-  for (const topic of ['business', 'tech', 'science', 'health', 'climate', 'entertainment', 'sport', 'culture', 'world'] as Topic[]) {
+  for (const topic of ['politics', 'business', 'tech', 'science', 'health', 'climate', 'entertainment', 'sport', 'culture', 'world'] as Topic[]) {
     const s = pool.filter((x) => x.topic === topic && !inThreads.has(x.id)).sort((a, b) => weight(b) - weight(a))[0];
     if (s) more.push({ topic, text: lineOf(s), storyId: s.id });
   }

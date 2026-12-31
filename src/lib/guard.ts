@@ -2,7 +2,7 @@ import type { ComingUp, EarthEvent, Edition, FactCheck, Opinion, Said, SourceRef
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 
-const TOPIC = new Set<Topic>(['world', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'entertainment']);
+const TOPIC = new Set<Topic>(['world', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'entertainment', 'politics', 'lifestyle']);
 const is = (x: unknown): x is string => typeof x === 'string';
 const words = (x: unknown): x is string => is(x) && !!x.trim();
 const list = <T>(x: unknown, ok: (v: T) => boolean): T[] => (Array.isArray(x) ? (x as T[]).filter((v) => !!v && ok(v)) : []);

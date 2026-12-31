@@ -2,6 +2,7 @@ import type { Show, Topic } from '../types';
 
 export const TOPICS: { key: Topic; name: string }[] = [
   { key: 'world', name: 'World' },
+  { key: 'politics', name: 'Politics' },
   { key: 'business', name: 'Business' },
   { key: 'tech', name: 'Tech' },
   { key: 'science', name: 'Science' },
@@ -9,8 +10,11 @@ export const TOPICS: { key: Topic; name: string }[] = [
   { key: 'climate', name: 'Climate' },
   { key: 'sport', name: 'Sport' },
   { key: 'entertainment', name: 'Entertainment' },
+  { key: 'lifestyle', name: 'Lifestyle' },
   { key: 'culture', name: 'Culture' },
 ];
+/** For readers who choose it. The front page, the World page and the maps are about news. */
+export const isSoft = (t: Topic | undefined) => t === 'entertainment' || t === 'lifestyle';
 export const topicName = (t: Topic) => TOPICS.find((x) => x.key === t)?.name ?? 'World';
 
 const HINTS: [Topic, RegExp][] = [
@@ -18,10 +22,12 @@ const HINTS: [Topic, RegExp][] = [
   ['health', /\b(vaccin|virus|outbreak|cancer|hospital|disease|ebola|cholera|measles|malaria|patients?|who chief|world health|epidemic|pandemic|clinical trial|obesity|surgeon)/i],
   ['climate', /\b(climate|emissions?|carbon|heatwave|drought|flood|wildfire|deforestation|glacier|cop3\d|biodiversity|cyclone|hurricane|typhoon|storms?\b(?! (parliament|the\b|into|out|off|back|past|embass|offices?|stage|palace|to (victory|win|power)))|snowstorm|rainstorm|renewable|solar power|wind farm)/i],
   ['science', /\b(scientists?|researchers?|telescope|nasa|spacecraft|asteroid|galaxy|fossil(?! fuel)|physic(s|ists?)\b|quantum|astronom|species|archaeolog|dna\b|genome|moon mission|rocket launch)/i],
+  ['politics', /\b(elections?|electoral|voters?|ballots?|opinion polls?|referendum|candidates? for (president|prime minister|governor|mayor)|presidential (candidates?|race|election|bid|run|nominee|campaign)|nominee|primar(y|ies) (race|election|debate)|parliament\w*|lawmakers?|legislat(ors?|ure|ion)|congress(man|woman|ional)?|senat(e|ors?)|(cabinet|government) reshuffle|reshuffles? cabinet|new cabinet|cabinet ministers?|coalition (government|talks|partners?|deal)|opposition (leaders?|party|parties|mps?|figures?)|ruling party|(vice[- ]president|president-elect|governor|mayor|prime minister|premier|minister) (resigns?|quits|sworn in|steps down|ousted|sacked|fired|elected)|sworn in as|inauguration|impeach\w*|no-confidence|confidence vote|republicans?|democrats?|gop|tories|labour party|constitution(al)? (court|council|amendment|change|reform|crisis)|supreme court|signs? (a |the )?(new )?(bill|law|order|legislation|executive order)|executive orders?|(senate|house|parliament|congress|mps) (passes|approves|votes|rejects|backs|blocks)|far[- ]right|left[- ]wing|right[- ]wing|party (leader|chief|congress|conference)|political (party|parties|crisis|deadlock|rivals?|future|prisoners?))\b/i],
   ['tech', /\b(artificial intelligence|\bai\b|chatbot|chatgpt|openai|google|apple|microsoft|nvidia|snapchat|instagram|whatsapp|semiconductor|chips?\b|smartphone|software|cyber\w*|hackers?|crypto|bitcoin|startup|robot|social media|tiktok|data cent(er|re))/i],
   ['business', /\b(stocks?|shares|markets?|inflation|interest rates?|central bank|the fed\b|federal reserve|gdp|tariffs?|trade deal|earnings|profits?|prices|economy|economic|bond yields?|layoffs?|merger|imf|currency|billionaires?|investors?|investments?)\b/i],
   ['entertainment', /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|k-?drama|anime|music|albums?|singers?|rapper|songs?|concerts?|actor|actress|oscars?|grammys?|golden globes?|emmys?|netflix|hbo|hulu|disney\+|prime video|tv (series|shows?|drama)|season (finale|\d+)|episodes?|premieres?|showrunner|viewers|red carpet|trailer|video ?games?|playstation|xbox|nintendo|musical|broadway|comedian)\b/i],
-  ['culture', /\b(festival|museum|novel|author|book|poet|painter|artist|exhibition|heritage|archaeolog|cuisine|fashion|temple|monument|language)\b/i],
+  ['lifestyle', /\b(recipes?|cooking|cookbooks?|celebrity chefs?|restaurants?|cuisine|baking|cocktails?|travel (tips?|guide|destinations?|trends?)|holiday destinations?|best (beaches|hotels|places to)|skincare|beauty (tips?|trends?|products?)|make-?up (tips?|artist)|fashion (week|trends?|show)|wardrobe|home decor|gardening|interior design|parenting|dating (apps?|advice)|wedding (dress|trends?)|dog owners?|cat owners?|workouts?|yoga|weight loss|healthy eating|wellness|self-care)\b/i],
+  ['culture', /\b(festival|museum|novel|author|book|poet|painter|artist|exhibition|heritage|archaeolog|temple|monument|language)\b/i],
 ];
 export const SHOWS: { key: Show; name: string }[] = [
   { key: 'film', name: 'Films' }, { key: 'series', name: 'Series' }, { key: 'music', name: 'Music' }, { key: 'games', name: 'Games' }, { key: 'stage', name: 'Stage' }, { key: 'people', name: 'People' },
@@ -62,19 +68,20 @@ const POLL = /\b(voters?|elections?|polls?|ballots?|campaign rally)\b/i, QUARREL
 export function guessTopic(title: string, body: string, hint?: string): Topic {
   const hard = HARD.test(title);
   if (GAME.test(title) || (SCORE.test(title) && !VOTE.test(title))) return 'sport';
-  if (hint && hint !== 'world' && !(hard && hint === 'entertainment')) return hint as Topic;
-  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment') && !(t === 'science' && GRIEF.test(title)) && !(t === 'tech' && POLL.test(title)) && !(t === 'climate' && QUARREL.test(title))) return t;
+  if (hint && hint !== 'world' && !(hard && (hint === 'entertainment' || hint === 'politics' || hint === 'lifestyle')) && !(hint === 'politics' && QUARREL.test(title))) return hint as Topic;
+  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment') && !(t === 'science' && GRIEF.test(title)) && !(t === 'tech' && POLL.test(title)) && !(t === 'climate' && QUARREL.test(title)) && !((t === 'politics' || t === 'lifestyle') && (hard || QUARREL.test(title)))) return t;
   let best: Topic = 'world', n = 1;
   for (const [t, re] of HINTS) {
     const c = body.match(new RegExp(re.source, 'gi'))?.length ?? 0;
-    if (c > n && !(hard && t === 'entertainment')) { n = c; best = t; }
+    if (c > n && !(hard && (t === 'entertainment' || t === 'politics' || t === 'lifestyle'))) { n = c; best = t; }
   }
   return best;
 }
 
 /** What opinion pieces are about. They use other words than news does, and politics is only one of the topics. */
 const VIEWS: [Topic, RegExp][] = [
-  ['world', /\b(wars?|military|troops|army|air ?strikes?|strikes? (on|in|against)|invasion|sovereignty|diploma(cy|tic|ts?)|foreign (policy|ministers?|affairs)|regimes?|dictators?|elections?|voters?|parliament|congress|senate|president(s|ial)?|prime minister|ministers?|constitution(al)?|politic(s|al|ians?)|opposition|leftists?|socialists?|far[- ]right|nato|united nations|u\.?n\.?|peacekeep(ing|ers?)|humanitarians?|borders?|refugees?|migrants?|immigration|ceasefire|treaty|alliance|geopolitic(s|al)|defen[cs]e|security|kremlin|putin|trump|gaza|hamas|junta|militias?|militants?|coup|courts?|judges?|judiciary|corruption|impunity|impeach(ed|ment)|protest(s|ers)?|doctrine|imperialis[mt])\b/gi],
+  ['politics', /\b(elections?|voters?|vot(e|es|ing)|parliament|congress|senate|president(s|ial)?|prime minister|ministers?|constitution(al)?|politic(s|al|ians?)|opposition|leftists?|socialists?|far[- ]right|courts?|judges?|judiciary|corruption|impunity|impeach(ed|ment)|protest(s|ers)?|democra(cy|tic|cies)|republicans?|democrats?|governments?|bureaucracy|laws?|legislation|candidates?|coalition|disqualified)\b/gi],
+  ['world', /\b(wars?|military|troops|army|air ?strikes?|strikes? (on|in|against)|invasion|sovereignty|diploma(cy|tic|ts?)|foreign (policy|ministers?|affairs)|regimes?|dictators?|nato|united nations|u\.?n\.?|peacekeep(ing|ers?)|humanitarians?|borders?|refugees?|migrants?|immigration|ceasefire|treaty|alliance|geopolitic(s|al)|defen[cs]e|security|kremlin|putin|gaza|hamas|junta|militias?|militants?|coup|doctrine|imperialis[mt])\b/gi],
   ['business', /\b(stocks?|shares|markets?|inflation|interest rates?|central banks?|gdp|tariffs?|trade|earnings|profits?|oil prices?|econom(y|ics?|ies|ically)|layoffs?|merger|imf|currency|loans?|lend(ing|ers?)|borrow(ing|ers?)|debts?|budgets?|tax(es|ation)?|vat|prices?|cost[- ]of[- ]living|savings?|wages?|salar(y|ies)|jobs?|employe(rs?|es)|workers?|workplace|unemployment|poverty|inequality|billionaires?|wealth|invest(ors?|ments?|ing)|industr(y|ies|ial)|textiles?|banks?|banking|cash|cashless|consumers?|private equity|infrastructure|mining|miners?|supply chains?|pensions?|housing|compan(y|ies)|corporate|entrepreneurs?|privati[sz]ation)\b/gi],
   ['health', /\b(vaccin\w*|virus(es)?|outbreaks?|cancer|hospitals?|diseases?|ebola|malaria|patients|epidemics?|pandemic|obesity|surgeons?|(mental|public|world) health|health ?care|healthy?|doctors|nurses?|medicines?|drugs?|therap(y|ies)|age?ing|births?|baby bust|fertility|diets?|sleep|addiction|abortion|disabilit(y|ies)|dementia|well-?being)\b/gi],
   ['climate', /\b(climate|emissions?|carbon|heatwaves?|droughts?|floods?|wildfires?|deforestation|glaciers?|cop3\d|biodiversity|cyclones?|hurricanes?|typhoons?|storms?|renewables?|solar|wind farms?|nuclear (power|energy)|energy|endangered|pollution|conservation|environment(al)?|sea levels?|coal|fossil fuels?|natural beauty|wildlife|rainforests?)\b/gi],
@@ -82,7 +89,8 @@ const VIEWS: [Topic, RegExp][] = [
   ['tech', /\b(artificial intelligence|a\.?i\.?|chatbots?|openai|google|apple|microsoft|nvidia|semiconductors?|chips?|smartphones?|software|cyber\w*|hackers?|crypto\w*|bitcoin|startups?|robots?|social media|tiktok|data cent(er|re)s?|algorithms?|internet|online|digital|tech(nolog(y|ies))?)\b/gi],
   ['sport', /\b(cricket|football(ers?)?|soccer|rugby|tennis|olympics?|world cup|premier league|nba|nfl|athletes?|coach(es)?|hockey|championships?|stadiums?|sports?|marathon|golf|boxing)\b/gi],
   ['entertainment', /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|anime|music(al|ians?)?|albums?|singers?|rappers?|songs?|concerts?|actors?|actress(es)?|oscars?|grammys?|netflix|tv|television|documentar(y|ies)|video ?games?|broadway|comed(y|ians?)|celebrit(y|ies)|supervillains?|superhero(es)?)\b/gi],
-  ['culture', /\b(festivals?|museums?|novel(s|ists?)?|authors?|books?|poe(ts?|try)|painters?|artists?|exhibitions?|heritage|cuisine|food|fashion|temples?|monuments?|languages?|histor(y|ians?|ical)|awards?|litera(ture|ry)|writers?|theatre|religio(n|us)|church|clergy|christmas|santa claus|hind(us?|utva)|mosque|education|schools?|universit(y|ies)|students?|scholarships?|child(hood|care)|marriage|parent(s|ing|hood)|teenagers?|masculinity|beauty|pleasure|friendship|travel(l?ers?)?|architecture|philosoph(y|ers?|ical)|cultur(es?|al)|nostalgia|traditions?)\b/gi],
+  ['lifestyle', /\b(cuisine|food|recipes?|cooking|restaurants?|fashion|beauty|hotels?|travel(l?ers?)?|tourists?|holidays?|marriage|dating|parent(s|ing|hood)|friendship|pleasure|pets?|dogs?|self-help|resolutions?|habits?|happiness|wellness|gardens?|weddings?)\b/gi],
+  ['culture', /\b(festivals?|museums?|novel(s|ists?)?|authors?|books?|poe(ts?|try)|painters?|artists?|exhibitions?|heritage|temples?|monuments?|languages?|histor(y|ians?|ical)|awards?|litera(ture|ry)|writers?|theatre|religio(n|us)|church|clergy|christmas|santa claus|hind(us?|utva)|mosque|education|schools?|universit(y|ies)|students?|scholarships?|child(hood|care)|teenagers?|masculinity|architecture|philosoph(y|ers?|ical)|cultur(es?|al)|nostalgia|traditions?)\b/gi],
 ];
 
 /** One clear word in the headline decides, or two in the text. The topic with the most words wins. */

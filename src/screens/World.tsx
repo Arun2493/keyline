@@ -12,6 +12,7 @@ import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../
 import { tr } from '../lib/lang';
 import { ago, now } from '../lib/time';
 import { newsSearch, xSearch } from '../lib/links';
+import { isSoft } from '../lib/topics';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
 import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Story } from '../types';
@@ -32,7 +33,7 @@ export function World() {
   const { events, load } = useEarth(part !== 'news');
   const home = homeOf(useStore());
   // Films, music and games are for those who choose them.
-  const stories = useMemo(() => allOf(edition).filter((s) => s.topic !== 'entertainment'), [edition?.generatedAt]);
+  const stories = useMemo(() => allOf(edition).filter((s) => !isSoft(s.topic)), [edition?.generatedAt]);
   const parts = useMemo(() => REGIONS.map((r) => ({ ...r, list: storiesIn(stories, r.key) })), [edition?.generatedAt]);
   const chosen = continents.length > 0, one = part === 'news' && continents.length === 1 ? continents[0] : undefined;
   const field = part === 'earth' ? MARKER.tech : part === 'near' ? MARKER.entertainment : one ? REGION_COLOR[one] : MARKER.world;

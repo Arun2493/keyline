@@ -2,6 +2,7 @@ import { tokens } from '../../src/lib/cluster';
 import { COUNTRIES } from '../../src/lib/geo';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
+import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
 import { wikimedia } from './wikimedia';
@@ -170,6 +171,15 @@ export async function lookUp(stories: Story[], state: State, at: number, log: (s
     out.set(s.id, known[key].pages);
   }
   if (asked) log(`Wikipedia: ${Number.isFinite(asked) ? asked : 'some'} questions for ${stories.length} pieces`);
+  return onSubject(stories, out);
+}
+/** An article can share a name with a story and still be about something else, such as the first name of a photographer. The meaning tells. */
+async function onSubject(stories: Story[], pages: Map<string, About[]>): Promise<Map<string, About[]>> {
+  const rows = stories.flatMap((s) => (pages.get(s.id) ?? []).map((p) => ({ s, p })));
+  const v = await meanings([...rows.map(({ s }) => `${s.headline}. ${s.summary.slice(0, 260)}`), ...rows.map(({ p }) => p.text)], () => {});
+  if (!v) return pages;
+  const out = new Map<string, About[]>([...pages.keys()].map((id) => [id, []]));
+  rows.forEach(({ s, p }, i) => { if (alike(v[i], v[rows.length + i]) >= 0.3) out.get(s.id)!.push(p); });
   return out;
 }
 

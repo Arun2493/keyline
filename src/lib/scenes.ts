@@ -352,7 +352,7 @@ const RULES: [Scene, RegExp][] = [
   ['people', /\b(famil(y|ies)|children|women|men|population|communit(y|ies)|villagers?|residents|workers|people)\b/i],
   ['city', /\b(cit(y|ies)|towns?|capital|mayors?|streets?|buildings?|towers?|bridges?)\b/i],
 ];
-const FALLBACK: Record<Topic, Scene> = { world: 'world', business: 'market', tech: 'chip', science: 'lab', health: 'health', climate: 'weather', sport: 'trophy', culture: 'museum', entertainment: 'city' };
+const FALLBACK: Record<Topic, Scene> = { world: 'world', politics: 'government', lifestyle: 'food', business: 'market', tech: 'chip', science: 'lab', health: 'health', climate: 'weather', sport: 'trophy', culture: 'museum', entertainment: 'city' };
 
 export function guessScene(title: string, body: string, topic: Topic): Scene {
   const inTitle = RULES.find(([, re]) => re.test(title));

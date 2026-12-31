@@ -1,7 +1,7 @@
 import { Cluster, group, rank, tokens } from '../../src/lib/cluster';
 import { choose, storyId } from '../../src/lib/compose';
 import { countryName, placesIn, REGIONS, regionName, regionOf } from '../../src/lib/geo';
-import { guessTopic } from '../../src/lib/topics';
+import { guessTopic, isSoft } from '../../src/lib/topics';
 import { hash, shorten } from '../../src/lib/text';
 import { coverWorld, spreadOut, takeTurns } from '../../src/lib/world';
 import type { Opinion, Region, SourceRef, Story } from '../../src/types';
@@ -109,7 +109,7 @@ export async function pickEvents(all: Event[], claude: Claude, at: number, log: 
   const list = [...new Set([...strong, ...local, ...solo((e) => /science|health|climate|culture|tech/.test(topicOf(e)), 28), ...solo((e) => topicOf(e) === 'world', 15)])];
   const least = settings.perRegion;
   // The World page leaves films, music and games out, so they do not count for a part of the world here either.
-  const news = (e: Event) => (topicOf(e) === 'entertainment' ? undefined : partOf(e));
+  const news = (e: Event) => (isSoft(topicOf(e)) ? undefined : partOf(e));
   const whole = (picked: Event[]) => {
     const ranked = [...list].sort((a, b) => b.score - a.score), low = Math.max(1, least - 1);
     const full = spreadOut(coverWorld(picked, ranked, news, low, want + 6), ranked, (e) => ({ outlets: e.outlets, outlet: e.all[0].outlet, part: news(e) }), low);

@@ -5,7 +5,7 @@ const text = { type: 'string' } as const;
 const list = (items: object) => ({ type: 'array', items });
 const shape = (properties: Record<string, object>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const orNull = (s: object) => ({ anyOf: [s, { type: 'null' }] });
-const topic = { type: 'string', enum: ['world', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'entertainment'] };
+const topic = { type: 'string', enum: ['world', 'politics', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'lifestyle', 'entertainment'] };
 const words = list(shape({ term: text, meaning: text }));
 
 const VOICE = `Many readers use English as a second language, and some are twelve years old. Write the way a good teacher talks: short sentences, everyday words, one idea at a time. Use British spelling and dates like "15 December". Do not use semicolons, exclamation marks, emojis, or dashes as punctuation.`;
@@ -39,7 +39,7 @@ The parts
   "sides" shows 2 to 4 people or groups who see it differently, with at most 16 words each.
   "bars" compares 2 to 5 numbers of the same kind and unit. "shown" is how to print the number, such as "60%". Use note to name the unit or date.
 - words: up to 3 hard words or names that you used, each explained in one sentence of at most 14 words. An empty list is fine.
-- topic: the one that fits best. Use "world" for politics, war, law and disasters. Use "entertainment" for films, series, music, games, shows and the people who make them, and "culture" for art, books, heritage, food, faith and customs.
+- topic: the one that fits best. Use "politics" for elections, parties, parliaments, laws and what politicians do at home, and "world" for war, disasters, crime and relations between countries. Use "lifestyle" for food, travel, home, family, fashion and fitness. Use "entertainment" for films, series, music, games, shows and the people who make them, and "culture" for art, books, heritage, faith and customs.
 - show: for entertainment, what it is about: "film", "series", "music", "games", "stage" or "people". Otherwise null.
 - countries: two-letter codes of where it happens, the main one first, at most 4.
 - place: such as "Havana, Cuba" or "European Union".

@@ -5,7 +5,7 @@ import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic
 import { allOf, storyOf } from './lib/all';
 import { partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import { now } from './lib/time';
-import { TOPICS, topicName } from './lib/topics';
+import { isSoft, TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
 
 export interface Reminder { on: boolean; at: string }
@@ -227,7 +227,7 @@ export const matches = (x: Story | Opinion, words: string[]) => {
 };
 
 /** Films, music and games are only for readers who chose them. All other topics are for everybody. */
-export const likes = (topic: Topic | undefined, picks: Choice[]) => topic !== 'entertainment' || picks.includes('entertainment');
+export const likes = (topic: Topic | undefined, picks: Choice[]) => !isSoft(topic) || picks.includes(topic!);
 
 /** How many stories the front page holds. The rest is one tap away under World and the topics. */
 export const FRONT = 40;
@@ -285,14 +285,14 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   const want = visit ?? picks;
   const places = want.filter((p) => p.startsWith('at:')).map((p) => p.slice(3) as Region);
   // Films, music and games have their own choice, so a place brings its news only.
-  const there = (x: Story) => x.topic !== 'entertainment' && places.includes(partOf(x)!);
+  const there = (x: Story) => !isSoft(x.topic) && places.includes(partOf(x)!);
   const land = homeOf(s)?.country;
-  const other = (x: Story) => want.some((p) => (p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && x.topic !== 'entertainment' && x.countries.includes(land) : p === x.topic));
+  const other = (x: Story) => want.some((p) => (p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && !isSoft(x.topic) && x.countries.includes(land) : p === x.topic));
   const front = !want.length && !visit;
   // The front page takes the big stories. The top story of every other country is there for those who choose or follow something.
   const all = allOf(e).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
   // Top stories are the news. Films, music and games are for those who choose them.
-  const news = front ? all.filter((x) => x.topic !== 'entertainment' || matches(x, s.follows)) : all;
+  const news = front ? all.filter((x) => !isSoft(x.topic) || matches(x, s.follows)) : all;
   const list = want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;
   const place = new Map<string, number>();
   list.forEach((x, i) => {

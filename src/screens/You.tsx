@@ -24,6 +24,7 @@ import { allowed, example, plan } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
 import { now } from '../lib/time';
 import { VOICES } from '../lib/voices';
+import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
 import { F, MARKER, TEXT_STEPS, useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
@@ -165,7 +166,7 @@ function YourWorld() {
   const { been, read, edition, set } = useStore();
   const month = now() - 31 * 864e5, lit = Object.keys(been).filter((iso) => been[iso] > month && countryName(iso));
   const stories = Object.values(read).filter((t) => t > month).length, seen = new Set(lit.map(regionOf));
-  const has = (key: string) => allOf(edition).some((x) => x.topic !== 'entertainment' && !read[x.id] && partOf(x) === key);
+  const has = (key: string) => allOf(edition).some((x) => !isSoft(x.topic) && !read[x.id] && partOf(x) === key);
   const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>

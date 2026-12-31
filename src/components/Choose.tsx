@@ -12,7 +12,7 @@ import { Drawing } from './StoryArt';
 import { Where } from './Where';
 import { Button, Icon, Option, Options, Press, tick, Toggle, Txt } from './ui';
 
-export const ART: Record<Topic, Scene | Show> = { world: 'government', business: 'market', tech: 'chip', science: 'space', health: 'health', climate: 'storm', sport: 'football', entertainment: 'film', culture: 'museum' };
+export const ART: Record<Topic, Scene | Show> = { world: 'world', politics: 'government', lifestyle: 'food', business: 'market', tech: 'chip', science: 'space', health: 'health', climate: 'storm', sport: 'football', entertainment: 'film', culture: 'museum' };
 export const GAP = 8;
 
 /** What do you want to read? Any number of topics and places. A second tap takes one away again. */

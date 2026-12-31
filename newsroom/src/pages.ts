@@ -4,7 +4,7 @@ import type { Edition, Opinion, Story } from '../../src/types';
 import { settings } from './settings';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const MARK: Record<string, string> = { world: '#FFE84D', business: '#FFC46B', tech: '#8BE6FF', science: '#CFC3FF', health: '#FFB5D5', climate: '#B6F07A', sport: '#FFAF9B', culture: '#F0B6FF', entertainment: '#86F2C6' };
+const MARK: Record<string, string> = { world: '#FFE84D', politics: '#A9C6FF', lifestyle: '#EBD59B', business: '#FFC46B', tech: '#8BE6FF', science: '#CFC3FF', health: '#FFB5D5', climate: '#B6F07A', sport: '#FFAF9B', culture: '#F0B6FF', entertainment: '#86F2C6' };
 /** Changes only when the policy itself changes. */
 const POLICY_DATE = '30 December 2026';
 

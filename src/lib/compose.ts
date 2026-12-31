@@ -2,7 +2,7 @@ import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
 import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './cluster';
 import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
-import { guessShow, guessTopic, viewTopic } from './topics';
+import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
 import { hash, sentences, shorten, tidyText, tidyTitle, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
@@ -176,6 +176,12 @@ export function choose(ranked: Cluster[], want: number, topicOf: (c: Cluster) =>
 export const LEAST_PER_REGION = 8;
 /** Films, series, music and games in each edition, from as many countries as possible. */
 export const LEAST_SHOW = 10;
+/** Food, travel, home and family, for readers who choose it. */
+export const LEAST_LIFE = 12;
+/** Every section has something to read, also on a day with one big subject. */
+export const LEAST_PER_TOPIC: Partial<Record<Topic, number>> = { politics: 12, business: 12, tech: 12, sport: 12, health: 10, science: 10, climate: 8, culture: 8 };
+/** Shops, stars and things that are over tomorrow. */
+const NO_LIFE = /\b(horoscopes?|zodiac|star signs?|deals?|sale|% off|discount|coupon|black friday|gift guide|shop(ping)? (guide|now)|buy now|review:|sponsored|giveaway|crossword|quiz|sex|porn|naked|nude)\b/i;
 
 /** So much happens in these countries that one story is not enough. */
 const BIG = new Set('US CA MX BR AR GB FR DE IT ES PL UA RU TR IL IR SA EG NG ZA KE ET CN IN PK BD JP KR ID AU'.split(' '));
@@ -190,7 +196,7 @@ const SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?
  */
 export function landsFrom(ranked: Cluster[], stories: Story[], now: number, older: Doc[] = []): Story[] {
   const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1);
-  for (const s of stories) if (s.countries[0] && s.topic !== 'entertainment') one(s.countries[0]);
+  for (const s of stories) if (s.countries[0] && !isSoft(s.topic)) one(s.countries[0]);
   const told = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
   stories.forEach(isNew);
   // `pace` is how many hours of age cost one point.
@@ -202,7 +208,7 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
       const land = placesOf(d.title, d.summary, c.countries === 1 ? d.country : undefined, c.outlets > 1 || !!d.home)[0];
       if (!land || !COUNTRIES[land] || (has.get(land) ?? 0) >= least(land)) continue;
       const topic = guessTopic(d.title, d.summary, d.topic), named = placesIn(d.title)[0];
-      if (topic === 'entertainment' || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
+      if (isSoft(topic) || isParty(d.title) || c.docs.every((x) => NO_NEWS.test(x.title))) continue;
       const words = new Set(tokens(d.summary)), fits = tokens(d.title).some((t) => words.has(t));
       const points = 2.4 * Math.log2(1 + c.outlets) + 0.8 * (1 - d.depth) - (now - c.newest) / 3.6e6 / pace + (topic === 'sport' ? -2.5 : topic === 'culture' ? -1 : 0) + (HARD.test(d.title) ? 2.2 : HARD.test(d.summary) ? 0.6 : 0) - (SOFT.test(d.title) ? 2.4 : 0)
         + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
@@ -211,7 +217,7 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
     for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12)) {
       if ((has.get(land) ?? 0) >= least(land)) break;
       const s = storyFrom(c, told);
-      if (!s || s.countries[0] !== land || s.topic === 'entertainment' || NO_NEWS.test(s.headline) || !isNew(s)) continue;
+      if (!s || s.countries[0] !== land || isSoft(s.topic) || NO_NEWS.test(s.headline) || !isNew(s)) continue;
       told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
       one(land);
       out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
@@ -245,8 +251,20 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
   const whole = coverWorld(chosen, further, partOf, LEAST_PER_REGION, want);
   const spread = spreadOut(whole, further, (c) => ({ outlets: c.outlets, outlet: c.docs[0].outlet, part: partOf(c) }), LEAST_PER_REGION);
   const shows = takeTurns(further.filter((c) => isShow(c) && !spread.includes(c)).map((c) => ({ c, outlet: c.docs[0].outlet, country: c.docs[0].country, publishedAt: new Date(c.newest).toISOString() })), 2, 60, 6).map((x) => x.c);
+  // Then what the sections still need. An outlet may bring two of them, so no section sounds like one paper.
+  const inside = new Set(spread), have = new Map<Topic, number>(), from = new Map<string, number>(), extra: Cluster[] = [];
+  for (const c of spread) { const t = story(c)?.topic; if (t) have.set(t, (have.get(t) ?? 0) + 1); }
+  for (const c of further) {
+    const d = c.docs[0], t = guessTopic(d.title, d.summary, d.topic), least = LEAST_PER_TOPIC[t], key = `${t} ${d.outlet}`;
+    if (!least || (have.get(t) ?? 0) >= least || inside.has(c) || (from.get(key) ?? 0) >= 2 || isParty(d.title) || story(c)?.topic !== t) continue;
+    extra.push(c);
+    have.set(t, (have.get(t) ?? 0) + 1);
+    from.set(key, (from.get(key) ?? 0) + 1);
+  }
+  const life = takeTurns(ranked.filter((c) => c.docs[0].topic === 'lifestyle' && !inside.has(c) && now - c.newest < 72 * 3.6e6 && wordCount(c.docs[0].summary) >= 12 && !NO_LIFE.test(`${c.docs[0].title} ${c.docs[0].url}`) && story(c)?.topic === 'lifestyle')
+    .map((c) => ({ c, outlet: c.docs[0].outlet, country: c.docs[0].country, publishedAt: new Date(c.newest).toISOString() })), 2, LEAST_LIFE, 6).map((x) => x.c);
   // Two clusters can still tell the same news. Then the first one stays.
-  const mixed = [...spread, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))].reduce<Cluster[]>((out, x) => (out.some((y) => sameNews(y.docs[0].title, x.docs[0].title)) ? out : [...out, x]), []);
+  const mixed = [...spread, ...extra, ...life, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))].reduce<Cluster[]>((out, x) => (out.some((y) => sameNews(y.docs[0].title, x.docs[0].title)) ? out : [...out, x]), []);
   const isNew = teller();
   const told = new Map<string, number>();
   const stories = mixed.flatMap((c) => {

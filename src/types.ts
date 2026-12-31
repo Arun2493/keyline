@@ -1,4 +1,4 @@
-export type Topic = 'world' | 'business' | 'tech' | 'science' | 'health' | 'climate' | 'sport' | 'culture' | 'entertainment';
+export type Topic = 'world' | 'politics' | 'business' | 'tech' | 'science' | 'health' | 'climate' | 'sport' | 'culture' | 'lifestyle' | 'entertainment';
 /** What an entertainment story is about. */
 export type Show = 'film' | 'series' | 'music' | 'games' | 'stage' | 'people';
 export type Region =

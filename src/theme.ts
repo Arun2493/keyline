@@ -5,9 +5,9 @@ import type { Region, Topic } from './types';
 
 /** Highlighter colours. Black text sits on all of them. */
 export const MARKER: Record<Topic, string> = {
-  world: '#FFE84D', business: '#FFC46B', tech: '#8BE6FF', science: '#CFC3FF',
+  world: '#FFE84D', politics: '#A9C6FF', business: '#FFC46B', tech: '#8BE6FF', science: '#CFC3FF',
   health: '#FFB5D5', climate: '#B6F07A', sport: '#FFAF9B', culture: '#F0B6FF',
-  entertainment: '#86F2C6',
+  entertainment: '#86F2C6', lifestyle: '#EBD59B',
 };
 
 /** Every part of the world has its own colour as well. */
