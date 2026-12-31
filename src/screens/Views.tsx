@@ -80,7 +80,7 @@ export function Views({ visible }: { visible: boolean }) {
         {list.map((x, i) => <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: fg, opacity: i === at ? 1 : read[x.id] ? 0.6 : 0.25 }} />)}
       </View>}
       {facts ? null : list.length ? (
-        <Deck key={key} ref={deck} items={cards} onIndex={setAt} bg={bg} render={(x, _i, active, h) => <Safe what="story" link={'end' in x ? undefined : x.url}>{'end' in x ? <ViewsEnd height={h} list={list} mag={mag} more={more} onChoose={() => setSheet('choose')} onSwap={() => { setPart(mag ? 'editorials' : 'magazines'); setAt(0); }} onFacts={() => { setPart('facts'); setAt(0); }} /> : <OpinionCard item={x} active={active && visible && !sheet} height={h} />}</Safe>} />
+        <Deck key={key} ref={deck} items={cards} onIndex={setAt} bg={bg} render={(x, i, active, h) => <Safe what="story" link={'end' in x ? undefined : x.url}>{'end' in x ? <ViewsEnd height={h} list={list} mag={mag} more={more} onChoose={() => setSheet('choose')} onSwap={() => { setPart(mag ? 'editorials' : 'magazines'); setAt(0); }} onFacts={() => { setPart('facts'); setAt(0); }} /> : <OpinionCard item={x} active={active && visible && !sheet} height={h} onNext={() => deck.current?.goTo(i + 1)} />}</Safe>} />
       ) : (
         <View style={{ flex: 1, padding: 28, justifyContent: 'center', gap: 12 }}>
           <Txt size={32} lh={36} font="serifMedium" color={fg}>{picks.length ? `Nothing from ${name} in this edition` : mag ? 'No magazine pieces in this edition' : 'No editorials in this edition'}</Txt>

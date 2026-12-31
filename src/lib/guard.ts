@@ -13,9 +13,15 @@ const said = (x: Said | undefined) => (!!x && words(x.text) && is(x.by) && webLi
 /** A photo comes from the web, or lies next to the edition. */
 const photo = (x: unknown) => is(x) && (!!webLink(x) || /^(\.{0,2}\/)?[\w-][\w./-]*$/.test(x));
 
+const knownOf = (k: Story['known']): Story['known'] => {
+  const why = said(k?.why), context = list<Said>(k?.context, (x) => !!said(x)), facts = list<Said>(k?.facts, (x) => !!said(x));
+  return why || context.length || facts.length ? { ...(why ? { why } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) } : undefined;
+};
+const ref = (r: SourceRef) => is(r.outlet) && is(r.title) && !!webLink(r.url) && (r.text === undefined || is(r.text));
+
 function story(s: Story): Story | undefined {
   if (!words(s.id) || !TOPIC.has(s.topic) || !words(s.headline) || !is(s.summary) || !day(s.publishedAt)) return undefined;
-  const p = s.picture, k = s.known, why = said(k?.why), context = list<Said>(k?.context, (x) => !!said(x)), facts = list<Said>(k?.facts, (x) => !!said(x));
+  const p = s.picture;
   return {
     ...s,
     countries: lands(s.countries), place: is(s.place) ? s.place : '', keyline: is(s.keyline) ? s.keyline : '', why: is(s.why) ? s.why : '',
@@ -23,7 +29,7 @@ function story(s: Story): Story | undefined {
     sources: list<SourceRef>(s.sources, (r) => is(r.outlet) && !!webLink(r.url)),
     outlets: number(s.outlets, 1), nations: number(s.nations, 1), updatedAt: day(s.updatedAt) ? s.updatedAt : undefined,
     picture: p && photo(p.url) ? { ...p, credit: is(p.credit) ? p.credit : '', small: photo(p.small) ? p.small : undefined, back: photo(p.back) ? p.back : undefined, link: webLink(p.link) } : undefined,
-    known: why || context.length || facts.length ? { ...(why ? { why } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) } : undefined,
+    known: knownOf(s.known),
     voice: s.voice && is(s.voice.at) && Array.isArray(s.voice.by) ? s.voice : undefined,
     aid: s.aid && is(s.aid.title) && Array.isArray(s.aid.items) ? s.aid : undefined,
     who: s.who ? list(s.who, (w) => is(w.name) && is(w.text)) : undefined,
@@ -48,7 +54,7 @@ export function soundEdition(raw: unknown): Edition {
     ...e, stories,
     counts: { outlets: number(c?.outlets, 0), countries: number(c?.countries, 0), articles: number(c?.articles, 0) },
     ...(e.lands ? { lands: list<Story>(e.lands, () => true).flatMap((s) => story(s) ?? []) } : {}),
-    opinions: list(e.opinions, view),
+    opinions: list(e.opinions, view).map((o) => ({ ...o, known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
     ...(e.facts ? { facts: list(e.facts, check) } : {}),
     day: d && is(d.lead) && Array.isArray(d.lines) && Array.isArray(d.numbers) ? d : undefined,
     week: w && is(w.lead) && Array.isArray(w.threads) && Array.isArray(w.more) && Array.isArray(w.numbers) && w.threads.every((t) => TOPIC.has(t?.topic) && Array.isArray(t.steps) && Array.isArray(t.storyIds)) ? w : undefined,

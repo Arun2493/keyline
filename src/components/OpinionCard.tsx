@@ -1,14 +1,17 @@
-import React, { memo, useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { fit, lines, textWidth } from '../lib/fit';
 import { countryName } from '../lib/geo';
+import { tr } from '../lib/lang';
 import { shareItem } from '../lib/links';
+import { isPaid } from '../lib/paid';
 import { DRAWINGS, guessScene } from '../lib/scenes';
 import { ago } from '../lib/time';
 import { markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Opinion } from '../types';
+import { Behind, hasBehind } from './Behind';
 import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
 import { Drawing, paler } from './StoryArt';
@@ -19,13 +22,14 @@ const SIDE = 22, HEAD = 66, FOOT = 64;
 export const sceneFor = (x: { scene?: Opinion['scene']; topic: Opinion['topic'] }, title: string, body: string) => (x.scene && DRAWINGS[x.scene] ? x.scene : guessScene(title, body, x.topic));
 
 /** Someone's view. The serif typeface and a drawing in one colour show that it is no news. Editorials stand on light blue paper with black letters. */
-export const OpinionCard = memo(function OpinionCard({ item, active, height }: { item: Opinion; active: boolean; height: number }) {
+export const OpinionCard = memo(function OpinionCard({ item, active, height, onNext }: { item: Opinion; active: boolean; height: number; onNext?: () => void }) {
   const { c, k } = useTheme();
   const full = Math.min(useWindowDimensions().width, MAX_WIDTH), width = full - 2 * SIDE;
   const mark = useStore((s) => markOf(item, s.read));
   const saved = useStore((s) => s.saved.some((x) => x.id === item.id));
   const { markRead, toggleSaved } = useStore.getState();
-  const [art, setArt] = useState(0);
+  const [art, setArt] = useState(0), [panel, setPanel] = useState(0);
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null), more = hasBehind(item);
   useEffect(() => {
     if (!active) return;
     const t = setTimeout(() => markRead(item.id), 3000);
@@ -35,7 +39,9 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
   const bg = mag ? MARKER[item.topic] : c.view, fg = mag ? '#000000' : c.ink, soft = mag ? '#2B2B2B' : c.softView, field = mag ? bg : c.field;
   const word = item.words[0], point = item.points[0];
   // What stands under the view: the answer of someone else, or else a fact or a word that helps.
-  const foot = item.other?.text ?? point ?? word?.meaning;
+  // Most readers cannot open the article of a magazine, so its background comes before that.
+  const about = item.known?.context?.[0], report = item.reads?.find((r) => r.text);
+  const foot = item.other?.text ?? about?.text ?? report?.text ?? point ?? word?.meaning;
   const text = (x: number) => lines(item.headline, x * 1.72 * k, width, 'serifMedium', true) * x * 1.88 * k + lines(item.summary, x * k, width, 'serif') * x * 1.42 * k + 40;
   const under = (x: number) => (foot ? lines(foot, x * k, width - 32, 'semi') * x * 1.36 * k + x * 1.4 * k + 38 + (item.other ? x * 1.5 * k + 10 : 0) : 0);
   const sizes = [20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 14.5, 13.5, 12.5, 11.8], room = height - HEAD - FOOT;
@@ -49,8 +55,13 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
     if (text(x) + rest(x) <= room && x >= (picture ? 15.5 : 12.5)) { size = x; note = withNote; break; }
   }
   const b = size, n = small(b), answer = !!item.other && note;
-  return (
-    <View style={{ height, backgroundColor: bg }}>
+  const go = (i: number) => {
+    pager.current?.scrollTo({ x: i * full, animated: true });
+    if (Platform.OS === 'web') setPanel(i);
+    if (i) markRead(item.id);
+  };
+  const view = (
+    <View style={{ width: full, height: height - FOOT }}>
       <View style={{ height: HEAD, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: SIDE, paddingTop: 6 }}>
         <View style={{ flex: 1 }}>
           <Txt size={fit([18, 17, 16, 15, 14, 13], (x) => textWidth(item.outlet, x * k, 'extra', true), width - 96 * k)} lh={24} font="extra" tight color={fg} numberOfLines={1}>{item.outlet}</Txt>
@@ -79,7 +90,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
         </Rise>
       ) : foot && note ? (
         <View style={{ marginHorizontal: SIDE - 6, backgroundColor: mag ? paler(bg) : c.onView, borderRadius: 14, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 14, gap: 4 }}>
-          {point ? <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>Good to know</Txt> : <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{word.term}</Swatch>}
+          {about || report || point ? <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>{about ? 'What it is about' : report ? `${report.outlet} reports:` : 'Good to know'}</Txt> : <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{word.term}</Swatch>}
           <Txt size={n} lh={n * 1.36} font="medium" color={fg}>{foot}</Txt>
         </View>
       ) : item.other ? (
@@ -88,16 +99,39 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height }: {
           <Icon name="external-link" size={14} color={fg} />
         </Press>
       ) : null}
+    </View>
+  );
+  const paid = isPaid(item.outlet);
+  return (
+    <View style={{ height, backgroundColor: bg }}>
+      {more ? (
+        <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} style={[{ flex: 1 }, SIDEWAYS]}
+          onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / full); if (i !== panel && (i === 0 || i === 1)) { setPanel(i); if (i) markRead(item.id); } }}>
+          {view}
+          <View style={{ width: full, height: height - FOOT }}><Behind item={item} width={full} height={height - FOOT} bg={mag ? paler(bg) : c.view} chip={mag ? bg : MARKER.world} /></View>
+        </ScrollView>
+      ) : view}
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: SIDE }}>
-        <Press href={item.url} onPress={() => markRead(item.id)} label={`Read it at ${item.outlet}`} style={{ backgroundColor: fg, borderRadius: 8, height: 42, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <Txt size={15} lh={20} font="bold" color={bg} numberOfLines={1}>Read it in full</Txt>
-          <Icon name="external-link" size={16} color={bg} />
-        </Press>
+        {more ? (
+          <Press label={panel ? 'Next' : 'Context'} onPress={() => { tick(); if (!panel) go(1); else if (onNext) onNext(); else go(0); }} style={{ backgroundColor: fg, borderRadius: 8, height: 42, paddingLeft: 16, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Txt size={15} lh={20} font="bold" color={bg} numberOfLines={1}>{panel ? 'Next' : 'Context'}</Txt>
+            <Icon name={panel ? 'chevron-down' : 'chevron-right'} size={19} color={bg} weight={2.4} />
+          </Press>
+        ) : (
+          <Press href={item.url} onPress={() => markRead(item.id)} label={`Read it at ${item.outlet}`} style={{ backgroundColor: fg, borderRadius: 8, height: 42, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Txt size={15} lh={20} font="bold" color={bg} numberOfLines={1}>Read it in full</Txt>
+            <Icon name={paid ? 'lock' : 'external-link'} size={16} color={bg} />
+          </Press>
+        )}
+        {more ? <View style={{ flexDirection: 'row', gap: 5, paddingLeft: 8 }} accessibilityLabel={tr(`Panel ${panel + 1} of 2`)}>{[0, 1].map((i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fg, opacity: i === panel ? 1 : 0.3 }} />)}</View> : null}
         <View style={{ flex: 1 }} />
+        {more ? <Press href={item.url} onPress={() => markRead(item.id)} label={`Read it at ${item.outlet}`} style={btn}><Icon name={paid ? 'lock' : 'external-link'} size={20} color={fg} /></Press> : null}
         <Press label={saved ? 'Remove from saved' : 'Save'} selected={saved} onPress={() => { tick(); toggleSaved(item); }} style={btn}><Icon name="bookmark" color={fg} fill={saved ? fg : 'none'} /></Press>
         <Press label="Share" onPress={() => void shareItem(item)} style={btn}><Icon name="share-2" size={21} color={fg} /></Press>
       </View>
     </View>
   );
 });
+/** On the web, up and down belongs to the deck and only sideways to the panels. */
+const SIDEWAYS = Platform.OS === 'web' ? ({ touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : null;
 const btn = { width: 42, height: 46, alignItems: 'center', justifyContent: 'center' } as const;

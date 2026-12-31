@@ -15,6 +15,7 @@ import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
 import { Claude } from './claude';
 import { addBackground } from './background';
+import { addBehind } from './behind';
 import { addContext } from './context';
 import { applyCorrections, readCorrections, skipped } from './corrections';
 import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from './desk';
@@ -92,6 +93,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     edition.day = dayRecap(edition.stories, at);
     edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
   }
+  // Many magazines sell their articles. This is for readers who do not buy them.
+  await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
   const earth = await nature;
   if (earth?.length) edition.earth = earth;
   // Phones read a few sites by themselves, so they need to know this too.
@@ -154,7 +157,12 @@ function report(edition: Edition, feeds: FeedReport[]) {
   const d = edition.day, w = edition.week;
   if (d) { say(`day: ${d.lead}`); for (const l of d.lines) say(`  ${l.region}: ${l.text}`); for (const n of d.numbers) say(`  number: ${n.value} | ${n.label}`); }
   if (w) { if (w.lead) say(`week: ${w.lead}`); for (const t of w.threads) { say(`week: ${t.title}`); for (const x of t.steps) say(`  ${new Date(x.date).toUTCString().slice(0, 7)} ${x.text}`); } for (const n of w.numbers) say(`  number: ${n.value} | ${n.label}`); }
-  for (const o of edition.opinions) say(`- ${o.kind} [${o.topic}] ${o.outlet}${o.author ? `, ${o.author}` : ''}: ${o.headline}`);
+  for (const o of edition.opinions) {
+    say(`- ${o.kind} [${o.topic}] ${o.outlet}${o.author ? `, ${o.author}` : ''}: ${o.headline}`);
+    for (const c of o.known?.context ?? []) say(`  about: ${cut(c.text)} (${decodeURIComponent(c.url.split('/').pop() ?? '')})`);
+    if (o.same) say(`  the same in: ${o.same.outlet}`);
+    for (const r of o.reads ?? []) say(`  free: ${r.outlet}: ${r.title}`);
+  }
   console.log('::endgroup::');
 }
 

@@ -143,10 +143,10 @@ const byName = async (names: string[]): Promise<Page[]> => {
 const MOST = 560;
 /** The rules above have a number. When they change, every story is looked up again. */
 const RULE = 2;
-/** Without a writer, what came before is taken from Wikipedia: the first lines of the article that fits, with a link. Asked once for every story. */
-export async function addBackground(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
-  const known = (state.about ??= {}), year = new Date(at).getFullYear(), told = new Set<string>();
-  let asked = 0, found = 0, failed = 0;
+/** The articles that explain each of these stories, the best one first. Every story is asked for once and then remembered. */
+export async function lookUp(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<Map<string, About[]>> {
+  const known = (state.about ??= {}), year = new Date(at).getFullYear(), out = new Map<string, About[]>();
+  let asked = 0, failed = 0;
   for (const s of stories) {
     const key = `${RULE} ${s.id}`;
     if (!known[key]) {
@@ -167,8 +167,21 @@ export async function addBackground(stories: Story[], state: State, at: number, 
         continue;
       }
     }
+    out.set(s.id, known[key].pages);
+  }
+  if (asked) log(`Wikipedia: ${Number.isFinite(asked) ? asked : 'some'} questions for ${stories.length} pieces`);
+  return out;
+}
+
+/** Without a writer, what came before is taken from Wikipedia: the first lines of the article that fits, with a link. */
+export async function addBackground(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
+  const pages = await lookUp(stories, state, at, log), told = new Set<string>();
+  let found = 0;
+  for (const s of stories) {
+    const mine = pages.get(s.id);
+    if (!mine) continue;
     // The same lines under two stories would be one of them too many.
-    const p = known[key].pages.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
+    const p = mine.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
     if (!p) { if (s.known?.context) s.known = { ...s.known, context: rest }; s.more = undefined; continue; }
     told.add(p.title);
     const said: Said = { text: p.text, by: 'Wikipedia', url: p.url };
@@ -176,5 +189,5 @@ export async function addBackground(stories: Story[], state: State, at: number, 
     s.more = [{ title: p.title, url: p.url }];
     found++;
   }
-  log(`Background from Wikipedia for ${found} of ${stories.length} stories, ${Number.isFinite(asked) ? asked : 'some'} questions`);
+  log(`Background from Wikipedia for ${found} of ${stories.length} stories`);
 }

@@ -5,7 +5,7 @@ export type Region =
   | 'africa' | 'asia' | 'middle-east' | 'europe' | 'north-america' | 'south-america' | 'oceania';
 
 /** One outlet's article about a story. `title` is the outlet's own headline. `lang` is the English name of the language, only when it is not English. */
-export interface SourceRef { outlet: string; country: string; title: string; url: string; lang?: string }
+export interface SourceRef { outlet: string; country: string; title: string; url: string; lang?: string; /** The first lines of the report, where the reader should learn something from it at once. */ text?: string }
 /** What the drawing shows when no photo fits a story. */
 export type Scene =
   | 'flood' | 'storm' | 'heat' | 'fire' | 'quake' | 'volcano' | 'snow' | 'weather'
@@ -103,6 +103,13 @@ export interface Opinion {
   lang?: string;
   /** What the drawing on its card shows. Without it, the app picks one from the words. */
   scene?: Scene;
+  /** What stands behind it, for readers without a subscription: what it is about, and what free news sites report on the subject. */
+  known?: Story['known'];
+  /** Free reports on the same subject, and the story of this edition that it speaks of. */
+  reads?: SourceRef[];
+  /** Another paper that prints the very same article. */
+  same?: SourceRef;
+  story?: string;
   /** What someone on the other side argues, with a link. */
   other?: { text: string; outlet: string; url: string };
   url: string;

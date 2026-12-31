@@ -1,0 +1,9 @@
+/** Outlets that ask for a subscription for all or many of their articles. Nobody should tap a link and meet a wall unprepared. */
+const PAID = new Set([
+  'The Economist', 'Financial Times', 'The Wall Street Journal', 'Wall Street Journal', 'The New York Times', 'New York Times', 'The Washington Post', 'Washington Post', 'Bloomberg', 'The Times', 'The Telegraph', 'Telegraph', 'The Athletic', 'Barron’s',
+  'Foreign Affairs', 'Foreign Policy', 'The Atlantic', 'The New Yorker', 'WIRED', 'Vanity Fair', 'Vogue', 'Condé Nast Traveler', 'MIT Technology Review', 'Scientific American', 'New Scientist', 'Nature', 'Science', 'Nautilus', 'Fortune', 'Fast Company', 'Inc.', 'Entrepreneur',
+  'Harvard Business Review', 'The Spectator', 'New Statesman', 'London Review of Books', 'The New York Review of Books', 'The Paris Review', 'History Today', 'The Nation', 'Commentary', 'The Dispatch', 'National Review', 'UnHerd', 'The Diplomat', 'The Africa Report', 'Frontline', 'India Today', 'Project Syndicate',
+  'Le Monde', 'Le Figaro', 'Le Temps', 'Der Spiegel', 'Die Zeit', 'Frankfurter Allgemeine', 'Handelsblatt', 'El País', 'Haaretz', 'The Irish Times', 'The Globe and Mail', 'National Post', 'Toronto Star', 'Los Angeles Times', 'The Boston Globe', 'Chicago Tribune', 'The Philadelphia Inquirer', 'The Seattle Times',
+  'The Hindu', 'The Indian Express', 'Business Standard', 'Mint', 'The Economic Times', 'The Straits Times', 'The Business Times', 'South China Morning Post', 'Nikkei Asia', 'The Japan Times', 'Yomiuri Shimbun', 'Mainichi Shimbun', 'The Asahi Shimbun', 'NZ Herald', 'The Australian', 'The Sydney Morning Herald', 'The Age', 'Australian Financial Review', 'Caixin Global', 'STAT', 'Politico Pro', 'The Information', 'Business Insider',
+]);
+export const isPaid = (outlet: string) => PAID.has(outlet) || PAID.has(outlet.replace(/ (International|English)$/, ''));
