@@ -125,6 +125,7 @@ export function mainPieces(list: Opinion[], most = 18): Opinion[] {
   return [...first, ...turns].slice(0, most);
 }
 
+const bareTitle = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** Not a view of today, although it stands among them. */
 const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 
@@ -254,7 +255,9 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
     return [s];
   });
-  const views = opinion.filter((d) => now - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o);
+  const views = opinion.filter((d) => now - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o)
+    // One article can stand in two sections, and other papers print it as well. It comes once, from the place where it was written.
+    .sort((a, b) => Number(b.outlet === BRIEF) - Number(a.outlet === BRIEF)).filter((o, i, all) => all.findIndex((x) => bareTitle(x.headline) === bareTitle(o.headline)) === i);
   const mags = takeTurns(views.filter((o) => o.kind === 'Magazine' && o.outlet !== BRIEF), 3, MOST_VIEWS.magazines, 24);
   // The first card, and every fourth one after it.
   mainPieces(views.filter((o) => o.kind === 'Magazine' && o.outlet === BRIEF)).forEach((o, n) => mags.splice(n * 4, 0, o));

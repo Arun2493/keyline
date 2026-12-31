@@ -41164,6 +41164,7 @@ function mainPieces(list3, most = 18) {
   const turns = Array.from({ length: Math.max(0, ...others.map((l) => l.length)) }, (_, n) => others.flatMap((l) => l[n] ?? [])).flat();
   return [...first, ...turns].slice(0, most);
 }
+var bareTitle = (t) => t.toLowerCase().replace(/[^\p{L}\d]/gu, "");
 var NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
 var opinionFrom = careful((d) => {
   const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
@@ -41270,7 +41271,7 @@ function editionFrom(news, opinion, now2, want = 45, checks = [], older = []) {
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
     return [s];
   });
-  const views = opinion.filter((d) => now2 - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o) => !!o);
+  const views = opinion.filter((d) => now2 - d.published < (d.magazine ? 21 : 7) * 864e5).map(opinionFrom).filter((o) => !!o).sort((a, b2) => Number(b2.outlet === BRIEF) - Number(a.outlet === BRIEF)).filter((o, i, all) => all.findIndex((x) => bareTitle(x.headline) === bareTitle(o.headline)) === i);
   const mags = takeTurns(views.filter((o) => o.kind === "Magazine" && o.outlet !== BRIEF), 3, MOST_VIEWS.magazines, 24);
   mainPieces(views.filter((o) => o.kind === "Magazine" && o.outlet === BRIEF)).forEach((o, n) => mags.splice(n * 4, 0, o));
   const opinions = [...takeTurns(views.filter((o) => o.kind !== "Magazine"), 3, MOST_VIEWS.editorials, 12), ...mags];
