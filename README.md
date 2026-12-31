@@ -27,7 +27,7 @@ npm run feeds           which news sites answer right now
 
 A test app for Android: Actions, Android test app, Run workflow. The file then appears under Releases.
 
-How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. Only for "Near you" a phone reads a few sites of its own area by itself. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
+How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. For "Near you" the newsroom writes one small file for every local news site (`near/`), and a phone reads a site by itself only when that file is missing. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
 
 What protects the app against attacks, and what its owner has to do: [SECURITY.md](.github/SECURITY.md).
 

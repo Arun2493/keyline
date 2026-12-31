@@ -143,6 +143,7 @@ You get the headline and a short extract of one piece, sometimes in another lang
 The parts
 - headline: the main argument or subject in at most 12 words, only the first word and names with a capital letter.
 - summary: 35 to 70 words. What does it say, and why?
+- takeaway: the one thing to remember from the piece, in one plain sentence of 8 to 24 words. It says what the author concludes or wants, not only what the piece is about. Do not repeat the headline or a sentence of the summary.
 - keyline: the heart of the argument. Copy 5 to 15 words out of your summary, letter for letter, without the final full stop.
 - points: up to 3 reasons or examples it gives, one sentence each, at most 20 words. An empty list is fine.
 - words: up to 2 hard words that you used, each explained in at most 14 words.
@@ -153,7 +154,7 @@ The parts
 - skip: true if the extract is too short or too thin to know what the piece is about, or if it is an advert, a letters page, a puzzle or a recipe.`,
   schema: shape({
     skip: { type: 'boolean' }, kind: { type: 'string', enum: ['Editorial', 'Opinion', 'Analysis', 'Magazine'] }, topic,
-    headline: text, summary: text, keyline: text, points: list(text), words, scene: { type: 'string', enum: SCENES },
+    headline: text, summary: text, takeaway: text, keyline: text, points: list(text), words, scene: { type: 'string', enum: SCENES },
     other: orNull(shape({ n: { type: 'integer' }, text })),
   }),
 };

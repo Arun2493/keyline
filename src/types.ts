@@ -103,6 +103,9 @@ export interface Opinion {
   lang?: string;
   /** What the drawing on its card shows. Without it, the app picks one from the words. */
   scene?: Scene;
+  /** The one point to remember. A sentence of the piece itself is marked as a quotation. */
+  takeaway?: string;
+  quoted?: boolean;
   /** What stands behind it, for readers without a subscription: what it is about, and what free news sites report on the subject. */
   known?: Story['known'];
   /** Free reports on the same subject, and the story of this edition that it speaks of. */

@@ -1,3 +1,4 @@
+import { without } from '../../src/lib/takeaway';
 import { countryName } from '../../src/lib/geo';
 import { webLink } from '../../src/lib/address';
 import type { Edition, Opinion, Story } from '../../src/types';
@@ -108,7 +109,7 @@ export function privacyPage(): string {
 <p>The stories you read and save, the words, topics and places you choose, the sites you add, your reminders and your settings are kept on your phone. We never see them. When you delete the app, they are deleted. If you back up your phone, the backup may contain them.</p>
 <h2>Your location</h2>
 <p>The app works without it. If you tap “Use my location”, your phone tells the app roughly where you are. The app looks for the nearest town on the phone itself and keeps only that town. Your position is never sent to us or to anyone else.</p>
-<p>The town is used for two things. A weather service is asked for the weather of the town. And your phone reads a few news sites of that area. You can type a city instead, choose another one, or tap “Forget it” in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
+<p>The town is used for two things. A weather service is asked for the weather of the town. And the app loads the news of that area from this website; on a phone it may also read a few news sites there directly. You can type a city instead, choose another one, or tap “Forget it” in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
 <h2>What your phone downloads</h2>
 <p>To show the news and read it aloud, the app downloads text, photos and sound from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
 <p>GitHub, which hosts our news file, our copies of the photos and the recordings of the stories (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open “Earth now”, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
@@ -167,7 +168,7 @@ export function viewPage(o: Opinion, ours: boolean): string {
 ${top}
 <p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(', '))}</p>
 <h1 class="story">${esc(o.headline)}</h1>
-<p class="big">${esc(o.summary)}</p>
+${o.takeaway ? `<h2>Key takeaway</h2>\n<p class="big"><mark>${esc(o.quoted ? `“${o.takeaway}”` : o.takeaway)}</mark></p>\n` : ''}${o.quoted || !o.takeaway || without(o.summary, o.takeaway) ? `<p class="big">${esc(o.quoted || !o.takeaway ? o.summary : without(o.summary, o.takeaway))}</p>` : ''}
 <p><a class="open" href="${esc(webLink(o.url) ?? '../app/')}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
 <p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
 <p class="small">${esc(day(o.publishedAt))}</p>`, { up: '../', head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut(o.summary), undefined, ours) });

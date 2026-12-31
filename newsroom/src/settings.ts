@@ -40,7 +40,7 @@ export const settings = {
   meaning: env.MEANING_DIR || `${env.HOME}/keyline-meaning`,
   /** Storms, floods, fires and more from GDACS, NASA and USGS, for the page "Earth now". */
   earth: env.EARTH !== 'off',
-  /** A look once a day at the local news sites that phones read by themselves. */
+  /** The news sites of single towns, for "Near you". */
   local: env.LOCAL_SITES !== 'off',
   wikipedia: env.WIKIPEDIA_API || 'https://en.wikipedia.org/w/api.php',
   commons: env.COMMONS_API || 'https://commons.wikimedia.org/w/api.php',

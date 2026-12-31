@@ -29631,7 +29631,7 @@ var init_ThreadState = __esm({
         const isDisabled = stop_reason === "pause_turn" && (stop_details != null || fields.resumption);
         if (token === void 0 && !isDisabled)
           return overrides;
-        const hasOnlyReplyID = container && [container.id, { id: container.id }].some((bare) => JSON.stringify(bare) === JSON.stringify(__classPrivateFieldGet(this, _ThreadState_fields, "f").container));
+        const hasOnlyReplyID = container && [container.id, { id: container.id }].some((bare2) => JSON.stringify(bare2) === JSON.stringify(__classPrivateFieldGet(this, _ThreadState_fields, "f").container));
         const isUpdated = (field) => !__classPrivateFieldGet(this, _ThreadState_turn, "f") && !(field === "container" && hasOnlyReplyID) && (__classPrivateFieldGet(this, _ThreadState_updatedAtTurn, "f").get(field) ?? 0) >= last.turnNumber;
         const resumed = {
           ...Object.fromEntries(Object.entries(last.sentWith).filter(([field]) => !isUpdated(field))),
@@ -40858,8 +40858,8 @@ var SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/;
 var TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
 function tidyTitle(title, outlet = "") {
   let t = title.replace(SHOUT, "").replace(KICKER, "").replace(TWICE, "");
-  const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, "");
-  if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
+  const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare2 = (x) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, "");
+  if (end && outlet && bare2(end[1]) && (bare2(outlet).includes(bare2(end[1])) || bare2(end[1]).includes(bare2(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
   return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, "").trim();
 }
 var CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
@@ -40876,13 +40876,23 @@ function tidyText(s) {
   return open ? `${t.replace(/[\s,;:–—-]+$/, "")}${/\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|has|have|had|will|said|says|after|before|its|his|her|their)$/i.test(t) ? "\u2026" : "."}` : t.replace(CUT, "\u2026$1");
 }
 var LABEL = "(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))";
+var LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, "i");
+var viewText = (s) => {
+  const t = s.replace(LABEL_FIRST, "").replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, "").replace(new RegExp("\\s+[-\u2013\u2014]\\s+by \\p{Lu}[^.]{3,60}Read on Aeon\\.?", "u"), ".").replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, ".").replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, "").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 var PERSON = "\\p{Lu}[\\p{L}.'\u2019-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'\u2019-]*)){1,4}";
 var LABELS = new RegExp(`^${LABEL}\\s*[|:\u2013\u2014-]\\s+|\\s*[|\u2013\u2014-]\\s*${LABEL}\\.?$`, "giu");
 var WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, "u");
 var WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, "u");
 var same = (a, b2) => a.toLowerCase().replace(/[^\p{L}]/gu, "") === b2.toLowerCase().replace(/[^\p{L}]/gu, "");
-function viewTitle(title, author) {
-  let t = title.trim().replace(LABELS, "").replace(LABELS, ""), by = author;
+function viewTitle(title, author, loudNames = false) {
+  let t = title.trim().replace(/\s+:\s/g, ": ").replace(LABELS, "").replace(LABELS, ""), by = author && NOBODY.test(author) ? void 0 : author;
+  const loud = loudNames ? new RegExp("^(\\p{Lu}{2,}(?:[ .'\u2019-]+\\p{Lu}+){1,3}):\\s+(?=\\S)", "u").exec(t) : null;
+  if (loud && loud[1].length < 34) {
+    t = t.slice(loud[0].length);
+    by ??= loud[1].toLowerCase().replace(new RegExp("(^|[ .'\u2019-])(\\p{L})", "gu"), (_, a, b2) => a + b2.toUpperCase());
+  }
   const end = WRITER.exec(t) ?? WRITER_BY.exec(t);
   if (end) {
     t = t.slice(0, end.index);
@@ -40892,6 +40902,7 @@ function viewTitle(title, author) {
   if (first && by && same(first[1], by)) t = t.slice(first[0].length);
   return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
 }
+var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?))$/i;
 function hash(s) {
   let a = 2166136261, b2 = 16777619;
   for (let i = 0; i < s.length; i++) {
@@ -41177,8 +41188,8 @@ var ANALYSIS = new RegExp(`theconversation|${SLOW.source}`);
 var opinionFrom = careful((d) => {
   const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
   if (!enough || NO_VIEW.test(d.title)) return null;
-  const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0);
-  const summary2 = shorten(notTwice(tidyText(d.summary), title), 60);
+  const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0, d.outlet === "Fox News");
+  const summary2 = shorten(notTwice(viewText(tidyText(d.summary)), title), 60);
   const w = new Map(tokens(`${d.title} ${summary2}`).map((t) => [t, 1]));
   return {
     id: hash(d.url),
@@ -41225,9 +41236,10 @@ var SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?|u
 function landsFrom(ranked, stories, now2, older = [], most) {
   const has2 = /* @__PURE__ */ new Map(), one = (iso) => has2.set(iso, (has2.get(iso) ?? 0) + 1);
   for (const s of stories) if (s.countries[0] && !isSoft(s.topic)) one(s.countries[0]);
+  const before = new Map(has2), full = (iso) => Math.max(most ?? 0, (before.get(iso) ?? 0) + AT_HOME);
   const told = /* @__PURE__ */ new Map(), papers = /* @__PURE__ */ new Map(), isNew = teller(), out = [];
   stories.forEach(isNew);
-  const fill = (list3, hours, pace, least) => {
+  const fill = (list3, hours, pace, least, perPaper = 0) => {
     const by = /* @__PURE__ */ new Map();
     for (const c2 of list3) {
       const d = c2.docs[0];
@@ -41240,10 +41252,10 @@ function landsFrom(ranked, stories, now2, older = [], most) {
       const points2 = 2.4 * Math.log2(1 + c2.outlets) + 0.8 * (1 - d.depth) - (now2 - c2.newest) / 36e5 / pace + (topic2 === "sport" ? -2.5 : topic2 === "culture" ? -1 : 0) + (HARD2.test(d.title) ? 2.2 : HARD2.test(d.summary) ? 0.6 : 0) - (SOFT.test(d.title) ? 2.4 : 0) + (d.country === land2 ? 0.8 : 0) + (named2 === land2 ? 1 : named2 ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
       by.set(land2, [...by.get(land2) ?? [], { c: c2, points: points2 }]);
     }
-    for (const [land2, l] of by) for (const { c: c2, points: points2 } of l.sort((a, b2) => b2.points - a.points).slice(0, 12 + (most ?? 0))) {
+    for (const [land2, l] of by) for (const { c: c2, points: points2 } of l.sort((a, b2) => b2.points - a.points).slice(0, 12 + (most ?? 0) * 3)) {
       if ((has2.get(land2) ?? 0) >= least(land2)) break;
       const paper = `${land2} ${c2.docs[0].outlet}`;
-      if (most && (papers.get(paper) ?? 0) >= 4) continue;
+      if (perPaper && (papers.get(paper) ?? 0) >= perPaper) continue;
       const s = storyFrom(c2, told);
       if (!s || s.countries[0] !== land2 || isSoft(s.topic) || NO_NEWS.test(s.headline) || !isNew(s)) continue;
       told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
@@ -41252,10 +41264,12 @@ function landsFrom(ranked, stories, now2, older = [], most) {
       out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points: points2 });
     }
   };
-  fill(ranked, 120, 18, (iso) => most ?? (BIG.has(iso) ? 2 : 1));
-  fill(older.map((d) => ({ docs: [d], weights: /* @__PURE__ */ new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => isCountry(iso) ? most ? 8 : 1 : 0);
+  if (most) for (const n of [2, 5]) fill(ranked, 120, 18, full, n);
+  else fill(ranked, 120, 18, (iso) => BIG.has(iso) ? 2 : 1);
+  fill(older.map((d) => ({ docs: [d], weights: /* @__PURE__ */ new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => isCountry(iso) ? most ? 8 : 1 : 0, most ? 4 : 0);
   return out.sort((a, b2) => b2.points - a.points).map((x) => x.s);
 }
+var AT_HOME = 16;
 var LAND_FULL = 24;
 function moreFrom(news, e, now2, older = []) {
   const out = /* @__PURE__ */ new Map();
@@ -41323,9 +41337,6 @@ function editionFrom(news, opinion, now2, want = 45, checks = [], older = []) {
     facts: takeTurns(checks.filter((d) => now2 - d.published < 21 * 864e5).map(factFrom).filter((f) => !!f), 3, 12)
   };
 }
-
-// src/data/near.json
-var near_default = { local: [["KTLA", "US", "CA", 34, -118.2, "https://ktla.com/feed/"], ["KRON4", "US", "CA", 37.8, -122.4, "https://www.kron4.com/feed/"], ["FOX 5 San Diego", "US", "CA", 32.7, -117.2, "https://fox5sandiego.com/feed/"], ["FOX40", "US", "CA", 38.6, -121.5, "https://fox40.com/feed/"], ["KGET", "US", "CA", 35.4, -119, "https://www.kget.com/feed/"], ["Your Central Valley", "US", "CA", 36.8, -119.8, "https://www.yourcentralvalley.com/feed/"], ["KOIN", "US", "OR", 45.5, -122.7, "https://www.koin.com/feed/"], ["MyNorthwest", "US", "WA", 47.6, -122.3, "https://mynorthwest.com/feed/"], ["KTAR News", "US", "AZ", 33.5, -112.1, "https://ktar.com/feed/"], ["Arizona Mirror", "US", "AZ", 33.5, -112.1, "https://azmirror.com/feed/"], ["ABC4 Utah", "US", "UT", 40.8, -111.9, "https://www.abc4.com/feed/"], ["FOX31 Denver", "US", "CO", 39.7, -105, "https://kdvr.com/feed/"], ["FOX21 News", "US", "CO", 38.8, -104.8, "https://www.fox21news.com/feed/"], ["WesternSlopeNow", "US", "CO", 39.1, -108.5, "https://www.westernslopenow.com/feed/"], ["8 News Now", "US", "NV", 36.2, -115.1, "https://www.8newsnow.com/feed/"], ["KRQE", "US", "NM", 35.1, -106.7, "https://www.krqe.com/feed/"], ["KXAN", "US", "TX", 30.3, -97.7, "https://www.kxan.com/feed/"], ["CW39 Houston", "US", "TX", 29.8, -95.4, "https://cw39.com/feed/"], ["CW33", "US", "TX", 32.8, -96.8, "https://cw33.com/feed/"], ["KTSM", "US", "TX", 31.8, -106.5, "https://www.ktsm.com/feed/"], ["ValleyCentral", "US", "TX", 26.2, -98.2, "https://www.valleycentral.com/feed/"], ["EverythingLubbock", "US", "TX", 33.6, -101.9, "https://www.everythinglubbock.com/feed/"], ["MyHighPlains", "US", "TX", 35.2, -101.8, "https://www.myhighplains.com/feed/"], ["KETK", "US", "TX", 32.4, -95.3, "https://www.ketk.com/feed/"], ["KFOR", "US", "OK", 35.5, -97.5, "https://kfor.com/feed/"], ["KARK", "US", "AR", 34.8, -92.3, "https://www.kark.com/feed/"], ["WGNO", "US", "LA", 29.9, -90.1, "https://wgno.com/feed/"], ["BRProud", "US", "LA", 30.4, -91.2, "https://www.brproud.com/feed/"], ["KTAL", "US", "LA", 32.5, -93.8, "https://www.ktalnews.com/feed/"], ["WJTV", "US", "MS", 32.3, -90.2, "https://www.wjtv.com/feed/"], ["WKRG", "US", "AL", 30.7, -88, "https://www.wkrg.com/feed/"], ["WHNT", "US", "AL", 34.7, -86.6, "https://whnt.com/feed/"], ["CBS 42", "US", "AL", 33.5, -86.8, "https://www.cbs42.com/feed/"], ["WKRN", "US", "TN", 36.2, -86.8, "https://www.wkrn.com/feed/"], ["WREG", "US", "TN", 35.1, -90, "https://wreg.com/feed/"], ["WATE", "US", "TN", 36, -83.9, "https://www.wate.com/feed/"], ["FOX 56 News", "US", "KY", 38, -84.5, "https://fox56news.com/feed/"], ["WFLA", "US", "FL", 27.9, -82.5, "https://www.wfla.com/feed/"], ["MyPanhandle", "US", "FL", 30.2, -85.7, "https://www.mypanhandle.com/feed/"], ["WSAV", "US", "GA", 32.1, -81.1, "https://www.wsav.com/feed/"], ["WRBL", "US", "GA", 32.5, -85, "https://www.wrbl.com/feed/"], ["WJBF", "US", "GA", 33.5, -82, "https://www.wjbf.com/feed/"], ["Count on News 2", "US", "SC", 32.8, -79.9, "https://www.counton2.com/feed/"], ["WSPA", "US", "SC", 34.9, -82.4, "https://www.wspa.com/feed/"], ["Queen City News", "US", "NC", 35.2, -80.8, "https://www.qcnews.com/feed/"], ["CBS17", "US", "NC", 35.8, -78.6, "https://www.cbs17.com/feed/"], ["FOX8", "US", "NC", 36.1, -79.8, "https://myfox8.com/feed/"], ["WAVY", "US", "VA", 36.9, -76.3, "https://www.wavy.com/feed/"], ["WRIC", "US", "VA", 37.5, -77.5, "https://www.wric.com/feed/"], ["WFXR", "US", "VA", 37.3, -79.9, "https://www.wfxrtv.com/feed/"], ["DC News Now", "US", "DC", 38.9, -77, "https://www.dcnewsnow.com/feed/"], ["Maryland Matters", "US", "MD", 39.3, -76.6, "https://marylandmatters.org/feed/"], ["WOWK", "US", "WV", 38.4, -81.6, "https://www.wowktv.com/feed/"], ["abc27", "US", "PA", 40.3, -76.9, "https://www.abc27.com/feed/"], ["PHL17", "US", "PA", 40, -75.2, "https://phl17.com/feed/"], ["YourErie", "US", "PA", 42.1, -80.1, "https://www.yourerie.com/feed/"], ["PAHomepage", "US", "PA", 41.4, -75.7, "https://www.pahomepage.com/feed/"], ["PIX11", "US", "NY", 40.7, -74, "https://pix11.com/feed/"], ["NEWS10", "US", "NY", 42.6, -73.8, "https://www.news10.com/feed/"], ["RochesterFirst", "US", "NY", 43.1, -77.6, "https://www.rochesterfirst.com/feed/"], ["LocalSYR", "US", "NY", 43, -76.2, "https://www.localsyr.com/feed/"], ["WIVB", "US", "NY", 42.9, -78.9, "https://www.wivb.com/feed/"], ["NJ Spotlight News", "US", "NJ", 40.7, -74.2, "https://www.njspotlightnews.org/feed/"], ["Spotlight Delaware", "US", "DE", 39.8, -75.5, "https://spotlightdelaware.org/feed/"], ["WTNH", "US", "CT", 41.3, -72.9, "https://www.wtnh.com/feed/"], ["WPRI", "US", "RI", 41.8, -71.4, "https://www.wpri.com/feed/"], ["WWLP", "US", "MA", 42.1, -72.6, "https://www.wwlp.com/feed/"], ["Universal Hub", "US", "MA", 42.4, -71.1, "https://www.universalhub.com/rss.xml"], ["MyChamplainValley", "US", "VT", 44.5, -73.2, "https://www.mychamplainvalley.com/feed/"], ["New Hampshire Bulletin", "US", "NH", 43.2, -71.5, "https://newhampshirebulletin.com/feed/"], ["The Maine Monitor", "US", "ME", 43.7, -70.3, "https://themainemonitor.org/feed/"], ["FOX 8 Cleveland", "US", "OH", 41.5, -81.7, "https://fox8.com/feed/"], ["NBC4", "US", "OH", 40, -83, "https://www.nbc4i.com/feed/"], ["WDTN", "US", "OH", 39.8, -84.2, "https://www.wdtn.com/feed/"], ["WKBN", "US", "OH", 41.1, -80.7, "https://www.wkbn.com/feed/"], ["WOOD TV8", "US", "MI", 43, -85.7, "https://www.woodtv.com/feed/"], ["WLNS", "US", "MI", 42.7, -84.6, "https://www.wlns.com/feed/"], ["FOX59", "US", "IN", 39.8, -86.2, "https://fox59.com/feed/"], ["WANE", "US", "IN", 41.1, -85.1, "https://www.wane.com/feed/"], ["Eyewitness News", "US", "IN", 38, -87.6, "https://www.tristatehomepage.com/feed/"], ["WGN", "US", "IL", 41.9, -87.7, "https://wgntv.com/feed/"], ["WCIA", "US", "IL", 40.1, -88.2, "https://www.wcia.com/feed/"], ["CIProud", "US", "IL", 40.7, -89.6, "https://www.centralillinoisproud.com/feed/"], ["WFRV", "US", "WI", 44.5, -88, "https://www.wearegreenbay.com/feed/"], ["KSTP", "US", "MN", 45, -93.3, "https://kstp.com/feed/"], ["WHO 13", "US", "IA", 41.6, -93.6, "https://who13.com/feed/"], ["OurQuadCities", "US", "IA", 41.5, -90.6, "https://www.ourquadcities.com/feed/"], ["FOX 2", "US", "MO", 38.6, -90.2, "https://fox2now.com/feed/"], ["FOX4", "US", "MO", 39.1, -94.6, "https://fox4kc.com/feed/"], ["OzarksFirst", "US", "MO", 37.2, -93.3, "https://www.ozarksfirst.com/feed/"], ["KSN", "US", "KS", 37.7, -97.3, "https://www.ksn.com/feed/"], ["KSNT", "US", "KS", 39, -95.7, "https://www.ksnt.com/feed/"], ["Nebraska Examiner", "US", "NE", 40.8, -96.7, "https://nebraskaexaminer.com/feed/"], ["KELOLAND", "US", "SD", 43.5, -96.7, "https://www.keloland.com/feed/"], ["KX News", "US", "ND", 46.8, -100.8, "https://www.kxnet.com/feed/"], ["Montana Free Press", "US", "MT", 46.6, -112, "https://montanafreepress.org/feed/"], ["WyoFile", "US", "WY", 42.9, -106.3, "https://wyofile.com/feed/"], ["Idaho Capital Sun", "US", "ID", 43.6, -116.2, "https://idahocapitalsun.com/feed/"], ["Alaska Beacon", "US", "AK", 61.2, -149.9, "https://alaskabeacon.com/feed/"], ["KHON2", "US", "HI", 21.3, -157.9, "https://www.khon2.com/feed/"], ["The Hindu", "IN", "", 9.9, 76.3, "https://www.thehindu.com/news/cities/Kochi/feeder/default.rss"], ["The Hindu", "IN", "", 8.5, 77, "https://www.thehindu.com/news/cities/Thiruvananthapuram/feeder/default.rss"], ["The Hindu", "IN", "", 11.3, 75.8, "https://www.thehindu.com/news/cities/kozhikode/feeder/default.rss"], ["The Hindu", "IN", "", 10.5, 76.2, "https://www.thehindu.com/news/national/kerala/feeder/default.rss"], ["The Hindu", "IN", "", 13, 77.6, "https://www.thehindu.com/news/cities/bangalore/feeder/default.rss"], ["The Hindu", "IN", "", 12.9, 74.9, "https://www.thehindu.com/news/cities/Mangalore/feeder/default.rss"], ["The Hindu", "IN", "", 14.5, 75.9, "https://www.thehindu.com/news/national/karnataka/feeder/default.rss"], ["The Hindu", "IN", "", 13.1, 80.3, "https://www.thehindu.com/news/cities/chennai/feeder/default.rss"], ["The Hindu", "IN", "", 11, 77, "https://www.thehindu.com/news/cities/Coimbatore/feeder/default.rss"], ["The Hindu", "IN", "", 9.9, 78.1, "https://www.thehindu.com/news/cities/Madurai/feeder/default.rss"], ["The Hindu", "IN", "", 11.9, 79.8, "https://www.thehindu.com/news/cities/puducherry/feeder/default.rss"], ["The Hindu", "IN", "", 10.8, 78.7, "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss"], ["The Hindu", "IN", "", 17.4, 78.5, "https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss"], ["The Hindu", "IN", "", 18, 79.6, "https://www.thehindu.com/news/national/telangana/feeder/default.rss"], ["The Hindu", "IN", "", 16.5, 80.7, "https://www.thehindu.com/news/cities/Vijayawada/feeder/default.rss"], ["The Hindu", "IN", "", 17.7, 83.2, "https://www.thehindu.com/news/cities/Visakhapatnam/feeder/default.rss"], ["The Hindu", "IN", "", 28.6, 77.2, "https://www.thehindu.com/news/cities/Delhi/feeder/default.rss"], ["The Hindu", "IN", "", 19.1, 72.9, "https://www.thehindu.com/news/cities/mumbai/feeder/default.rss"], ["BBC News", "GB", "", 51.5, -0.1, "https://feeds.bbci.co.uk/news/england/london/rss.xml"], ["BBC News", "GB", "", 53.5, -2.2, "https://feeds.bbci.co.uk/news/england/manchester/rss.xml"], ["BBC News", "GB", "", 52.5, -1.9, "https://feeds.bbci.co.uk/news/england/birmingham_and_black_country/rss.xml"], ["BBC News", "GB", "", 53.4, -3, "https://feeds.bbci.co.uk/news/england/merseyside/rss.xml"], ["BBC News", "GB", "", 53.8, -1.6, "https://feeds.bbci.co.uk/news/england/leeds_and_west_yorkshire/rss.xml"], ["BBC News", "GB", "", 51.5, -2.6, "https://feeds.bbci.co.uk/news/england/bristol/rss.xml"], ["BBC News", "GB", "", 53, -1.1, "https://feeds.bbci.co.uk/news/england/nottingham/rss.xml"], ["BBC News", "GB", "", 56, -3.2, "https://feeds.bbci.co.uk/news/scotland/edinburgh_east_and_fife/rss.xml"], ["BBC News", "GB", "", 55.9, -4.3, "https://feeds.bbci.co.uk/news/scotland/glasgow_and_west/rss.xml"], ["BBC News", "GB", "", 57.1, -2.1, "https://feeds.bbci.co.uk/news/scotland/rss.xml"], ["BBC News", "GB", "", 51.5, -3.2, "https://feeds.bbci.co.uk/news/wales/rss.xml"], ["BBC News", "GB", "", 54.6, -5.9, "https://feeds.bbci.co.uk/news/northern_ireland/rss.xml"], ["CBC News", "CA", "", 43.7, -79.4, "https://www.cbc.ca/webfeed/rss/rss-canada-toronto"], ["CBC News", "CA", "", 45.4, -75.7, "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], ["CBC News", "CA", "", 45.5, -73.6, "https://www.cbc.ca/webfeed/rss/rss-canada-montreal"], ["CBC News", "CA", "", 49.3, -123.1, "https://www.cbc.ca/webfeed/rss/rss-canada-britishcolumbia"], ["CBC News", "CA", "", 51, -114.1, "https://www.cbc.ca/webfeed/rss/rss-canada-calgary"], ["CBC News", "CA", "", 53.5, -113.5, "https://www.cbc.ca/webfeed/rss/rss-canada-edmonton"], ["CBC News", "CA", "", 49.9, -97.2, "https://www.cbc.ca/webfeed/rss/rss-canada-manitoba"], ["CBC News", "CA", "", 44.6, -63.6, "https://www.cbc.ca/webfeed/rss/rss-canada-novascotia"], ["CBC News", "CA", "", 52.1, -106.7, "https://www.cbc.ca/webfeed/rss/rss-canada-saskatoon"], ["CBC News", "CA", "", 50.5, -104.6, "https://www.cbc.ca/webfeed/rss/rss-canada-saskatchewan"], ["CBC News", "CA", "", 47.6, -52.7, "https://www.cbc.ca/webfeed/rss/rss-canada-newfoundland"], ["The Guardian", "AU", "", -33.9, 151.2, "https://www.theguardian.com/australia-news/new-south-wales/rss"], ["The Guardian", "AU", "", -37.8, 145, "https://www.theguardian.com/australia-news/victoria/rss"], ["The Guardian", "AU", "", -27.5, 153, "https://www.theguardian.com/australia-news/queensland/rss"], ["The Guardian", "AU", "", -31.9, 115.9, "https://www.theguardian.com/australia-news/western-australia/rss"], ["The Guardian", "AU", "", -34.9, 138.6, "https://www.theguardian.com/australia-news/south-australia/rss"], ["The Guardian", "AU", "", -42.9, 147.3, "https://www.theguardian.com/australia-news/tasmania/rss"]], country: { GB: [["BBC News", "https://feeds.bbci.co.uk/news/uk/rss.xml"], ["The Guardian", "https://www.theguardian.com/uk-news/rss"], ["The Independent", "https://www.independent.co.uk/news/uk/rss"], ["i (newspaper)", "https://inews.co.uk/feed"]], QA: [["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["Doha News", "https://dohanews.co/feed"], ["Gulf Times", "https://www.gulf-times.com/rssFeed/6"]], US: [["NPR", "https://feeds.npr.org/1003/rss.xml"], ["CBS News", "https://www.cbsnews.com/latest/rss/us"], ["PBS News", "https://www.pbs.org/newshour/feeds/rss/nation"], ["Fox News", "https://moxie.foxnews.com/google-publisher/us.xml"]], CA: [["CBC News", "https://www.cbc.ca/webfeed/rss/rss-canada"], ["Global News", "https://globalnews.ca/canada/feed/"], ["Winnipeg Free Press", "https://www.winnipegfreepress.com/canada/feed"], ["ca.news.yahoo.com", "https://ca.news.yahoo.com/rss"]], DE: [["DW", "https://rss.dw.com/rdf/rss-en-all"], ["Berliner Morgenpost", "https://www.morgenpost.de/rss"], ["Augsburger Allgemeine", "https://www.augsburger-allgemeine.de/politik/rss"], ["Frankfurter Allgemeine Zeitung", "https://www.faz.net/rss/aktuell"]], FR: [["France 24", "https://www.france24.com/en/rss"], ["RFI", "https://www.rfi.fr/es/am%C3%A9ricas/rss"], ["africa24tv.com", "https://africa24tv.com/feed/"], ["afrik.com", "https://www.afrik.com/feed"]], BE: [["Politico Europe", "https://www.politico.eu/feed/"], ["Brussels Morning", "https://brusselsmorning.com/feed/"], ["EU Observer", "https://euobserver.com/rss"], ["La Libre Belgique", "https://www.lalibre.be/arc/outboundfeeds/rss/news/international/europe?outputType=xml"]], IE: [["RTE News", "https://www.rte.ie/feeds/rss/?index=%2Fnews%2F"], ["irishmirror.ie", "https://www.irishmirror.ie/?service=rss"], ["irishstar.com", "https://www.irishstar.com/?service=rss"], ["independent.ie", "https://www.independent.ie/rss"]], UA: [["The Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"], ["deepstateua.com", "https://deepstateua.com/rss/"], ["espreso.tv", "https://espreso.tv/rss"], ["dou.ua", "https://dou.ua/feed/"]], BA: [["Balkan Insight", "https://balkaninsight.com/feed/"], ["akta.ba", "https://www.akta.ba/rss"], ["avaz.ba", "https://avaz.ba/rss"], ["24sata.info", "https://24sata.info/feed/"]], TR: [["Daily Sabah", "https://www.dailysabah.com/rss/politics"], ["TRT World / Anadolu", "https://www.aa.com.tr/en/rss/default?cat=live"], ["H\xFCrriyet Daily News", "https://www.hurriyetdailynews.com/rss.aspx"], ["agos.com.tr", "https://www.agos.com.tr/rss"]], SA: [["Arab News", "https://www.arabnews.com/cat/2/rss.xml"], ["Asharq Al-Awsat", "https://aawsat.com/feed"], ["Okaz", "https://www.okaz.com.sa/rssFeed/1"], ["Al Arabiya / Al Hadath", "https://english.alarabiya.net/feed/rss2/en.xml"]], AE: [["The National", "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"], ["Sky News Arabia", "https://www.skynewsarabia.com/rss"], ["Al Khaleej", "https://www.alkhaleej.ae/section/1110/rss.xml"]], IL: [["The Times of Israel", "https://www.timesofisrael.com/feed/"], ["Haaretz", "https://www.haaretz.com/srv/israel-news-rss"], ["972mag.com", "https://www.972mag.com/feed/"], ["algemeiner.com", "https://www.algemeiner.com/feed/"]], IN: [["The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"], ["The Indian Express", "https://indianexpress.com/section/india/feed/"], ["Firstpost", "https://www.firstpost.com/india/feed"], ["freepressjournal.in", "https://www.freepressjournal.in/rss"]], PK: [["ARY News", "https://arynews.tv/feed/"], ["BOL News", "https://bolnews.com/feed/"], ["Daily Times", "https://dailytimes.com.pk/feed/"], ["Business Recorder Group", "https://www.brecorder.com/feeds/world"]], BD: [["The Daily Star", "https://www.thedailystar.net/frontpage/rss.xml"], ["dhakatribune.com", "https://www.dhakatribune.com/feed/"], ["bangla.bdnews24.com", "https://bangla.bdnews24.com/?widgetName=rssfeed&getXmlFeed=true"], ["bdnews24.com", "https://www.bdnews24.com/?widgetName=rssfeed&widgetId=1150&getXmlFeed=true"]], LK: [["Daily Mirror", "https://www.dailymirror.lk/rss/breaking_news/108"], ["adaderana.lk", "https://www.adaderana.lk/rss.php"], ["island.lk", "https://island.lk/feed/"]], JP: [["The Japan Times", "https://www.japantimes.co.jp/feed/"], ["Japan Today", "https://japantoday.com/feed"], ["asia.nikkei.com", "https://asia.nikkei.com/rss/feed/nar"], ["blog.gaijinpot.com", "https://blog.gaijinpot.com/feed/"]], KR: [["Yonhap", "https://en.yna.co.kr/RSS/news.xml"], ["The Korea Herald", "https://www.koreaherald.com/rss/newsAll"], ["MBN (Maeil Broadcasting Network)", "https://www.mbn.co.kr/rss/enter/"], ["Korea Economic Daily (\uD55C\uAD6D\uACBD\uC81C)", "https://www.hankyung.com/feed/all-news"]], HK: [["South China Morning Post", "https://www.scmp.com/rss/91/feed"], ["asiasentinel.com", "https://www.asiasentinel.com/feed"], ["asiatimes.com", "https://asiatimes.com/feed/"], ["hongkongfp.com", "https://hongkongfp.com/feed/"]], TW: [["Taipei Times", "https://www.taipeitimes.com/xml/index.rss"], ["Focus Taiwan", "https://focustaiwan.tw/rss/news.xml"], ["businessinsider.tw", "https://www.businessinsider.tw/rss"], ["civilmedia.tw", "https://www.civilmedia.tw/feed"]], SG: [["CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511"], ["The Straits Times", "https://www.straitstimes.com/news/asia/rss.xml"], ["academia.sg", "https://www.academia.sg/feed/"], ["blog.moneysmart.sg", "https://blog.moneysmart.sg/feed/"]], TH: [["Bangkok Post", "https://www.bangkokpost.com/rss/data/most-recent.xml"], ["asianews.network", "https://asianews.network/feed/"], ["chiangraitimes.com", "https://www.chiangraitimes.com/feed/"], ["khaosodenglish.com", "https://www.khaosodenglish.com/feed/"]], VN: [["VnExpress", "https://e.vnexpress.net/rss/news.rss"], ["nhandan.vn", "https://en.nhandan.vn/rss/home.rss"], ["vietnamplus.vn", "https://en.vietnamplus.vn/rss/home.rss"], ["baochinhphu.vn", "https://baochinhphu.vn/rss"]], ID: [["Antara News", "https://en.antaranews.com/rss/news.xml"], ["tribunnews.com", "https://www.tribunnews.com/rss"], ["suarasurabaya.net", "https://www.suarasurabaya.net/feed/"], ["mediaindonesia.com", "https://mediaindonesia.com/feed/all"]], PH: [["Rappler", "https://www.rappler.com/feed/"], ["abs-cbn.com", "https://www.abs-cbn.com/feed"], ["cebudailynews.inquirer.net", "https://cebudailynews.inquirer.net/feed"], ["businessmirror.com.ph", "https://businessmirror.com.ph/feed/"]], AU: [["The Guardian", "https://www.theguardian.com/australia-news/rss"], ["Nine News (9News)", "https://www.9news.com.au/rss"], ["Crikey", "https://www.crikey.com.au/feed/"], ["Nine Publishing", "https://www.smh.com.au/rss/feed.xml"]], NZ: [["Interest.co.nz", "https://www.interest.co.nz/rss"], ["Newsroom", "https://newsroom.co.nz/feed/"], ["Stuff", "https://www.stuff.co.nz/rss"], ["The Post", "https://www.thepost.co.nz/rss"]], CG: [["Africanews", "https://www.africanews.com/feed/"]], ZA: [["Daily Maverick", "https://www.dailymaverick.co.za/dmrss"], ["AllAfrica", "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"], ["amabhungane.org", "https://amabhungane.org/feed"], ["dailyvoice.co.za", "https://dailyvoice.co.za/rss"]], NG: [["Premium Times", "https://www.premiumtimesng.com/feed"], ["businessday.ng", "https://businessday.ng/feed"], ["africanexaminer.com", "https://www.africanexaminer.com/feed/"], ["aproko247.com", "https://www.aproko247.com/feed/"]], KE: [["Nation", "https://nation.africa/kenya/rss.xml"], ["The EastAfrican", "https://www.theeastafrican.co.ke/rss.xml"], ["eastleighvoice.co.ke", "https://eastleighvoice.co.ke/rss"], ["internewske.org", "https://internewske.org/rss"]], ET: [["Addis Standard", "https://addisstandard.com/feed/"], ["addisfortune.news", "https://addisfortune.news/search/africa/feed/rss2/"], ["addismaleda.com", "https://addismaleda.com/feed"], ["amharic.voanews.com", "https://amharic.voanews.com/api/"]], UY: [["MercoPress", "https://en.mercopress.com/rss/"], ["es.mercopress.com", "https://es.mercopress.com/rss/"], ["elobservador.com.uy", "https://www.elobservador.com.uy/rss/pages/home.xml"]], BR: [["The Rio Times", "https://riotimesonline.com/feed/"], ["BBC News", "https://www.bbc.com/portuguese/topicos/brasil/index.xml"], ["folha.uol.com.br", "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml"], ["cartacapital.com.br", "https://www.cartacapital.com.br/feed"]], CR: [["The Tico Times", "https://ticotimes.net/feed"], ["nacion.com", "https://www.nacion.com/arc/outboundfeeds/rss/?outputType=xml"], ["elfinancierocr.com", "https://www.elfinancierocr.com/rss"], ["alajueladigital.net", "https://www.alajueladigital.net/feed/"]], NL: [["Global Voices", "https://globalvoices.org/feed/"], ["caribischnetwerk.ntr.nl", "https://caribischnetwerk.ntr.nl/feed"], ["europadecentraal.nl", "https://europadecentraal.nl/nieuws/feed/"], ["Het Financieele Dagblad", "https://fd.nl/?rss"]], CO: [["Colombia Reports", "https://colombiareports.com/feed/"], ["eltiempo.com", "https://www.eltiempo.com/rss/mundo_latinoamerica.xml"], ["bluradio.com", "https://www.bluradio.com/rss"], ["colombia.as.com", "https://colombia.as.com/rss/"]], AR: [["Buenos Aires Times", "https://www.batimes.com.ar/feed"], ["Euronews", "https://www.euronews.com/rss?level=tag&name=argentina"], ["El Pa\xEDs", "https://feeds.elpais.com/mrss-s/list/ep/site/elpais.com/section/argentina/subsection/actualidad"], ["lanacion.com.ar", "https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"]], MX: [["Mexico News Daily", "https://mexiconewsdaily.com/feed/"], ["elfinanciero.com.mx", "https://www.elfinanciero.com.mx/rss/ultimas-noticias.xml"], ["expansion.mx", "https://expansion.mx/rss"], ["elceo.com", "https://www.elceo.com/rss/"]], RU: [["The Moscow Times", "https://www.themoscowtimes.com/rss/news"], ["dtf.ru", "https://dtf.ru/rss"], ["daily.afisha.ru", "https://daily.afisha.ru/rss/"], ["holod.media", "https://holod.media/feed"]], PL: [["Notes from Poland", "https://notesfrompoland.com/feed/"], ["fakt.pl", "https://www.fakt.pl/?rss"], ["defence24.pl", "https://defence24.pl/_rss"], ["wprost.pl", "https://www.wprost.pl/rss"]], NP: [["The Kathmandu Post", "https://kathmandupost.com/rss"], ["thetimesofnepal.com", "https://en.thetimesofnepal.com/feed/"], ["onlinekhabar.com", "https://english.onlinekhabar.com/feed"], ["khojsamachar.com", "https://khojsamachar.com/feed/"]], JM: [["Jamaica Gleaner", "https://jamaica-gleaner.com/feed/rss.xml"], ["jamaicaobserver.com", "https://www.jamaicaobserver.com/feed"]], FJ: [["Fiji Times", "https://www.fijitimes.com.fj/feed/"], ["Islands Business", "https://islandsbusiness.com/feed/"]], PG: [["Post-Courier", "https://www.postcourier.com.pg/feed/"]], CK: [["Cook Islands News", "https://www.cookislandsnews.com/feed/"]], SB: [["Solomon Star", "https://www.solomonstarnews.com/feed/"]], TO: [["Kaniva Tonga", "https://www.kanivatonga.co.nz/feed/"]], TL: [["Tatoli", "https://en.tatoli.tl/feed/"]], UG: [["Daily Monitor", "https://www.monitor.co.ug/uganda/rss.xml"], ["independent.co.ug", "https://www.independent.co.ug/africa/feed/"]], ZW: [["The Herald", "https://www.herald.co.zw/feed/"], ["New Zimbabwe", "https://www.newzimbabwe.com/feed/"]], ZM: [["Lusaka Times", "https://www.lusakatimes.com/feed/"]], NA: [["The Namibian", "https://www.namibian.com.na/feed/"]], MW: [["Nyasa Times", "https://www.nyasatimes.com/feed/"]], SD: [["Sudan Tribune", "https://sudantribune.com/feed/"]], CM: [["Journal du Cameroun", "https://www.journalducameroun.com/en/feed/"]], LY: [["Libya Herald", "https://libyaherald.com/feed/"]], MZ: [["Club of Mozambique", "https://clubofmozambique.com/feed/"], ["aimnews.org", "https://aimnews.org/search/afri/feed/rss2/"]], SN: [["Agence de Presse S\xE9n\xE9galaise", "https://aps.sn/feed/"]], TN: [["Tunisie Num\xE9rique", "https://www.tunisienumerique.com/feed/"]], HT: [["The Haitian Times", "https://haitiantimes.com/feed/"]], AF: [["Khaama Press", "https://www.khaama.com/feed/"]], KZ: [["The Astana Times", "https://astanatimes.com/feed/"]], UZ: [["Gazeta.uz", "https://www.gazeta.uz/en/rss/"]], EG: [["Al-Masry Al-Youm", "https://www.egyptindependent.com/feed/"], ["Daily News Egypt", "https://www.dailynewsegypt.com/search/africa/feed/rss2/"], ["Sada El Balad", "https://www.elbalad.news/rss.aspx"], ["Mada Masr", "https://madamasr.com/en/feed"]], ER: [["awate.com", "https://awate.com/feed/"]], TZ: [["dailynews.co.tz", "https://dailynews.co.tz/feed/"], ["Quartz", "https://qz.com/africa/feed"], ["Bloomberg Media", "https://www.bloomberg.com/feed/africa/news.rss"], ["arushatimes.co.tz", "https://arushatimes.co.tz/feed"]], MA: [["hespress.com", "https://en.hespress.com/africa/feed"], ["moroccoworldnews.com", "https://www.moroccoworldnews.com/feed"], ["agadir24.info", "https://agadir24.info/feed"], ["al3omk.com", "https://al3omk.com/feed"]], MG: [["2424.mg", "https://2424.mg/search/afri/feed/rss2/"]], LS: [["sundayexpress.co.ls", "https://sundayexpress.co.ls/?s=africa&feed=rss2"]], GH: [["3news.com", "https://3news.com/feed/"], ["adomonline.com", "https://www.adomonline.com/feed/"], ["angelonline.com.gh", "https://angelonline.com.gh/feed/"], ["asaaseradio.com", "https://www.asaaseradio.com/feed/"]], CI: [["aip.ci", "https://www.aip.ci/search/afri/feed/rss2/"]], CV: [["anacao.cv", "https://www.anacao.cv/search/afri/feed/rss2/"]], AL: [["abcnews.al", "https://abcnews.al/feed/"], ["balkanweb.com", "https://www.balkanweb.com/feed/"], ["boldnews.al", "https://boldnews.al/feed/"], ["bota.al", "https://bota.al/feed/"]], DZ: [["Groupe Le Monde", "https://www.nouvelobs.com/algerie/rss.xml"], ["Radio France", "https://www.franceinfo.fr/monde/afrique/algerie.rss"], ["RMC Media", "https://www.bfmtv.com/rss/international/afrique/algerie/"], ["Artemis", "https://www.lepoint.fr/arc/outboundfeeds/rss/tags_slug/algerie/"]], MV: [["atolltimes.mv", "https://atolltimes.mv/feed"]], IT: [["Today", "https://www.today.it/rss/channels/europa/"], ["asianews.it", "https://www.asianews.it/en.xml"], ["eunews.it", "https://www.eunews.it/en/feed/"], ["BuoneNotizie", "https://www.buonenotizie.it/feed/"]], BT: [["bbs.bt", "https://www.bbs.bt/feed/"], ["dailybhutan.com", "https://www.dailybhutan.com/rss"]], KH: [["cambodiadaily.com", "https://english.cambodiadaily.com/feed/"], ["cen.com.kh", "https://cen.com.kh/feed"], ["b2b-cambodia.com", "https://www.b2b-cambodia.com/feed/"], ["bayontv.com.kh", "https://bayontv.com.kh/feed/"]], MO: [["macaudailytimes.com.mo", "https://macaudailytimes.com.mo/feed"], ["hojemacau.com.mo", "https://hojemacau.com.mo/feed/"], ["jtm.com.mo", "https://jtm.com.mo/feed/"], ["macaucloser.com", "https://macaucloser.com/feed/"]], LA: [["laotiantimes.com", "https://laotiantimes.com/feed/"]], AT: [["diepresse.com", "https://www.diepresse.com/rss"], ["exxpress.at", "https://exxpress.at/rss"], ["falter.at", "https://www.falter.at/rss"], ["derennstaler.at", "https://www.derennstaler.at/rss.xml"]], BG: [["actualno.com", "https://www.actualno.com/rss/europe"], ["24chasa.bg", "https://www.24chasa.bg/rss"], ["banker.bg", "https://banker.bg/rss"], ["blitz.bg", "https://blitz.bg/rss"]], TT: [["ebuzztt.com", "https://ebuzztt.com/feed/"]], VC: [["iwnsvg.com", "https://www.iwnsvg.com/feed/"]], KN: [["wicnews.com", "https://wicnews.com/feed"], ["winnmediaskn.com", "https://www.winnmediaskn.com/feed/"]], BB: [["cananewsonline.com", "https://cananewsonline.com/main/feed/"], ["barbadostoday.bb", "https://barbadostoday.bb/category/regional/feed/"], ["nationnews.com", "https://nationnews.com/category/regional/feed/"], ["cbc.bb", "https://www.cbc.bb/category/news/caribbean-news/feed/"]], BS: [["thenassauguardian.com", "https://www.thenassauguardian.com/search/?f=rss&t=article&c=search&l=50&s=start_time&sd=desc"], ["ournews.bs", "https://ournews.bs/articles/regional/feed/"]], AG: [["antigua.news", "https://antigua.news/caribbean/feed/"]], LC: [["stluciachronicle.com", "https://stluciachronicle.com/category/caribbean-news/feed/"]], NI: [["confidencial.digital", "https://confidencial.digital/feed/"]], SV: [["elsalvadortimes.com", "https://elsalvadortimes.com/rss"]], EC: [["elcomercio.com", "https://www.elcomercio.com/feed/"]], DO: [["elnacional.com", "https://www.elnacional.com/feed/"], ["correo.elbrifin.com", "https://correo.elbrifin.com/rss"], ["almomento.net", "https://almomento.net/feed/"], ["deultimominuto.net", "https://deultimominuto.net/feed/"]], CU: [["granma.cu", "https://www.granma.cu/feed"]], GT: [["prensalibre.com", "https://www.prensalibre.com/feed/#"]], CL: [["biobiochile.cl", "https://www.biobiochile.cl/static/feed-rss"], ["cooperativa.cl", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss____1.xml"], ["cambio21.cl", "https://cambio21.cl/rss"], ["ciperchile.cl", "https://www.ciperchile.cl/feed/"]], HN: [["laprensa.hn", "https://www.laprensa.hn/rss/portada"], ["elheraldo.hn", "https://www.elheraldo.hn/rss/portada.xml"]], PY: [["abc.com.py", "https://www.abc.com.py/arc/outboundfeeds/rss/?outputType=xml"]], PE: [["elcomercio.pe", "https://elcomercio.pe/arc/outboundfeeds/rss/?outputType=xml"], ["canaln.pe", "https://canaln.pe/feed"], ["actualidadambiental.pe", "https://www.actualidadambiental.pe/feed/"], ["caretas.pe", "https://www.caretas.pe/feed/"]], BO: [["eldeber.com.bo", "https://www.eldeber.com.bo/rss/ultimas-noticias.xml"]], PA: [["prensa.com", "https://www.prensa.com/arc/outboundfeeds/rss/?outputType=xml"]], PR: [["elnuevodia.com", "https://www.elnuevodia.com/arc/outboundfeeds/rss/category/noticias/locales/?outputType=xml"]], CN: [["36Kr", "https://36kr.com/feed"], ["IT Home", "https://www.ithome.com/rss/"], ["app.chinaz.com", "https://app.chinaz.com/?app=rss"], ["news.baidu.com", "https://news.baidu.com/n?cmd=1&class=civilnews&tn=rss"]], HR: [["bug.hr", "https://www.bug.hr/rss"], ["index.hr", "https://www.index.hr/rss"], ["dalmacijadanas.hr", "https://www.dalmacijadanas.hr/feed/"], ["jutarnji.hr", "https://www.jutarnji.hr/feed"]], CY: [["detaykibris.com", "https://www.detaykibris.com/rss"], ["cyprus-mail.com", "https://cyprus-mail.com/feed"], ["24h.com.cy", "https://24h.com.cy/feed/"], ["gundemkibris.com", "https://www.gundemkibris.com/rss"]], CZ: [["tvorimevropu.cz", "https://tvorimevropu.cz/feed/"], ["update-eu.cz", "https://update-eu.cz/feed/"], ["hn.cz", "https://hn.cz/?m=rss"], ["ct24.ceskatelevize.cz", "https://ct24.ceskatelevize.cz/rss"]], DK: [["borsen.dk", "https://borsen.dk/rss"], ["broen-danmark.dk", "https://broen-danmark.dk/feed"], ["denkorteavis.dk", "https://denkorteavis.dk/feed"], ["computerworld.dk", "https://www.computerworld.dk/rss/all"]], CD: [["acpcongo.com", "https://acpcongo.com/feed"], ["actualite.cd", "https://actualite.cd/feed"], ["beto.cd", "https://beto.cd/feed/"], ["capsud.net", "https://capsud.net/feed/"]], EE: [["\xC4rip\xE4ev", "https://www.aripaev.ee/rss"], ["ERR News", "https://www.err.ee/rss"], ["Postimees", "https://www.postimees.ee/rss"], ["Yleisradio (YLE)", "https://yle.fi/rss/t/18-193572/fi"]], HU: [["Daily News Hungary", "https://dailynewshungary.com/feed/"], ["168.hu", "https://168.hu/rss"], ["24.hu", "https://24.hu/rss"], ["atlatszo.hu", "https://atlatszo.hu/rss"]], LV: [["baltictimes.com", "https://www.baltictimes.com/rss/"], ["1188.lv", "https://www.1188.lv/rss"], ["apollo.lv", "https://www.apollo.lv/rss"], ["bb.lv", "https://bb.lv/rss"]], SK: [["eubrief.sme.sk", "https://eubrief.sme.sk/rss"], ["europske.noviny.sk", "https://europske.noviny.sk/feed/"], ["korzar.sme.sk", "https://korzar.sme.sk/rss"], ["euractiv.sk", "https://euractiv.sk/feed"]], SE: [["europaportalen.se", "https://www.europaportalen.se/rss.xml"], ["thelocal.com", "https://feeds.thelocal.com/rss/es"], ["alingsastidning.se", "https://www.alingsastidning.se/rss"], ["8sidor.se", "https://8sidor.se/feed"]], RO: [["adevarul.ro", "https://adevarul.ro/rss/stiri-externe/europa"], ["antena3.ro", "https://www.antena3.ro/rss"], ["capital.ro", "https://www.capital.ro/rss"], ["digi24.ro", "https://www.digi24.ro/rss"]], FI: [["Kauppalehti", "https://feeds.kauppalehti.fi/rss/main"], ["Suomen Kuvalehti", "https://suomenkuvalehti.fi/feed/"], ["Helsingin Sanomat", "https://www.hs.fi/rss/suomi.xml"], ["Ilta-Sanomat", "https://www.is.fi/rss/kotimaa.xml"]], GE: [["eng.ghn.ge", "https://www.eng.ghn.ge/rss"], ["abkhazeti.info", "https://www.abkhazeti.info/feed/"], ["ghn.ge", "https://www.ghn.ge/rss"], ["alia.ge", "https://www.alia.ge/feed/"]], GR: [["alphatv.gr", "https://www.alphatv.gr/rss"], ["aftodioikisi.gr", "https://www.aftodioikisi.gr/feed"], ["eleftherostypos.gr", "https://eleftherostypos.gr/feed"], ["dimokratia.gr", "https://www.dimokratia.gr/feed/"]], IS: [["24stundir.is", "https://24stundir.is/feed"], ["dv.is", "https://www.dv.is/feed/"], ["frettatiminn.is", "https://frettatiminn.is/feed/"], ["althingi.is", "https://www.althingi.is/rss.xml"]], IR: [["Middle East Monitor (MEMO)", "https://www.middleeastmonitor.com/search/iran/feed/rss2/"], ["irna.ir", "https://en.irna.ir/rss"], ["isna.ir", "https://en.isna.ir/rss"], ["mehrnews.com", "https://en.mehrnews.com/rss"]], XK: [["botasot.info", "https://www.botasot.info/rss"], ["gazetaexpress.com", "https://www.gazetaexpress.com/rss"], ["arbresh.info", "https://www.arbresh.info/feed/"], ["gazetablic.com", "https://gazetablic.com/feed"]], LT: [["lrt.lt", "https://www.lrt.lt/?rss"], ["15min.lt", "https://www.15min.lt/rss"], ["bernardinai.lt", "https://www.bernardinai.lt/feed/"], ["dainavoszodis.lt", "https://www.dainavoszodis.lt/feed/"]], MY: [["bharian.com.my", "https://www.bharian.com.my/feed"], ["hmetro.com.my", "https://www.hmetro.com.my/rap.xml"], ["nst.com.my", "https://www.nst.com.my/feed"], ["freemalaysiatoday.com", "https://www.freemalaysiatoday.com/feeds/rss/nation"]], MT: [["era.org.mt", "https://era.org.mt/rss"], ["bay.com.mt", "https://bay.com.mt/feed/"], ["gozonews.com", "https://gozonews.com/feed"], ["gwida.mt", "https://gwida.mt/feed"]], LB: [["An-Nahar", "https://www.annahar.com/rss"]], JO: [["Al Bawaba", "https://www.albawaba.com/rss/all"], ["The Jordan Times", "https://jordantimes.com/rss-feed/45"]], SY: [["Enab Baladi", "https://english.enabbaladi.net/feed/"], ["Syrian Arab News Agency (SANA)", "https://sana.sy/en/feed"]], KW: [["Arab Times", "https://www.arabtimesonline.com/rssfeed/0/"]], IQ: [["Iraqi News", "https://www.iraqinews.com/feed/"]], OM: [["Times of Oman", "https://timesofoman.com/feed"]], YE: [["Yemen News Agency Saba (Aden)", "https://www.sabanew.net/rss.php?lang=en"], ["aljawf-gov.com", "https://aljawf-gov.com/?feed=rss2"], ["abyan-time.net", "https://www.abyan-time.net/feed"], ["abyanmedia.com", "https://abyanmedia.com/feed"]], BH: [["Bahrain News Agency (BNA)", "https://www.bna.bh/en/GenerateRssFeed.aspx?categoryId=153"]], MD: [["bancamea.md", "https://bancamea.md/rss"], ["agrotv.md", "https://agrotv.md/feed/"], ["moldova1.md", "https://moldova1.md/rss"], ["cotidianul.md", "https://cotidianul.md/feed/"]], ME: [["pobjeda.me", "https://rss.pobjeda.me"], ["portalanalitika.me", "https://rss.portalanalitika.me"], ["aktuelno.me", "https://www.aktuelno.me/feed"], ["bizniscg.me", "https://bizniscg.me/feed/"]], MM: [["burmese.voanews.com", "https://burmese.voanews.com/api/"], ["burmese.kachinnews.com", "https://burmese.kachinnews.com/feed/"], ["dvb.no", "https://english.dvb.no/feed/"], ["kachinnews.com", "https://kachinnews.com/feed/"]], MK: [["24vesti.mk", "https://24vesti.mk/rss"], ["alfatv.mk", "https://alfatv.mk/rss"], ["alsatm.mk", "https://alsatm.mk/rss"], ["crnobelo.com", "https://crnobelo.com/rss"]], NO: [["dagbladet.no", "https://www.dagbladet.no/?lab_viewport=rss"], ["adressa.no", "https://adressa.no/rss"], ["aftenbladet.no", "https://www.aftenbladet.no/rss"], ["aktuelt.oslo.kommune.no", "https://aktuelt.oslo.kommune.no/rss"]], PS: [["The Intercept", "https://theintercept.com/feed/"], ["dropsitenews.com", "https://www.dropsitenews.com/feed"], ["pnn.ps", "https://english.pnn.ps/feed"], ["palinfo.com", "https://english.palinfo.com/feed/"]], PT: [["cmjornal.pt", "https://www.cmjornal.pt/rss"], ["iol.pt", "https://www.iol.pt/rss"], ["jornaldenegocios.pt", "https://www.jornaldenegocios.pt/rss"], ["record.pt", "https://www.record.pt/rss"]], RW: [["igihe.com", "https://en.igihe.com/feed"], ["amakuru.co.rw", "https://amakuru.co.rw/feed/"], ["amakurumashya.rw", "https://www.amakurumashya.rw/feed/"], ["imvahonshya.co.rw", "https://imvahonshya.co.rw/feed"]], RS: [["blic.rs", "https://www.blic.rs/rss/?categoryUuid=23bf4f02-399f-5ae3-a8d7-cfd81e4fc32d"], ["birnsrbija.rs", "https://birnsrbija.rs/feed/"], ["biznis.rs", "https://biznis.rs/feed/"], ["glasamerike.net", "https://www.glasamerike.net/api/"]], SI: [["24ur.com", "https://www.24ur.com/rss"], ["delo.si", "https://www.delo.si/rss"], ["ljnovice.si", "https://ljnovice.si/feed/"], ["n1info.si", "https://n1info.si/feed/"]], ES: [["El Salto", "https://www.elsaltodiario.com/general/feed"], ["eldiario.es", "https://www.eldiario.es/rss"], ["elperiodicodearagon.com", "https://www.elperiodicodearagon.com/rss/"], ["infolibre.es", "https://www.infolibre.es/rss/"]], CH: [["Aargauer Zeitung", "https://aargauerzeitung.ch/schweiz.rss"], ["blue News", "https://bluewin.ch/de/feed.xml"], ["Luzerner Zeitung", "https://luzernerzeitung.ch/schweiz.rss"], ["Neue Z\xFCrcher Zeitung", "https://nzz.ch/schweiz.rss"]], VE: [["armando.info", "https://armando.info/feed/"], ["contrapunto.com", "https://contrapunto.com/feed/"], ["cronica.uno", "https://cronica.uno/feed/"], ["descifrado.com", "https://www.descifrado.com/feed/"]] } };
 
 // settings.json
 var settings_default = {
@@ -41645,7 +41656,7 @@ var settings = {
   meaning: env.MEANING_DIR || `${env.HOME}/keyline-meaning`,
   /** Storms, floods, fires and more from GDACS, NASA and USGS, for the page "Earth now". */
   earth: env.EARTH !== "off",
-  /** A look once a day at the local news sites that phones read by themselves. */
+  /** The news sites of single towns, for "Near you". */
   local: env.LOCAL_SITES !== "off",
   wikipedia: env.WIKIPEDIA_API || "https://en.wikipedia.org/w/api.php",
   commons: env.COMMONS_API || "https://commons.wikimedia.org/w/api.php",
@@ -41823,8 +41834,8 @@ async function polite(url) {
     if (start > Date.now()) await pause(start - Date.now());
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(2e4) });
     if (res.status !== 429 && res.status !== 503 || tries >= 3) return res;
-    const wait2 = Number(res.headers.get("retry-after") ?? NaN);
-    next = Math.max(next, Date.now() + Math.min(20, Number.isFinite(wait2) ? wait2 : 3 * (tries + 1)) * 1e3);
+    const wait3 = Number(res.headers.get("retry-after") ?? NaN);
+    next = Math.max(next, Date.now() + Math.min(20, Number.isFinite(wait3) ? wait3 : 3 * (tries + 1)) * 1e3);
   }
 }
 async function wikimedia(base, params) {
@@ -42902,6 +42913,7 @@ function checkOpinion(raw, piece, dates, last) {
   if (taken) must.push(`This part is copied: "${taken}". Say it in your own words.`);
   if (must.length) return { problems: must };
   const points2 = (raw.points ?? []).map(tidy).filter((p) => wordCount(p) >= 4 && wordCount(p) <= 30 && !strangeNumbers(p, piece, dates).length && !copied(p, [piece]));
+  const main = tidy(raw.takeaway ?? ""), sound2 = wordCount(main) >= 5 && wordCount(main) <= 32 && !strangeNumbers(main, piece, dates).length && !copied(main, [piece]) && !summary2.includes(main.replace(/[.!]$/, ""));
   return {
     problems: [],
     ok: {
@@ -42909,6 +42921,7 @@ function checkOpinion(raw, piece, dates, last) {
       topic: raw.topic,
       headline,
       summary: summary2,
+      ...sound2 ? { takeaway: main } : {},
       keyline: realKeyline(summary2, raw.keyline),
       points: points2.slice(0, 3),
       words: cleanWords(raw.words, `${headline} ${summary2} ${points2.join(" ")}`, 2),
@@ -43070,6 +43083,7 @@ You get the headline and a short extract of one piece, sometimes in another lang
 The parts
 - headline: the main argument or subject in at most 12 words, only the first word and names with a capital letter.
 - summary: 35 to 70 words. What does it say, and why?
+- takeaway: the one thing to remember from the piece, in one plain sentence of 8 to 24 words. It says what the author concludes or wants, not only what the piece is about. Do not repeat the headline or a sentence of the summary.
 - keyline: the heart of the argument. Copy 5 to 15 words out of your summary, letter for letter, without the final full stop.
 - points: up to 3 reasons or examples it gives, one sentence each, at most 20 words. An empty list is fine.
 - words: up to 2 hard words that you used, each explained in at most 14 words.
@@ -43084,6 +43098,7 @@ The parts
     topic,
     headline: text2,
     summary: text2,
+    takeaway: text2,
     keyline: text2,
     points: list(text2),
     words,
@@ -43706,6 +43721,58 @@ ${a.summary}`, [a.published, at], go === 1);
   return ["opinion", "magazine"].flatMap((k) => takeTurns(out.filter((o) => o.kind === "Magazine" === (k === "magazine")), 3, settings.opinions));
 }
 
+// src/lib/takeaway.ts
+var CLAIMS = [
+  [/\b(must|should|ought to|needs? to|ha(s|ve) to|it(’|')?s time|it is time|(can(no|’|')t|cannot) afford|can no longer|had better|the least [\w ]{2,20}can do|(it is|it’s|has become|have become|are|is) (urgent|essential|vital|crucial|imperative|necessary|overdue))\b/i, 1],
+  [/\b(the|one|its|their|our|this) (real |main |key |true |big |bigg?est |greatest |central |wider |hard |simple |first |only |core |most \w+ )?(lesson|answer|solution|challenge|question|choice|danger|risk|problem|truth|reality|point|test|task|goal|priority|mistake|reason|message|cost|price|opportunity|threat|paradox|irony|trouble|conclusion|way forward|stakes?) (is|are|was|were|lies?|remains?|will|may|now)\b/i, 1],
+  [/\bwould (be (a |an |the )?(good|great|wise|better|best|wrong|foolish|mistake|enough|disaster|step)|help|allow|make|mean|give|leave)\b/i, 0.85],
+  [/\b(in short|ultimately|in the end|above all|in other words|what matters|that is why|the (only|best|surest) way|no longer|rather than|not (just|only|because)|depends? on|deserves?|demands?|requires?|responsibility)\b/i, 0.7],
+  [/\b(could|may|might|will|would|risks?|threatens?|means|shows?|proves?|suggests?|helps?|because|despite|although|even if|unless|more than|less than|too (much|many|few|little))\b/i, 0.4]
+];
+var FRAME = /\b(subscri(be|bers?|ption)|sign(ed)? up|log ?in|newsletter|cookies?|copyright|all rights reserved|read more|click here|follow us|whatsapp|advert(isement)?|e-?mail (us|address)|views? expressed|(this|the) (article|essay|piece|column|excerpt|commentary|op-ed|report) (was|is|has|first|originally|appear)|originally (published|appeared)|republish|is (a|an|the) ([\w-]+ ){0,6}(fellow|professor|columnist|writer|journalist|editor|author|lecturer|correspondent|director|analyst|reporter|researcher)\b|the (author|writer) (is|was|of|has)|getty images|photo(graph)? by|illustration by|support our|donat(e|ion))\b|https?:|www\.|@\w/i;
+var SPOKEN = /\b(said|says|told|asked|asks|added|adds|explained|recalled|according to|he|she) \b|[“"][^“”"]{30,400}[”"]/i;
+var OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|for (example|instance)|in fact|then),? +(?=\S)/i;
+var POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
+var cleanStart = (s) => {
+  const t = s.trim().replace(OPENER, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+function standsAlone(s, least = 7, most = 34) {
+  const n = wordCount(s);
+  return n >= least && n <= most && /^["“‘']?[\p{Lu}\d]/u.test(s) && /[.!]["”’']?$/.test(s) && !/\.\.\.|…|[[\]{}|<>]/.test(s) && !FRAME.test(s) && (s.match(/[“”"]/g)?.length ?? 0) % 2 === 0;
+}
+function claimOf(s) {
+  const n = wordCount(s), claim = CLAIMS.find(([re2]) => re2.test(s))?.[1] ?? 0;
+  return claim + (n >= 10 && n <= 26 ? 0.15 : n > 30 ? -0.15 : 0) - (SPOKEN.test(s) ? 0.55 : 0) - (POINTS_BACK.test(s) ? 0.6 : 0) - (/\b(I|my|me|I’m|I've|I’ve)\b/.test(s) ? 0.3 : 0) - (/\?/.test(s) ? 0.5 : 0) - ((s.match(/\d/g)?.length ?? 0) > 6 ? 0.25 : 0);
+}
+function quotable(list3, most = 40) {
+  return list3.flatMap((s, i) => {
+    if (s.length > 700) return [];
+    const bare2 = cleanStart(s), before = list3[i - 1], leans = POINTS_BACK.test(bare2) || wordCount(bare2) < 5;
+    if (!leans) return [{ text: s, at: i, whole: claimOf(bare2) }];
+    const both2 = before ? `${before} ${s}` : "";
+    if (!before || wordCount(both2) > most || POINTS_BACK.test(cleanStart(before))) return [{ text: s, at: i, whole: claimOf(bare2) }];
+    return [{ text: both2, at: i, whole: Math.max(claimOf(bare2) + (POINTS_BACK.test(bare2) ? 0.6 : 0), claimOf(cleanStart(before))) + 0.12 }];
+  });
+}
+function pointIn(summary2, headline) {
+  const head = new Set(tokens(headline)), list3 = sentences(summary2);
+  let best = "", most = -Infinity;
+  for (const { text: text4, at, whole: whole2 } of quotable(list3)) {
+    const t = tokens(text4), shared2 = t.filter((x) => head.has(x)).length;
+    const points2 = whole2 + Math.min(0.45, shared2 * 0.15) - at * 0.06 - (t.length && shared2 / t.length > 0.75 ? 0.5 : 0) - (FRAME.test(text4) ? 1 : 0) - (wordCount(text4) < 6 ? 0.4 : 0);
+    if (points2 > most) {
+      best = text4;
+      most = points2;
+    }
+  }
+  return best;
+}
+function without2(summary2, point) {
+  const bare2 = (x) => x.toLowerCase().replace(/[^\p{L}\d]/gu, ""), mine = /* @__PURE__ */ new Set([bare2(cleanStart(point)), ...sentences(point).map((x) => bare2(cleanStart(x)))]);
+  return sentences(summary2).filter((x) => !mine.has(bare2(cleanStart(x)))).join(" ");
+}
+
 // src/lib/address.ts
 var INSIDE = /(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|private|onion|arpa|\d+|0x[0-9a-f]*)$/i;
 function webLink(raw) {
@@ -43813,7 +43880,7 @@ function privacyPage() {
 <p>The stories you read and save, the words, topics and places you choose, the sites you add, your reminders and your settings are kept on your phone. We never see them. When you delete the app, they are deleted. If you back up your phone, the backup may contain them.</p>
 <h2>Your location</h2>
 <p>The app works without it. If you tap \u201CUse my location\u201D, your phone tells the app roughly where you are. The app looks for the nearest town on the phone itself and keeps only that town. Your position is never sent to us or to anyone else.</p>
-<p>The town is used for two things. A weather service is asked for the weather of the town. And your phone reads a few news sites of that area. You can type a city instead, choose another one, or tap \u201CForget it\u201D in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
+<p>The town is used for two things. A weather service is asked for the weather of the town. And the app loads the news of that area from this website; on a phone it may also read a few news sites there directly. You can type a city instead, choose another one, or tap \u201CForget it\u201D in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>
 <h2>What your phone downloads</h2>
 <p>To show the news and read it aloud, the app downloads text, photos and sound from the internet. As with any website, the servers that send them can see your IP address and the time. They are:</p>
 <p>GitHub, which hosts our news file, our copies of the photos and the recordings of the stories (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>). Wikimedia, when we have no copy of a photo (<a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">its privacy policy</a>). The US Geological Survey, when you open \u201CEarth now\u201D, and NASA and the disaster service GDACS when our news file cannot be reached. Open-Meteo or MET Norway, when you choose a place for its weather, and the US National Weather Service for places in the US. They get the position of the town, not yours. News sites: those of your area when you set your place, those you add yourself, and a wider list when our news file cannot be reached.</p>
@@ -43866,7 +43933,9 @@ function viewPage(o, ours) {
 ${top}
 <p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(", "))}</p>
 <h1 class="story">${esc(o.headline)}</h1>
-<p class="big">${esc(o.summary)}</p>
+${o.takeaway ? `<h2>Key takeaway</h2>
+<p class="big"><mark>${esc(o.quoted ? `\u201C${o.takeaway}\u201D` : o.takeaway)}</mark></p>
+` : ""}${o.quoted || !o.takeaway || without2(o.summary, o.takeaway) ? `<p class="big">${esc(o.quoted || !o.takeaway ? o.summary : without2(o.summary, o.takeaway))}</p>` : ""}
 <p><a class="open" href="${esc(webLink(o.url) ?? "../app/")}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
 <p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
 <p class="small">${esc(day2(o.publishedAt))}</p>`, { up: "../", head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut2(o.summary), void 0, ours) });
@@ -43905,197 +43974,13 @@ ${a.summary}`;
   return line.map((a) => state.facts[a.id]?.fact).filter((f) => !!f).slice(0, settings.facts);
 }
 
-// newsroom/src/pictures.ts
-import { mkdirSync as mkdirSync2, readdirSync, readFileSync as readFileSync5, rmSync as rmSync2, writeFileSync as writeFileSync3 } from "node:fs";
-import { join as join5 } from "node:path";
-
-// newsroom/src/net.ts
-async function bodyOf(res, most) {
-  const stop2 = async () => {
-    await res.body?.cancel().catch(() => {
-    });
-    throw new Error("Too big");
-  };
-  if (Number(res.headers.get("content-length") ?? 0) > most) return stop2();
-  const reader = res.body?.getReader(), parts2 = [];
-  for (let n = 0; reader; ) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    n += value.byteLength;
-    if (n > most) {
-      await reader.cancel().catch(() => {
-      });
-      throw new Error("Too big");
-    }
-    parts2.push(value);
-  }
-  return Buffer.concat(parts2);
-}
-async function getPublic(url, init = {}) {
-  let to = url;
-  for (let step = 0; step < 7; step++) {
-    if (!webLink(to)) throw new Error("Not a public address");
-    const res = await fetch(to, { ...init, redirect: "manual" });
-    const next2 = res.status >= 301 && res.status <= 308 && res.status !== 304 ? res.headers.get("location") : null;
-    if (!next2) return res;
-    await res.body?.cancel().catch(() => {
-    });
-    const goal = new URL(next2, to).href;
-    to = /^https:/i.test(to) ? goal.replace(/^http:/i, "https:") : goal;
-  }
-  throw new Error("Too many redirects");
-}
-var calm = (t) => t.replace(/\s+/g, " ").replace(/##\[/g, "# [").replace(/^\s*::/, ": :");
-
-// newsroom/src/pictures.ts
-var HOUR3 = 36e5;
-var FREE = /^(cc0|public domain|pdm?\b|cc[ -]by(-sa)?[ -]\d)/i;
-var NOT_FREE = /\b(nc|nd|noncommercial|noderivs|fair use)\b/i;
-var NO_PHOTO = /\b(maps?|locator|flag of|logo|coat of arms|diagram|charts?|graph|stamp|signature|banknote|icon|blank|scan(ned)?|poster|book ?cover|screenshot)\b/i;
-function photoFrom(p) {
-  const i = p?.imageinfo?.[0];
-  if (!i?.thumburl || i.mime !== "image/jpeg" || !(i.width >= 1e3)) return null;
-  const meta = (k) => plain(String(i.extmetadata?.[k]?.value ?? ""));
-  const license = meta("LicenseShortName"), shape3 = i.width / i.height;
-  if (!FREE.test(license) || NOT_FREE.test(license) || shape3 < 0.72 || shape3 > 2.8) return null;
-  const title = String(p.title ?? "").replace(/^File:/, "").replace(/\.jpe?g$/i, "").replace(/_/g, " ");
-  if (NO_PHOTO.test(title)) return null;
-  let credit = (meta("Attribution") || meta("Artist")).replace(/^(photo(graph)?( by)?:?|by|author:?)\s+/i, "").replace(/\s*\(talk.*$/i, "").trim();
-  if (!credit || /^unknown/i.test(credit)) credit = "Unknown photographer";
-  if (credit.length > 48) credit = `${credit.slice(0, 46).replace(/\s+\S*$/, "")}\u2026`;
-  const taken = +(/\b(1[89]\d\d|20\d\d)\b/.exec(meta("DateTimeOriginal"))?.[1] ?? NaN);
-  const url = String(i.thumburl).replace(/\?.*$/, "");
-  return {
-    title,
-    about: meta("ImageDescription").slice(0, 260),
-    ...taken ? { taken } : {},
-    look: url.replace(/\/\d+px-/, "/500px-"),
-    picture: { url, credit, license: license.replace(/^cc[ -]by/i, "CC BY").replace(/^public domain$/i, "public domain"), link: i.descriptionurl, focusY: shape3 < 1 ? 0.3 : 0.45 }
-  };
-}
-async function search2(words2, again = true) {
-  const j = await wikimedia(settings.commons, {
-    generator: "search",
-    gsrnamespace: "6",
-    gsrlimit: "12",
-    gsrsearch: `${words2} filemime:image/jpeg`,
-    prop: "imageinfo",
-    iiprop: "url|size|mime|extmetadata",
-    iiextmetadatafilter: "LicenseShortName|Artist|Attribution|ImageDescription|DateTimeOriginal",
-    iiextmetadatalanguage: "en",
-    iiurlwidth: "960"
-  });
-  const list3 = (j.query?.pages ?? []).sort((a, b2) => a.index - b2.index).map(photoFrom).filter((p) => !!p);
-  const w = words2.split(" ");
-  return list3.length || !again || w.length < 3 ? list3 : search2(w.slice(0, -1).join(" "), false);
-}
-async function candidates(searches, used) {
-  const out = /* @__PURE__ */ new Map();
-  for (const [i, words2] of searches.entries()) {
-    let n = 0;
-    for (const p of await search2(words2)) {
-      if (n >= (i ? 3 : 4)) break;
-      if (out.has(p.picture.link) || used.has(p.picture.link)) continue;
-      out.set(p.picture.link, p);
-      n++;
-    }
-  }
-  return [...out.values()];
-}
-async function download(url) {
-  const res = await polite(url);
-  if (!res.ok || !/^image\/jpeg/.test(res.headers.get("content-type") ?? "")) return null;
-  const data = await bodyOf(res, 3e6);
-  return data.length > 100 && data[0] === 255 && data[1] === 216 && data[2] === 255 ? data : null;
-}
-async function choose2(s, photos, claude, at) {
-  const seen = [];
-  for (const photo of photos) {
-    const data = await download(photo.look).catch(() => null);
-    if (data) seen.push({ photo, data });
-  }
-  if (!seen.length) return null;
-  const safe2 = (t) => t.replace(/</g, "\u2039").replace(/>/g, "\u203A");
-  const { data: a } = await claude.ask(PHOTO, [{
-    role: "user",
-    content: [
-      { type: "text", text: `Today is ${new Date(at).toISOString().slice(0, 10)}.
-<story place="${safe2(s.place)}">
-${safe2(s.headline)}. ${safe2(s.summary)}
-</story>` },
-      ...seen.flatMap(({ photo: p2, data }, n) => [
-        { type: "text", text: `<photo n="${n}" taken="${p2.taken ?? "unknown"}">
-<title>${safe2(p2.title)}</title>
-<page>${safe2(p2.about)}</page>
-</photo>` },
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: data.toString("base64") } }
-      ])
-    ]
-  }]);
-  const p = seen[a.choice]?.photo;
-  if (!p) return null;
-  const focusY = Number.isFinite(a.focus) ? Math.min(0.92, Math.max(0.08, a.focus / 100)) : p.picture.focusY;
-  const caption = checkCaption(tidy(a.caption), `${p.title} ${p.about}`, p.taken, at);
-  return { ...p.picture, focusY, ...caption ? { caption } : {} };
-}
-async function addPictures(stories, claude, at, log2) {
-  const used = new Set(stories.map((s) => s.picture?.link).filter((l) => !!l));
-  const need = stories.filter((s) => !s.picture && s.photos?.length && (!s.looked || at - s.looked > 8 * HOUR3 && at - Date.parse(s.publishedAt) < 30 * HOUR3));
-  if (!need.length) return;
-  const stop2 = Date.now() + 9 * 6e4;
-  let found = 0, none = 0, trouble = "";
-  await inParallel(need, 4, async (s) => {
-    if (trouble || Date.now() > stop2) return;
-    try {
-      const photos = await candidates(s.photos, used);
-      const picture = photos.length ? await choose2(s, photos, claude, at) : null;
-      s.looked = at;
-      if (picture && !used.has(picture.link)) {
-        s.picture = picture;
-        used.add(picture.link);
-        found++;
-      } else none++;
-    } catch (e) {
-      if (e instanceof StopWriting) trouble = e.message;
-      else log2(`Photo for "${s.headline}": ${e.message}`);
-    }
-  });
-  log2(`Photos: found ${found} for ${need.length} stories, ${none} get a drawing${trouble ? `. Stopped: ${trouble}` : ""}`);
-}
-async function copyPictures(stories, log2) {
-  const dir = join5(settings.cache, "pictures"), files = /* @__PURE__ */ new Map();
-  mkdirSync2(dir, { recursive: true });
-  const own2 = !/YOURNAME/i.test(settings.site);
-  const get = async (name, url) => {
-    let data = null;
-    try {
-      data = readFileSync5(join5(dir, name));
-    } catch {
-    }
-    if (!data) {
-      data = await download(url).catch(() => null);
-      if (data) writeFileSync3(join5(dir, name), data);
-    }
-    if (data) files.set(name, data);
-    return !!data;
-  };
-  const out = [...stories];
-  if (own2) await inParallel(stories, 4, async (s, i) => {
-    const p = s.picture;
-    if (!p?.link || !/wikimedia\.org/.test(p.link)) return;
-    const id = hash(p.link), big = `${id}.jpg`, small = `${id}-s.jpg`;
-    const [a, b2] = [await get(big, p.url), await get(small, p.url.replace(/\/\d+px-/, "/330px-"))];
-    if (a) out[i] = { ...s, picture: { ...p, url: `${settings.site}/pictures/${big}`, back: p.url, ...b2 ? { small: `${settings.site}/pictures/${small}` } : {} } };
-  });
-  for (const f of readdirSync(dir)) if (!files.has(f)) rmSync2(join5(dir, f), { force: true });
-  if (files.size) log2(`Copied photos: ${files.size} files, ${Math.round([...files.values()].reduce((n, f) => n + f.length, 0) / 1e5) / 10} MB`);
-  return { files, stories: out };
-}
+// src/data/near.json
+var near_default = { local: [["KTLA", "US", "CA", 34, -118.2, "https://ktla.com/feed/"], ["KRON4", "US", "CA", 37.8, -122.4, "https://www.kron4.com/feed/"], ["FOX 5 San Diego", "US", "CA", 32.7, -117.2, "https://fox5sandiego.com/feed/"], ["FOX40", "US", "CA", 38.6, -121.5, "https://fox40.com/feed/"], ["KGET", "US", "CA", 35.4, -119, "https://www.kget.com/feed/"], ["Your Central Valley", "US", "CA", 36.8, -119.8, "https://www.yourcentralvalley.com/feed/"], ["The Mercury News", "US", "CA", 37.3, -121.9, "https://www.mercurynews.com/feed/"], ["San Jos\xE9 Spotlight", "US", "CA", 37.3, -121.9, "https://sanjosespotlight.com/feed/"], ["NBC Bay Area", "US", "CA", 37.3, -121.9, "https://www.nbcbayarea.com/feed/"], ["Tri-City Voice", "US", "CA", 37.5, -122, "https://tricityvoice.com/feed/"], ["East Bay Times", "US", "CA", 37.8, -122.3, "https://www.eastbaytimes.com/feed/"], ["The Oaklandside", "US", "CA", 37.8, -122.3, "https://oaklandside.org/feed/"], ["Berkeleyside", "US", "CA", 37.9, -122.3, "https://www.berkeleyside.org/feed/"], ["Local News Matters", "US", "CA", 37.8, -122.4, "https://localnewsmatters.org/feed/"], ["Mission Local", "US", "CA", 37.8, -122.4, "https://missionlocal.org/feed/"], ["ABC7 Bay Area", "US", "CA", 37.8, -122.4, "https://abc7news.com/feed/"], ["CBS Bay Area", "US", "CA", 37.8, -122.4, "https://www.cbsnews.com/latest/rss/local/sanfrancisco"], ["KQED", "US", "CA", 37.8, -122.4, "https://ww2.kqed.org/news/feed/"], ["SFGATE", "US", "CA", 37.8, -122.4, "https://www.sfgate.com/bayarea/feed/Bay-Area-News-429.php"], ["Palo Alto Online", "US", "CA", 37.4, -122.1, "https://www.paloaltoonline.com/feed/"], ["Pleasanton Weekly", "US", "CA", 37.7, -121.9, "https://www.pleasantonweekly.com/feed/"], ["Los Angeles Daily News", "US", "CA", 34, -118.2, "https://www.dailynews.com/feed/"], ["LAist", "US", "CA", 34, -118.2, "https://laist.com/index.rss"], ["ABC7 Los Angeles", "US", "CA", 34, -118.2, "https://abc7.com/feed/"], ["NBC Los Angeles", "US", "CA", 34, -118.2, "https://www.nbclosangeles.com/feed/"], ["The Orange County Register", "US", "CA", 33.8, -117.9, "https://www.ocregister.com/feed/"], ["Times of San Diego", "US", "CA", 32.7, -117.2, "https://timesofsandiego.com/feed/"], ["Voice of San Diego", "US", "CA", 32.7, -117.2, "https://voiceofsandiego.org/feed/"], ["NBC 7 San Diego", "US", "CA", 32.7, -117.2, "https://www.nbcsandiego.com/feed/"], ["KCRA", "US", "CA", 38.6, -121.5, "https://www.kcra.com/topstories-rss"], ["ABC10", "US", "CA", 38.6, -121.5, "https://www.abc10.com/feeds/syndication/rss/news/local"], ["ABC30", "US", "CA", 36.8, -119.8, "https://abc30.com/feed/"], ["KSBW", "US", "CA", 36.7, -121.7, "https://www.ksbw.com/topstories-rss"], ["KOIN", "US", "OR", 45.5, -122.7, "https://www.koin.com/feed/"], ["The Oregonian", "US", "OR", 45.5, -122.7, "https://www.oregonlive.com/arc/outboundfeeds/rss/?outputType=xml"], ["KGW", "US", "OR", 45.5, -122.7, "https://www.kgw.com/feeds/syndication/rss/news/local"], ["Oregon Capital Chronicle", "US", "OR", 44.9, -123, "https://oregoncapitalchronicle.com/feed/"], ["MyNorthwest", "US", "WA", 47.6, -122.3, "https://mynorthwest.com/feed/"], ["The Seattle Times", "US", "WA", 47.6, -122.3, "https://www.seattletimes.com/seattle-news/feed/"], ["KING 5", "US", "WA", 47.6, -122.3, "https://www.king5.com/feeds/syndication/rss/news/local"], ["Washington State Standard", "US", "WA", 47, -122.9, "https://washingtonstatestandard.com/feed/"], ["The Spokesman-Review", "US", "WA", 47.7, -117.4, "https://www.spokesman.com/feeds/stories/"], ["KTAR News", "US", "AZ", 33.5, -112.1, "https://ktar.com/feed/"], ["Arizona Mirror", "US", "AZ", 33.5, -112.1, "https://azmirror.com/feed/"], ["12News", "US", "AZ", 33.5, -112.1, "https://www.12news.com/feeds/syndication/rss/news/local"], ["Arizona's Family", "US", "AZ", 33.5, -112.1, "https://www.azfamily.com/arc/outboundfeeds/rss/?outputType=xml"], ["Arizona Daily Star", "US", "AZ", 32.2, -110.9, "https://tucson.com/search/?f=rss&t=article&c=news/local&l=50&s=start_time&sd=desc"], ["ABC4 Utah", "US", "UT", 40.8, -111.9, "https://www.abc4.com/feed/"], ["KSL", "US", "UT", 40.8, -111.9, "https://www.ksl.com/rss/news"], ["The Salt Lake Tribune", "US", "UT", 40.8, -111.9, "https://www.sltrib.com/arc/outboundfeeds/rss/?outputType=xml"], ["FOX31 Denver", "US", "CO", 39.7, -105, "https://kdvr.com/feed/"], ["FOX21 News", "US", "CO", 38.8, -104.8, "https://www.fox21news.com/feed/"], ["WesternSlopeNow", "US", "CO", 39.1, -108.5, "https://www.westernslopenow.com/feed/"], ["The Denver Post", "US", "CO", 39.7, -105, "https://www.denverpost.com/feed/"], ["The Colorado Sun", "US", "CO", 39.7, -105, "https://coloradosun.com/feed/"], ["9NEWS", "US", "CO", 39.7, -105, "https://www.9news.com/feeds/syndication/rss/news/local"], ["8 News Now", "US", "NV", 36.2, -115.1, "https://www.8newsnow.com/feed/"], ["Las Vegas Review-Journal", "US", "NV", 36.2, -115.1, "https://www.reviewjournal.com/feed/"], ["Nevada Current", "US", "NV", 36.2, -115.1, "https://nevadacurrent.com/feed/"], ["This Is Reno", "US", "NV", 39.5, -119.8, "https://thisisreno.com/feed/"], ["KRQE", "US", "NM", 35.1, -106.7, "https://www.krqe.com/feed/"], ["Source New Mexico", "US", "NM", 35.7, -105.9, "https://sourcenm.com/feed/"], ["KOAT", "US", "NM", 35.1, -106.7, "https://www.koat.com/topstories-rss"], ["KXAN", "US", "TX", 30.3, -97.7, "https://www.kxan.com/feed/"], ["CW39 Houston", "US", "TX", 29.8, -95.4, "https://cw39.com/feed/"], ["CW33", "US", "TX", 32.8, -96.8, "https://cw33.com/feed/"], ["KTSM", "US", "TX", 31.8, -106.5, "https://www.ktsm.com/feed/"], ["ValleyCentral", "US", "TX", 26.2, -98.2, "https://www.valleycentral.com/feed/"], ["EverythingLubbock", "US", "TX", 33.6, -101.9, "https://www.everythinglubbock.com/feed/"], ["MyHighPlains", "US", "TX", 35.2, -101.8, "https://www.myhighplains.com/feed/"], ["KETK", "US", "TX", 32.4, -95.3, "https://www.ketk.com/feed/"], ["Click2Houston", "US", "TX", 29.8, -95.4, "https://www.click2houston.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["KHOU 11", "US", "TX", 29.8, -95.4, "https://www.khou.com/feeds/syndication/rss/news/local"], ["Houston Public Media", "US", "TX", 29.8, -95.4, "https://www.houstonpublicmedia.org/feed/"], ["NBC DFW", "US", "TX", 32.8, -96.8, "https://www.nbcdfw.com/feed/"], ["WFAA", "US", "TX", 32.8, -96.8, "https://www.wfaa.com/feeds/syndication/rss/news/local"], ["Fort Worth Report", "US", "TX", 32.7, -97.3, "https://fortworthreport.org/feed/"], ["KSAT", "US", "TX", 29.4, -98.5, "https://www.ksat.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["San Antonio Report", "US", "TX", 29.4, -98.5, "https://sanantonioreport.org/feed/"], ["KVUE", "US", "TX", 30.3, -97.7, "https://www.kvue.com/feeds/syndication/rss/news/local"], ["KFOR", "US", "OK", 35.5, -97.5, "https://kfor.com/feed/"], ["KOCO", "US", "OK", 35.5, -97.5, "https://www.koco.com/topstories-rss"], ["Tulsa World", "US", "OK", 36.1, -96, "https://tulsaworld.com/search/?f=rss&t=article&c=news/local&l=50&s=start_time&sd=desc"], ["KARK", "US", "AR", 34.8, -92.3, "https://www.kark.com/feed/"], ["THV11", "US", "AR", 34.8, -92.3, "https://www.thv11.com/feeds/syndication/rss/news/local"], ["Arkansas Advocate", "US", "AR", 34.8, -92.3, "https://arkansasadvocate.com/feed/"], ["WGNO", "US", "LA", 29.9, -90.1, "https://wgno.com/feed/"], ["BRProud", "US", "LA", 30.4, -91.2, "https://www.brproud.com/feed/"], ["KTAL", "US", "LA", 32.5, -93.8, "https://www.ktalnews.com/feed/"], ["NOLA.com", "US", "LA", 29.9, -90.1, "https://www.nola.com/search/?f=rss&t=article&c=news&l=50&s=start_time&sd=desc"], ["WDSU", "US", "LA", 29.9, -90.1, "https://www.wdsu.com/topstories-rss"], ["Louisiana Illuminator", "US", "LA", 30.4, -91.2, "https://lailluminator.com/feed/"], ["WJTV", "US", "MS", 32.3, -90.2, "https://www.wjtv.com/feed/"], ["WAPT", "US", "MS", 32.3, -90.2, "https://www.wapt.com/topstories-rss"], ["Mississippi Today", "US", "MS", 32.3, -90.2, "https://mississippitoday.org/feed/"], ["WKRG", "US", "AL", 30.7, -88, "https://www.wkrg.com/feed/"], ["WHNT", "US", "AL", 34.7, -86.6, "https://whnt.com/feed/"], ["CBS 42", "US", "AL", 33.5, -86.8, "https://www.cbs42.com/feed/"], ["WVTM 13", "US", "AL", 33.5, -86.8, "https://www.wvtm13.com/topstories-rss"], ["AL.com", "US", "AL", 33.5, -86.8, "https://www.al.com/arc/outboundfeeds/rss/?outputType=xml"], ["Alabama Reflector", "US", "AL", 32.4, -86.3, "https://alabamareflector.com/feed/"], ["WKRN", "US", "TN", 36.2, -86.8, "https://www.wkrn.com/feed/"], ["WREG", "US", "TN", 35.1, -90, "https://wreg.com/feed/"], ["WATE", "US", "TN", 36, -83.9, "https://www.wate.com/feed/"], ["WBIR", "US", "TN", 36, -83.9, "https://www.wbir.com/feeds/syndication/rss/news/local"], ["Nashville Banner", "US", "TN", 36.2, -86.8, "https://nashvillebanner.com/feed/"], ["WSMV 4", "US", "TN", 36.2, -86.8, "https://www.wsmv.com/arc/outboundfeeds/rss/?outputType=xml"], ["Action News 5", "US", "TN", 35.1, -90, "https://www.actionnews5.com/arc/outboundfeeds/rss/?outputType=xml"], ["FOX 56 News", "US", "KY", 38, -84.5, "https://fox56news.com/feed/"], ["WLKY", "US", "KY", 38.3, -85.8, "https://www.wlky.com/topstories-rss"], ["WHAS11", "US", "KY", 38.3, -85.8, "https://www.whas11.com/feeds/syndication/rss/news/local"], ["WFLA", "US", "FL", 27.9, -82.5, "https://www.wfla.com/feed/"], ["MyPanhandle", "US", "FL", 30.2, -85.7, "https://www.mypanhandle.com/feed/"], ["WSVN", "US", "FL", 25.8, -80.2, "https://wsvn.com/feed/"], ["NBC 6 South Florida", "US", "FL", 25.8, -80.2, "https://www.nbcmiami.com/feed/"], ["Local 10", "US", "FL", 25.8, -80.2, "https://www.local10.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["South Florida Sun Sentinel", "US", "FL", 26.1, -80.1, "https://www.sun-sentinel.com/feed/"], ["ClickOrlando", "US", "FL", 28.5, -81.4, "https://www.clickorlando.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["WESH 2", "US", "FL", 28.5, -81.4, "https://www.wesh.com/topstories-rss"], ["News4JAX", "US", "FL", 30.3, -81.7, "https://www.news4jax.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["WPBF 25", "US", "FL", 26.7, -80, "https://www.wpbf.com/topstories-rss"], ["Florida Phoenix", "US", "FL", 30.4, -84.3, "https://floridaphoenix.com/feed/"], ["10 Tampa Bay", "US", "FL", 27.9, -82.5, "https://www.wtsp.com/feeds/syndication/rss/news/local"], ["WSAV", "US", "GA", 32.1, -81.1, "https://www.wsav.com/feed/"], ["WRBL", "US", "GA", 32.5, -85, "https://www.wrbl.com/feed/"], ["WJBF", "US", "GA", 33.5, -82, "https://www.wjbf.com/feed/"], ["11Alive", "US", "GA", 33.8, -84.4, "https://www.11alive.com/feeds/syndication/rss/news/local"], ["Atlanta News First", "US", "GA", 33.8, -84.4, "https://www.atlantanewsfirst.com/arc/outboundfeeds/rss/?outputType=xml"], ["Rough Draft Atlanta", "US", "GA", 33.8, -84.4, "https://roughdraftatlanta.com/feed/"], ["Count on News 2", "US", "SC", 32.8, -79.9, "https://www.counton2.com/feed/"], ["WSPA", "US", "SC", 34.9, -82.4, "https://www.wspa.com/feed/"], ["WLTX", "US", "SC", 34, -81, "https://www.wltx.com/feeds/syndication/rss/news/local"], ["Queen City News", "US", "NC", 35.2, -80.8, "https://www.qcnews.com/feed/"], ["CBS17", "US", "NC", 35.8, -78.6, "https://www.cbs17.com/feed/"], ["FOX8", "US", "NC", 36.1, -79.8, "https://myfox8.com/feed/"], ["WBTV", "US", "NC", 35.2, -80.8, "https://www.wbtv.com/arc/outboundfeeds/rss/?outputType=xml"], ["ABC11", "US", "NC", 35.8, -78.6, "https://abc11.com/feed/"], ["NC Newsline", "US", "NC", 35.8, -78.6, "https://ncnewsline.com/feed/"], ["Port City Daily", "US", "NC", 34.2, -77.9, "https://portcitydaily.com/feed/"], ["WAVY", "US", "VA", 36.9, -76.3, "https://www.wavy.com/feed/"], ["WRIC", "US", "VA", 37.5, -77.5, "https://www.wric.com/feed/"], ["WFXR", "US", "VA", 37.3, -79.9, "https://www.wfxrtv.com/feed/"], ["13News Now", "US", "VA", 36.9, -76.3, "https://www.13newsnow.com/feeds/syndication/rss/news/local"], ["Virginia Mercury", "US", "VA", 37.5, -77.5, "https://virginiamercury.com/feed/"], ["Cardinal News", "US", "VA", 37.3, -79.9, "https://cardinalnews.org/feed/"], ["DC News Now", "US", "DC", 38.9, -77, "https://www.dcnewsnow.com/feed/"], ["WTOP", "US", "DC", 38.9, -77, "https://wtop.com/feed/"], ["NBC4 Washington", "US", "DC", 38.9, -77, "https://www.nbcwashington.com/feed/"], ["WUSA9", "US", "DC", 38.9, -77, "https://www.wusa9.com/feeds/syndication/rss/news/local"], ["Maryland Matters", "US", "MD", 39.3, -76.6, "https://marylandmatters.org/feed/"], ["WBAL-TV", "US", "MD", 39.3, -76.6, "https://www.wbaltv.com/topstories-rss"], ["The Baltimore Sun", "US", "MD", 39.3, -76.6, "https://www.baltimoresun.com/feed/"], ["WOWK", "US", "WV", 38.4, -81.6, "https://www.wowktv.com/feed/"], ["abc27", "US", "PA", 40.3, -76.9, "https://www.abc27.com/feed/"], ["PHL17", "US", "PA", 40, -75.2, "https://phl17.com/feed/"], ["YourErie", "US", "PA", 42.1, -80.1, "https://www.yourerie.com/feed/"], ["PAHomepage", "US", "PA", 41.4, -75.7, "https://www.pahomepage.com/feed/"], ["NBC10 Philadelphia", "US", "PA", 40, -75.2, "https://www.nbcphiladelphia.com/feed/"], ["6abc", "US", "PA", 40, -75.2, "https://6abc.com/feed/"], ["WHYY", "US", "PA", 40, -75.2, "https://whyy.org/feed/"], ["Billy Penn", "US", "PA", 40, -75.2, "https://billypenn.com/feed/"], ["WTAE", "US", "PA", 40.4, -80, "https://www.wtae.com/topstories-rss"], ["TribLive", "US", "PA", 40.4, -80, "https://triblive.com/feed/"], ["PublicSource", "US", "PA", 40.4, -80, "https://www.publicsource.org/feed/"], ["WGAL", "US", "PA", 40, -76.3, "https://www.wgal.com/topstories-rss"], ["Penn Capital-Star", "US", "PA", 40.3, -76.9, "https://penncapital-star.com/feed/"], ["PIX11", "US", "NY", 40.7, -74, "https://pix11.com/feed/"], ["NEWS10", "US", "NY", 42.6, -73.8, "https://www.news10.com/feed/"], ["RochesterFirst", "US", "NY", 43.1, -77.6, "https://www.rochesterfirst.com/feed/"], ["LocalSYR", "US", "NY", 43, -76.2, "https://www.localsyr.com/feed/"], ["WIVB", "US", "NY", 42.9, -78.9, "https://www.wivb.com/feed/"], ["Gothamist", "US", "NY", 40.7, -74, "https://gothamist.com/feed"], ["amNewYork", "US", "NY", 40.7, -74, "https://www.amny.com/feed/"], ["THE CITY", "US", "NY", 40.7, -74, "https://www.thecity.nyc/feed/"], ["NBC New York", "US", "NY", 40.7, -74, "https://www.nbcnewyork.com/feed/"], ["ABC7 New York", "US", "NY", 40.7, -74, "https://abc7ny.com/feed/"], ["Syracuse.com", "US", "NY", 43, -76.2, "https://www.syracuse.com/arc/outboundfeeds/rss/?outputType=xml"], ["NJ Spotlight News", "US", "NJ", 40.7, -74.2, "https://www.njspotlightnews.org/feed/"], ["NJ.com", "US", "NJ", 40.7, -74.2, "https://www.nj.com/arc/outboundfeeds/rss/?outputType=xml"], ["New Jersey Monitor", "US", "NJ", 40.2, -74.7, "https://newjerseymonitor.com/feed/"], ["Spotlight Delaware", "US", "DE", 39.8, -75.5, "https://spotlightdelaware.org/feed/"], ["WTNH", "US", "CT", 41.3, -72.9, "https://www.wtnh.com/feed/"], ["NBC Connecticut", "US", "CT", 41.8, -72.7, "https://www.nbcconnecticut.com/feed/"], ["CT Mirror", "US", "CT", 41.8, -72.7, "https://ctmirror.org/feed/"], ["WPRI", "US", "RI", 41.8, -71.4, "https://www.wpri.com/feed/"], ["Rhode Island Current", "US", "RI", 41.8, -71.4, "https://rhodeislandcurrent.com/feed/"], ["WWLP", "US", "MA", 42.1, -72.6, "https://www.wwlp.com/feed/"], ["Universal Hub", "US", "MA", 42.4, -71.1, "https://www.universalhub.com/rss.xml"], ["Boston.com", "US", "MA", 42.4, -71.1, "https://www.boston.com/feed/"], ["WCVB", "US", "MA", 42.4, -71.1, "https://www.wcvb.com/topstories-rss"], ["NBC10 Boston", "US", "MA", 42.4, -71.1, "https://www.nbcboston.com/feed/"], ["7News Boston", "US", "MA", 42.4, -71.1, "https://whdh.com/feed/"], ["MassLive", "US", "MA", 42.1, -72.6, "https://www.masslive.com/arc/outboundfeeds/rss/?outputType=xml"], ["MyChamplainValley", "US", "VT", 44.5, -73.2, "https://www.mychamplainvalley.com/feed/"], ["VTDigger", "US", "VT", 44.5, -73.2, "https://vtdigger.org/feed/"], ["New Hampshire Bulletin", "US", "NH", 43.2, -71.5, "https://newhampshirebulletin.com/feed/"], ["WMUR", "US", "NH", 43, -71.5, "https://www.wmur.com/topstories-rss"], ["The Maine Monitor", "US", "ME", 43.7, -70.3, "https://themainemonitor.org/feed/"], ["WMTW", "US", "ME", 43.7, -70.3, "https://www.wmtw.com/topstories-rss"], ["Portland Press Herald", "US", "ME", 43.7, -70.3, "https://www.pressherald.com/feed/"], ["Bangor Daily News", "US", "ME", 44.8, -68.8, "https://www.bangordailynews.com/feed/"], ["FOX 8 Cleveland", "US", "OH", 41.5, -81.7, "https://fox8.com/feed/"], ["NBC4", "US", "OH", 40, -83, "https://www.nbc4i.com/feed/"], ["WDTN", "US", "OH", 39.8, -84.2, "https://www.wdtn.com/feed/"], ["WKBN", "US", "OH", 41.1, -80.7, "https://www.wkbn.com/feed/"], ["Cleveland.com", "US", "OH", 41.5, -81.7, "https://www.cleveland.com/arc/outboundfeeds/rss/?outputType=xml"], ["Signal Cleveland", "US", "OH", 41.5, -81.7, "https://signalcleveland.org/feed/"], ["WLWT", "US", "OH", 39.1, -84.5, "https://www.wlwt.com/topstories-rss"], ["FOX19", "US", "OH", 39.1, -84.5, "https://www.fox19.com/arc/outboundfeeds/rss/?outputType=xml"], ["10TV", "US", "OH", 40, -83, "https://www.10tv.com/feeds/syndication/rss/news/local"], ["Ohio Capital Journal", "US", "OH", 40, -83, "https://ohiocapitaljournal.com/feed/"], ["WTOL 11", "US", "OH", 41.7, -83.6, "https://www.wtol.com/feeds/syndication/rss/news/local"], ["WOOD TV8", "US", "MI", 43, -85.7, "https://www.woodtv.com/feed/"], ["WLNS", "US", "MI", 42.7, -84.6, "https://www.wlns.com/feed/"], ["ClickOnDetroit", "US", "MI", 42.3, -83, "https://www.clickondetroit.com/arc/outboundfeeds/rss/category/news/?outputType=xml"], ["BridgeDetroit", "US", "MI", 42.3, -83, "https://www.bridgedetroit.com/feed/"], ["Michigan Advance", "US", "MI", 42.7, -84.6, "https://michiganadvance.com/feed/"], ["MLive", "US", "MI", 43, -85.7, "https://www.mlive.com/arc/outboundfeeds/rss/?outputType=xml"], ["FOX59", "US", "IN", 39.8, -86.2, "https://fox59.com/feed/"], ["WANE", "US", "IN", 41.1, -85.1, "https://www.wane.com/feed/"], ["Eyewitness News", "US", "IN", 38, -87.6, "https://www.tristatehomepage.com/feed/"], ["Mirror Indy", "US", "IN", 39.8, -86.2, "https://mirrorindy.org/feed/"], ["WTHR", "US", "IN", 39.8, -86.2, "https://www.wthr.com/feeds/syndication/rss/news/local"], ["WGN", "US", "IL", 41.9, -87.7, "https://wgntv.com/feed/"], ["WCIA", "US", "IL", 40.1, -88.2, "https://www.wcia.com/feed/"], ["CIProud", "US", "IL", 40.7, -89.6, "https://www.centralillinoisproud.com/feed/"], ["Block Club Chicago", "US", "IL", 41.9, -87.7, "https://blockclubchicago.org/feed/"], ["NBC Chicago", "US", "IL", 41.9, -87.7, "https://www.nbcchicago.com/feed/"], ["ABC7 Chicago", "US", "IL", 41.9, -87.7, "https://abc7chicago.com/feed/"], ["Chicago Sun-Times", "US", "IL", 41.9, -87.7, "https://chicago.suntimes.com/rss/index.xml"], ["Capitol News Illinois", "US", "IL", 39.8, -89.6, "https://capitolnewsillinois.com/feed/"], ["WFRV", "US", "WI", 44.5, -88, "https://www.wearegreenbay.com/feed/"], ["WISN 12", "US", "WI", 43, -87.9, "https://www.wisn.com/topstories-rss"], ["Urban Milwaukee", "US", "WI", 43, -87.9, "https://urbanmilwaukee.com/feed/"], ["Wisconsin Examiner", "US", "WI", 43.1, -89.4, "https://wisconsinexaminer.com/feed/"], ["KSTP", "US", "MN", 45, -93.3, "https://kstp.com/feed/"], ["KARE 11", "US", "MN", 45, -93.3, "https://www.kare11.com/feeds/syndication/rss/news/local"], ["MinnPost", "US", "MN", 45, -93.3, "https://www.minnpost.com/feed/"], ["Pioneer Press", "US", "MN", 45, -93.3, "https://www.twincities.com/feed/"], ["WHO 13", "US", "IA", 41.6, -93.6, "https://who13.com/feed/"], ["OurQuadCities", "US", "IA", 41.5, -90.6, "https://www.ourquadcities.com/feed/"], ["KCCI", "US", "IA", 41.6, -93.6, "https://www.kcci.com/topstories-rss"], ["Iowa Capital Dispatch", "US", "IA", 41.6, -93.6, "https://iowacapitaldispatch.com/feed/"], ["FOX 2", "US", "MO", 38.6, -90.2, "https://fox2now.com/feed/"], ["FOX4", "US", "MO", 39.1, -94.6, "https://fox4kc.com/feed/"], ["OzarksFirst", "US", "MO", 37.2, -93.3, "https://www.ozarksfirst.com/feed/"], ["St. Louis Post-Dispatch", "US", "MO", 38.6, -90.2, "https://www.stltoday.com/search/?f=rss&t=article&c=news/local&l=50&s=start_time&sd=desc"], ["KSDK", "US", "MO", 38.6, -90.2, "https://www.ksdk.com/feeds/syndication/rss/news/local"], ["KMBC", "US", "MO", 39.1, -94.6, "https://www.kmbc.com/topstories-rss"], ["KSN", "US", "KS", 37.7, -97.3, "https://www.ksn.com/feed/"], ["KSNT", "US", "KS", 39, -95.7, "https://www.ksnt.com/feed/"], ["Kansas Reflector", "US", "KS", 39, -95.7, "https://kansasreflector.com/feed/"], ["Nebraska Examiner", "US", "NE", 40.8, -96.7, "https://nebraskaexaminer.com/feed/"], ["KETV", "US", "NE", 41.3, -95.9, "https://www.ketv.com/topstories-rss"], ["Flatwater Free Press", "US", "NE", 41.3, -95.9, "https://flatwaterfreepress.org/feed/"], ["KELOLAND", "US", "SD", 43.5, -96.7, "https://www.keloland.com/feed/"], ["South Dakota Searchlight", "US", "SD", 43.5, -96.7, "https://southdakotasearchlight.com/feed/"], ["KX News", "US", "ND", 46.8, -100.8, "https://www.kxnet.com/feed/"], ["North Dakota Monitor", "US", "ND", 46.8, -100.8, "https://northdakotamonitor.com/feed/"], ["Montana Free Press", "US", "MT", 46.6, -112, "https://montanafreepress.org/feed/"], ["Daily Montanan", "US", "MT", 46.6, -112, "https://dailymontanan.com/feed/"], ["WyoFile", "US", "WY", 42.9, -106.3, "https://wyofile.com/feed/"], ["Idaho Capital Sun", "US", "ID", 43.6, -116.2, "https://idahocapitalsun.com/feed/"], ["KTVB", "US", "ID", 43.6, -116.2, "https://www.ktvb.com/feeds/syndication/rss/news/local"], ["BoiseDev", "US", "ID", 43.6, -116.2, "https://boisedev.com/feed/"], ["Alaska Beacon", "US", "AK", 61.2, -149.9, "https://alaskabeacon.com/feed/"], ["Anchorage Daily News", "US", "AK", 61.2, -149.9, "https://www.adn.com/arc/outboundfeeds/rss/?outputType=xml"], ["Alaska's News Source", "US", "AK", 61.2, -149.9, "https://www.alaskasnewssource.com/arc/outboundfeeds/rss/?outputType=xml"], ["KHON2", "US", "HI", 21.3, -157.9, "https://www.khon2.com/feed/"], ["Honolulu Civil Beat", "US", "HI", 21.3, -157.9, "https://www.civilbeat.org/feed/"], ["Hawaii News Now", "US", "HI", 21.3, -157.9, "https://www.hawaiinewsnow.com/arc/outboundfeeds/rss/?outputType=xml"], ["The Hindu", "IN", "", 9.9, 76.3, "https://www.thehindu.com/news/cities/Kochi/feeder/default.rss"], ["The Hindu", "IN", "", 8.5, 77, "https://www.thehindu.com/news/cities/Thiruvananthapuram/feeder/default.rss"], ["The Hindu", "IN", "", 11.3, 75.8, "https://www.thehindu.com/news/cities/kozhikode/feeder/default.rss"], ["The Hindu", "IN", "", 10.5, 76.2, "https://www.thehindu.com/news/national/kerala/feeder/default.rss"], ["The Hindu", "IN", "", 13, 77.6, "https://www.thehindu.com/news/cities/bangalore/feeder/default.rss"], ["The Hindu", "IN", "", 12.9, 74.9, "https://www.thehindu.com/news/cities/Mangalore/feeder/default.rss"], ["The Hindu", "IN", "", 14.5, 75.9, "https://www.thehindu.com/news/national/karnataka/feeder/default.rss"], ["The Hindu", "IN", "", 13.1, 80.3, "https://www.thehindu.com/news/cities/chennai/feeder/default.rss"], ["The Hindu", "IN", "", 11, 77, "https://www.thehindu.com/news/cities/Coimbatore/feeder/default.rss"], ["The Hindu", "IN", "", 9.9, 78.1, "https://www.thehindu.com/news/cities/Madurai/feeder/default.rss"], ["The Hindu", "IN", "", 11.9, 79.8, "https://www.thehindu.com/news/cities/puducherry/feeder/default.rss"], ["The Hindu", "IN", "", 10.8, 78.7, "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss"], ["The Hindu", "IN", "", 17.4, 78.5, "https://www.thehindu.com/news/cities/Hyderabad/feeder/default.rss"], ["The Hindu", "IN", "", 18, 79.6, "https://www.thehindu.com/news/national/telangana/feeder/default.rss"], ["The Hindu", "IN", "", 16.5, 80.7, "https://www.thehindu.com/news/cities/Vijayawada/feeder/default.rss"], ["The Hindu", "IN", "", 17.7, 83.2, "https://www.thehindu.com/news/cities/Visakhapatnam/feeder/default.rss"], ["The Hindu", "IN", "", 28.6, 77.2, "https://www.thehindu.com/news/cities/Delhi/feeder/default.rss"], ["The Hindu", "IN", "", 19.1, 72.9, "https://www.thehindu.com/news/cities/mumbai/feeder/default.rss"], ["Onmanorama", "IN", "", 9.9, 76.3, "https://www.onmanorama.com/news/kerala.feeds.onmrss.xml"], ["Hindustan Times", "IN", "", 19.1, 72.9, "https://www.hindustantimes.com/feeds/rss/cities/mumbai-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 28.6, 77.2, "https://www.hindustantimes.com/feeds/rss/cities/delhi-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 13, 77.6, "https://www.hindustantimes.com/feeds/rss/cities/bengaluru-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 22.6, 88.4, "https://www.hindustantimes.com/feeds/rss/cities/kolkata-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 18.5, 73.9, "https://www.hindustantimes.com/feeds/rss/cities/pune-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 26.8, 80.9, "https://www.hindustantimes.com/feeds/rss/cities/lucknow-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 30.7, 76.8, "https://www.hindustantimes.com/feeds/rss/cities/chandigarh-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 26.9, 75.8, "https://www.hindustantimes.com/feeds/rss/cities/jaipur-news/rssfeed.xml"], ["Hindustan Times", "IN", "", 25.6, 85.1, "https://www.hindustantimes.com/feeds/rss/cities/patna-news/rssfeed.xml"], ["BBC News", "GB", "", 51.5, -0.1, "https://feeds.bbci.co.uk/news/england/london/rss.xml"], ["BBC News", "GB", "", 53.5, -2.2, "https://feeds.bbci.co.uk/news/england/manchester/rss.xml"], ["BBC News", "GB", "", 52.5, -1.9, "https://feeds.bbci.co.uk/news/england/birmingham_and_black_country/rss.xml"], ["BBC News", "GB", "", 53.4, -3, "https://feeds.bbci.co.uk/news/england/merseyside/rss.xml"], ["BBC News", "GB", "", 53.8, -1.6, "https://feeds.bbci.co.uk/news/england/leeds_and_west_yorkshire/rss.xml"], ["BBC News", "GB", "", 51.5, -2.6, "https://feeds.bbci.co.uk/news/england/bristol/rss.xml"], ["BBC News", "GB", "", 53, -1.1, "https://feeds.bbci.co.uk/news/england/nottingham/rss.xml"], ["BBC News", "GB", "", 56, -3.2, "https://feeds.bbci.co.uk/news/scotland/edinburgh_east_and_fife/rss.xml"], ["BBC News", "GB", "", 55.9, -4.3, "https://feeds.bbci.co.uk/news/scotland/glasgow_and_west/rss.xml"], ["BBC News", "GB", "", 57.1, -2.1, "https://feeds.bbci.co.uk/news/scotland/rss.xml"], ["BBC News", "GB", "", 51.5, -3.2, "https://feeds.bbci.co.uk/news/wales/rss.xml"], ["BBC News", "GB", "", 54.6, -5.9, "https://feeds.bbci.co.uk/news/northern_ireland/rss.xml"], ["BBC News", "GB", "", 55, -1.6, "https://feeds.bbci.co.uk/news/england/tyne/rss.xml"], ["BBC News", "GB", "", 53.4, -1.5, "https://feeds.bbci.co.uk/news/england/south_yorkshire/rss.xml"], ["BBC News", "GB", "", 52.6, -1.1, "https://feeds.bbci.co.uk/news/england/leicester/rss.xml"], ["BBC News", "GB", "", 52.4, -1.5, "https://feeds.bbci.co.uk/news/england/coventry_and_warwickshire/rss.xml"], ["BBC News", "GB", "", 52.6, 1.3, "https://feeds.bbci.co.uk/news/england/norfolk/rss.xml"], ["BBC News", "GB", "", 50.9, -1.4, "https://feeds.bbci.co.uk/news/england/hampshire/rss.xml"], ["BBC News", "GB", "", 50.4, -4.1, "https://feeds.bbci.co.uk/news/england/devon/rss.xml"], ["BBC News", "GB", "", 51.8, -1.3, "https://feeds.bbci.co.uk/news/england/oxford/rss.xml"], ["BBC News", "GB", "", 52.2, 0.1, "https://feeds.bbci.co.uk/news/england/cambridgeshire/rss.xml"], ["BBC News", "GB", "", 50.8, -0.1, "https://feeds.bbci.co.uk/news/england/sussex/rss.xml"], ["BBC News", "GB", "", 56.5, -3, "https://feeds.bbci.co.uk/news/scotland/tayside_and_central/rss.xml"], ["BBC News", "GB", "", 57.5, -4.2, "https://feeds.bbci.co.uk/news/scotland/highlands_and_islands/rss.xml"], ["BBC News", "GB", "", 51.6, -3.9, "https://feeds.bbci.co.uk/news/wales/south_west_wales/rss.xml"], ["CBC News", "CA", "", 43.7, -79.4, "https://www.cbc.ca/webfeed/rss/rss-canada-toronto"], ["CBC News", "CA", "", 45.4, -75.7, "https://www.cbc.ca/webfeed/rss/rss-canada-ottawa"], ["CBC News", "CA", "", 45.5, -73.6, "https://www.cbc.ca/webfeed/rss/rss-canada-montreal"], ["CBC News", "CA", "", 49.3, -123.1, "https://www.cbc.ca/webfeed/rss/rss-canada-britishcolumbia"], ["CBC News", "CA", "", 51, -114.1, "https://www.cbc.ca/webfeed/rss/rss-canada-calgary"], ["CBC News", "CA", "", 53.5, -113.5, "https://www.cbc.ca/webfeed/rss/rss-canada-edmonton"], ["CBC News", "CA", "", 49.9, -97.2, "https://www.cbc.ca/webfeed/rss/rss-canada-manitoba"], ["CBC News", "CA", "", 44.6, -63.6, "https://www.cbc.ca/webfeed/rss/rss-canada-novascotia"], ["CBC News", "CA", "", 52.1, -106.7, "https://www.cbc.ca/webfeed/rss/rss-canada-saskatoon"], ["CBC News", "CA", "", 50.5, -104.6, "https://www.cbc.ca/webfeed/rss/rss-canada-saskatchewan"], ["CBC News", "CA", "", 47.6, -52.7, "https://www.cbc.ca/webfeed/rss/rss-canada-newfoundland"], ["Global News", "CA", "", 43.7, -79.4, "https://globalnews.ca/toronto/feed/"], ["Global News", "CA", "", 49.3, -123.1, "https://globalnews.ca/bc/feed/"], ["Global News", "CA", "", 51, -114.1, "https://globalnews.ca/calgary/feed/"], ["Global News", "CA", "", 53.5, -113.5, "https://globalnews.ca/edmonton/feed/"], ["Global News", "CA", "", 45.5, -73.6, "https://globalnews.ca/montreal/feed/"], ["Global News", "CA", "", 45.4, -75.7, "https://globalnews.ca/ottawa/feed/"], ["Global News", "CA", "", 49.9, -97.2, "https://globalnews.ca/winnipeg/feed/"], ["Global News", "CA", "", 44.6, -63.6, "https://globalnews.ca/halifax/feed/"], ["CityNews", "CA", "", 43.7, -79.4, "https://toronto.citynews.ca/feed/"], ["CityNews", "CA", "", 49.3, -123.1, "https://vancouver.citynews.ca/feed/"], ["CityNews", "CA", "", 51, -114.1, "https://calgary.citynews.ca/feed/"], ["CityNews", "CA", "", 45.4, -75.7, "https://ottawa.citynews.ca/feed/"], ["The Guardian", "AU", "", -33.9, 151.2, "https://www.theguardian.com/australia-news/new-south-wales/rss"], ["The Guardian", "AU", "", -37.8, 145, "https://www.theguardian.com/australia-news/victoria/rss"], ["The Guardian", "AU", "", -27.5, 153, "https://www.theguardian.com/australia-news/queensland/rss"], ["The Guardian", "AU", "", -31.9, 115.9, "https://www.theguardian.com/australia-news/western-australia/rss"], ["The Guardian", "AU", "", -34.9, 138.6, "https://www.theguardian.com/australia-news/south-australia/rss"], ["The Guardian", "AU", "", -42.9, 147.3, "https://www.theguardian.com/australia-news/tasmania/rss"], ["The Sydney Morning Herald", "AU", "", -33.9, 151.2, "https://www.smh.com.au/rss/national/nsw.xml"], ["The Age", "AU", "", -37.8, 145, "https://www.theage.com.au/rss/national/victoria.xml"], ["Brisbane Times", "AU", "", -27.5, 153, "https://www.brisbanetimes.com.au/rss/national/queensland.xml"], ["WAtoday", "AU", "", -31.9, 115.9, "https://www.watoday.com.au/rss/national/western-australia.xml"], ["InDaily", "AU", "", -34.9, 138.6, "https://www.indailysa.com.au/feed/"], ["Region Canberra", "AU", "", -35.3, 149.1, "https://region.com.au/feed/"]], country: { GB: [["BBC News", "https://feeds.bbci.co.uk/news/uk/rss.xml"], ["The Guardian", "https://www.theguardian.com/uk-news/rss"], ["The Independent", "https://www.independent.co.uk/news/uk/rss"], ["i (newspaper)", "https://inews.co.uk/feed"]], QA: [["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["Doha News", "https://dohanews.co/feed"], ["Gulf Times", "https://www.gulf-times.com/rssFeed/6"]], US: [["NPR", "https://feeds.npr.org/1003/rss.xml"], ["CBS News", "https://www.cbsnews.com/latest/rss/us"], ["PBS News", "https://www.pbs.org/newshour/feeds/rss/nation"], ["Fox News", "https://moxie.foxnews.com/google-publisher/us.xml"]], CA: [["CBC News", "https://www.cbc.ca/webfeed/rss/rss-canada"], ["Global News", "https://globalnews.ca/canada/feed/"], ["Winnipeg Free Press", "https://www.winnipegfreepress.com/canada/feed"], ["ca.news.yahoo.com", "https://ca.news.yahoo.com/rss"]], DE: [["DW", "https://rss.dw.com/rdf/rss-en-all"], ["The Local", "https://feeds.thelocal.com/rss/de"], ["Berliner Morgenpost", "https://www.morgenpost.de/rss"], ["Augsburger Allgemeine", "https://www.augsburger-allgemeine.de/politik/rss"]], FR: [["France 24", "https://www.france24.com/en/rss"], ["RFI", "https://www.rfi.fr/es/am%C3%A9ricas/rss"], ["The Local", "https://feeds.thelocal.com/rss/fr"], ["africa24tv.com", "https://africa24tv.com/feed/"]], BE: [["Politico Europe", "https://www.politico.eu/feed/"], ["Brussels Morning", "https://brusselsmorning.com/feed/"], ["EU Observer", "https://euobserver.com/rss"], ["La Libre Belgique", "https://www.lalibre.be/arc/outboundfeeds/rss/news/international/europe?outputType=xml"]], IE: [["RTE News", "https://www.rte.ie/feeds/rss/?index=%2Fnews%2F"], ["irishmirror.ie", "https://www.irishmirror.ie/?service=rss"], ["irishstar.com", "https://www.irishstar.com/?service=rss"], ["independent.ie", "https://www.independent.ie/rss"]], UA: [["The Kyiv Independent", "https://kyivindependent.com/news-archive/rss/"], ["deepstateua.com", "https://deepstateua.com/rss/"], ["espreso.tv", "https://espreso.tv/rss"], ["dou.ua", "https://dou.ua/feed/"]], BA: [["Balkan Insight", "https://balkaninsight.com/feed/"], ["Sarajevo Times", "https://sarajevotimes.com/feed/"], ["N1", "https://n1info.ba/english/feed/"], ["akta.ba", "https://www.akta.ba/rss"]], TR: [["Daily Sabah", "https://www.dailysabah.com/rss/politics"], ["TRT World / Anadolu", "https://www.aa.com.tr/en/rss/default?cat=live"], ["H\xFCrriyet Daily News", "https://www.hurriyetdailynews.com/rss.aspx"], ["agos.com.tr", "https://www.agos.com.tr/rss"]], SA: [["Arab News", "https://www.arabnews.com/cat/2/rss.xml"], ["Asharq Al-Awsat", "https://aawsat.com/feed"], ["Okaz", "https://www.okaz.com.sa/rssFeed/1"], ["Al Arabiya / Al Hadath", "https://english.alarabiya.net/feed/rss2/en.xml"]], AE: [["MEED", "https://www.meed.com/countries/gcc/bahrain/rss/feed"], ["The National", "https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"], ["Sky News Arabia", "https://www.skynewsarabia.com/rss"], ["Al Khaleej", "https://www.alkhaleej.ae/section/1110/rss.xml"]], IL: [["The Times of Israel", "https://www.timesofisrael.com/feed/"], ["Haaretz", "https://www.haaretz.com/srv/israel-news-rss"], ["972mag.com", "https://www.972mag.com/feed/"], ["algemeiner.com", "https://www.algemeiner.com/feed/"]], IN: [["The Hindu", "https://www.thehindu.com/news/national/feeder/default.rss"], ["The Indian Express", "https://indianexpress.com/section/india/feed/"], ["Firstpost", "https://www.firstpost.com/india/feed"], ["freepressjournal.in", "https://www.freepressjournal.in/rss"]], PK: [["ARY News", "https://arynews.tv/feed/"], ["BOL News", "https://bolnews.com/feed/"], ["Daily Times", "https://dailytimes.com.pk/feed/"], ["Business Recorder Group", "https://www.brecorder.com/feeds/world"]], BD: [["The Daily Star", "https://www.thedailystar.net/frontpage/rss.xml"], ["dhakatribune.com", "https://www.dhakatribune.com/feed/"], ["bangla.bdnews24.com", "https://bangla.bdnews24.com/?widgetName=rssfeed&getXmlFeed=true"], ["bdnews24.com", "https://www.bdnews24.com/?widgetName=rssfeed&widgetId=1150&getXmlFeed=true"]], LK: [["Daily Mirror", "https://www.dailymirror.lk/rss/breaking_news/108"], ["adaderana.lk", "https://www.adaderana.lk/rss.php"], ["island.lk", "https://island.lk/feed/"]], JP: [["The Japan Times", "https://www.japantimes.co.jp/feed/"], ["Japan Today", "https://japantoday.com/feed"], ["asia.nikkei.com", "https://asia.nikkei.com/rss/feed/nar"], ["blog.gaijinpot.com", "https://blog.gaijinpot.com/feed/"]], KR: [["Yonhap", "https://en.yna.co.kr/RSS/news.xml"], ["The Korea Herald", "https://www.koreaherald.com/rss/newsAll"], ["NK News", "https://www.nknews.org/feed/"], ["Daily NK", "https://www.dailynk.com/english/feed/"]], HK: [["South China Morning Post", "https://www.scmp.com/rss/519143/feed"], ["asiasentinel.com", "https://www.asiasentinel.com/feed"], ["asiatimes.com", "https://asiatimes.com/feed/"], ["hongkongfp.com", "https://hongkongfp.com/feed/"]], TW: [["Taipei Times", "https://www.taipeitimes.com/xml/index.rss"], ["Focus Taiwan", "https://focustaiwan.tw/rss/news.xml"], ["businessinsider.tw", "https://www.businessinsider.tw/rss"], ["civilmedia.tw", "https://www.civilmedia.tw/feed"]], SG: [["CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511"], ["The Straits Times", "https://www.straitstimes.com/news/asia/rss.xml"], ["academia.sg", "https://www.academia.sg/feed/"], ["blog.moneysmart.sg", "https://blog.moneysmart.sg/feed/"]], TH: [["Bangkok Post", "https://www.bangkokpost.com/rss/data/most-recent.xml"], ["asianews.network", "https://asianews.network/feed/"], ["chiangraitimes.com", "https://www.chiangraitimes.com/feed/"], ["khaosodenglish.com", "https://www.khaosodenglish.com/feed/"]], VN: [["VnExpress", "https://e.vnexpress.net/rss/news.rss"], ["nhandan.vn", "https://en.nhandan.vn/rss/home.rss"], ["vietnamplus.vn", "https://en.vietnamplus.vn/rss/home.rss"], ["baochinhphu.vn", "https://baochinhphu.vn/rss"]], ID: [["Antara News", "https://en.antaranews.com/rss/news.xml"], ["tribunnews.com", "https://www.tribunnews.com/rss"], ["suarasurabaya.net", "https://www.suarasurabaya.net/feed/"], ["mediaindonesia.com", "https://mediaindonesia.com/feed/all"]], PH: [["Rappler", "https://www.rappler.com/feed/"], ["abs-cbn.com", "https://www.abs-cbn.com/feed"], ["cebudailynews.inquirer.net", "https://cebudailynews.inquirer.net/feed"], ["businessmirror.com.ph", "https://businessmirror.com.ph/feed/"]], AU: [["The Guardian", "https://www.theguardian.com/australia-news/rss"], ["Nine News (9News)", "https://www.9news.com.au/rss"], ["Crikey", "https://www.crikey.com.au/feed/"], ["Nine Publishing", "https://www.smh.com.au/rss/feed.xml"]], NZ: [["Interest.co.nz", "https://www.interest.co.nz/rss"], ["Newsroom", "https://newsroom.co.nz/feed/"], ["Stuff", "https://www.stuff.co.nz/rss"], ["The Post", "https://www.thepost.co.nz/rss"]], CG: [["Africanews", "https://www.africanews.com/feed/"]], ZA: [["Daily Maverick", "https://www.dailymaverick.co.za/dmrss"], ["AllAfrica", "https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf"], ["amabhungane.org", "https://amabhungane.org/feed"], ["dailyvoice.co.za", "https://dailyvoice.co.za/rss"]], NG: [["Premium Times", "https://www.premiumtimesng.com/feed"], ["businessday.ng", "https://businessday.ng/feed"], ["africanexaminer.com", "https://www.africanexaminer.com/feed/"], ["aproko247.com", "https://www.aproko247.com/feed/"]], KE: [["Nation", "https://nation.africa/kenya/rss.xml"], ["The EastAfrican", "https://www.theeastafrican.co.ke/rss.xml"], ["eastleighvoice.co.ke", "https://eastleighvoice.co.ke/rss"], ["internewske.org", "https://internewske.org/rss"]], ET: [["Addis Standard", "https://addisstandard.com/feed/"], ["addisfortune.news", "https://addisfortune.news/search/africa/feed/rss2/"], ["addismaleda.com", "https://addismaleda.com/feed"], ["amharic.voanews.com", "https://amharic.voanews.com/api/"]], UY: [["MercoPress", "https://en.mercopress.com/rss/"], ["es.mercopress.com", "https://es.mercopress.com/rss/"], ["elobservador.com.uy", "https://www.elobservador.com.uy/rss/pages/home.xml"]], BR: [["The Rio Times", "https://riotimesonline.com/feed/"], ["BBC News", "https://www.bbc.com/portuguese/topicos/brasil/index.xml"], ["folha.uol.com.br", "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml"], ["cartacapital.com.br", "https://www.cartacapital.com.br/feed"]], CR: [["The Tico Times", "https://ticotimes.net/feed"], ["nacion.com", "https://www.nacion.com/arc/outboundfeeds/rss/?outputType=xml"], ["elfinancierocr.com", "https://www.elfinancierocr.com/rss"], ["alajueladigital.net", "https://www.alajueladigital.net/feed/"]], NL: [["Global Voices", "https://globalvoices.org/feed/"], ["NL Times", "https://nltimes.nl/rss.xml"], ["DutchNews", "https://www.dutchnews.nl/feed/"], ["caribischnetwerk.ntr.nl", "https://caribischnetwerk.ntr.nl/feed"]], CO: [["Colombia Reports", "https://colombiareports.com/feed/"], ["Colombia One", "https://colombiaone.com/feed/"], ["eltiempo.com", "https://www.eltiempo.com/rss/mundo_latinoamerica.xml"], ["bluradio.com", "https://www.bluradio.com/rss"]], AR: [["Buenos Aires Times", "https://www.batimes.com.ar/feed"], ["Euronews", "https://www.euronews.com/rss?level=tag&name=argentina"], ["El Pa\xEDs", "https://feeds.elpais.com/mrss-s/list/ep/site/elpais.com/section/argentina/subsection/actualidad"], ["lanacion.com.ar", "https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"]], MX: [["Mexico News Daily", "https://mexiconewsdaily.com/feed/"], ["elfinanciero.com.mx", "https://www.elfinanciero.com.mx/rss/ultimas-noticias.xml"], ["expansion.mx", "https://expansion.mx/rss"], ["elceo.com", "https://www.elceo.com/rss/"]], RU: [["The Moscow Times", "https://www.themoscowtimes.com/rss/news"], ["dtf.ru", "https://dtf.ru/rss"], ["daily.afisha.ru", "https://daily.afisha.ru/rss/"], ["holod.media", "https://holod.media/feed"]], PL: [["Notes from Poland", "https://notesfrompoland.com/feed/"], ["fakt.pl", "https://www.fakt.pl/?rss"], ["defence24.pl", "https://defence24.pl/_rss"], ["wprost.pl", "https://www.wprost.pl/rss"]], NP: [["The Kathmandu Post", "https://kathmandupost.com/rss"], ["thetimesofnepal.com", "https://en.thetimesofnepal.com/feed/"], ["onlinekhabar.com", "https://english.onlinekhabar.com/feed"], ["khojsamachar.com", "https://khojsamachar.com/feed/"]], JM: [["Jamaica Gleaner", "https://jamaica-gleaner.com/feed/rss.xml"], ["jamaicaobserver.com", "https://www.jamaicaobserver.com/feed"]], FJ: [["Fiji Times", "https://www.fijitimes.com.fj/feed/"], ["Islands Business", "https://islandsbusiness.com/feed/"], ["PINA", "https://pina.com.fj/feed/"]], PG: [["Post-Courier", "https://www.postcourier.com.pg/feed/"]], CK: [["Cook Islands News", "https://www.cookislandsnews.com/feed/"]], SB: [["In-depth Solomons", "https://indepthsolomons.com.sb/feed/"], ["Solomon Star", "https://www.solomonstarnews.com/feed/"], ["SIBC", "https://www.sibconline.com.sb/feed/"]], TO: [["Kaniva Tonga", "https://www.kanivatonga.co.nz/feed/"]], TL: [["Tatoli", "https://en.tatoli.tl/feed/"]], UG: [["Daily Monitor", "https://www.monitor.co.ug/uganda/rss.xml"], ["independent.co.ug", "https://www.independent.co.ug/africa/feed/"]], ZW: [["The Herald", "https://www.herald.co.zw/feed/"], ["New Zimbabwe", "https://www.newzimbabwe.com/feed/"]], ZM: [["Lusaka Times", "https://www.lusakatimes.com/feed/"]], NA: [["The Namibian", "https://www.namibian.com.na/feed/"]], MW: [["Nyasa Times", "https://www.nyasatimes.com/feed/"]], SD: [["Sudan Tribune", "https://sudantribune.com/feed/"]], CM: [["Journal du Cameroun", "https://www.journalducameroun.com/en/feed/"], ["Business in Cameroon", "https://www.businessincameroon.com/?format=feed&type=rss"]], LY: [["Libya Herald", "https://libyaherald.com/feed/"]], MZ: [["Club of Mozambique", "https://clubofmozambique.com/feed/"], ["aimnews.org", "https://aimnews.org/search/afri/feed/rss2/"]], SN: [["APA News", "https://apanews.net/feed/"], ["Agence de Presse S\xE9n\xE9galaise", "https://aps.sn/feed/"]], TN: [["Carthage Magazine", "https://carthagemagazine.com/feed/"], ["Tunisie Num\xE9rique", "https://www.tunisienumerique.com/feed/"]], HT: [["The Haitian Times", "https://haitiantimes.com/feed/"]], AF: [["Khaama Press", "https://www.khaama.com/feed/"]], KZ: [["The Astana Times", "https://astanatimes.com/feed/"]], UZ: [["Gazeta.uz", "https://www.gazeta.uz/en/rss/"]], EG: [["Al-Masry Al-Youm", "https://www.egyptindependent.com/feed/"], ["Daily News Egypt", "https://www.dailynewsegypt.com/search/africa/feed/rss2/"], ["Sada El Balad", "https://www.elbalad.news/rss.aspx"], ["Mada Masr", "https://madamasr.com/en/feed"]], ER: [["awate.com", "https://awate.com/feed/"]], TZ: [["dailynews.co.tz", "https://dailynews.co.tz/feed/"], ["Quartz", "https://qz.com/africa/feed"], ["Bloomberg Media", "https://www.bloomberg.com/feed/africa/news.rss"], ["arushatimes.co.tz", "https://arushatimes.co.tz/feed"]], MA: [["The North Africa Post", "https://northafricapost.com/feed"], ["hespress.com", "https://en.hespress.com/africa/feed"], ["moroccoworldnews.com", "https://www.moroccoworldnews.com/feed"], ["agadir24.info", "https://agadir24.info/feed"]], MG: [["2424.mg", "https://2424.mg/search/afri/feed/rss2/"]], LS: [["sundayexpress.co.ls", "https://sundayexpress.co.ls/?s=africa&feed=rss2"]], GH: [["3news.com", "https://3news.com/feed/"], ["adomonline.com", "https://www.adomonline.com/feed/"], ["angelonline.com.gh", "https://angelonline.com.gh/feed/"], ["asaaseradio.com", "https://www.asaaseradio.com/feed/"]], CI: [["aip.ci", "https://www.aip.ci/search/afri/feed/rss2/"]], CV: [["anacao.cv", "https://www.anacao.cv/search/afri/feed/rss2/"]], AL: [["Tirana Times", "https://www.tiranatimes.com/feed/"], ["Euronews Albania", "https://euronews.al/en/feed/"], ["abcnews.al", "https://abcnews.al/feed/"], ["balkanweb.com", "https://www.balkanweb.com/feed/"]], DZ: [["Algeria Press Service", "https://www.aps.dz/en/?format=feed&type=rss"], ["Groupe Le Monde", "https://www.nouvelobs.com/algerie/rss.xml"], ["Radio France", "https://www.franceinfo.fr/monde/afrique/algerie.rss"], ["RMC Media", "https://www.bfmtv.com/rss/international/afrique/algerie/"]], MV: [["atolltimes.mv", "https://atolltimes.mv/feed"]], IT: [["Today", "https://www.today.it/rss/channels/europa/"], ["ANSA", "https://www.ansa.it/english/english_rss.xml"], ["The Local", "https://feeds.thelocal.com/rss/it"], ["asianews.it", "https://www.asianews.it/en.xml"]], BT: [["bbs.bt", "https://www.bbs.bt/feed/"], ["dailybhutan.com", "https://www.dailybhutan.com/rss"]], KH: [["cambodiadaily.com", "https://english.cambodiadaily.com/feed/"], ["cen.com.kh", "https://cen.com.kh/feed"], ["b2b-cambodia.com", "https://www.b2b-cambodia.com/feed/"], ["bayontv.com.kh", "https://bayontv.com.kh/feed/"]], MO: [["macaudailytimes.com.mo", "https://macaudailytimes.com.mo/feed"], ["hojemacau.com.mo", "https://hojemacau.com.mo/feed/"], ["jtm.com.mo", "https://jtm.com.mo/feed/"], ["macaucloser.com", "https://macaucloser.com/feed/"]], LA: [["laotiantimes.com", "https://laotiantimes.com/feed/"]], AT: [["The Local", "https://feeds.thelocal.com/rss/at"], ["Vindobona", "https://www.vindobona.org/rss"], ["diepresse.com", "https://www.diepresse.com/rss"], ["exxpress.at", "https://exxpress.at/rss"]], BG: [["Novinite", "https://www.novinite.com/services/news_rdf.php"], ["actualno.com", "https://www.actualno.com/rss/europe"], ["24chasa.bg", "https://www.24chasa.bg/rss"], ["banker.bg", "https://banker.bg/rss"]], TT: [["ebuzztt.com", "https://ebuzztt.com/feed/"]], VC: [["iwnsvg.com", "https://www.iwnsvg.com/feed/"]], KN: [["wicnews.com", "https://wicnews.com/feed"], ["winnmediaskn.com", "https://www.winnmediaskn.com/feed/"]], BB: [["cananewsonline.com", "https://cananewsonline.com/main/feed/"], ["barbadostoday.bb", "https://barbadostoday.bb/category/regional/feed/"], ["nationnews.com", "https://nationnews.com/category/regional/feed/"], ["cbc.bb", "https://www.cbc.bb/category/news/caribbean-news/feed/"]], BS: [["thenassauguardian.com", "https://www.thenassauguardian.com/search/?f=rss&t=article&c=search&l=50&s=start_time&sd=desc"], ["ournews.bs", "https://ournews.bs/articles/regional/feed/"]], AG: [["antigua.news", "https://antigua.news/caribbean/feed/"]], LC: [["stluciachronicle.com", "https://stluciachronicle.com/category/caribbean-news/feed/"]], NI: [["confidencial.digital", "https://confidencial.digital/feed/"]], SV: [["elsalvadortimes.com", "https://elsalvadortimes.com/rss"]], EC: [["elcomercio.com", "https://www.elcomercio.com/feed/"]], DO: [["elnacional.com", "https://www.elnacional.com/feed/"], ["correo.elbrifin.com", "https://correo.elbrifin.com/rss"], ["almomento.net", "https://almomento.net/feed/"], ["deultimominuto.net", "https://deultimominuto.net/feed/"]], CU: [["Prensa Latina", "https://www.plenglish.com/feed/"], ["Havana Times", "https://havanatimes.org/feed/"], ["granma.cu", "https://www.granma.cu/feed"]], GT: [["prensalibre.com", "https://www.prensalibre.com/feed/#"]], CL: [["Chile Today", "https://chiletoday.cl/feed/"], ["biobiochile.cl", "https://www.biobiochile.cl/static/feed-rss"], ["cooperativa.cl", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss____1.xml"], ["cambio21.cl", "https://cambio21.cl/rss"]], HN: [["laprensa.hn", "https://www.laprensa.hn/rss/portada"], ["elheraldo.hn", "https://www.elheraldo.hn/rss/portada.xml"]], PY: [["abc.com.py", "https://www.abc.com.py/arc/outboundfeeds/rss/?outputType=xml"]], PE: [["Andina", "https://andina.pe/ingles/rss"], ["elcomercio.pe", "https://elcomercio.pe/arc/outboundfeeds/rss/?outputType=xml"], ["canaln.pe", "https://canaln.pe/feed"], ["actualidadambiental.pe", "https://www.actualidadambiental.pe/feed/"]], BO: [["eldeber.com.bo", "https://www.eldeber.com.bo/rss/ultimas-noticias.xml"]], PA: [["Newsroom Panama", "https://newsroompanama.com/feed"], ["prensa.com", "https://www.prensa.com/arc/outboundfeeds/rss/?outputType=xml"]], PR: [["elnuevodia.com", "https://www.elnuevodia.com/arc/outboundfeeds/rss/category/noticias/locales/?outputType=xml"]], CN: [["Global Times", "https://www.globaltimes.cn/rss/outbrain.xml"], ["CGTN", "https://www.cgtn.com/subscribe/rss/section/china.xml"], ["Sixth Tone", "https://www.sixthtone.com/rss"], ["36Kr", "https://36kr.com/feed"]], HR: [["Croatia Week", "https://www.croatiaweek.com/feed/"], ["Total Croatia News", "https://total-croatia-news.com/feed/"], ["N1", "https://n1info.hr/english/feed/"], ["bug.hr", "https://www.bug.hr/rss"]], CY: [["detaykibris.com", "https://www.detaykibris.com/rss"], ["cyprus-mail.com", "https://cyprus-mail.com/feed"], ["24h.com.cy", "https://24h.com.cy/feed/"], ["gundemkibris.com", "https://www.gundemkibris.com/rss"]], CZ: [["Radio Prague International", "https://english.radio.cz/rcz-rss/en"], ["tvorimevropu.cz", "https://tvorimevropu.cz/feed/"], ["update-eu.cz", "https://update-eu.cz/feed/"], ["hn.cz", "https://hn.cz/?m=rss"]], DK: [["The Local", "https://feeds.thelocal.com/rss/dk"], ["The Copenhagen Post", "https://cphpost.dk/feed/"], ["borsen.dk", "https://borsen.dk/rss"], ["broen-danmark.dk", "https://broen-danmark.dk/feed"]], CD: [["acpcongo.com", "https://acpcongo.com/feed"], ["actualite.cd", "https://actualite.cd/feed"], ["beto.cd", "https://beto.cd/feed/"], ["capsud.net", "https://capsud.net/feed/"]], EE: [["ERR News", "https://news.err.ee/rss"], ["Estonian World", "https://estonianworld.com/feed/"], ["\xC4rip\xE4ev", "https://www.aripaev.ee/rss"], ["Postimees", "https://www.postimees.ee/rss"]], HU: [["Daily News Hungary", "https://dailynewshungary.com/feed/"], ["Hungary Today", "https://hungarytoday.hu/feed/"], ["168.hu", "https://168.hu/rss"], ["24.hu", "https://24.hu/rss"]], LV: [["baltictimes.com", "https://www.baltictimes.com/rss/"], ["1188.lv", "https://www.1188.lv/rss"], ["apollo.lv", "https://www.apollo.lv/rss"], ["bb.lv", "https://bb.lv/rss"]], SK: [["eubrief.sme.sk", "https://eubrief.sme.sk/rss"], ["europske.noviny.sk", "https://europske.noviny.sk/feed/"], ["korzar.sme.sk", "https://korzar.sme.sk/rss"], ["euractiv.sk", "https://euractiv.sk/feed"]], SE: [["The Local", "https://feeds.thelocal.com/rss/se"], ["europaportalen.se", "https://www.europaportalen.se/rss.xml"], ["alingsastidning.se", "https://www.alingsastidning.se/rss"], ["8sidor.se", "https://8sidor.se/feed"]], ES: [["The Local", "https://feeds.thelocal.com/rss/es"], ["El Pa\xEDs", "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"], ["The Olive Press", "https://www.theolivepress.es/feed/"], ["Euro Weekly News", "https://euroweeklynews.com/feed/"]], RO: [["Romania Insider", "https://www.romania-insider.com/feed"], ["adevarul.ro", "https://adevarul.ro/rss/stiri-externe/europa"], ["antena3.ro", "https://www.antena3.ro/rss"], ["capital.ro", "https://www.capital.ro/rss"]], FI: [["Yle News", "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS"], ["Helsinki Times", "https://www.helsinkitimes.fi/?format=feed&type=rss"], ["Kauppalehti", "https://feeds.kauppalehti.fi/rss/main"], ["Suomen Kuvalehti", "https://suomenkuvalehti.fi/feed/"]], GE: [["OC Media", "https://oc-media.org/feed/"], ["JAMnews", "https://jam-news.net/feed/"], ["Georgia Today", "https://georgiatoday.ge/feed/"], ["Agenda.ge", "https://agenda.ge/en/rss"]], GR: [["Kathimerini", "https://www.ekathimerini.com/feed/"], ["Greek Reporter", "https://greekreporter.com/feed/"], ["Keep Talking Greece", "https://www.keeptalkinggreece.com/feed/"], ["alphatv.gr", "https://www.alphatv.gr/rss"]], IS: [["Iceland Review", "https://www.icelandreview.com/feed/"], ["R\xDAV", "https://www.ruv.is/rss/english"], ["24stundir.is", "https://24stundir.is/feed"], ["dv.is", "https://www.dv.is/feed/"]], IR: [["Middle East Monitor (MEMO)", "https://www.middleeastmonitor.com/search/iran/feed/rss2/"], ["irna.ir", "https://en.irna.ir/rss"], ["isna.ir", "https://en.isna.ir/rss"], ["mehrnews.com", "https://en.mehrnews.com/rss"]], XK: [["Prishtina Insight", "https://prishtinainsight.com/feed/"], ["botasot.info", "https://www.botasot.info/rss"], ["gazetaexpress.com", "https://www.gazetaexpress.com/rss"], ["arbresh.info", "https://www.arbresh.info/feed/"]], LT: [["LRT", "https://www.lrt.lt/en/news-in-english?rss"], ["15min.lt", "https://www.15min.lt/rss"], ["bernardinai.lt", "https://www.bernardinai.lt/feed/"], ["dainavoszodis.lt", "https://www.dainavoszodis.lt/feed/"]], MY: [["Malay Mail", "https://www.malaymail.com/feed/rss/malaysia"], ["Free Malaysia Today", "https://www.freemalaysiatoday.com/feed/"], ["bharian.com.my", "https://www.bharian.com.my/feed"], ["hmetro.com.my", "https://www.hmetro.com.my/rap.xml"]], MT: [["Times of Malta", "https://timesofmalta.com/rss"], ["MaltaToday", "https://www.maltatoday.com.mt/rss"], ["Newsbook", "https://newsbook.com.mt/en/feed/"], ["era.org.mt", "https://era.org.mt/rss"]], LB: [["An-Nahar", "https://www.annahar.com/rss"]], JO: [["Roya News", "https://en.royanews.tv/rss"], ["Jordan News", "https://www.jordannews.jo/rss"], ["Al Bawaba", "https://www.albawaba.com/rss/all"], ["The Jordan Times", "https://jordantimes.com/rss-feed/45"]], SY: [["Enab Baladi", "https://english.enabbaladi.net/feed/"], ["Syrian Arab News Agency (SANA)", "https://sana.sy/en/feed"]], KW: [["Arab Times", "https://www.arabtimesonline.com/rssfeed/0/"]], IQ: [["Iraqi News", "https://www.iraqinews.com/feed/"]], OM: [["Times of Oman", "https://timesofoman.com/feed"]], YE: [["Yemen News Agency Saba (Aden)", "https://www.sabanew.net/rss.php?lang=en"], ["aljawf-gov.com", "https://aljawf-gov.com/?feed=rss2"], ["abyan-time.net", "https://www.abyan-time.net/feed"], ["abyanmedia.com", "https://abyanmedia.com/feed"]], BH: [["Bahrain News Agency (BNA)", "https://www.bna.bh/en/GenerateRssFeed.aspx?categoryId=153"]], MD: [["Moldova 1", "https://moldova1.md/rss/en"], ["bancamea.md", "https://bancamea.md/rss"], ["agrotv.md", "https://agrotv.md/feed/"], ["cotidianul.md", "https://cotidianul.md/feed/"]], ME: [["Vijesti", "https://en.vijesti.me/rss"], ["CdM", "https://www.cdm.me/english/feed/"], ["pobjeda.me", "https://rss.pobjeda.me"], ["portalanalitika.me", "https://rss.portalanalitika.me"]], MM: [["The Irrawaddy", "https://www.irrawaddy.com/feed"], ["Mizzima", "https://eng.mizzima.com/feed"], ["Myanmar Now", "https://myanmar-now.org/en/feed/"], ["burmese.voanews.com", "https://burmese.voanews.com/api/"]], MK: [["Meta.mk", "https://meta.mk/en/feed/"], ["Republika", "https://english.republika.mk/feed/"], ["24vesti.mk", "https://24vesti.mk/rss"], ["alfatv.mk", "https://alfatv.mk/rss"]], NO: [["The Local", "https://feeds.thelocal.com/rss/no"], ["News in English", "https://www.newsinenglish.no/feed/"], ["dagbladet.no", "https://www.dagbladet.no/?lab_viewport=rss"], ["adressa.no", "https://adressa.no/rss"]], PS: [["The Intercept", "https://theintercept.com/feed/"], ["Al-Quds", "https://www.alquds.com/en/rss"], ["dropsitenews.com", "https://www.dropsitenews.com/feed"], ["pnn.ps", "https://english.pnn.ps/feed"]], PT: [["The Portugal News", "https://www.theportugalnews.com/rss"], ["Portugal Resident", "https://www.portugalresident.com/feed/"], ["ECO News", "https://econews.pt/feed/"], ["cmjornal.pt", "https://www.cmjornal.pt/rss"]], RW: [["The New Times", "https://www.newtimes.co.rw/rssFeed/1"], ["KT Press", "https://www.ktpress.rw/feed/"], ["igihe.com", "https://en.igihe.com/feed"], ["amakuru.co.rw", "https://amakuru.co.rw/feed/"]], RS: [["N1", "https://n1info.rs/english/feed/"], ["Serbian Monitor", "https://www.serbianmonitor.com/en/feed/"], ["blic.rs", "https://www.blic.rs/rss/?categoryUuid=23bf4f02-399f-5ae3-a8d7-cfd81e4fc32d"], ["birnsrbija.rs", "https://birnsrbija.rs/feed/"]], SI: [["The Slovenia Times", "https://sloveniatimes.com/feed"], ["Total Slovenia News", "https://www.total-slovenia-news.com/politics?format=feed&type=rss"], ["24ur.com", "https://www.24ur.com/rss"], ["delo.si", "https://www.delo.si/rss"]], CH: [["The New Humanitarian", "https://www.thenewhumanitarian.org/rss/all.xml"], ["Ecofin Agency", "https://www.ecofinagency.com/?format=feed&type=rss"], ["Aargauer Zeitung", "https://aargauerzeitung.ch/schweiz.rss"], ["blue News", "https://bluewin.ch/de/feed.xml"]], VE: [["Venezuelanalysis", "https://venezuelanalysis.com/feed/"], ["Caracas Chronicles", "https://www.caracaschronicles.com/feed/"], ["armando.info", "https://armando.info/feed/"], ["contrapunto.com", "https://contrapunto.com/feed/"]], AO: [["Ver Angola", "https://www.verangola.net/va/en/rss"]], BW: [["The Voice", "https://thevoicebw.com/feed/"], ["Sunday Standard", "https://www.sundaystandard.info/feed/"]], BI: [["Iwacu", "https://www.iwacu-burundi.org/englishnews/feed/"]], SZ: [["Swaziland News", "https://www.swazilandnews.co.za/rss"]], GM: [["The Standard", "https://standard.gm/feed/"], ["The Fatu Network", "https://fatunetwork.net/feed/"], ["Kerr Fatou", "https://www.kerrfatou.com/feed/"]], LR: [["FrontPageAfrica", "https://frontpageafricaonline.com/feed/"], ["Liberian Observer", "https://www.liberianobserver.com/search/?f=rss"], ["The New Dawn", "https://thenewdawnliberia.com/feed/"]], MU: [["News Moris", "https://newsmoris.com/feed/"], ["Mauritius Times", "https://www.mauritiustimes.com/mt/feed/"]], SC: [["Seychelles News Agency", "https://www.seychellesnewsagency.com/rss"]], SL: [["Sierraloaded", "https://sierraloaded.sl/feed/"], ["The Sierra Leone Telegraph", "https://www.thesierraleonetelegraph.com/feed/"]], SO: [["Somali Guardian", "https://somaliguardian.com/feed/"], ["Horseed Media", "https://horseedmedia.net/feed/"], ["Shabelle Media", "https://shabellemedia.com/feed/"]], SS: [["Radio Tamazuj", "https://www.radiotamazuj.org/en/feed"], ["Eye Radio", "https://www.eyeradio.org/feed/"], ["Sudans Post", "https://www.sudanspost.com/feed/"]], TG: [["Togo First", "https://www.togofirst.com/en?format=feed&type=rss"]], AM: [["Armenpress", "https://armenpress.am/en/rss"], ["CivilNet", "https://www.civilnet.am/en/feed/"], ["News.am", "https://news.am/eng/rss/"], ["The Armenian Weekly", "https://armenianweekly.com/feed/"]], AZ: [["Azernews", "https://www.azernews.az/feed.php"], ["Report", "https://report.az/en/rss/"], ["Trend", "https://en.trend.az/feeds/index.rss"]], BN: [["Borneo Bulletin", "https://borneobulletin.com.bn/feed/"], ["The Scoop", "https://thescoop.co/feed/"], ["The Bruneian", "https://thebruneian.news/feed/"]], KG: [["24.kg", "https://24.kg/english/rss/"], ["The Times of Central Asia", "https://timesca.com/feed/"]], TJ: [["Asia-Plus", "https://www.asiaplustj.info/en/rss.xml"]], TM: [["Chronicles of Turkmenistan", "https://en.hronikatm.com/feed/"]], MN: [["Montsame", "https://montsame.mn/en/rss"], ["News.mn", "https://news.mn/en/feed/"]], AD: [["All Andorra", "https://all-andorra.com/feed/"]], BY: [["Belsat", "https://belsat.eu/en/feed"], ["Charter97", "https://charter97.org/en/rss/all/"]], FO: [["Local.fo", "https://local.fo/feed/"]], GG: [["BBC News", "https://feeds.bbci.co.uk/news/world/europe/guernsey/rss.xml"]], JE: [["BBC News", "https://feeds.bbci.co.uk/news/world/europe/jersey/rss.xml"]], IM: [["BBC News", "https://feeds.bbci.co.uk/news/world/europe/isle_of_man/rss.xml"]], GI: [["Gibraltar Chronicle", "https://www.chronicle.gi/feed/"]], LU: [["RTL Today", "https://today.rtl.lu/rss/news"], ["Luxembourg Times", "https://www.luxtimes.lu/rss"]], MC: [["Monaco Life", "https://monacolife.net/feed/"], ["Monaco Tribune", "https://www.monaco-tribune.com/en/feed/"]], VA: [["Vatican News", "https://www.vaticannews.va/en.rss.xml"]], AI: [["The Anguillian", "https://theanguillian.com/feed/"]], AW: [["Aruba Today", "https://www.arubatoday.com/feed/"]], BM: [["The Royal Gazette", "https://www.royalgazette.com/rss/"], ["Bernews", "https://bernews.com/feed/"]], BZ: [["Breaking Belize News", "https://www.breakingbelizenews.com/feed/"], ["Amandala", "https://amandala.com.bz/news/feed/"], ["Love FM", "https://lovefm.com/feed/"]], CW: [["Cura\xE7ao Chronicle", "https://www.curacaochronicle.com/feed"]], DM: [["Dominica News Online", "https://dominicanewsonline.com/news/feed/"]], FK: [["Penguin News", "https://penguin-news.com/feed/"]], GD: [["NOW Grenada", "https://nowgrenada.com/feed/"]], GY: [["Stabroek News", "https://www.stabroeknews.com/feed/"], ["Kaieteur News", "https://www.kaieteurnewsonline.com/feed/"], ["News Room", "https://newsroom.gy/feed/"]], KY: [["Cayman Compass", "https://www.caymancompass.com/feed/"], ["Cayman News Service", "https://caymannewsservice.com/feed/"]], MS: [["The Montserrat Reporter", "https://www.themontserratreporter.com/feed/"]], SX: [["StMaartenNews", "https://stmaartennews.com/feed/"]], TC: [["Magnetic Media", "https://magneticmediatv.com/feed/"]], VG: [["BVI News", "https://bvinews.com/feed/"], ["The BVI Beacon", "https://www.bvibeacon.com/feed/"]], VI: [["St. Thomas Source", "https://stthomassource.com/feed/"]], AS: [["Samoa News", "https://www.samoanews.com/rss.xml"], ["Talanei", "https://www.talanei.com/feed/"]], GU: [["Pacific Island Times", "https://www.pacificislandtimes.com/blog-feed.xml"], ["The Guam Daily Post", "https://www.postguam.com/search/?f=rss"]], MH: [["The Marshall Islands Journal", "https://marshallislandsjournal.com/feed/"]], MP: [["Marianas Variety", "https://www.mvariety.com/search/?f=rss"]], NU: [["TV Niue", "https://tvniue.com/feed/"]], PW: [["Island Times", "https://islandtimes.org/feed/"]], VU: [["VBTC News", "https://www.vbtc.vu/feed/"], ["Vanuatu Daily Post", "https://www.dailypost.vu/search/?f=rss"]], WS: [["Samoa Global News", "https://samoaglobalnews.com/feed/"]] } };
 
 // newsroom/src/read.ts
 import { createHash } from "node:crypto";
-import { existsSync as existsSync2, mkdirSync as mkdirSync3, readFileSync as readFileSync6, writeFileSync as writeFileSync4 } from "node:fs";
-import { join as join6 } from "node:path";
+import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // node_modules/fast-xml-parser/src/util.js
 var nameStartChar = ":A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD";
@@ -48419,6 +48304,44 @@ function western(bytes) {
   return s;
 }
 
+// newsroom/src/net.ts
+async function bodyOf(res, most) {
+  const stop2 = async () => {
+    await res.body?.cancel().catch(() => {
+    });
+    throw new Error("Too big");
+  };
+  if (Number(res.headers.get("content-length") ?? 0) > most) return stop2();
+  const reader = res.body?.getReader(), parts2 = [];
+  for (let n = 0; reader; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > most) {
+      await reader.cancel().catch(() => {
+      });
+      throw new Error("Too big");
+    }
+    parts2.push(value);
+  }
+  return Buffer.concat(parts2);
+}
+async function getPublic(url, init = {}) {
+  let to = url;
+  for (let step = 0; step < 7; step++) {
+    if (!webLink(to)) throw new Error("Not a public address");
+    const res = await fetch(to, { ...init, redirect: "manual" });
+    const next2 = res.status >= 301 && res.status <= 308 && res.status !== 304 ? res.headers.get("location") : null;
+    if (!next2) return res;
+    await res.body?.cancel().catch(() => {
+    });
+    const goal = new URL(next2, to).href;
+    to = /^https:/i.test(to) ? goal.replace(/^http:/i, "https:") : goal;
+  }
+  throw new Error("Too many redirects");
+}
+var calm = (t) => t.replace(/\s+/g, " ").replace(/##\[/g, "# [").replace(/^\s*::/, ": :");
+
 // newsroom/src/look.ts
 var NAMED3 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201D", ldquo: "\u201C", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026" };
 var plain3 = (t) => t.replace(/<[^>]{0,400}>/g, " ").replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w{2,8}));/gi, (all, d, h, n) => d || h ? String.fromCodePoint(Math.min(1114111, parseInt(d ?? h, d ? 10 : 16))) : NAMED3[String(n).toLowerCase()] ?? all).replace(/\s+/g, " ").trim();
@@ -48499,11 +48422,11 @@ async function lookAt(s, state, at, download3 = read) {
 var AGENT2 = `${settings.app}Newsroom/1.0 (+${settings.site}/support.html)`;
 var ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5";
 var wait = (ms) => new Promise((r) => setTimeout(r, ms));
-async function download2(url) {
-  const base = join6(settings.cache, "feeds", createHash("sha1").update(url).digest("hex"));
+async function download(url) {
+  const base = join5(settings.cache, "feeds", createHash("sha1").update(url).digest("hex"));
   let kept = {};
   try {
-    kept = JSON.parse(readFileSync6(`${base}.json`, "utf8"));
+    kept = JSON.parse(readFileSync5(`${base}.json`, "utf8"));
   } catch {
   }
   const headers2 = { "User-Agent": AGENT2, Accept: ACCEPT };
@@ -48516,7 +48439,7 @@ async function download2(url) {
     if (go) await wait(1500);
     try {
       const res = await getPublic(url, { headers: headers2, signal: AbortSignal.timeout(15e3) });
-      if (res.status === 304) return readFileSync6(`${base}.xml`, "utf8");
+      if (res.status === 304) return readFileSync5(`${base}.xml`, "utf8");
       if (!res.ok) {
         last = new Error(`HTTP ${res.status}`);
         if (res.status >= 500) continue;
@@ -48524,8 +48447,8 @@ async function download2(url) {
       }
       const body = await bodyOf(res, 6e6);
       const text4 = decodeBody(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength), res.headers.get("content-type") ?? "");
-      writeFileSync4(`${base}.xml`, text4);
-      writeFileSync4(`${base}.json`, JSON.stringify({ etag: res.headers.get("etag") ?? void 0, modified: res.headers.get("last-modified") ?? void 0 }));
+      writeFileSync3(`${base}.xml`, text4);
+      writeFileSync3(`${base}.json`, JSON.stringify({ etag: res.headers.get("etag") ?? void 0, modified: res.headers.get("last-modified") ?? void 0 }));
       return text4;
     } catch (e) {
       last = e;
@@ -48540,19 +48463,19 @@ var NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stories
 function outletName(title, url) {
   const host = new URL(url).hostname.replace(/^(www|feeds?|rss|en|english)\./, "");
   const stem2 = letters(host.split(".").slice(0, -1).join("").replace(/(com|co|org|gov|net)$/, "") || host);
-  const parts2 = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "")).filter((p) => p.length > 2 && p.length < 42);
+  const parts2 = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "")).filter((p) => p.length > 2 && p.length < 42 && !/[{}<>]|undefined/.test(p));
   const match = (p) => {
     const l = letters(p);
     return l.length > 2 && (stem2.includes(l) || l.includes(stem2) || initials(p) === stem2) ? 1 : 0;
   };
   const best = [...parts2].sort((a, b2) => match(b2) - match(a) || a.length - b2.length)[0];
-  if (best && (match(best) || parts2.length === 1)) return best;
+  if (best && (match(best) || parts2.length === 1)) return best.replace(/^www\./i, "");
   return host;
 }
 var initials = (s) => letters(s.split(/\s+/).map((w) => w[0] ?? "").join(""));
 var THREE_WEEKS = 21 * 24;
 async function readAll(sources, state, at, log2) {
-  mkdirSync3(join6(settings.cache, "feeds"), { recursive: true });
+  mkdirSync2(join5(settings.cache, "feeds"), { recursive: true });
   const firstRun = !Object.keys(state.firstSeen).length;
   const hour = Math.floor(at / 36e5);
   const queue = sources.filter((s, i) => (state.fails[s.url] ?? 0) < 48 || (hour + i) % 24 === 0);
@@ -48564,14 +48487,14 @@ async function readAll(sources, state, at, log2) {
   const owner = new Map(sources.filter((s) => s.outlet).map((s) => [letters(s.outlet), siteOf(s.url)]));
   const one = async (s) => {
     try {
-      const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download2(s.url));
+      const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error("no articles in it");
       const own2 = s.outlet || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own2));
       const outlet = taken && taken !== siteOf(s.url) ? siteOf(s.url) : own2;
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s.lang);
-      const maxAge = s.kind === "fact" || s.kind === "magazine" || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === "fact" || s.kind === "magazine" || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);
@@ -48587,6 +48510,7 @@ async function readAll(sources, state, at, log2) {
         const old = all.get(id);
         if (old || late && older.has(id)) {
           if (!old) return;
+          old.feeds?.push(s.url);
           if (s.topic !== "world" && old.topic === "world") old.topic = s.topic;
           return;
         }
@@ -48605,7 +48529,8 @@ async function readAll(sources, state, at, log2) {
           lang,
           kind: s.kind,
           magazine: s.kind === "magazine" || void 0,
-          home: s.home
+          home: s.home,
+          ...s.town ? { feeds: [s.url] } : {}
         };
         if (lang !== "en") a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
         (late ? older : all).set(id, a);
@@ -48639,10 +48564,377 @@ async function readAll(sources, state, at, log2) {
   return { older: [...older.values()].filter((a) => !all.has(a.id)), news: list3.filter((a) => !a.kind), opinion: list3.filter((a) => a.kind === "opinion" || a.kind === "magazine"), facts: list3.filter((a) => a.kind === "fact"), reports };
 }
 
+// newsroom/src/local.ts
+var localRows = near_default.local.map(([outlet, country, , , , url]) => ({ outlet, country, url, topic: "world", town: true }));
+var NO_TOWN = /\b(best ?reviews|sponsored|advertisement|horoscopes?|powerball|mega millions|lottery numbers|crossword|obituar(y|ies)|gift guide|coupons?|promo codes?)\b/i;
+var MOST3 = 14;
+async function readTowns(state, at, log2, reader = readAll) {
+  const files = /* @__PURE__ */ new Map();
+  if (!settings.local) return { gone: [], files };
+  const { news, reports } = await reader(localRows, { fails: {}, firstSeen: state.townSeen ??= {} }, at, () => {
+  });
+  for (const row of localRows) {
+    const list3 = news.filter((a) => a.lang === "en" && a.feeds?.includes(row.url) && !NO_TOWN.test(`${a.title} ${a.url}`) && !NO_NEWS.test(a.title) && !isParty(a.title)).sort((a, b2) => b2.published - a.published).slice(0, MOST3);
+    if (list3.length) files.set(hash(row.url), JSON.stringify({ at: new Date(at).toISOString(), outlet: row.outlet, list: list3.map((a) => [tidyTitle(a.title, row.outlet), a.url, new Date(a.published).toISOString()]) }));
+  }
+  for (const [id, when2] of Object.entries(state.townSeen ?? {})) if (at - when2 > 30 * 24 * 36e5) delete state.townSeen[id];
+  const gone = reports.filter((r) => r.ok ? !r.items : /HTTP 4(04|10)|ENOTFOUND|no articles|Not a news feed/.test(r.note));
+  if (gone.length > localRows.length / 2) log2("Most local news sites did not answer, so the last list stays");
+  else state.local = { gone: gone.map((r) => r.url), at };
+  log2(`Local news sites: ${files.size} of ${localRows.length} have news. Not today: ${reports.filter((r) => !r.ok || !r.items).map((r) => `${r.outlet} (${r.note || "nothing new"})`).join(", ").slice(0, 6e3)}`);
+  return { gone: state.local?.gone ?? [], files };
+}
+
+// newsroom/src/pictures.ts
+import { mkdirSync as mkdirSync3, readdirSync, readFileSync as readFileSync6, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "node:fs";
+import { join as join6 } from "node:path";
+var HOUR3 = 36e5;
+var FREE = /^(cc0|public domain|pdm?\b|cc[ -]by(-sa)?[ -]\d)/i;
+var NOT_FREE = /\b(nc|nd|noncommercial|noderivs|fair use)\b/i;
+var NO_PHOTO = /\b(maps?|locator|flag of|logo|coat of arms|diagram|charts?|graph|stamp|signature|banknote|icon|blank|scan(ned)?|poster|book ?cover|screenshot)\b/i;
+function photoFrom(p) {
+  const i = p?.imageinfo?.[0];
+  if (!i?.thumburl || i.mime !== "image/jpeg" || !(i.width >= 1e3)) return null;
+  const meta = (k) => plain(String(i.extmetadata?.[k]?.value ?? ""));
+  const license = meta("LicenseShortName"), shape3 = i.width / i.height;
+  if (!FREE.test(license) || NOT_FREE.test(license) || shape3 < 0.72 || shape3 > 2.8) return null;
+  const title = String(p.title ?? "").replace(/^File:/, "").replace(/\.jpe?g$/i, "").replace(/_/g, " ");
+  if (NO_PHOTO.test(title)) return null;
+  let credit = (meta("Attribution") || meta("Artist")).replace(/^(photo(graph)?( by)?:?|by|author:?)\s+/i, "").replace(/\s*\(talk.*$/i, "").trim();
+  if (!credit || /^unknown/i.test(credit)) credit = "Unknown photographer";
+  if (credit.length > 48) credit = `${credit.slice(0, 46).replace(/\s+\S*$/, "")}\u2026`;
+  const taken = +(/\b(1[89]\d\d|20\d\d)\b/.exec(meta("DateTimeOriginal"))?.[1] ?? NaN);
+  const url = String(i.thumburl).replace(/\?.*$/, "");
+  return {
+    title,
+    about: meta("ImageDescription").slice(0, 260),
+    ...taken ? { taken } : {},
+    look: url.replace(/\/\d+px-/, "/500px-"),
+    picture: { url, credit, license: license.replace(/^cc[ -]by/i, "CC BY").replace(/^public domain$/i, "public domain"), link: i.descriptionurl, focusY: shape3 < 1 ? 0.3 : 0.45 }
+  };
+}
+async function search2(words2, again = true) {
+  const j = await wikimedia(settings.commons, {
+    generator: "search",
+    gsrnamespace: "6",
+    gsrlimit: "12",
+    gsrsearch: `${words2} filemime:image/jpeg`,
+    prop: "imageinfo",
+    iiprop: "url|size|mime|extmetadata",
+    iiextmetadatafilter: "LicenseShortName|Artist|Attribution|ImageDescription|DateTimeOriginal",
+    iiextmetadatalanguage: "en",
+    iiurlwidth: "960"
+  });
+  const list3 = (j.query?.pages ?? []).sort((a, b2) => a.index - b2.index).map(photoFrom).filter((p) => !!p);
+  const w = words2.split(" ");
+  return list3.length || !again || w.length < 3 ? list3 : search2(w.slice(0, -1).join(" "), false);
+}
+async function candidates(searches, used) {
+  const out = /* @__PURE__ */ new Map();
+  for (const [i, words2] of searches.entries()) {
+    let n = 0;
+    for (const p of await search2(words2)) {
+      if (n >= (i ? 3 : 4)) break;
+      if (out.has(p.picture.link) || used.has(p.picture.link)) continue;
+      out.set(p.picture.link, p);
+      n++;
+    }
+  }
+  return [...out.values()];
+}
+async function download2(url) {
+  const res = await polite(url);
+  if (!res.ok || !/^image\/jpeg/.test(res.headers.get("content-type") ?? "")) return null;
+  const data = await bodyOf(res, 3e6);
+  return data.length > 100 && data[0] === 255 && data[1] === 216 && data[2] === 255 ? data : null;
+}
+async function choose2(s, photos, claude, at) {
+  const seen = [];
+  for (const photo of photos) {
+    const data = await download2(photo.look).catch(() => null);
+    if (data) seen.push({ photo, data });
+  }
+  if (!seen.length) return null;
+  const safe2 = (t) => t.replace(/</g, "\u2039").replace(/>/g, "\u203A");
+  const { data: a } = await claude.ask(PHOTO, [{
+    role: "user",
+    content: [
+      { type: "text", text: `Today is ${new Date(at).toISOString().slice(0, 10)}.
+<story place="${safe2(s.place)}">
+${safe2(s.headline)}. ${safe2(s.summary)}
+</story>` },
+      ...seen.flatMap(({ photo: p2, data }, n) => [
+        { type: "text", text: `<photo n="${n}" taken="${p2.taken ?? "unknown"}">
+<title>${safe2(p2.title)}</title>
+<page>${safe2(p2.about)}</page>
+</photo>` },
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: data.toString("base64") } }
+      ])
+    ]
+  }]);
+  const p = seen[a.choice]?.photo;
+  if (!p) return null;
+  const focusY = Number.isFinite(a.focus) ? Math.min(0.92, Math.max(0.08, a.focus / 100)) : p.picture.focusY;
+  const caption = checkCaption(tidy(a.caption), `${p.title} ${p.about}`, p.taken, at);
+  return { ...p.picture, focusY, ...caption ? { caption } : {} };
+}
+async function addPictures(stories, claude, at, log2) {
+  const used = new Set(stories.map((s) => s.picture?.link).filter((l) => !!l));
+  const need = stories.filter((s) => !s.picture && s.photos?.length && (!s.looked || at - s.looked > 8 * HOUR3 && at - Date.parse(s.publishedAt) < 30 * HOUR3));
+  if (!need.length) return;
+  const stop2 = Date.now() + 9 * 6e4;
+  let found = 0, none = 0, trouble = "";
+  await inParallel(need, 4, async (s) => {
+    if (trouble || Date.now() > stop2) return;
+    try {
+      const photos = await candidates(s.photos, used);
+      const picture = photos.length ? await choose2(s, photos, claude, at) : null;
+      s.looked = at;
+      if (picture && !used.has(picture.link)) {
+        s.picture = picture;
+        used.add(picture.link);
+        found++;
+      } else none++;
+    } catch (e) {
+      if (e instanceof StopWriting) trouble = e.message;
+      else log2(`Photo for "${s.headline}": ${e.message}`);
+    }
+  });
+  log2(`Photos: found ${found} for ${need.length} stories, ${none} get a drawing${trouble ? `. Stopped: ${trouble}` : ""}`);
+}
+async function copyPictures(stories, log2) {
+  const dir = join6(settings.cache, "pictures"), files = /* @__PURE__ */ new Map();
+  mkdirSync3(dir, { recursive: true });
+  const own2 = !/YOURNAME/i.test(settings.site);
+  const get = async (name, url) => {
+    let data = null;
+    try {
+      data = readFileSync6(join6(dir, name));
+    } catch {
+    }
+    if (!data) {
+      data = await download2(url).catch(() => null);
+      if (data) writeFileSync4(join6(dir, name), data);
+    }
+    if (data) files.set(name, data);
+    return !!data;
+  };
+  const out = [...stories];
+  if (own2) await inParallel(stories, 4, async (s, i) => {
+    const p = s.picture;
+    if (!p?.link || !/wikimedia\.org/.test(p.link)) return;
+    const id = hash(p.link), big = `${id}.jpg`, small = `${id}-s.jpg`;
+    const [a, b2] = [await get(big, p.url), await get(small, p.url.replace(/\/\d+px-/, "/330px-"))];
+    if (a) out[i] = { ...s, picture: { ...p, url: `${settings.site}/pictures/${big}`, back: p.url, ...b2 ? { small: `${settings.site}/pictures/${small}` } : {} } };
+  });
+  for (const f of readdirSync(dir)) if (!files.has(f)) rmSync2(join6(dir, f), { force: true });
+  if (files.size) log2(`Copied photos: ${files.size} files, ${Math.round([...files.values()].reduce((n, f) => n + f.length, 0) / 1e5) / 10} MB`);
+  return { files, stories: out };
+}
+
+// newsroom/src/point.ts
+var NAME3 = `${settings.app}Newsroom`;
+var AGENT3 = `${NAME3}/1.0 (+${settings.site}/support.html)`;
+var wait2 = (ms) => new Promise((r) => setTimeout(r, ms));
+function rulesFor(text4, name) {
+  const groups = [];
+  let open = false;
+  for (const line of text4.slice(0, 5e5).split(/\r?\n/).slice(0, 2e4)) {
+    const at = line.indexOf(":"), key = line.slice(0, Math.max(0, at)).trim().toLowerCase(), value = line.slice(at + 1).split("#")[0].trim();
+    if (at < 0) continue;
+    if (key === "user-agent") {
+      if (!open) groups.push({ names: [], rules: [] });
+      groups[groups.length - 1].names.push(value.toLowerCase());
+      open = true;
+    } else if (key === "allow" || key === "disallow") {
+      open = false;
+      if (groups.length && (value || key === "allow")) groups[groups.length - 1].rules.push({ allow: key === "allow", path: value });
+    } else open = false;
+  }
+  const me = name.toLowerCase(), mine = groups.filter((g) => g.names.some((n) => n !== "*" && n && me.startsWith(n)));
+  return (mine.length ? mine : groups.filter((g) => g.names.includes("*"))).flatMap((g) => g.rules);
+}
+function covers(rule, path3) {
+  const end = rule.endsWith("$"), parts2 = (end ? rule.slice(0, -1) : rule).split("*");
+  if (!path3.startsWith(parts2[0])) return false;
+  let i = parts2[0].length;
+  for (const p of parts2.slice(1)) {
+    const at = path3.indexOf(p, i);
+    if (at < 0) return false;
+    i = at + p.length;
+  }
+  return !end || (parts2.length > 1 ? path3.endsWith(parts2[parts2.length - 1]) : i === path3.length);
+}
+function mayRead(rules, url) {
+  const { pathname, search: search3 } = new URL(url), path3 = pathname + search3;
+  const best = rules.filter((r) => r.path && covers(r.path, path3)).sort((a, b2) => b2.path.length - a.path.length || Number(b2.allow) - Number(a.allow))[0];
+  return !best || best.allow;
+}
+var NAMED4 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201D", ldquo: "\u201C", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", eacute: "\xE9", egrave: "\xE8", uuml: "\xFC", ouml: "\xF6", auml: "\xE4", ccedil: "\xE7", ntilde: "\xF1", pound: "\xA3", euro: "\u20AC" };
+var plain4 = (t) => t.replace(/<[^<>]{0,2000}>/g, (tag) => /^<\/?(?:br|p|div|li)\b/i.test(tag) ? " " : "").replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w{2,8}));/gi, (all, d, h, n) => d || h ? String.fromCodePoint(Math.min(1114111, parseInt(d ?? h, d ? 10 : 16)) || 32) : NAMED4[String(n).toLowerCase()] ?? all).replace(/\s+/g, " ").trim();
+function cutOut(html, tag) {
+  const low = html.toLowerCase(), first = `<${tag}`, last = `</${tag}`, out = [];
+  let i = 0;
+  for (; ; ) {
+    let at = low.indexOf(first, i);
+    while (at >= 0 && /[\w-]/.test(low[at + first.length] ?? "")) at = low.indexOf(first, at + first.length);
+    if (at < 0) break;
+    out.push(html.slice(i, at));
+    const end = low.indexOf(last, at);
+    if (end < 0) return out.join(" ");
+    i = low.indexOf(">", end);
+    if (i < 0) return out.join(" ");
+    i++;
+  }
+  out.push(html.slice(i));
+  return out.join(" ");
+}
+function saysNo(html, head) {
+  if (/\b1\b/.test(head?.get("tdm-reservation") ?? "") || /nosnippet|noai\b|max-snippet:\s*0/i.test(head?.get("x-robots-tag") ?? "")) return true;
+  if (/"isAccessibleForFree"\s*:\s*"?false/i.test(html)) return true;
+  for (let i = html.search(/<meta\b/i), n = 0; i >= 0 && n < 300; n++) {
+    const end = html.indexOf(">", i), tag = html.slice(i, Math.min(end < 0 ? i + 2e3 : end, i + 2e3));
+    if (/\bname\s*=\s*["']?(robots|googlebot-news|tdm-reservation)\b/i.test(tag) && /nosnippet|noai\b|max-snippet:\s*0|content\s*=\s*["']?1\b/i.test(tag)) return true;
+    const next2 = html.slice(i + 5).search(/<meta\b/i);
+    if (next2 < 0) break;
+    i += 5 + next2;
+  }
+  return false;
+}
+function paragraphs(html) {
+  let t = html;
+  for (const tag of ["script", "style", "noscript", "template", "svg", "figure", "aside", "nav", "footer", "form", "header", "button", "iframe"]) t = cutOut(t, tag);
+  const low = t.toLowerCase(), from = [low.indexOf("<article"), low.indexOf("<main")].filter((x) => x >= 0).sort((a, b2) => a - b2)[0] ?? 0;
+  const until = low.lastIndexOf("</article"), body = t.slice(from, until > from ? until : void 0), small = body.toLowerCase(), out = [];
+  for (let i = small.indexOf("<p"), n = 0; i >= 0 && n < 600; i = small.indexOf("<p", i + 2), n++) {
+    if (!/[\s>]/.test(small[i + 2] ?? "")) continue;
+    const start = small.indexOf(">", i), end = small.indexOf("</p", start);
+    if (start < 0 || end < 0) break;
+    if (/data-nosnippet/.test(small.slice(i, start)) || end - start > 2e4) {
+      i = end;
+      continue;
+    }
+    const text4 = plain4(body.slice(start + 1, end));
+    if (wordCount(text4) >= 6) out.push(text4);
+    i = end;
+  }
+  return out;
+}
+var bare = (s) => s.toLowerCase().replace(/[^\p{L}\d]/gu, "");
+function candidates2(list3, headline) {
+  const head = bare(headline), seen = /* @__PURE__ */ new Set(), n = list3.length;
+  return list3.flatMap((p, i) => quotable(sentences(p)).map(({ text: text4, whole: whole2 }) => ({ text: cleanStart(text4), whole: whole2, place: n < 2 ? 0.5 : i / (n - 1) }))).filter(({ text: text4 }) => {
+    const k = bare(text4);
+    return standsAlone(text4, 7, 38) && k !== head && !seen.has(k) && !!seen.add(k);
+  }).slice(0, 90);
+}
+function weigh(c2, v, about) {
+  const middle = new Float32Array(about.length);
+  for (const x of v) for (let i = 0; i < x.length; i++) middle[i] += x[i] / v.length;
+  const size = Math.sqrt(alike2(middle, middle)) || 1;
+  return c2.map((x, i) => {
+    const near3 = alike2(v[i], about);
+    const place2 = x.place > 0.96 ? 0.02 : x.place > 0.72 ? 0.06 : x.place < 0.08 ? -0.03 : 0;
+    return near3 * 0.55 + alike2(v[i], middle) / size * 0.3 + x.whole * 0.17 + place2 - (near3 > 0.93 ? 0.2 : 0);
+  });
+}
+async function readPage(url) {
+  const res = await getPublic(url, { headers: { "User-Agent": AGENT3, Accept: "text/html", "Accept-Language": "en" }, signal: AbortSignal.timeout(12e3) });
+  if (!res.ok || !/html/i.test(res.headers.get("content-type") ?? "text/html")) {
+    await res.body?.cancel().catch(() => {
+    });
+    if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`);
+    return void 0;
+  }
+  const html = (await bodyOf(res, 4e6)).toString("utf8");
+  return saysNo(html, res.headers) ? void 0 : paragraphs(html);
+}
+async function addPoints(opinions, state, at, log2, get = readPage, robots) {
+  const known3 = state.points ??= {}, stopAt = Date.now() + 1e5, asked = /* @__PURE__ */ new Map(), busy = /* @__PURE__ */ new Map();
+  const ask = robots ?? (async (host) => {
+    try {
+      const res = await getPublic(`https://${host}/robots.txt`, { headers: { "User-Agent": AGENT3 }, signal: AbortSignal.timeout(9e3) });
+      if (res.status >= 400 && res.status < 500) {
+        await res.body?.cancel().catch(() => {
+        });
+        return res.status === 429 || res.status === 403 || res.status === 401 ? null : [];
+      }
+      return res.ok ? rulesFor((await bodyOf(res, 1e6)).toString("utf8"), NAME3) : null;
+    } catch {
+      return null;
+    }
+  });
+  const read2 = /* @__PURE__ */ new Map(), queue = opinions.filter((o) => !o.takeaway && !known3[o.id] && !isPaid(o.outlet) && /^https:/.test(o.url)), n = { page: 0, no: 0, late: 0 };
+  const one = async (o) => {
+    const host = new URL(o.url).host;
+    if (!asked.has(host)) asked.set(host, ask(host));
+    const rules = await asked.get(host);
+    if (!rules || !mayRead(rules, o.url)) {
+      n.no++;
+      known3[o.id] = { at };
+      return;
+    }
+    try {
+      const list3 = await get(o.url);
+      if (list3 && list3.length > 3 && list3.join(" ").length > 900) {
+        read2.set(o.id, list3);
+        n.page++;
+      } else {
+        known3[o.id] = { at };
+        n.no++;
+      }
+    } catch {
+      n.late++;
+    }
+  };
+  await Promise.all(Array.from({ length: 14 }, async () => {
+    while (queue.length && Date.now() < stopAt) {
+      const i2 = queue.findIndex((o2) => (busy.get(new URL(o2.url).host) ?? 0) < 2);
+      if (i2 < 0) {
+        await wait2(80);
+        continue;
+      }
+      const [o] = queue.splice(i2, 1), host = new URL(o.url).host;
+      busy.set(host, (busy.get(host) ?? 0) + 1);
+      await one(o);
+      busy.set(host, busy.get(host) - 1);
+    }
+  }));
+  const work2 = opinions.filter((o) => read2.has(o.id)).map((o) => {
+    const first = pointIn(o.summary, o.headline), list3 = candidates2(read2.get(o.id), o.headline);
+    const start = bare(read2.get(o.id).slice(0, 3).join(" ")), own2 = !start.includes(bare(o.summary).slice(0, 60));
+    return { o, list: list3, first, own: own2 };
+  }).filter((x) => x.list.length > 3);
+  const texts = work2.flatMap(({ o, list: list3, first }) => [`${o.headline}. ${o.summary}`.slice(0, 500), cleanStart(first), ...list3.map((c2) => c2.text)]);
+  const v = await meanings(texts, log2);
+  let i = 0, quoted = 0;
+  for (const { o, list: list3, first, own: own2 } of work2) {
+    const about = v?.[i], mine = v?.[i + 1], theirs = v?.slice(i + 2, i + 2 + list3.length);
+    i += 2 + list3.length;
+    if (!v || !about || !mine || !theirs) continue;
+    const all = [...list3, { text: cleanStart(first), place: 0.5, whole: claimOf(cleanStart(first)) }], points2 = weigh(all, [...theirs, mine], about);
+    points2[points2.length - 1] = (own2 ? 0.5 : 0.3) + claimOf(cleanStart(first)) * 0.17 + (alike2(mine, about) - 0.7) * 0.2;
+    const order2 = points2.map((p, k) => [p, k]).sort((a, b2) => b2[0] - a[0]), best = order2[0][1], isOwn = best === all.length - 1;
+    known3[o.id] = isOwn ? { at } : { at, t: all[best].text };
+    if (!isOwn) quoted++;
+    if (settings.show) log2(`Point | ${o.outlet} | ${o.headline} | ${order2.slice(0, 3).map(([p, k]) => `${p.toFixed(2)}${k === all.length - 1 ? " (editors)" : ""} ${all[k].text.split(" ").slice(0, 30).join(" ")}`).join(" || ")}`);
+  }
+  for (const o of opinions) {
+    if (o.takeaway) continue;
+    const mine = known3[o.id]?.t, first = pointIn(o.summary, o.headline);
+    if (mine) {
+      o.takeaway = mine;
+      o.quoted = true;
+    } else if (first) o.takeaway = cleanStart(first);
+  }
+  for (const [id, x] of Object.entries(known3)) if (at - x.at > 25 * 24 * 36e5) delete known3[id];
+  log2(`Key takeaways: ${opinions.filter((o) => o.takeaway).length} of ${opinions.length} pieces. Read ${n.page} free pages now, ${quoted} of them bring a sentence of their own, ${n.no} may not be read or show little, ${n.late} did not answer`);
+}
+
 // newsroom/src/recaps.ts
 var HOUR4 = 36e5;
 var isoDay = (iso) => iso.slice(0, 10);
-var weigh = (s) => Math.log2(1 + s.outlets) + 1.3 * Math.log2(1 + s.nations);
+var weigh2 = (s) => Math.log2(1 + s.outlets) + 1.3 * Math.log2(1 + s.nations);
 var brief = (s) => ({ id: s.id, date: isoDay(s.updatedAt ?? s.publishedAt), topic: s.topic, regions: regionsOf(s.countries), countries: s.countries, headline: s.headline, summary: s.summary, ...s.next ? { next: s.next } : {}, ...s.number ? { number: s.number } : {} });
 async function makeDay(stories, claude, state, at, log2) {
   const pool = stories.filter((s) => at - Date.parse(s.updatedAt ?? s.publishedAt) < 26 * HOUR4);
@@ -48677,7 +48969,7 @@ async function makeWeek(state, claude, at, log2, hidden = /* @__PURE__ */ new Se
   const every = new Date(at).getUTCDay() === 0 ? 3 : 6;
   if (state.week && at - state.week.at < every * HOUR4 - 10 * 6e4) return state.week.recap;
   if (claude.client && week.length >= 12) {
-    const pool = [...week].sort((a, b2) => weigh(b2) - weigh(a)).slice(0, 130).sort((a, b2) => Date.parse(a.publishedAt) - Date.parse(b2.publishedAt));
+    const pool = [...week].sort((a, b2) => weigh2(b2) - weigh2(a)).slice(0, 130).sort((a, b2) => Date.parse(a.publishedAt) - Date.parse(b2.publishedAt));
     try {
       const { data } = await claude.ask(WEEK2, [{ role: "user", content: JSON.stringify({ now: new Date(at).toUTCString(), stories: pool.map(brief) }) }]);
       const by = new Map(pool.map((s) => [s.id, s]));
@@ -48789,8 +49081,8 @@ async function work(state, at, started) {
   const by = readCorrections(log);
   applyCorrections(state, by);
   const sources = JSON.parse(readFileSync7(settings.sources, "utf8")).filter((s) => !skipped(s.url, by));
-  const nature = readNature(state, at), local = goneSites(state, at);
-  const reading = await readAll(sources, state, at, log);
+  const nature = readNature(state, at);
+  const reading = await readAll(sources, state, at, log), towns = await readTowns(state, at, log);
   for (const list3 of [reading.news, reading.opinion, reading.facts, reading.older]) for (let i = list3.length - 1; i >= 0; i--) if (skipped(list3[i].url, by)) list3.splice(i, 1);
   const everything = [...reading.news, ...reading.opinion, ...reading.facts];
   if (reading.news.length < 30) throw new Error(`Only ${reading.news.length} news articles arrived. The old edition stays online.`);
@@ -48826,14 +49118,15 @@ async function work(state, at, started) {
     edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b2) => b2.story)]), at);
   }
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...edition.lands ?? []], state, at, log);
+  await addPoints(edition.opinions, state, at, log);
   edition.big = addBigNews(edition.stories, state, at);
   const earth = await nature;
   if (earth?.length) edition.earth = earth;
-  const skip = [...by.skipSites, ...await local];
+  const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
   log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
-  await publish(edition, state, reading.reports, at, lands);
+  await publish(edition, state, reading.reports, at, lands, towns.files);
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1e3)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   try {
@@ -48939,21 +49232,6 @@ async function readNature(state, at) {
   }
   return state.earth && at - state.earth.at < 12 * HOUR5 ? state.earth.list : void 0;
 }
-var localRows = near_default.local.map(([outlet, country, , , , url]) => ({ outlet, country, url, topic: "world" }));
-async function goneSites(state, at) {
-  if (!settings.local) return [];
-  if (!state.local || at - state.local.at > 20 * HOUR5) {
-    const { reports } = await readAll(localRows, { fails: {}, firstSeen: {} }, at, () => {
-    });
-    const gone = reports.filter((r) => r.ok ? !r.items : /HTTP 4(04|10)|ENOTFOUND|no articles/.test(r.note));
-    if (gone.length > localRows.length / 2) log("Most local news sites did not answer, so the last list stays");
-    else {
-      state.local = { gone: gone.map((r) => r.url), at };
-      log(`Local news sites: ${localRows.length - gone.length} of ${localRows.length} work${gone.length ? `. Gone or silent: ${gone.map((r) => r.outlet).slice(0, 30).join(", ")}` : ""}`);
-    }
-  }
-  return state.local?.gone ?? [];
-}
 function editionStories(briefs, state, at) {
   const now2 = new Set(briefs.map((b2) => b2.story.id));
   const older = Object.values(state.briefs).filter((b2) => !now2.has(b2.story.id) && at - Date.parse(b2.story.updatedAt ?? b2.story.publishedAt) < 26 * HOUR5).sort((a, b2) => b2.score - a.score || Date.parse(b2.story.publishedAt) - Date.parse(a.story.publishedAt));
@@ -48976,7 +49254,7 @@ function comingUp(stories, at) {
   }
   return out.slice(0, 22);
 }
-async function publish(edition, state, reports, at, lands) {
+async function publish(edition, state, reports, at, lands, towns) {
   const { out } = settings;
   rmSync3(out, { recursive: true, force: true });
   mkdirSync4(out, { recursive: true });
@@ -48987,6 +49265,8 @@ async function publish(edition, state, reports, at, lands) {
   put("edition.json", JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }) => s) }));
   mkdirSync4(join7(out, "land"), { recursive: true });
   for (const [iso, list3] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list3 }));
+  mkdirSync4(join7(out, "near"), { recursive: true });
+  for (const [id, text4] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text4);
   put("big.json", JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
   saveState(state, at);
   put("state.json", JSON.stringify({ ...state, spent: void 0, x: void 0 }));

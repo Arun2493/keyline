@@ -1,6 +1,7 @@
-import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Opinion, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Headline, Opinion, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
+import { hash } from './text';
 
 const TOPIC = new Set<Topic>(['world', 'business', 'tech', 'science', 'health', 'climate', 'sport', 'culture', 'entertainment', 'politics', 'lifestyle']);
 const is = (x: unknown): x is string => typeof x === 'string';
@@ -41,6 +42,12 @@ export const soundNews = (x: unknown): BigNews[] => list<BigNews>(x, (b) => word
 const view = (o: Opinion) => words(o.id) && TOPIC.has(o.topic) && words(o.headline) && is(o.summary) && is(o.outlet) && is(o.country) && day(o.publishedAt) && !!webLink(o.url) && Array.isArray(o.points) && Array.isArray(o.words) && (!o.other || (is(o.other.text) && !!webLink(o.other.url)));
 const check = (f: FactCheck) => words(f.id) && TOPIC.has(f.topic) && words(f.claim) && is(f.verdict) && is(f.truth) && is(f.outlet) && day(f.publishedAt) && !!webLink(f.url);
 
+/** The news of one town, as the newsroom writes it: title, address and time of each article. */
+export function soundTown(x: unknown, outlet: string): { at: number; list: Headline[] } {
+  const f = x as { at?: unknown; list?: unknown };
+  if (!f || typeof f !== 'object' || !day(f.at)) throw new Error('Unknown format');
+  return { at: Date.parse(f.at as string), list: list<unknown[]>(f.list, (l) => Array.isArray(l) && words(l[0]) && !!webLink(l[1] as string) && day(l[2])).slice(0, 20).map(([title, url, at]) => ({ id: hash(url as string), title: (title as string).slice(0, 300), outlet, url: url as string, at: at as string, local: true })) };
+}
 /** More stories from one country. */
 export const soundStories = (x: unknown): Story[] => list<Story>(x, () => true).flatMap((s) => story(s) ?? []).slice(0, 60);
 /**
@@ -57,7 +64,7 @@ export function soundEdition(raw: unknown): Edition {
     ...e, stories,
     counts: { outlets: number(c?.outlets, 0), countries: number(c?.countries, 0), articles: number(c?.articles, 0) },
     ...(e.lands ? { lands: list<Story>(e.lands, () => true).flatMap((s) => story(s) ?? []) } : {}),
-    opinions: list(e.opinions, view).map((o) => ({ ...o, known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
+    opinions: list(e.opinions, view).map((o) => ({ ...o, takeaway: words(o.takeaway) ? o.takeaway : undefined, quoted: o.quoted === true || undefined, known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
     ...(e.facts ? { facts: list(e.facts, check) } : {}),
     day: d && is(d.lead) && Array.isArray(d.lines) && Array.isArray(d.numbers) ? d : undefined,
     week: w && is(w.lead) && Array.isArray(w.threads) && Array.isArray(w.more) && Array.isArray(w.numbers) && w.threads.every((t) => TOPIC.has(t?.topic) && Array.isArray(t.steps) && Array.isArray(t.storyIds)) ? w : undefined,

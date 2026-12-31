@@ -17,7 +17,7 @@ export interface RawStory {
   lookup: string[]; dates: { date: string; text: string }[];
 }
 export interface RawOpinion {
-  skip: boolean; kind: 'Editorial' | 'Opinion' | 'Analysis' | 'Magazine'; topic: Topic; headline: string; summary: string; keyline: string; points: string[]; words: Word[]; scene?: Scene;
+  skip: boolean; kind: 'Editorial' | 'Opinion' | 'Analysis' | 'Magazine'; topic: Topic; headline: string; summary: string; takeaway?: string; keyline: string; points: string[]; words: Word[]; scene?: Scene;
   other: { n: number; text: string } | null;
 }
 
@@ -219,10 +219,11 @@ export function checkOpinion(raw: RawOpinion, piece: string, dates: number[], la
   if (taken) must.push(`This part is copied: "${taken}". Say it in your own words.`);
   if (must.length) return { problems: must };
   const points = (raw.points ?? []).map(tidy).filter((p) => wordCount(p) >= 4 && wordCount(p) <= 30 && !strangeNumbers(p, piece, dates).length && !copied(p, [piece]));
+  const main = tidy(raw.takeaway ?? ''), sound = wordCount(main) >= 5 && wordCount(main) <= 32 && !strangeNumbers(main, piece, dates).length && !copied(main, [piece]) && !summary.includes(main.replace(/[.!]$/, ''));
   return {
     problems: [],
     ok: {
-      kind: raw.kind, topic: raw.topic, headline, summary, keyline: realKeyline(summary, raw.keyline),
+      kind: raw.kind, topic: raw.topic, headline, summary, ...(sound ? { takeaway: main } : {}), keyline: realKeyline(summary, raw.keyline),
       points: points.slice(0, 3), words: cleanWords(raw.words, `${headline} ${summary} ${points.join(' ')}`, 2),
       ...(raw.scene && DRAWINGS[raw.scene] ? { scene: raw.scene } : {}),
       other: raw.other && wordCount(tidy(raw.other.text)) <= 34 ? { n: raw.other.n, text: tidy(raw.other.text) } : null,

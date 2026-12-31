@@ -185,18 +185,29 @@ export function tidyText(s: string): string {
 }
 
 const LABEL = '(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))';
+const LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, 'i');
+/** The lines under the title of a view, without the label in front, the author at the end and what the website adds by itself. */
+export const viewText = (s: string) => {
+  const t = s.replace(LABEL_FIRST, '').replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, '').replace(/\s+[-–—]\s+by \p{Lu}[^.]{3,60}Read on Aeon\.?/u, '.').replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, '.').replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, '').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 const PERSON = "\\p{Lu}[\\p{L}.'’-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'’-]*)){1,4}";
 const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABEL}\\.?$`, 'giu'), WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, 'u'), WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, 'u');
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}]/gu, '') === b.toLowerCase().replace(/[^\p{L}]/gu, '');
 /** The title of a view without its label and its writer. Both already stand above it. */
-export function viewTitle(title: string, author?: string): { title: string; author?: string } {
-  let t = title.trim().replace(LABELS, '').replace(LABELS, ''), by = author;
+export function viewTitle(title: string, author?: string, loudNames = false): { title: string; author?: string } {
+  let t = title.trim().replace(/\s+:\s/g, ': ').replace(LABELS, '').replace(LABELS, ''), by = author && NOBODY.test(author) ? undefined : author;
+  // "DAVID MARCUS: ..." is how some papers put the writer into the title.
+  const loud = loudNames ? /^(\p{Lu}{2,}(?:[ .'’-]+\p{Lu}+){1,3}):\s+(?=\S)/u.exec(t) : null;
+  if (loud && loud[1].length < 34) { t = t.slice(loud[0].length); by ??= loud[1].toLowerCase().replace(/(^|[ .'’-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()); }
   const end = WRITER.exec(t) ?? WRITER_BY.exec(t);
   if (end) { t = t.slice(0, end.index); by ??= end[1]; }
   const first = /^([^:]{4,40}):\s+(?=\S)/.exec(t);
   if (first && by && same(first[1], by)) t = t.slice(first[0].length);
   return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
 }
+/** An author field that names a desk and no person. The card already says that it is an editorial. */
+const NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?))$/i;
 
 /** Short, stable id. */
 export function hash(s: string): string {

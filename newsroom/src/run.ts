@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
 import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd } from '../../src/lib/compose';
-import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
@@ -23,7 +22,9 @@ import { applyCorrections, readCorrections, skipped } from './corrections';
 import { findEvents, pickEvents, pickShow, writeOpinions, writeStories } from './desk';
 import { appPreview, gonePage, homePage, pageCss, privacyPage, storyPage, supportPage, viewPage } from './pages';
 import { writeFacts } from './facts';
+import { localRows, readTowns } from './local';
 import { addPictures, copyPictures } from './pictures';
+import { addPoints } from './point';
 import { FeedReport, readAll, SourceRow } from './read';
 import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
@@ -54,8 +55,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const by = readCorrections(log);
   applyCorrections(state, by);
   const sources = (JSON.parse(readFileSync(settings.sources, 'utf8')) as SourceRow[]).filter((s) => !skipped(s.url, by));
-  const nature = readNature(state, at), local = goneSites(state, at);
-  const reading = await readAll(sources, state, at, log);
+  const nature = readNature(state, at);
+  const reading = await readAll(sources, state, at, log), towns = await readTowns(state, at, log);
   // An outlet can also turn up through somebody else's feed.
   for (const list of [reading.news, reading.opinion, reading.facts, reading.older]) for (let i = list.length - 1; i >= 0; i--) if (skipped(list[i].url, by)) list.splice(i, 1);
   const everything = [...reading.news, ...reading.opinion, ...reading.facts];
@@ -97,15 +98,16 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   }
   // Many magazines sell their articles. This is for readers who do not buy them.
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
+  await addPoints(edition.opinions, state, at, log);
   edition.big = addBigNews(edition.stories, state, at);
   const earth = await nature;
   if (earth?.length) edition.earth = earth;
   // Phones read a few sites by themselves, so they need to know this too.
-  const skip = [...by.skipSites, ...(await local)];
+  const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
   log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
-  await publish(edition, state, reading.reports, at, lands);
+  await publish(edition, state, reading.reports, at, lands, towns.files);
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.
@@ -190,24 +192,6 @@ async function readNature(state: State, at: number): Promise<EarthEvent[] | unde
   return state.earth && at - state.earth.at < 12 * HOUR ? state.earth.list : undefined;
 }
 
-/** The local news sites that phones read by themselves, for "Near you". */
-const localRows = (near.local as unknown as [string, string, string, number, number, string][]).map(([outlet, country, , , , url]): SourceRow => ({ outlet, country, url, topic: 'world' }));
-/** Once a day we look which of them are gone or silent, so that phones take the next one. A site that only refuses us may still work on a phone. */
-async function goneSites(state: State, at: number): Promise<string[]> {
-  if (!settings.local) return [];
-  if (!state.local || at - state.local.at > 20 * HOUR) {
-    const { reports } = await readAll(localRows, { fails: {}, firstSeen: {} } as unknown as State, at, () => {});
-    const gone = reports.filter((r) => (r.ok ? !r.items : /HTTP 4(04|10)|ENOTFOUND|no articles/.test(r.note)));
-    // When most of them fail, the trouble is ours.
-    if (gone.length > localRows.length / 2) log('Most local news sites did not answer, so the last list stays');
-    else {
-      state.local = { gone: gone.map((r) => r.url), at };
-      log(`Local news sites: ${localRows.length - gone.length} of ${localRows.length} work${gone.length ? `. Gone or silent: ${gone.map((r) => r.outlet).slice(0, 30).join(', ')}` : ''}`);
-    }
-  }
-  return state.local?.gone ?? [];
-}
-
 /** This hour's picks first, then the rest of the last day, so nobody misses a story by looking later. */
 export function editionStories(briefs: Brief[], state: State, at: number): Story[] {
   const now = new Set(briefs.map((b) => b.story.id));
@@ -239,7 +223,7 @@ export function comingUp(stories: (Story & Own)[], at: number): ComingUp[] {
   return out.slice(0, 22);
 }
 
-async function publish(edition: Edition, state: State, reports: FeedReport[], at: number, lands: Map<string, Story[]>) {
+async function publish(edition: Edition, state: State, reports: FeedReport[], at: number, lands: Map<string, Story[]>, towns: Map<string, string>) {
   const { out } = settings;
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -251,6 +235,8 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   put('edition.json', JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s }: Story & Own) => s) }));
   mkdirSync(join(out, 'land'), { recursive: true });
   for (const [iso, list] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list }));
+  mkdirSync(join(out, 'near'), { recursive: true });
+  for (const [id, text] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text);
   // A small file for phones that only want to know if something big has happened.
   put('big.json', JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
   saveState(state, at);

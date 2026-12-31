@@ -11,9 +11,9 @@ import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
 import type { State } from './state';
 
-export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact'; /** It writes about its own country, also when it does not name it. */ home?: boolean; /** It publishes only a few times a week, so its pieces stay for three weeks. */ slow?: boolean; /** The site has no feed. Then `url` is its page of new articles, and this is how the address of an article looks. */ links?: string }
+export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact'; /** It writes about its own country, also when it does not name it. */ home?: boolean; /** It publishes only a few times a week, so its pieces stay for three weeks. */ slow?: boolean; /** The news site of a town. */ town?: boolean; /** The site has no feed. Then `url` is its page of new articles, and this is how the address of an article looks. */ links?: string }
 /** An article as the newsroom sees it. `lang` is a language code, "en" for English. */
-export interface Article extends Doc { lang: string; kind?: SourceRow['kind'] }
+export interface Article extends Doc { lang: string; kind?: SourceRow['kind']; /** Every feed that has it. */ feeds?: string[] }
 export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
 
 /** How we introduce ourselves to every site. The page it names says who we are and how to reach us. */
@@ -63,10 +63,10 @@ const NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stori
 export function outletName(title: string, url: string): string {
   const host = new URL(url).hostname.replace(/^(www|feeds?|rss|en|english)\./, '');
   const stem = letters(host.split('.').slice(0, -1).join('').replace(/(com|co|org|gov|net)$/, '') || host);
-  const parts = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, ' ').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '')).filter((p) => p.length > 2 && p.length < 42);
+  const parts = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, ' ').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '')).filter((p) => p.length > 2 && p.length < 42 && !/[{}<>]|undefined/.test(p));
   const match = (p: string) => { const l = letters(p); return l.length > 2 && (stem.includes(l) || l.includes(stem) || initials(p) === stem) ? 1 : 0; };
   const best = [...parts].sort((a, b) => match(b) - match(a) || a.length - b.length)[0];
-  if (best && (match(best) || parts.length === 1)) return best;
+  if (best && (match(best) || parts.length === 1)) return best.replace(/^www\./i, '');
   return host;
 }
 const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').join(''));
@@ -99,7 +99,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
       // In a small country few papers write in English, and not every day.
-      const maxAge = s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);
@@ -116,10 +116,11 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
         const old = all.get(id);
         if (old || (late && older.has(id))) {
           if (!old) return;
+          old.feeds?.push(s.url);
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {
           id, title: it.title, summary: lang === 'en' ? fromPaper(it.summary, it.title, outlet) : it.summary, outlet, country: s.country, url: it.link, published,
-          depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined, home: s.home,
+          depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];
         (late ? older : all).set(id, a);

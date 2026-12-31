@@ -281,7 +281,6 @@ for (const x of [
   "links":"^https://www\\.brookings\\.edu/articles/[\\w-]+/?$"
  },
  {
-  "url":"https://www.fpri.org/articles/",
   "outlet":"Foreign Policy Research Institute",
   "country":"US",
   "topic":"world",
@@ -290,7 +289,6 @@ for (const x of [
   "links":"^https://www\\.fpri\\.org/article/20\\d\\d/\\d\\d/[\\w-]+/?$"
  },
  {
-  "url":"https://fpriinsights.substack.com/feed",
   "outlet":"Foreign Policy Research Institute",
   "country":"US",
   "topic":"world",
@@ -331,9 +329,7 @@ Allure|US|https://www.allure.com/feed/rss
 SELF|US|https://www.self.com/feed/rss
 Well+Good|US|https://www.wellandgood.com/feed/
 Hindustan Times|IN|https://www.hindustantimes.com/feeds/rss/lifestyle/rssfeed.xml
-The Indian Express|IN|https://indianexpress.com/section/lifestyle/feed/
 The Times of India|IN|https://timesofindia.indiatimes.com/rssfeeds/2886704.cms
-News18|IN|https://www.news18.com/commonfeeds/v1/eng/rss/lifestyle.xml
 The Hindu|IN|https://www.thehindu.com/life-and-style/feeder/default.rss
 NDTV Food|IN|https://feeds.feedburner.com/ndtvcooks-latest
 The Straits Times|SG|https://www.straitstimes.com/news/life/rss.xml
@@ -341,7 +337,6 @@ CNA Lifestyle|SG|https://cnalifestyle.channelnewsasia.com/api/v1/rss-outbound-fe
 South China Morning Post|HK|https://www.scmp.com/rss/94/feed
 Malay Mail|MY|https://www.malaymail.com/feed/rss/life
 Malay Mail|MY|https://www.malaymail.com/feed/rss/eat-drink
-The Star|MY|https://www.thestar.com.my/rss/lifestyle
 Bangkok Post|TH|https://www.bangkokpost.com/rss/data/life.xml
 Inquirer|PH|https://lifestyle.inquirer.net/feed
 Philstar|PH|https://www.philstar.com/rss/lifestyle
@@ -352,7 +347,6 @@ Euronews|FR|https://www.euronews.com/rss?format=mrss&level=vertical&name=travel
 RTE News|IE|https://www.rte.ie/feeds/rss/?index=/lifestyle/
 NZ Herald|NZ|https://www.nzherald.co.nz/arc/outboundfeeds/rss/section/lifestyle/?outputType=xml&_website=nzh
 RNZ|NZ|https://www.rnz.co.nz/rss/life.xml
-news.com.au|AU|https://www.news.com.au/content-feeds/latest-news-lifestyle/
 The South African|ZA|https://www.thesouthafrican.com/lifestyle/feed/
 The Guardian Nigeria|NG|https://guardian.ng/life/feed/
 The Punch|NG|https://punchng.com/topics/lifestyle/feed/
@@ -382,7 +376,35 @@ Premium Times|NG|https://www.premiumtimesng.com/category/news/headlines/feed`.tr
 for (const [outlet, country, url] of polit) add({ url, outlet, country, topic: 'politics' });
 
 // Papers in English from countries that had none or few. The app gives every country its own story, so each one needs a voice.
+// The first ones are the national pages of large countries, from many papers, so that none of them speaks for the whole country.
 const everywhere = `
+NPR|US|https://feeds.npr.org/1003/rss.xml|h
+CBS News|US|https://www.cbsnews.com/latest/rss/us|h
+PBS News|US|https://www.pbs.org/newshour/feeds/rss/nation|h
+Fox News|US|https://moxie.foxnews.com/google-publisher/us.xml|h
+ABC News|US|https://abcnews.go.com/abcnews/usheadlines|h
+NBC News|US|https://feeds.nbcnews.com/nbcnews/public/news
+Los Angeles Times|US|https://www.latimes.com/world-nation/rss2.0.xml
+Los Angeles Times|US|https://www.latimes.com/california/rss2.0.xml|h
+The Guardian|US|https://www.theguardian.com/us-news/rss|h
+The Christian Science Monitor|US|https://rss.csmonitor.com/feeds/usa|h
+Newsweek|US|https://www.newsweek.com/rss
+Axios|US|https://api.axios.com/feed/
+ProPublica|US|https://www.propublica.org/feeds/propublica/main|h
+Stateline|US|https://stateline.org/feed/|h
+The 19th|US|https://19thnews.org/feed/|h
+New York Post|US|https://nypost.com/news/feed/|h
+The Washington Times|US|https://www.washingtontimes.com/rss/headlines/news/national/|h
+NewsNation|US|https://www.newsnationnow.com/us-news/feed/|h
+Semafor|US|https://www.semafor.com/rss.xml
+USA TODAY|US|https://rssfeeds.usatoday.com/UsatodaycomNation-TopStories|h
+BBC News|GB|https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml
+BBC News|GB|https://feeds.bbci.co.uk/news/uk/rss.xml|h
+The Guardian|GB|https://www.theguardian.com/uk-news/rss|h
+The Independent|GB|https://www.independent.co.uk/news/uk/rss|h
+Sky News|GB|https://feeds.skynews.com/feeds/rss/uk.xml|h
+CBC News|CA|https://www.cbc.ca/webfeed/rss/rss-canada|h
+The Hindu|IN|https://www.thehindu.com/news/national/feeder/default.rss|h
 Ver Angola|AO|https://www.verangola.net/va/en/rss
 The Voice|BW|https://thevoicebw.com/feed/
 Sunday Standard|BW|https://www.sundaystandard.info/feed/

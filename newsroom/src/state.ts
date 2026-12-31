@@ -45,8 +45,12 @@ export interface State {
   about?: Record<string, { at: number; pages: { title: string; text: string; url: string }[] }>;
   /** The last story of every country, for hours in which its papers are silent. */
   lands?: Record<string, Story>;
-  /** Feeds of local news sites that are gone. We look once a day. */
+  /** Feeds of local news sites that are gone. */
   local?: { gone: string[]; at: number };
+  /** The sentence that carries the point of a view, by the id of the view. Without `t` the page has none, or may not be read. */
+  points?: Record<string, { at: number; t?: string }>;
+  /** When we first saw an article of a town that carries no date. */
+  townSeen?: Record<string, number>;
 }
 
 const fresh = (): State => ({ version: 1, briefs: {}, opinions: {}, gists: {}, facts: {}, intros: {}, firstSeen: {}, fails: {}, spent: { day: '', usd: 0 }, x: { day: '', stories: 0 } });

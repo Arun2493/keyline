@@ -3,7 +3,7 @@ import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './
 import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
-import { hash, sentences, shorten, tidyText, tidyTitle, viewTitle, wordCount } from './text';
+import { hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -135,8 +135,8 @@ const SLOW = /\b(brookings\.edu|cfr\.org|cepr\.org|fpri\.org|fpriinsights|imf\.o
 export const opinionFrom = careful((d: Doc): Opinion | null => {
   const enough = d.outlet === BRIEF ? wordCount(d.summary) >= 3 && wordCount(`${d.title} ${d.summary}`) >= 7 : wordCount(d.summary) >= 10;
   if (!enough || NO_VIEW.test(d.title)) return null;
-  const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined);
-  const summary = shorten(notTwice(tidyText(d.summary), title), 60);
+  const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, '') : undefined, d.outlet === 'Fox News');
+  const summary = shorten(notTwice(viewText(tidyText(d.summary)), title), 60);
   const w = new Map(tokens(`${d.title} ${summary}`).map((t) => [t, 1] as const));
   return {
     id: hash(d.url),
@@ -200,10 +200,12 @@ const SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?
 export function landsFrom(ranked: Cluster[], stories: Story[], now: number, older: Doc[] = [], most?: number): Story[] {
   const has = new Map<string, number>(), one = (iso: string) => has.set(iso, (has.get(iso) ?? 0) + 1);
   for (const s of stories) if (s.countries[0] && !isSoft(s.topic)) one(s.countries[0]);
+  // Also a country that fills half of the edition has something to tell about its towns and its people.
+  const before = new Map(has), full = (iso: string) => Math.max(most ?? 0, (before.get(iso) ?? 0) + AT_HOME);
   const told = new Map<string, number>(), papers = new Map<string, number>(), isNew = teller(), out: { s: Story; points: number }[] = [];
   stories.forEach(isNew);
   // `pace` is how many hours of age cost one point.
-  const fill = (list: Cluster[], hours: number, pace: number, least: (iso: string) => number) => {
+  const fill = (list: Cluster[], hours: number, pace: number, least: (iso: string) => number, perPaper = 0) => {
     const by = new Map<string, { c: Cluster; points: number }[]>();
     for (const c of list) {
       const d = c.docs[0];
@@ -217,11 +219,11 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
         + (d.country === land ? 0.8 : 0) + (named === land ? 1 : named ? -2 : 0) + (d.picture ? 0.3 : 0) - (TALKS.test(d.title) ? 1.5 : 0) - (fits ? 0 : 1.2);
       by.set(land, [...(by.get(land) ?? []), { c, points }]);
     }
-    for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12 + (most ?? 0))) {
+    for (const [land, l] of by) for (const { c, points } of l.sort((a, b) => b.points - a.points).slice(0, 12 + (most ?? 0) * 3)) {
       if ((has.get(land) ?? 0) >= least(land)) break;
       // One paper that writes a lot may not speak for the whole country.
       const paper = `${land} ${c.docs[0].outlet}`;
-      if (most && (papers.get(paper) ?? 0) >= 4) continue;
+      if (perPaper && (papers.get(paper) ?? 0) >= perPaper) continue;
       const s = storyFrom(c, told);
       if (!s || s.countries[0] !== land || isSoft(s.topic) || NO_NEWS.test(s.headline) || !isNew(s)) continue;
       told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
@@ -230,11 +232,14 @@ export function landsFrom(ranked: Cluster[], stories: Story[], now: number, olde
       out.push({ s: { ...s, sources: s.sources.slice(0, 6) }, points });
     }
   };
-  fill(ranked, 120, 18, (iso) => most ?? (BIG.has(iso) ? 2 : 1));
-  fill(older.map((d) => ({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => (isCountry(iso) ? (most ? 8 : 1) : 0));
+  // First two from every paper. Only a country with few papers hears more from each of them.
+  if (most) for (const n of [2, 5]) fill(ranked, 120, 18, full, n); else fill(ranked, 120, 18, (iso) => (BIG.has(iso) ? 2 : 1));
+  fill(older.map((d) => ({ docs: [d], weights: new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => (isCountry(iso) ? (most ? 8 : 1) : 0), most ? 4 : 0);
   return out.sort((a, b) => b.points - a.points).map((x) => x.s);
 }
 
+/** This many more than the edition has, also from a country that already fills half of it. */
+const AT_HOME = 16;
 /** Up to this many stories from one country, with those of the edition. */
 export const LAND_FULL = 24;
 /** More from every country, for readers who made one a section of their own. It has a file of its own, so nobody else has to load it. */
