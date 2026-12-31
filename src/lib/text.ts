@@ -38,7 +38,8 @@ export function plain(html: string | undefined): string {
   s = decodeEntities(decodeEntities(s)).replace(/[\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '').replace(/\s+/g, ' ').trim();
   return s
     .replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, '')
-    .replace(/[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»-]*$/i, '')
+    // "Read more" stands where the site cut its own text, often with the link behind it.
+    .replace(/([^\s.!?…,;:"”’')\]])?[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»:-]*(https?:\/\/\S+)?\s*$/i, (_, last?: string) => (last ? `${last}…` : ''))
     .replace(/\s*\[(…|\.\.\.)\]/g, '…')
     .replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, '')
     .replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, '$1')
