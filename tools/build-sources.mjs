@@ -310,7 +310,6 @@ Euronews Albania|AL|https://euronews.al/en/feed/
 All Andorra|AD|https://all-andorra.com/feed/
 The Local|AT|https://feeds.thelocal.com/rss/at|h
 Vindobona|AT|https://www.vindobona.org/rss|h
-BelTA|BY|https://eng.belta.by/rss
 Belsat|BY|https://belsat.eu/en/feed
 Charter97|BY|https://charter97.org/en/rss/all/
 The Local|DK|https://feeds.thelocal.com/rss/dk|h
@@ -348,7 +347,6 @@ MaltaToday|MT|https://www.maltatoday.com.mt/rss
 Newsbook|MT|https://newsbook.com.mt/en/feed/
 The Local|NO|https://feeds.thelocal.com/rss/no|h
 News in English|NO|https://www.newsinenglish.no/feed/|h
-The Barents Observer|NO|https://www.thebarentsobserver.com/rss
 The Portugal News|PT|https://www.theportugalnews.com/rss|h
 Portugal Resident|PT|https://www.portugalresident.com/feed/|h
 ECO News|PT|https://econews.pt/feed/|h
@@ -450,25 +448,14 @@ The Globe and Mail|CA|https://www.theglobeandmail.com/arc/outboundfeeds/rss/cate
 The Globe and Mail|CA|https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/|h
 N1|HR|https://n1info.hr/english/feed/
 N1|BA|https://n1info.ba/english/feed/
-N1|SI|https://n1info.si/english/feed/
 Total Slovenia News|SI|https://www.total-slovenia-news.com/politics?format=feed&type=rss
 Chile Today|CL|https://chiletoday.cl/feed/|h
-The Santiago Times|CL|https://santiagotimes.cl/feed/|h
 MercoPress|UY|https://en.mercopress.com/rss/uruguay
 MercoPress|UY|https://en.mercopress.com/rss/paraguay
 MercoPress|UY|https://en.mercopress.com/rss/chile
 MercoPress|UY|https://en.mercopress.com/rss/latin-america
-The Rio Times|BR|https://www.riotimesonline.com/tag/chile/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/bolivia/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/paraguay/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/uruguay/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/ecuador/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/guatemala/feed/
-The Rio Times|BR|https://www.riotimesonline.com/tag/honduras/feed/
 The Bruneian|BN|https://thebruneian.news/feed/
 SIBC|SB|https://www.sibconline.com.sb/feed/
-High North News|NO|https://www.highnorthnews.com/en/rss
-The Star|MY|https://www.thestar.com.my/rss/news/nation|h
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/algeria/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/angola/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/botswana/headlines.rdf
@@ -495,7 +482,6 @@ AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/somalia/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/southafrica/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/southsudan/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/sudan/headlines.rdf
-AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/swaziland/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/tanzania/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/tunisia/headlines.rdf
 AllAfrica|ZA|https://allafrica.com/tools/headlines/rdf/uganda/headlines.rdf

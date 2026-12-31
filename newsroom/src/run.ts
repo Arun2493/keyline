@@ -5,10 +5,10 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { group, once, rank, teller, tokens } from '../../src/lib/cluster';
-import { editionFrom, landsFrom } from '../../src/lib/compose';
+import { editionFrom, landsFrom, NO_NEWS } from '../../src/lib/compose';
 import near from '../../src/data/near.json';
 import { collectEarth } from '../../src/lib/earth';
-import { COUNTRIES, countryName, isCountry, partOf, regionOf, REGIONS } from '../../src/lib/geo';
+import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
@@ -108,6 +108,9 @@ export function everyCountry(lands: Story[], stories: Story[], state: State, at:
   const isNew = teller(), out = lands.filter((s) => !gone.has(s.id)), last = (state.lands ??= {});
   const has = new Set<string>();
   for (const s of [...stories, ...out]) { isNew(s); if (s.topic !== 'entertainment' && s.countries[0]) has.add(s.countries[0]); }
+  // The rules get better, so what was right yesterday has to pass them again.
+  const holds = (s: Story, iso: string) => !NO_NEWS.test(s.headline) && (placesIn(s.headline, s.summary)[0] ?? iso) === iso;
+  for (const [iso, s] of Object.entries(last)) if (!holds(s, iso)) delete last[iso];
   let kept = 0;
   for (const [iso, s] of Object.entries(last)) if (!has.has(iso) && !gone.has(s.id) && at - Date.parse(s.publishedAt) < 7 * 24 * HOUR && isNew(s)) { out.push(s); has.add(iso); kept++; }
   for (const s of [...stories, ...out].reverse()) if (s.topic !== 'entertainment' && s.countries[0] && !gone.has(s.id)) last[s.countries[0]] = s;
