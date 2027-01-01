@@ -41,11 +41,12 @@ export function pickDeeper(s: Story, d: Deeper, v: Float32Array[], event: Float3
   const used = [...others, ...s.points.map((x) => x.replace(/^[^:]{2,40}: /, '')), ...[...(s.known?.context ?? []), ...(s.known?.facts ?? []), ...(s.known?.why ? [s.known.why] : [])].flatMap((x) => sentences(x.text))], vec = new Map<Piece, Float32Array>();
   [...d.why, ...d.before, ...d.facts].forEach((p, i) => { if (v[i]) vec.set(p, v[i]); });
   const said = (p: Piece): Said => ({ text: p.s, by: p.outlet, url: p.url });
+  const core = themes(`${s.headline} ${s.summary}`);
   const take = (list: Piece[], least: number, more: (p: Piece) => number): Piece | undefined => {
     let best: Piece | undefined, top = -Infinity;
     for (const p of list) {
       const x = vec.get(p), near = x ? alike(x, event) : 0;
-      if (near < (p.sign ? least - 0.16 : least) || near > 0.9 || used.some((u) => u === p.s || sameThing(u, p.s))) continue;
+      if (near < (p.sign ? least - 0.16 : least) || near > 0.9 || (!p.sign && near < 0.42 && !tokens(p.s).some((t) => core.has(t))) || used.some((u) => u === p.s || sameThing(u, p.s))) continue;
       const n = near + more(p) - wordCount(p.s) * 0.003 - Math.max(0, p.at - 14) * 0.004;
       if (n > top) { top = n; best = p; }
     }
@@ -72,16 +73,18 @@ const DAY = 24 * 3.6e6;
  * A report can tell of many things at once, and then one of its facts belongs to another story. What has next to nothing to do with the
  * news, neither in its meaning nor in its words, goes. Each sentence is measured once.
  */
-export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|3|${x.text.slice(0, 90)}`;
+export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|4|${x.text.slice(0, 90)}`;
 const ANY = new Set('report say said people year new day week month offici govern countri nation world accord number first last case total tally death die dead kill polic time also state public two three one local includ expect million billion percent cent group member part area take make get need work plan'.split(' '));
+/** Two sentences about Denmark look alike even when one is about the flu and the other about fireworks. Without the names of countries they do not. */
+const placeless = (t: string) => t.replace(/\p{Lu}[\p{L}'’-]+/gu, (w) => (/^(?:Trump|Putin|Zelensk|Netanyahu|Modi|Macron|Starmer|Carney)/.test(w) || !placesIn(w).length ? w : ' ')).replace(/\s+/g, ' ');
 /** What a story is about, without its country and without the words of every report. A paper with one page for all the news of Denmark has the flu on it, and also the fireworks. */
-const themes = (t: string) => new Set(tokens(t).filter((x) => !ANY.has(x) && (/^(?:trump|putin|zelensk\w*|netanyahu|modi|macron|starmer|carney)$/.test(x) || !placesIn(x).length)));
+const themes = (t: string) => new Set(tokens(placeless(t)).filter((x) => !ANY.has(x)));
 export async function dropStrangers(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
   const fits = (state.fits ??= {}), key = fitKey, said = (s: Story) => [s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].filter((x): x is Said => !!x && x.by !== 'Wikipedia');
   const all = stories.flatMap((s) => said(s).map((x) => ({ s, x, k: key(s, x) }))), need = all.filter((y) => !fits[y.k]);
-  const v = need.length ? await meanings(need.flatMap(({ s, x }) => [`${s.headline}. ${s.summary.slice(0, 220)}`, x.text]), log) : undefined;
-  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), mine = [...new Set(tokens(x.text))], words = mine.filter((t) => cover.has(t)).length, core = themes(`${s.headline} ${s.summary}`); // What means the same as the cover is no fact beside it.
-    fits[k] = { at, ok: (near >= 0.17 || words > 1) && (near >= 0.36 || mine.some((t) => core.has(t))) && near < 0.72, near }; });
+  const v = need.length ? await meanings(need.flatMap(({ s, x }) => { const own = `${s.headline}. ${s.summary.slice(0, 220)}`; return [own, x.text, placeless(own), placeless(x.text)]; }), log) : undefined;
+  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 4], v[i * 4 + 1]), bare = alike(v[i * 4 + 2], v[i * 4 + 3]), mine = [...new Set(tokens(x.text))], words = mine.filter((t) => cover.has(t)).length, core = themes(`${s.headline} ${s.summary}`); // What means the same as the cover is no fact beside it.
+    fits[k] = { at, ok: near >= (x === s.known?.why ? 0.3 : 0.15) && (near >= 0.17 || words > 1) && ((near >= 0.36 && (x !== s.known?.why || near > 0.45 || bare > 0.25)) || mine.some((t) => core.has(t))) && near < 0.72, near }; });
   for (const s of stories) {
     if (!s.known) continue;
     const ok = (x: Said) => { const f = fits[key(s, x)]; if (f) f.at = at; return f?.ok !== false; };
