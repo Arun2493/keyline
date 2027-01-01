@@ -14,6 +14,10 @@ on:
         description: Only try it. The log shows the edition, and nothing goes online.
         type: boolean
         default: false
+      quick:
+        description: Make it fast. The writer and the voices take less time, so fewer stories are told in our own words and recorded.
+        type: boolean
+        default: false
       timed:
         description: The clock uses this one. It makes no new edition when the last one is still fresh.
         type: boolean
@@ -153,7 +157,7 @@ jobs:
         # All of these are optional: Settings, Secrets and variables, Actions. What each one does is in newsroom/src/settings.ts.
         env:
           PEN_URL: ${{ vars.PEN != 'off' && 'http://127.0.0.1:8088' || '' }}
-          PEN_MINUTES: ${{ vars.PEN_MINUTES }}
+          PEN_MINUTES: ${{ inputs.quick && '14' || vars.PEN_MINUTES }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           WRITER_MODEL: ${{ vars.WRITER_MODEL }}
@@ -198,7 +202,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 30
         run: |
-          python newsroom/voice/record.py --minutes 22
+          python newsroom/voice/record.py --minutes ${{ inputs.quick && '8' || '22' }}
 
       # The news and the app in fourteen more languages, with the free translators of Firefox. They run right here, and no text is sent anywhere.
       # If any of this fails, the edition goes out in English, and a language that is not ready is not offered.
