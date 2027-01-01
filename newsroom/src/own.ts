@@ -72,7 +72,10 @@ export function landsNamed(text: string, code: string): string[] {
 }
 /** Some papers put an English text below a headline in their own letters. */
 const ownLetters = (t: string, code: string) => { if (!/^(zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(code)) return true; const l = t.match(/\p{L}/gu) ?? []; return l.filter((x) => /[^\u0000-\u024f]/.test(x)).length > l.length * 0.6; };
-const split = (t: string) => t.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
+const parts = (t: string) => t.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
+/** "പി. പി. ദിവ്യ": one letter with a full stop is the beginning of a name and not the end of a sentence. Numbers such as "1.5" stay whole too. */
+const INITIAL = /(?:^|[\s.('"“‘])(?:[\u0B80-\u0D7F]{1,3}|\p{Lu}|\d+)\.$/u, LONE = (x: string) => { const w = /([\u0B80-\u0D7F]+)\.$/u.exec(x)?.[1]; return !w || (w.match(/\p{L}/gu)?.length ?? 0) - (w.match(/[\u0BCD\u0C4D\u0CCD\u0D4D]/gu)?.length ?? 0) < 2; };
+const split = (t: string) => parts(t).reduce<string[]>((out, x) => { const last = out[out.length - 1]; if (last && INITIAL.test(last) && LONE(last)) { const gap = t.includes(`${last}${x}`) ? '' : ' '; out[out.length - 1] = `${last}${gap}${x}`; } else out.push(x); return out; }, []);
 /** Whole sentences, as many as fit on one page. */
 export function shortOwn(raw: string, code: string): string {
   const most = SPACELESS.test(code) ? 150 : 340, list = split(clean(raw));

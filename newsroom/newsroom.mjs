@@ -2710,7 +2710,7 @@ function definedQuery(query, defined, contentParams) {
     return void 0;
   }
   let content = false;
-  const parts3 = query.split("&").filter((part) => {
+  const parts4 = query.split("&").filter((part) => {
     try {
       const name = decodeURIComponent(part.split("=", 1)[0]);
       const param = defined.includes(name) || !name.endsWith("[]") ? name : name.slice(0, -2);
@@ -2723,7 +2723,7 @@ function definedQuery(query, defined, contentParams) {
       return false;
     }
   });
-  return parts3.length ? { value: parts3.join("&"), content } : void 0;
+  return parts4.length ? { value: parts4.join("&"), content } : void 0;
 }
 function injectTraceHeaders(span, headers2) {
   const values = buildHeaders([headers2]).values;
@@ -3438,29 +3438,29 @@ function withoutFirstParts(attributes, excess) {
   const instructions = attributes[ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]?.slice();
   const input = withOwnParts(attributes[ATTR_GEN_AI_INPUT_MESSAGES]);
   const output = withOwnParts(attributes[ATTR_GEN_AI_OUTPUT_MESSAGES]);
-  const lists = [instructions ?? [], ...[...input ?? [], ...output ?? []].map(({ parts: parts3 }) => parts3)];
-  let left = lists.reduce((sum, parts3) => sum + parts3.length, 0);
+  const lists = [instructions ?? [], ...[...input ?? [], ...output ?? []].map(({ parts: parts4 }) => parts4)];
+  let left = lists.reduce((sum, parts4) => sum + parts4.length, 0);
   let truncated = false;
-  for (const parts3 of lists) {
+  for (const parts4 of lists) {
     let removed = 0;
-    while (excess > 0 && removed < parts3.length) {
-      const part = parts3[removed];
+    while (excess > 0 && removed < parts4.length) {
+      const part = parts4[removed];
       const size = utf8Length(JSON.stringify(part));
       const content = part["content"];
       if (left === 1 && part.type === "text" && typeof content === "string") {
         const kept = startThatFits(part, content, size - excess);
         if (kept !== content) {
-          parts3[removed] = { ...part, content: kept };
+          parts4[removed] = { ...part, content: kept };
           truncated = true;
         }
         break;
       }
-      excess -= size + (removed + 1 < parts3.length ? 1 : 0);
+      excess -= size + (removed + 1 < parts4.length ? 1 : 0);
       removed++;
       left--;
       truncated = true;
     }
-    parts3.splice(0, removed);
+    parts4.splice(0, removed);
   }
   return {
     [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions,
@@ -9165,11 +9165,11 @@ function checkName(name, shown) {
 function parsePath(path3) {
   if (Buffer.byteLength(path3) > MAX_PATH_BYTES)
     throw new SecureFSError("invalid-path", path3, { detail: "the path is too long" });
-  const parts3 = path3.split(SEPARATORS);
-  if (path3 !== "" && parts3[0] === "")
+  const parts4 = path3.split(SEPARATORS);
+  if (path3 !== "" && parts4[0] === "")
     throw new SecureFSError("invalid-path", path3, { detail: "the path must be relative" });
   const names2 = [];
-  for (const part of parts3) {
+  for (const part of parts4) {
     if (part === "" || part === ".")
       continue;
     if (part !== "..")
@@ -9193,7 +9193,7 @@ function parseName(name) {
 async function lookup(state, names2, shown, options, use) {
   const floor = state.floor.length;
   const guard = options.changes && state.readOnly.length > 0 ? await readOnlyGuard(state, shown) : void 0;
-  const parts3 = [...state.floor, ...names2];
+  const parts4 = [...state.floor, ...names2];
   let links = 0;
   let steps = 0;
   const follow = (i3, target) => {
@@ -9203,25 +9203,25 @@ async function lookup(state, names2, shown, options, use) {
     for (const part of targetParts)
       if (part !== "..")
         checkName(part, shown);
-    parts3.splice(i3, 1, ...targetParts);
+    parts4.splice(i3, 1, ...targetParts);
   };
   restart: for (; ; ) {
     let dir;
     let i3 = 0;
     try {
       dir = await openTop(state.top);
-      for (; i3 < parts3.length; i3++) {
-        const part = parts3[i3];
+      for (; i3 < parts4.length; i3++) {
+        const part = parts4[i3];
         if (++steps > MAX_STEPS)
           throw new SecureFSError("escapes-root", shown);
         if (part === "..") {
           if (i3 <= floor)
             throw new SecureFSError("escapes-root", shown);
-          parts3.splice(i3 - 1, 2);
+          parts4.splice(i3 - 1, 2);
           continue restart;
         }
-        await guard?.(parts3.slice(0, i3 + 1), dir.at(part), false);
-        if (i3 === parts3.length - 1 && i3 >= floor) {
+        await guard?.(parts4.slice(0, i3 + 1), dir.at(part), false);
+        if (i3 === parts4.length - 1 && i3 >= floor) {
           const link2 = options.followLeaf ? await readLink(dir.at(part)) : void 0;
           if (link2 === void 0)
             break;
@@ -9239,9 +9239,9 @@ async function lookup(state, names2, shown, options, use) {
         await dir.close();
         dir = child;
       }
-      const leaf = parts3.length > floor ? parts3[parts3.length - 1] : void 0;
-      await guard?.(parts3, dir.at(leaf ?? "."), true);
-      return await use({ dir, leaf, names: parts3 });
+      const leaf = parts4.length > floor ? parts4[parts4.length - 1] : void 0;
+      await guard?.(parts4, dir.at(leaf ?? "."), true);
+      return await use({ dir, leaf, names: parts4 });
     } catch (e) {
       if (errnoOf(e) === "ENOTDIR" && (!dir || i3 < floor))
         throw new SecureFSError("not-a-directory", "", { detail: "the root is not a directory" });
@@ -10151,9 +10151,9 @@ var init_node4 = __esm({
     })();
     Program = /* @__PURE__ */ (() => {
       class Program2 {
-        constructor(parts3) {
+        constructor(parts4) {
           _Program_parts.set(this, void 0);
-          __classPrivateFieldSet(this, _Program_parts, parts3, "f");
+          __classPrivateFieldSet(this, _Program_parts, parts4, "f");
         }
         get parts() {
           return __classPrivateFieldGet(this, _Program_parts, "f");
@@ -12105,7 +12105,7 @@ function betaGlobTool(ctx) {
         if (SKIPPED_WHEN_SEARCHING.test(entry.path))
           return "skip";
         const file2 = path2.posix.relative(dir, entry.path);
-        const partsLeft = patterns.flatMap((parts3) => unmatchedParts(parts3, file2.split("/")));
+        const partsLeft = patterns.flatMap((parts4) => unmatchedParts(parts4, file2.split("/")));
         if (entry.kind === "file" && partsLeft.includes(0)) {
           matches3.push({ path: path2.join(top2, named3, file2), mtimeNs: entry.mtimeNs });
         }
@@ -12149,12 +12149,12 @@ function nameRegExp(glob) {
     throw new ToolError(GLOB_UNSUPPORTED);
   }
 }
-function unmatchedParts(parts3, names2) {
+function unmatchedParts(parts4, names2) {
   let lengths = /* @__PURE__ */ new Set([0]);
   for (const name of names2) {
     const next2 = /* @__PURE__ */ new Set();
     for (const length2 of lengths) {
-      const part = parts3[length2];
+      const part = parts4[length2];
       if (part === "**") {
         lengths.add(length2 + 1);
         if (!name.startsWith("."))
@@ -12165,7 +12165,7 @@ function unmatchedParts(parts3, names2) {
     }
     lengths = next2;
   }
-  return [...lengths].map((length2) => parts3.length - length2);
+  return [...lengths].map((length2) => parts4.length - length2);
 }
 function betaGrepTool(ctx) {
   rejectUnrestrictedPaths(ctx.unrestrictedPaths);
@@ -38958,31 +38958,31 @@ async function toFile(value, name, options) {
     name || (name = new URL(value.url).pathname.split(/[\\/]/).pop());
     return makeFile(await getBytes(blob), name, options);
   }
-  const parts3 = await getBytes(value);
+  const parts4 = await getBytes(value);
   if (!options?.type) {
-    const type = parts3.find((part) => typeof part === "object" && "type" in part && part.type);
+    const type = parts4.find((part) => typeof part === "object" && "type" in part && part.type);
     if (typeof type === "string") {
       options = { ...options, type };
     }
   }
-  return makeFile(parts3, name, options);
+  return makeFile(parts4, name, options);
 }
 async function getBytes(value) {
-  let parts3 = [];
+  let parts4 = [];
   if (typeof value === "string" || ArrayBuffer.isView(value) || // includes Uint8Array, Buffer, etc.
   value instanceof ArrayBuffer) {
-    parts3.push(value);
+    parts4.push(value);
   } else if (isBlobLike(value)) {
-    parts3.push(value instanceof Blob ? value : await value.arrayBuffer());
+    parts4.push(value instanceof Blob ? value : await value.arrayBuffer());
   } else if (isAsyncIterable(value)) {
     for await (const chunk of value) {
-      parts3.push(...await getBytes(chunk));
+      parts4.push(...await getBytes(chunk));
     }
   } else {
     const constructor = value?.constructor?.name;
     throw new Error(`Unexpected data type: ${typeof value}${constructor ? `; constructor: ${constructor}` : ""}${propsForError(value)}`);
   }
-  return parts3;
+  return parts4;
 }
 function propsForError(value) {
   if (typeof value !== "object" || value === null)
@@ -40417,8 +40417,8 @@ var regionsOf = (isos) => [...new Set(isos.map(regionOf).filter(Boolean))];
 var WORDS = table(gazetteer_default);
 var LONGEST = /* @__PURE__ */ new Map();
 for (const w of Object.keys(WORDS)) {
-  const parts3 = w.split(" ");
-  LONGEST.set(parts3[0], Math.max(LONGEST.get(parts3[0]) ?? 0, parts3.length));
+  const parts4 = w.split(" ");
+  LONGEST.set(parts4[0], Math.max(LONGEST.get(parts4[0]) ?? 0, parts4.length));
 }
 var MAYBE = {
   chad: ({ next: next2, loud }) => /^(Kelly|Smith|Johnson|Kroeger|Wolf|Daybell|Reed|Michael|Hurley|Boyd|Mendes|Le|Baker|Brown|White|Lindberg|Ochocinco)\b/.test(next2) || !loud && surname(next2) ? void 0 : "TD",
@@ -43636,9 +43636,9 @@ async function findEvents(news, claude, state, at, log3) {
 }
 async function translate2(list7, claude, state, at, log3) {
   const need = list7.filter((a) => !state.gists[a.id]);
-  const parts3 = Array.from({ length: Math.ceil(need.length / 24) }, (_, i3) => need.slice(i3 * 24, i3 * 24 + 24));
+  const parts4 = Array.from({ length: Math.ceil(need.length / 24) }, (_, i3) => need.slice(i3 * 24, i3 * 24 + 24));
   let done = 0;
-  await inParallel(parts3, 4, async (part) => {
+  await inParallel(parts4, 4, async (part) => {
     try {
       const { data } = await claude.ask(GIST, [{
         role: "user",
@@ -48603,7 +48603,7 @@ async function bodyOf(res, most) {
     throw new Error("Too big");
   };
   if (Number(res.headers.get("content-length") ?? 0) > most) return stop2();
-  const reader = res.body?.getReader(), parts3 = [];
+  const reader = res.body?.getReader(), parts4 = [];
   for (let n2 = 0; reader; ) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -48613,9 +48613,9 @@ async function bodyOf(res, most) {
       });
       throw new Error("Too big");
     }
-    parts3.push(value);
+    parts4.push(value);
   }
-  return Buffer.concat(parts3);
+  return Buffer.concat(parts4);
 }
 async function getPublic(url, init = {}) {
   let to = url;
@@ -48754,13 +48754,13 @@ var NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stories
 function outletName(title, url) {
   const host = new URL(url).hostname.replace(/^(www|feeds?|rss|en|english)\./, "");
   const stem2 = letters(host.split(".").slice(0, -1).join("").replace(/(com|co|org|gov|net)$/, "") || host);
-  const parts3 = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p4) => p4.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "")).filter((p4) => p4.length > 2 && p4.length < 42 && !/[{}<>]|undefined/.test(p4));
+  const parts4 = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p4) => p4.replace(NOISE, " ").replace(/\s+/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "")).filter((p4) => p4.length > 2 && p4.length < 42 && !/[{}<>]|undefined/.test(p4));
   const match2 = (p4) => {
     const l = letters(p4);
     return l.length > 2 && (stem2.includes(l) || l.includes(stem2) || initials(p4) === stem2) ? 1 : 0;
   };
-  const best = [...parts3].sort((a, b3) => match2(b3) - match2(a) || a.length - b3.length)[0];
-  if (best && (match2(best) || parts3.length === 1)) return best.replace(/^www\./i, "");
+  const best = [...parts4].sort((a, b3) => match2(b3) - match2(a) || a.length - b3.length)[0];
+  if (best && (match2(best) || parts4.length === 1)) return best.replace(/^www\./i, "");
   return host;
 }
 var initials = (s2) => letters(s2.split(/\s+/).map((w) => w[0] ?? "").join(""));
@@ -48955,7 +48955,20 @@ var ownLetters = (t2, code) => {
   const l = t2.match(new RegExp("\\p{L}", "gu")) ?? [];
   return l.filter((x) => /[^\u0000-\u024f]/.test(x)).length > l.length * 0.6;
 };
-var split = (t2) => t2.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
+var parts2 = (t2) => t2.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
+var INITIAL = new RegExp(`(?:^|[\\s.('"\u201C\u2018])(?:[\\u0B80-\\u0D7F]{1,3}|\\p{Lu}|\\d+)\\.$`, "u");
+var LONE = (x) => {
+  const w = /([\u0B80-\u0D7F]+)\.$/u.exec(x)?.[1];
+  return !w || (w.match(new RegExp("\\p{L}", "gu"))?.length ?? 0) - (w.match(/[\u0BCD\u0C4D\u0CCD\u0D4D]/gu)?.length ?? 0) < 2;
+};
+var split = (t2) => parts2(t2).reduce((out3, x) => {
+  const last = out3[out3.length - 1];
+  if (last && INITIAL.test(last) && LONE(last)) {
+    const gap = t2.includes(`${last}${x}`) ? "" : " ";
+    out3[out3.length - 1] = `${last}${gap}${x}`;
+  } else out3.push(x);
+  return out3;
+}, []);
 function shortOwn(raw, code) {
   const most = SPACELESS2.test(code) ? 150 : 340, list7 = split(clean(raw));
   let out3 = "";
@@ -49314,15 +49327,15 @@ function rulesFor(text4, name) {
   return (mine.length ? mine : groups2.filter((g3) => g3.names.includes("*"))).flatMap((g3) => g3.rules);
 }
 function covers(rule, path3) {
-  const end2 = rule.endsWith("$"), parts3 = (end2 ? rule.slice(0, -1) : rule).split("*");
-  if (!path3.startsWith(parts3[0])) return false;
-  let i3 = parts3[0].length;
-  for (const p4 of parts3.slice(1)) {
+  const end2 = rule.endsWith("$"), parts4 = (end2 ? rule.slice(0, -1) : rule).split("*");
+  if (!path3.startsWith(parts4[0])) return false;
+  let i3 = parts4[0].length;
+  for (const p4 of parts4.slice(1)) {
     const at = path3.indexOf(p4, i3);
     if (at < 0) return false;
     i3 = at + p4.length;
   }
-  return !end2 || (parts3.length > 1 ? path3.endsWith(parts3[parts3.length - 1]) : i3 === path3.length);
+  return !end2 || (parts4.length > 1 ? path3.endsWith(parts4[parts4.length - 1]) : i3 === path3.length);
 }
 function mayRead(rules9, url) {
   const { pathname, search: search3 } = new URL(url), path3 = pathname + search3;
@@ -51425,16 +51438,16 @@ var timeRange = /^([0-9]{1,2}(:[0-9][0-9])?(am|pm)?) ?[-–—] ?([0-9]{1,2}(:[0
 var phoneNum = /^[0-9]{3}-[0-9]{4}$/;
 var numberRange = function(terms, i3) {
   const term = terms[i3];
-  let parts3 = term.text.match(isRange);
-  if (parts3 !== null) {
+  let parts4 = term.text.match(isRange);
+  if (parts4 !== null) {
     if (term.tags.has("PhoneNumber") === true || phoneNum.test(term.text)) {
       return null;
     }
-    return [parts3[1], "to", parts3[2]];
+    return [parts4[1], "to", parts4[2]];
   } else {
-    parts3 = term.text.match(timeRange);
-    if (parts3 !== null) {
-      return [parts3[1], "to", parts3[4]];
+    parts4 = term.text.match(timeRange);
+    if (parts4 !== null) {
+      return [parts4[1], "to", parts4[4]];
     }
   }
   return null;
@@ -51446,13 +51459,13 @@ var numUnit = /^([+-]?[0-9][.,0-9]*)([a-z°²³µ/]+)$/;
 var numberUnit = function(terms, i3, world2) {
   const notUnit = world2.model.one.numberSuffixes || {};
   const term = terms[i3];
-  const parts3 = term.text.match(numUnit);
-  if (parts3 !== null) {
-    const unit2 = parts3[2].toLowerCase().trim();
+  const parts4 = term.text.match(numUnit);
+  if (parts4 !== null) {
+    const unit2 = parts4[2].toLowerCase().trim();
     if (Object.hasOwn(notUnit, unit2)) {
       return null;
     }
-    return [parts3[1], unit2];
+    return [parts4[1], unit2];
   }
   return null;
 };
@@ -52389,7 +52402,7 @@ var splitGroups = (str) => {
       capture = bodyEnd[i4 + 1];
     }
   }
-  const parts3 = [];
+  const parts4 = [];
   let previous = 0;
   let i3 = 0;
   while (i3 < length2) {
@@ -52397,15 +52410,15 @@ var splitGroups = (str) => {
     while (i3 < length2 && prefix2.has(str[i3])) i3++;
     const end2 = str[i3] === "<" ? captureEnd[i3] : bodyEnd[i3];
     if (end2) {
-      parts3.push(str.slice(previous, start2), str.slice(start2, end2));
+      parts4.push(str.slice(previous, start2), str.slice(start2, end2));
       i3 = end2 < length2 ? end2 + 1 : end2;
       previous = i3;
     } else if (i3 === start2) {
       i3++;
     }
   }
-  parts3.push(str.slice(previous));
-  return parts3;
+  parts4.push(str.slice(previous));
+  return parts4;
 };
 var splitGroups_default = splitGroups;
 
@@ -52652,22 +52665,22 @@ var isWebToken = function(str) {
 
 // node_modules/compromise/src/1-one/tokenize/methods/02-terms/01-hyphens.js
 var hasHyphen = function(str, model5) {
-  const parts3 = str.split(/[-–—]/);
-  if (parts3.length <= 1) {
+  const parts4 = str.split(/[-–—]/);
+  if (parts4.length <= 1) {
     return false;
   }
   if (isWebToken(str)) {
     return false;
   }
   const { prefixes: prefixes2, suffixes: suffixes5 } = model5.one;
-  if (parts3[0].length === 1 && /[a-z]/i.test(parts3[0])) {
+  if (parts4[0].length === 1 && /[a-z]/i.test(parts4[0])) {
     return false;
   }
-  if (Object.hasOwn(prefixes2, parts3[0])) {
+  if (Object.hasOwn(prefixes2, parts4[0])) {
     return false;
   }
-  parts3[1] = parts3[1].trim().replace(/[.?!]$/, "");
-  if (Object.hasOwn(suffixes5, parts3[1])) {
+  parts4[1] = parts4[1].trim().replace(/[.?!]$/, "");
+  if (Object.hasOwn(suffixes5, parts4[1])) {
     return false;
   }
   const reg = /^([a-z\u00C0-\u00FF`"'/]+)[-–—]([a-z0-9\u00C0-\u00FF].*)/i;
@@ -60261,13 +60274,13 @@ var uncompress = function(str = "") {
   if (typeof str !== "string" || str[0] === "{") {
     throw new Error("suffix-thumb: uncompress expects a packed string. Models made before v6 must be learned again.");
   }
-  const parts3 = str.split("~");
-  if (str !== "" && parts3.length !== sections.length) {
+  const parts4 = str.split("~");
+  if (str !== "" && parts4.length !== sections.length) {
     invalid2();
   }
   const model5 = {};
   sections.forEach((s2, i3) => {
-    model5[s2] = unpackSection(parts3[i3]);
+    model5[s2] = unpackSection(parts4[i3]);
   });
   return model5;
 };
@@ -65150,11 +65163,11 @@ var parse4 = (word, source) => {
   if (typeof source !== "string") {
     fail();
   }
-  const parts3 = source.split("->").map((s2) => s2.trim());
-  if (parts3.length !== 2) {
+  const parts4 = source.split("->").map((s2) => s2.trim());
+  if (parts4.length !== 2) {
     fail();
   }
-  const actions = parts3[1].split("|").map((s2) => s2.trim()).map((action) => {
+  const actions = parts4[1].split("|").map((s2) => s2.trim()).map((action) => {
     if (!tagName.test(action)) {
       fail();
     }
@@ -65163,7 +65176,7 @@ var parse4 = (word, source) => {
     }
     return { tag: action.slice(1) };
   });
-  const terms = parts3[0].split(/\s+/);
+  const terms = parts4[0].split(/\s+/);
   const index3 = terms.indexOf("_");
   if (index3 < 0 || index3 > 1 || terms.length - index3 > 2) {
     fail();
@@ -66303,8 +66316,8 @@ var chunks2 = function(doc) {
     });
     lastOne = null;
   });
-  const parts3 = doc.update(all4);
-  return parts3;
+  const parts4 = doc.update(all4);
+  return parts4;
 };
 var chunks_default2 = chunks2;
 
@@ -68840,7 +68853,7 @@ var isCandidate = (value) => {
 };
 
 // node_modules/compromise/src/3-three/numbers/money/find.js
-var parts2 = (doc) => {
+var parts3 = (doc) => {
   tagCents(doc);
   return doc.numbers().map((value) => {
     if (!isCandidate(value)) {
@@ -68870,7 +68883,7 @@ var parts2 = (doc) => {
 var find5 = (doc) => {
   const pointers = [];
   let previous = null;
-  parts2(doc).forEach((amount) => {
+  parts3(doc).forEach((amount) => {
     const pointer = amount.fullPointer[0];
     const [sentence, start2, end2] = pointer;
     if (previous) {
@@ -68936,7 +68949,7 @@ var scale = (num3, rate, inverse = false) => {
 // node_modules/compromise/src/3-three/numbers/money/parse.js
 var isNegative = (value) => /^(?:minus\b|[+\p{Currency_Symbol}\s]*-)/u.test(value.text("reduced"));
 var parse6 = (value) => {
-  const amounts = parts2(value);
+  const amounts = parts3(value);
   const first = amounts.eq(0);
   let num3 = parse_default5(numberOf(first)).num;
   const negative = isNegative(first);
@@ -69014,7 +69027,7 @@ var replace = (part, amount, negative = amount < 0) => {
   }
 };
 var arithmetic = (value, operation) => {
-  const amounts = parts2(value);
+  const amounts = parts3(value);
   const num3 = operation(parse_default6(value).num);
   if (!Number.isFinite(num3)) {
     return;
@@ -69394,29 +69407,29 @@ var getAdverbs = function(vb3, root2) {
   if (!vb3.has("#Adverb")) {
     return res;
   }
-  const parts3 = vb3.splitOn(root2);
-  if (parts3.length === 3) {
+  const parts4 = vb3.splitOn(root2);
+  if (parts4.length === 3) {
     return {
-      pre: parts3.eq(0).adverbs(),
-      post: parts3.eq(2).adverbs()
+      pre: parts4.eq(0).adverbs(),
+      post: parts4.eq(2).adverbs()
     };
   }
-  if (parts3.eq(0).isDoc(root2)) {
-    res.post = parts3.eq(1).adverbs();
+  if (parts4.eq(0).isDoc(root2)) {
+    res.post = parts4.eq(1).adverbs();
     return res;
   }
-  res.pre = parts3.eq(0).adverbs();
+  res.pre = parts4.eq(0).adverbs();
   return res;
 };
 var adverbs_default = getAdverbs;
 
 // node_modules/compromise/src/3-three/verbs/api/parse/index.js
 var getAuxiliary = function(vb3, root2) {
-  const parts3 = vb3.splitBefore(root2);
-  if (parts3.length <= 1) {
+  const parts4 = vb3.splitBefore(root2);
+  if (parts4.length <= 1) {
     return vb3.none();
   }
-  let aux = parts3.eq(0);
+  let aux = parts4.eq(0);
   aux = aux.not("(#Adverb|#Negative|#Prefix)");
   return aux;
 };
@@ -69782,8 +69795,8 @@ var shouldSkip = function(last) {
   return obj.isSubordinate;
 };
 var noSubClause = function(before3) {
-  let parts3 = before3.clauses();
-  parts3 = parts3.filter((m3, i3) => {
+  let parts4 = before3.clauses();
+  parts4 = parts4.filter((m3, i3) => {
     if (m3.has("^(if|unless|while|but|for|per|at|by|that|which|who|from)")) {
       return false;
     }
@@ -69795,10 +69808,10 @@ var noSubClause = function(before3) {
     }
     return true;
   });
-  if (parts3.length === 0) {
+  if (parts4.length === 0) {
     return before3;
   }
-  return parts3;
+  return parts4;
 };
 var lastNoun2 = function(vb3) {
   let before3 = vb3.before();
@@ -72670,12 +72683,12 @@ var isPerson = (full, text4) => full.includes(" ") && !THING.test(full) && !GROU
 function namesIn2(docs, media, headline) {
   const by = /* @__PURE__ */ new Map(), all4 = docs.map((d) => d.summary.slice(0, 1600)).join(" "), inHead = new Set((headline.match(new RegExp("\\p{Lu}[\\p{L}\\p{M}-]+", "gu")) ?? []).map(flat2));
   const add2 = (raw, i3, role) => {
-    const full = cleanName(cleanName(raw).replace(POSTS2, "")).replace(new RegExp("\\s\\p{Lu}\\.(?=\\s)", "u"), ""), parts3 = full.split(/\s+/), key = flat2(/^[IVX]+$|^(Jr|Sr)$/.test(parts3[parts3.length - 1]) && parts3.length > 1 ? parts3[parts3.length - 2] : parts3[parts3.length - 1]);
+    const full = cleanName(cleanName(raw).replace(POSTS2, "")).replace(new RegExp("\\s\\p{Lu}\\.(?=\\s)", "u"), ""), parts4 = full.split(/\s+/), key = flat2(/^[IVX]+$|^(Jr|Sr)$/.test(parts4[parts4.length - 1]) && parts4.length > 1 ? parts4[parts4.length - 2] : parts4[parts4.length - 1]);
     if (full.length < 4 || key.length < 2 || NO_NAME.test(full) || /^St\.? /.test(full) || media.has(flat2(full)) || /-(made|led|based|backed|occupied|administered|controlled|held|ruled|run|born|charged)\b/.test(full) || /['’]s\s/.test(full) || placesIn(full).length && !LEADER.test(full)) return;
     const thing = THING.test(full) || GROUP_END.test(full) || NOBODY2.test(full);
     if (thing || !(role || isPerson(full, all4) || inHead.has(key) && full.includes(" "))) return;
     const x = by.get(key) ?? { full, docs: /* @__PURE__ */ new Set(), roles: /* @__PURE__ */ new Map(), forms: /* @__PURE__ */ new Map() };
-    if (parts3.length > 1 && parts3.length < 6) x.forms.set(full, (x.forms.get(full) ?? 0) + (bareText(full) !== full ? 3 : 1));
+    if (parts4.length > 1 && parts4.length < 6) x.forms.set(full, (x.forms.get(full) ?? 0) + (bareText(full) !== full ? 3 : 1));
     x.full = [...x.forms].sort((a, b3) => b3[1] - a[1] || b3[0].length - a[0].length)[0]?.[0] ?? FULL2[key] ?? x.full;
     x.docs.add(i3);
     if (role) x.roles.set(role, (x.roles.get(role) ?? 0) + 1);
@@ -72751,7 +72764,7 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
     if (new RegExp("^\\p{Lu}[^\\s]+\\s(?:\\S+\\s)?\\p{Lu}[^\\s]+$", "u").test(full) && isPerson(full, all4) && !placesIn(full).length && !three_default(full).has("#Place")) put(full, Math.max(0, head.indexOf(full)));
   }
   if (starts && !folk) {
-    const parts3 = bare4.split(/,? and |, /), lands = parts3.map((p4) => /^US$|^U\.S\.$/.test(p4) ? "US" : /^UK$|^U\.K\.$/.test(p4) ? "GB" : wordCount(p4) <= 3 && !/'s?$/.test(p4) && !GROUP_END.test(p4) && !/(an|ian|ish|ese|ch|i)$/.test(p4) && isLand(p4) ? placesIn(p4)[0] : void 0);
+    const parts4 = bare4.split(/,? and |, /), lands = parts4.map((p4) => /^US$|^U\.S\.$/.test(p4) ? "US" : /^UK$|^U\.K\.$/.test(p4) ? "GB" : wordCount(p4) <= 3 && !/'s?$/.test(p4) && !GROUP_END.test(p4) && !/(an|ian|ish|ese|ch|i)$/.test(p4) && isLand(p4) ? placesIn(p4)[0] : void 0);
     if (lands.length < 4 && lands.every((iso) => iso && iso !== "UN")) lands.forEach((iso, i3) => put(countryName(iso), i3));
     else if (new RegExp("^\\p{Lu}", "u").test(bare4) && ones2.length <= 5 && (GROUP_END.test(bare4) || !placesIn(bare4).length && !NOBODY2.test(bare4) && !THING.test(bare4)) && !NO_NAME.test(bare4) && !media.has(flat2(bare4)) && ones2.every((w) => new RegExp("^(\\p{Lu}|of$|and$|&$|de$|la$|the$)", "u").test(w)) && (has3(bare4) || has3(bare4, "") && !all4.includes(bare4.toLowerCase()))) put(GROUPS.test(bare4) && THE.test(bare4) ? `the ${bare4}` : bare4, 0);
   }
