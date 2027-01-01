@@ -13,6 +13,7 @@ real() {
 a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2  model.gguf
 8122add46729d4a5a0a0f88cdcc8342d54bb48aa4c15ff851c673cc8b73da227  program.tar.gz
 3377aac8fc0976d8a089c5032e74474e67b0675b16791134d5ea3051f7e4c0fb  model.onnx
+05c5c40d6a7c23400de4486f6cb365b9a858de6da81bdcbfe1aff016d2a2cc23  tokenizer.json
 LIST
 }
 get() { curl -fsSL --retry 3 -o "$1" "$2"; }
@@ -24,7 +25,6 @@ if ! real 2> /dev/null; then
   get tokenizer.json "$agree/tokenizer.json"
   real || { cd ~ && rm -rf ~/keyline-writer; exit 1; }
 fi
-sha256sum tokenizer.json
 
 # The writer reads texts from all over the world. It gets a user of its own, who sees no keys and has no way out to the internet.
 sudo mkdir -p /opt/writer/model

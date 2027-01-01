@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LOGS: ${{ inputs.logs }}
         run: |
-          mkdir -p ~/compare/onnx logs; for i in $LOGS; do [[ "$i" =~ ^[0-9]+$ ]] && gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$i/logs" > "logs/$i.txt"; done; ls -la logs
+          mkdir -p ~/compare/onnx logs; for i in $LOGS; do [[ "$i" =~ ^[0-9]+$ ]] && curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o "logs/$i.txt" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/jobs/$i/logs"; done; ls -la logs
           ln -s ~/keyline-writer/model.onnx ~/compare/onnx/model.onnx; ln -s ~/keyline-writer/tokenizer.json ~/compare/tokenizer.json
           curl -fsSL --retry 3 -o ~/compare/onnx/model_int8.onnx https://huggingface.co/onnx-community/ModernBERT-base-nli-ONNX/resolve/257f45d1807508f060b054de8bd22ce03640ddd3/onnx/model_int8.onnx
           echo '18e5092f3611e732cef56ec4d1caec3ba10567ebdb4b72a37cc4427b758d40f4  '$HOME/compare/onnx/model_int8.onnx | sha256sum -c -
