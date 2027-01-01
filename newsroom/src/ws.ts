@@ -20,12 +20,14 @@ import type { State } from './state';
 export interface Piece { s: string; outlet: string; url: string; published: number; at: number; /** It tells what came before. */ old?: boolean }
 
 /** All whole sentences of the reports on a story, each one once. */
+/** Some sites put a small headline in front of every paragraph: "Why it matters:", "The big picture:". */
+const SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' | 'published'>[], more: Map<string, string[]> = new Map()): Piece[] {
   const seen = new Set<string>(), out: Piece[] = [];
   for (const d of docs) {
     let at = 0;
     for (const text of [d.summary, ...(more.get(d.url) ?? [])]) for (const x of sentences(withStops(noPlace(text)))) {
-      const s = noPlace(x).trim(), key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
+      const s = noPlace(x).replace(SIGNPOST, '').trim(), key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
       if (!whole(s) || seen.has(key)) { at++; continue; }
       seen.add(key);
       out.push({ s, outlet: d.outlet, url: d.url, published: d.published, at: at++ });
@@ -158,7 +160,8 @@ export function whoIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: 
   GROUPS.lastIndex = 0;
   for (const m of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m.index + m[0].length))) put(THE.test(m[1]) ? `the ${m[1]}` : m[1].replace(/^Houthi$/, 'the Houthis'), m.index);
   if (!found.length && folk) put(folk, 0);
-  const list = found.sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 3);
+  // "'Dune' opens in China despite the row over the Dalai Lama" is not about what he did.
+  const aside = head.search(/\s(?:despite|amid)\s/i), list = found.filter((x) => aside < 0 || x.at < aside).sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 3);
   if (!list.length) {
     const crowd = new Map<string, number>();
     for (const d of docs) { const m = [...`${d.title}. ${sentences(d.summary)[0] ?? ''}`.matchAll(CROWD)][0]; if (m) { const t = m[0].toLowerCase(); crowd.set(t, (crowd.get(t) ?? 0) + 1); } }
@@ -191,9 +194,11 @@ export function relevant(s: Pick<Story, 'topic' | 'headline'>, ws: NonNullable<S
 }
 
 /** The day on which it happened, when the reports agree on one. */
-export function whenIn(docs: Pick<Doc, 'summary' | 'published'>[]): string | undefined {
+export function whenIn(reports: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): string | undefined {
   const votes = new Map<number, number>();
   let all = 0;
+  // The text of the story stands on the first page of the card, so its day counts as much as that of a third of the reports.
+  const docs = own ? [...reports, ...Array.from({ length: Math.max(1, Math.round(reports.length / 3)) }, () => own)] : reports;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s, i) => {
@@ -350,7 +355,7 @@ const HOW: [RegExp, number][] = [
   [/\b(carried out|took place when|began when|happened when|started when|broke (out|in) when|opened fire|vote of \d|voted \d+|\d+ (votes )?to \d+|signed (a|an|the)|issued (a|an)|launched (a|an)|fired (a|\w+)|rammed|struck when|crashed (into|when|after)|used (a|an|the))\b/i, 1.8],
 ];
 /** A sentence that leans on the one before it, or that tells who somebody is, does not say how it happened. */
-const LEANS = /^(Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
+const LEANS = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
 export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: points(p.s, HOW) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
 
 // ---- All of it ----
@@ -371,13 +376,13 @@ export function whatIn(s: Story, docs: Pick<Doc, 'title' | 'outlet' | 'url' | 's
 /** The best answer to "how": it speaks of this very news, and it is not what we already said. */
 export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, used: string[]): Piece | undefined {
   let best: Piece | undefined, top = 0.5;
-  hows.forEach((p, i) => { if (!v[i] || used.includes(p.s) || said.test(p.s)) return; const x = alike(v[i], event); if (x > 0.93) return; const n = x + points(p.s, HOW) * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
+  hows.forEach((p, i) => { if (!v[i] || used.includes(p.s) || said.test(p.s)) return; const x = alike(v[i], event); if (x > 0.93 || x < 0.52) return; const n = x + points(p.s, HOW) * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
   return best;
 }
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 3;
+const REASONS = 40, RULE = 4;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** An article did not answer in time, so it gets another try. */ again?: true }
@@ -404,7 +409,7 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const shown = new Set([s.summary, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), s.known?.why?.text ?? ''].flatMap((t) => sentences(t)));
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown) : [];
     const what = whatIn(s, docs), how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text]) : undefined;
-    const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = whenIn(docs) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
+    const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = whenIn(docs, { summary: s.summary, published: Date.parse(s.publishedAt) }) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
     kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
     if (how) n.how++; if (whys.length) n.why++; n.steps[whys.length]++;
     if (settings.show) log(`Whys | ${s.headline} | WHO ${who ?? '-'} | WHEN ${when} | WHERE ${where ?? '-'} | HOW ${how ? `${how.s} (${how.outlet})` : '-'} | ${whys.map((x, k) => `${k + 1}. ${x.s} (${x.outlet})`).join(' ')}`);

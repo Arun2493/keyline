@@ -537,5 +537,12 @@
  "West Indies": "Indes occidentales",
  "Scotland": "Écosse",
  "Wales": "Pays de Galles",
- "Northern Ireland": "Irlande du Nord"
+ "Northern Ireland": "Irlande du Nord",
+ "Atlantic Division": "Division Atlantique",
+ "Metropolitan Division": "Division métropolitaine",
+ "Central Division": "Division centrale",
+ "Pacific Division": "Division Pacifique",
+ "The leaders of the four divisions stand first, as they do in the playoffs.": "Les premiers des quatre divisions sont en tête, comme pour les playoffs.",
+ "The prices of your own stocks come from TradingView, some of them 15 minutes late.": "Les cours de vos actions viennent de TradingView, certains avec 15 minutes de retard.",
+ "Add the companies you follow. They stand at the top of this page with their prices, and you see the news about them.": "Ajoutez les entreprises que vous suivez. Elles sont en haut avec leur cours, et vous voyez leurs actualités."
 }

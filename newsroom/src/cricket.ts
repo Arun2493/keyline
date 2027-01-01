@@ -63,7 +63,7 @@ function partsOf(body: string): Map<string, string> {
   add(body.slice(from));
   return out;
 }
-const bare = (t: string) => t.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, '').replace(/\{\{[^{}]*\}\}/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:\S+\s*([^\]]*)\]/g, '$1').replace(/'{2,}/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const bare = (t: string) => t.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, '').replace(/\{\{[^{}]*\}\}/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\[https?:\S+\s*([^\]]*)\]/g, '$1').replace(/'{2,}/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s*\(H\)/g, '').replace(/\s+/g, ' ').trim();
 /** "9/123 (20 overs)" in Australia and "123/9" everywhere else. All out is only the runs. */
 export function runs(t: string): string | undefined {
   const m = /(\d{1,3})(?:\s?[/–-]\s?(\d{1,3}))?/.exec(bare(t));

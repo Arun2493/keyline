@@ -26,6 +26,8 @@ export interface State {
   game?: { game: Game; past: string[] };
   /** The tables of the leagues, and when their pages were read. */
   tables?: Record<string, { read: number; list: import('../../src/types').League[] }>;
+  /** The way in which tables and results were read. */
+  sportRule?: number;
   /** Who won the last races and golf tournaments. */
   races?: Record<string, { read: number; list: import('../../src/types').Match[] }>;
   /** Results of the last days. A sport with one match a week would be empty most of the time without them. */

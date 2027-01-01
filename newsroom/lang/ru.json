@@ -537,5 +537,12 @@
  "West Indies": "Вест-Индия",
  "Scotland": "Шотландия",
  "Wales": "Уэльс",
- "Northern Ireland": "Северная Ирландия"
+ "Northern Ireland": "Северная Ирландия",
+ "Atlantic Division": "Атлантический дивизион",
+ "Metropolitan Division": "Столичный дивизион",
+ "Central Division": "Центральный дивизион",
+ "Pacific Division": "Тихоокеанский дивизион",
+ "The leaders of the four divisions stand first, as they do in the playoffs.": "Лидеры четырёх дивизионов стоят первыми, как и в плей-офф.",
+ "The prices of your own stocks come from TradingView, some of them 15 minutes late.": "Цены ваших акций даёт TradingView, некоторые с задержкой 15 минут.",
+ "Add the companies you follow. They stand at the top of this page with their prices, and you see the news about them.": "Добавьте компании, за которыми следите. Они стоят вверху с ценами, и вы видите новости о них."
 }

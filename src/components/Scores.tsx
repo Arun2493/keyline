@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { bestOf, byDay, dayOf, LIVE, marks, Part, partsOf, SPORT, sportsIn, winner } from '../lib/scores';
+import { teamFlag } from '../lib/sections';
 import { useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Match } from '../types';
@@ -16,8 +17,11 @@ const tallOf = (m: Match) => (marks(m) && m.how ? ROW + 18 : ROW);
 /** Two lines, one for each side. The winner is black, the other one grey. A tap opens the report that tells the result. */
 function Result({ m, last }: { m: Match; last?: boolean }) {
   const { c, k } = useTheme(), won = winner(m), both = marks(m);
+  // Two national teams have their flags. "Monaco" against "Lyon" are two clubs. In golf the second line is the country of the winner.
+  const flags = /^(cricket|football|rugby)$/.test(m.sport) && teamFlag(m.a) && (teamFlag(m.b) || m.b === 'West Indies') || (m.a === 'West Indies' && teamFlag(m.b)) || m.sport === 'golf';
   const side = (name: string, n: string | undefined, i: 0 | 1) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      {flags && teamFlag(name) ? <Txt asIs size={17} lh={24}>{teamFlag(name)}</Txt> : null}
       <Txt size={17} lh={24} font={won === i ? 'bold' : 'medium'} color={won === -1 || won === i ? c.ink : c.soft} numberOfLines={1} style={{ flex: 1 }}>{name}</Txt>
       {n === undefined ? null : <Txt asIs size={20} lh={24} font="extra" color={won === -1 || won === i ? c.ink : c.soft} style={{ minWidth: 30 * k, textAlign: 'right' }}>{n}</Txt>}
     </View>

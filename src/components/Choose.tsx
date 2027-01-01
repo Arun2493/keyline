@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { fit, textWidth } from '../lib/fit';
+import { tr } from '../lib/lang';
 import { EVERYWHERE, inCountry, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
 import { Choice, choiceName, deckFor, flip, homeOf, useStore } from '../store';
@@ -87,7 +88,8 @@ const STORIES = ['story', 'stories'] as const;
 /** One choice with its picture. A choice that is on turns its name around and has a tick. */
 export function Tile({ name, count, on, color, width, onPress, children, unit = STORIES }: { name: string; count?: number; on: boolean; color: string; width: number; onPress: () => void; children: React.ReactNode; unit?: readonly [string, string] }) {
   const { c, k } = useTheme();
-  const size = fit([16, 15, 14, 13, 12, 11], (x) => textWidth(name, x * k, 'extra', true), width - 20);
+  // The heavy letters of Indian scripts are wider than the average that we reckon with.
+  const size = fit([16, 15, 14, 13, 12, 11], (x) => textWidth(name, x * k, 'extra', true) * (/[\u0900-\u0DFF]/.test(tr(name)) ? 1.2 : 1), width - 20);
   return (
     <Press role="checkbox" selected={on} label={`${name}, ${count ?? 0} ${unit[count === 1 ? 0 : 1]}`} hit={3} onPress={() => { tick(); onPress(); }}
       style={{ width, borderRadius: 13, overflow: 'hidden', backgroundColor: color }}>

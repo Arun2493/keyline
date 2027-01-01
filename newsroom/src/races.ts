@@ -74,7 +74,8 @@ export async function lastWinners(state: State, at: number, log: (s: string) => 
     }
     if (list.length) kept[key] = { read: at, list: list.slice(-3) }; else none.push(key);
   }
-  const out = Object.values(kept).flatMap((x) => x.list);
+  // The men and the women play some tournaments together, and both tours count them.
+  const out = Object.values(kept).flatMap((x) => x.list).filter((x, i, l) => !l.slice(0, i).some((y) => y.sport === x.sport && y.league === x.league && Math.abs(Date.parse(y.at) - Date.parse(x.at)) < 3 * DAY));
   log(`Races and golf: ${out.map((x) => `${x.league}: ${x.a} (${x.b}) ${x.at.slice(5, 10)}`).join(' | ') || 'none'}${none.length ? `. Nothing for ${none.join(', ')}` : ''}`);
   return out;
 }

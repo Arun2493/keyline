@@ -35,7 +35,7 @@ import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { gameFor } from './game';
 import { settings } from './settings';
-import { keepScores, scoresFrom, withLists } from './scores';
+import { keepScores, leaguesFrom, scoresFrom, withLists } from './scores';
 import { sitesOf } from './sites';
 import { Brief, loadState, Own, saveState, State } from './state';
 import { cricketResults } from './cricket';
@@ -115,7 +115,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   await addPoints(edition.opinions, state, at, log);
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
-  const winners = await lastWinners(state, at, log), scores = keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log))], at), tables = await leagueTables(state, at, log);
+  const winners = await lastWinners(state, at, log), tables = await leagueTables(state, at, log), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log))], at), tables);
   if (tables.length) edition.tables = tables;
   log(`Scores: ${scores.length}. ${scores.slice(0, 40).map((m) => `${m.league || m.sport}: ${m.a} ${m.x ?? m.xs ?? ''}-${m.y ?? m.ys ?? ''} ${m.b}${m.how ? ` (${m.how})` : ''}`).join(' | ')}`);
   if (scores.length) edition.scores = scores;

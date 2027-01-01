@@ -537,5 +537,12 @@
  "West Indies": "西印度群岛",
  "Scotland": "苏格兰",
  "Wales": "威尔士",
- "Northern Ireland": "北爱尔兰"
+ "Northern Ireland": "北爱尔兰",
+ "Atlantic Division": "大西洋赛区",
+ "Metropolitan Division": "大都会赛区",
+ "Central Division": "中部赛区",
+ "Pacific Division": "太平洋赛区",
+ "The leaders of the four divisions stand first, as they do in the playoffs.": "四个分区的第一名排在最前，与季后赛相同。",
+ "The prices of your own stocks come from TradingView, some of them 15 minutes late.": "您的股票价格来自TradingView，部分延迟15分钟。",
+ "Add the companies you follow. They stand at the top of this page with their prices, and you see the news about them.": "添加您关注的公司。它们会带着价格显示在页面顶部，您还能看到相关新闻。"
 }

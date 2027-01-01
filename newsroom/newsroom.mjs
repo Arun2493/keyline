@@ -71842,10 +71842,61 @@ async function lastWinners(state, at, log3) {
     if (list7.length) kept[key] = { read: at, list: list7.slice(-3) };
     else none.push(key);
   }
-  const out3 = Object.values(kept).flatMap((x) => x.list);
+  const out3 = Object.values(kept).flatMap((x) => x.list).filter((x, i3, l) => !l.slice(0, i3).some((y2) => y2.sport === x.sport && y2.league === x.league && Math.abs(Date.parse(y2.at) - Date.parse(x.at)) < 3 * DAY7));
   log3(`Races and golf: ${out3.map((x) => `${x.league}: ${x.a} (${x.b}) ${x.at.slice(5, 10)}`).join(" | ") || "none"}${none.length ? `. Nothing for ${none.join(", ")}` : ""}`);
   return out3;
 }
+
+// newsroom/src/teams.ts
+var list6 = (sport, land2, text4) => text4.trim().split(/\s*[,\n]\s*/).filter(Boolean).map((t2) => {
+  const names2 = t2.split("|").map((x) => x.trim());
+  return { name: names2[0], sport, land: land2, names: names2 };
+});
+var FOOTBALL = [
+  ...list6("football", "GB", `Arsenal|The Gunners, Aston Villa|Villa, Bournemouth, Brentford, Brighton|Brighton & Hove Albion|Brighton and Hove Albion, Burnley, Chelsea, Crystal Palace|Palace, Everton, Fulham, Ipswich|Ipswich Town, Leeds|Leeds United, Leicester|Leicester City, Liverpool, Man City|Manchester City, Man Utd|Manchester United|Man United, Newcastle|Newcastle United, Nottingham Forest|Nott'm Forest|Forest|Nottm Forest, Southampton, Sunderland, Tottenham|Tottenham Hotspur|Spurs, West Ham|West Ham United, Wolves|Wolverhampton Wanderers|Wolverhampton,
+    Birmingham|Birmingham City, Blackburn|Blackburn Rovers, Bristol City, Charlton|Charlton Athletic, Coventry|Coventry City, Derby|Derby County, Hull|Hull City, Middlesbrough|Boro, Millwall, Norwich|Norwich City, Oxford|Oxford United, Portsmouth|Pompey, Preston|Preston North End, QPR|Queens Park Rangers, Sheffield United|Sheff Utd|Sheffield Utd, Sheffield Wednesday|Sheff Wed, Stoke|Stoke City, Swansea|Swansea City, Watford, West Brom|West Bromwich Albion, Wrexham, Cardiff|Cardiff City, Bolton|Bolton Wanderers, Huddersfield|Huddersfield Town, Luton|Luton Town, Lincoln City, Bradford City, Stockport|Stockport County,
+    Celtic, Hearts|Heart of Midlothian, Hibernian|Hibs, Aberdeen, Motherwell, Dundee United|Dundee Utd, Dundee, St Mirren, Kilmarnock, Falkirk, Livingston`),
+  ...list6("football", "ES", `Real Madrid, Barcelona|Bar\xE7a|Barca|FC Barcelona, Atl\xE9tico Madrid|Atletico Madrid|Atletico|Atl\xE9tico, Athletic Bilbao|Athletic Club, Real Sociedad, Villarreal, Real Betis|Betis, Sevilla, Valencia, Girona, Osasuna, Celta Vigo|Celta, Rayo Vallecano|Rayo, Getafe, Mallorca, Espanyol, Alav\xE9s|Alaves|Deportivo Alaves, Elche, Levante, Real Oviedo|Oviedo, Las Palmas, Legan\xE9s|Leganes, Real Valladolid|Valladolid, Deportivo La Coru\xF1a|Deportivo La Coruna|Deportivo, Racing Santander, Almer\xEDa|Almeria, M\xE1laga|Malaga`),
+  ...list6("football", "IT", `Juventus|Juve, Inter Milan|Inter, AC Milan|Milan, Napoli, Roma|AS Roma, Lazio, Atalanta, Fiorentina, Bologna, Torino, Udinese, Genoa, Sassuolo, Cagliari, Parma, Como, Lecce, Hellas Verona|Verona, Pisa, Cremonese, Empoli, Venezia, Monza, Sampdoria, Palermo, Frosinone`),
+  ...list6("football", "DE", `Bayern Munich|Bayern|FC Bayern, Borussia Dortmund|Dortmund, RB Leipzig|Leipzig, Bayer Leverkusen|Leverkusen, Eintracht Frankfurt|Frankfurt, VfB Stuttgart|Stuttgart, Freiburg|SC Freiburg, Hoffenheim|TSG Hoffenheim, Werder Bremen|Bremen, Wolfsburg|VfL Wolfsburg, Borussia M\xF6nchengladbach|Borussia Monchengladbach|Monchengladbach|M\xF6nchengladbach|Gladbach, Mainz|Mainz 05, Augsburg|FC Augsburg, Union Berlin, St. Pauli|St Pauli|FC St Pauli, Heidenheim, Hamburg|Hamburger SV, Cologne|FC Cologne|1. FC K\xF6ln|K\xF6ln, Schalke|Schalke 04, Hertha Berlin|Hertha BSC, Paderborn, Hannover|Hannover 96`),
+  ...list6("football", "FR", `Paris Saint-Germain|PSG|Paris St-Germain|Paris St Germain, Marseille, Monaco|AS Monaco, Lyon|Olympique Lyonnais, Lille, Nice, Lens, Rennes, Strasbourg, Toulouse, Brest, Nantes, Auxerre, Angers, Le Havre, Metz, Lorient, Paris FC, Saint-\xC9tienne|Saint-Etienne|St Etienne, Reims, Montpellier`),
+  ...list6("football", "XX", `Ajax, PSV Eindhoven|PSV, Feyenoord, AZ Alkmaar, Twente|FC Twente, Benfica, Porto|FC Porto, Sporting|Sporting CP|Sporting Lisbon, Braga|SC Braga, Galatasaray, Fenerbah\xE7e|Fenerbahce, Be\u015Fikta\u015F|Besiktas, Trabzonspor, Club Brugge|Brugge, Anderlecht, Union Saint-Gilloise, Shakhtar Donetsk|Shakhtar, Dynamo Kyiv, Red Star Belgrade, Olympiacos|Olympiakos, PAOK, Panathinaikos, AEK Athens, Salzburg|RB Salzburg, Rapid Vienna, Sturm Graz, Young Boys, Basel|FC Basel, Slavia Prague, Sparta Prague, Copenhagen|FC Copenhagen, Midtjylland|FC Midtjylland, Bod\xF8/Glimt|Bodo/Glimt, Malm\xF6|Malmo, Qarabag|Qaraba\u011F, Dinamo Zagreb, Ferencv\xE1ros|Ferencvaros, Legia Warsaw, Lech Poznan|Lech Pozna\u0144, Maccabi Tel Aviv, Zenit, Spartak Moscow, CSKA Moscow,
+    Al-Nassr|Al Nassr, Al-Hilal|Al Hilal, Al-Ittihad|Al Ittihad, Al-Ahli|Al Ahli, Al-Ettifaq|Al Ettifaq, Al-Qadsiah|Al Qadsiah, Al-Sadd|Al Sadd, Al Ain|Al-Ain, Al Ahly|Al-Ahly, Zamalek, Pyramids|Pyramids FC, Esp\xE9rance|Esperance, Raja Casablanca, Wydad|Wydad Casablanca, RS Berkane, Mamelodi Sundowns|Sundowns, Kaizer Chiefs, Orlando Pirates, Simba|Simba SC, Young Africans|Yanga,
+    Flamengo, Palmeiras, Corinthians, Santos, S\xE3o Paulo|Sao Paulo, Fluminense, Botafogo, Gr\xEAmio|Gremio, Internacional, Cruzeiro, Atl\xE9tico Mineiro|Atletico Mineiro, Vasco da Gama|Vasco, Bahia, Boca Juniors|Boca, River Plate, Racing Club, Independiente, San Lorenzo, Rosario Central, Estudiantes, Pe\xF1arol|Penarol, Nacional, Colo-Colo|Colo Colo,
+    Inter Miami|Inter Miami CF, LA Galaxy, LAFC|Los Angeles FC, Seattle Sounders, Portland Timbers, Vancouver Whitecaps|Whitecaps, Toronto FC, CF Montr\xE9al|CF Montreal, Atlanta United, New York City FC|NYCFC, New York Red Bulls|Red Bulls, Columbus Crew, FC Cincinnati, Philadelphia Union, Austin FC, San Diego FC, Club Am\xE9rica|Club America, Cruz Azul, Chivas|Guadalajara, Tigres|Tigres UANL, Monterrey, Pumas|Pumas UNAM, Toluca, Pachuca,
+    Mohun Bagan|Mohun Bagan SG|Mohun Bagan Super Giant, East Bengal, Kerala Blasters, Bengaluru FC, Mumbai City|Mumbai City FC, FC Goa, Chennaiyin FC|Chennaiyin, Odisha FC, Jamshedpur FC, NorthEast United, Punjab FC, Hyderabad FC, Mohammedan SC, Urawa Red Diamonds|Urawa Reds, Kawasaki Frontale, Vissel Kobe, Ulsan HD|Ulsan, Jeonbuk|Jeonbuk Hyundai Motors, Johor Darul Ta'zim|JDT, Lion City Sailors, Buriram United, Sydney FC, Melbourne Victory, Melbourne City, Auckland FC, Wellington Phoenix, Central Coast Mariners, Western Sydney Wanderers, Adelaide United, Perth Glory, Brisbane Roar`)
+];
+var US = [
+  ...list6("nfl", "US", `Arizona Cardinals|Cardinals|Arizona, Atlanta Falcons|Falcons|Atlanta, Baltimore Ravens|Ravens|Baltimore, Buffalo Bills|Bills|Buffalo, Carolina Panthers|Panthers|Carolina, Chicago Bears|Bears|Chicago, Cincinnati Bengals|Bengals|Cincinnati, Cleveland Browns|Browns|Cleveland, Dallas Cowboys|Cowboys|Dallas, Denver Broncos|Broncos|Denver, Detroit Lions|Lions|Detroit, Green Bay Packers|Packers|Green Bay, Houston Texans|Texans|Houston, Indianapolis Colts|Colts|Indianapolis, Jacksonville Jaguars|Jaguars|Jags|Jacksonville, Kansas City Chiefs|Chiefs|Kansas City, Las Vegas Raiders|Raiders|Las Vegas, LA Chargers|Los Angeles Chargers|Chargers, LA Rams|Los Angeles Rams|Rams, Miami Dolphins|Dolphins|Miami, Minnesota Vikings|Vikings|Minnesota, New England Patriots|Patriots|Pats|New England, New Orleans Saints|Saints|New Orleans, New York Giants|NY Giants|Giants, New York Jets|NY Jets|Jets, Philadelphia Eagles|Eagles|Philadelphia, Pittsburgh Steelers|Steelers|Pittsburgh, San Francisco 49ers|49ers|Niners|San Francisco, Seattle Seahawks|Seahawks|Seattle, Tampa Bay Buccaneers|Buccaneers|Bucs|Tampa Bay, Tennessee Titans|Titans|Tennessee, Washington Commanders|Commanders|Washington`),
+  ...list6("nba", "US", `Atlanta Hawks|Hawks|Atlanta, Boston Celtics|Celtics|Boston, Brooklyn Nets|Nets|Brooklyn, Charlotte Hornets|Hornets|Charlotte, Chicago Bulls|Bulls|Chicago, Cleveland Cavaliers|Cavaliers|Cavs|Cleveland, Dallas Mavericks|Mavericks|Mavs|Dallas, Denver Nuggets|Nuggets|Denver, Detroit Pistons|Pistons|Detroit, Golden State Warriors|Warriors|Golden State, Houston Rockets|Rockets|Houston, Indiana Pacers|Pacers|Indiana, LA Clippers|Los Angeles Clippers|Clippers, LA Lakers|Los Angeles Lakers|Lakers, Memphis Grizzlies|Grizzlies|Memphis, Miami Heat|Heat|Miami, Milwaukee Bucks|Bucks|Milwaukee, Minnesota Timberwolves|Timberwolves|Wolves|Minnesota, New Orleans Pelicans|Pelicans|New Orleans, New York Knicks|Knicks|New York, Oklahoma City Thunder|Thunder|OKC|Oklahoma City, Orlando Magic|Magic|Orlando, Philadelphia 76ers|76ers|Sixers|Philadelphia, Phoenix Suns|Suns|Phoenix, Portland Trail Blazers|Trail Blazers|Blazers|Portland, Sacramento Kings|Kings|Sacramento, San Antonio Spurs|Spurs|San Antonio, Toronto Raptors|Raptors|Toronto, Utah Jazz|Jazz|Utah, Washington Wizards|Wizards|Washington`),
+  ...list6("nhl", "US", `Anaheim Ducks|Ducks|Anaheim, Boston Bruins|Bruins|Boston, Buffalo Sabres|Sabres|Buffalo, Calgary Flames|Flames|Calgary, Carolina Hurricanes|Hurricanes|Canes|Carolina, Chicago Blackhawks|Blackhawks|Chicago, Colorado Avalanche|Avalanche|Avs|Colorado, Columbus Blue Jackets|Blue Jackets|Columbus, Dallas Stars|Stars|Dallas, Detroit Red Wings|Red Wings|Detroit, Edmonton Oilers|Oilers|Edmonton, Florida Panthers|Panthers|Florida, LA Kings|Los Angeles Kings|Kings|Los Angeles, Minnesota Wild|Wild|Minnesota, Montreal Canadiens|Canadiens|Habs|Montreal, Nashville Predators|Predators|Preds|Nashville, New Jersey Devils|Devils|New Jersey, New York Islanders|Islanders|Isles, New York Rangers|NY Rangers|Rangers, Ottawa Senators|Senators|Sens|Ottawa, Philadelphia Flyers|Flyers|Philadelphia, Pittsburgh Penguins|Penguins|Pens|Pittsburgh, San Jose Sharks|Sharks|San Jose, Seattle Kraken|Kraken|Seattle, St. Louis Blues|St Louis Blues|Blues|St. Louis, Tampa Bay Lightning|Lightning|Bolts|Tampa Bay, Toronto Maple Leafs|Maple Leafs|Leafs|Toronto, Utah Mammoth|Mammoth|Utah, Vancouver Canucks|Canucks|Vancouver, Vegas Golden Knights|Golden Knights|Vegas, Washington Capitals|Capitals|Caps|Washington, Winnipeg Jets|Jets|Winnipeg`),
+  ...list6("mlb", "US", `Arizona Diamondbacks|Diamondbacks|D-backs|Arizona, Atlanta Braves|Braves|Atlanta, Baltimore Orioles|Orioles|Baltimore, Boston Red Sox|Red Sox|Boston, Chicago Cubs|Cubs, Chicago White Sox|White Sox, Cincinnati Reds|Reds|Cincinnati, Cleveland Guardians|Guardians|Cleveland, Colorado Rockies|Rockies|Colorado, Detroit Tigers|Tigers|Detroit, Houston Astros|Astros|Houston, Kansas City Royals|Royals|Kansas City, LA Angels|Los Angeles Angels|Angels, LA Dodgers|Los Angeles Dodgers|Dodgers, Miami Marlins|Marlins|Miami, Milwaukee Brewers|Brewers|Milwaukee, Minnesota Twins|Twins|Minnesota, New York Mets|Mets, New York Yankees|Yankees|Yanks, Athletics|A's, Philadelphia Phillies|Phillies|Philadelphia, Pittsburgh Pirates|Pirates|Pittsburgh, San Diego Padres|Padres|San Diego, San Francisco Giants|Giants|San Francisco, Seattle Mariners|Mariners|Seattle, St. Louis Cardinals|Cardinals|St. Louis, Tampa Bay Rays|Rays|Tampa Bay, Texas Rangers|Rangers|Texas, Toronto Blue Jays|Blue Jays|Jays|Toronto, Washington Nationals|Nationals|Nats|Washington`),
+  ...list6("cfb", "US", `Alabama|Crimson Tide, Arizona State, Arkansas, Army, Auburn, Baylor, Boise State, BYU, Cincinnati, Clemson, Colorado, Duke, Florida State, Florida, Georgia Tech, Georgia|Bulldogs, Houston, Illinois, Indiana|Hoosiers, Iowa State, Iowa|Hawkeyes, James Madison, Kansas State, Kansas, Kentucky, Louisville, LSU, Memphis, Miami|Hurricanes, Michigan State, Michigan|Wolverines, Minnesota, Mississippi State, Missouri, Navy, NC State, Nebraska|Huskers, North Carolina, North Texas, Northwestern, Notre Dame|Fighting Irish, Ohio State|Buckeyes, Oklahoma State, Oklahoma|Sooners, Ole Miss|Rebels, Oregon|Ducks, Penn State|Nittany Lions, Pittsburgh|Pitt, Purdue, Rutgers, San Diego State, SMU, South Carolina, South Florida|USF, TCU, Tennessee|Volunteers|Vols, Texas A&M|Aggies, Texas Tech|Red Raiders, Texas|Longhorns, Toledo, Tulane|Green Wave, UCF, UCLA, UNLV, USC|Trojans, Utah|Utes, Vanderbilt, Virginia Tech, Virginia|Cavaliers, Wake Forest, Washington|Huskies, West Virginia, Wisconsin|Badgers`)
+];
+var CRICKET = [
+  ...list6("cricket", "XX", `Sydney Sixers|Sixers, Sydney Thunder|Thunder, Melbourne Stars|Stars, Melbourne Renegades|Renegades, Perth Scorchers|Scorchers, Hobart Hurricanes|Hurricanes, Adelaide Strikers|Strikers, Brisbane Heat|Heat,
+    Mumbai Indians, Chennai Super Kings|CSK, Royal Challengers Bengaluru|RCB, Kolkata Knight Riders|KKR, Delhi Capitals, Rajasthan Royals, Punjab Kings, Sunrisers Hyderabad|SRH, Gujarat Titans, Lucknow Super Giants|LSG,
+    MI Cape Town, Paarl Royals, Durban's Super Giants|Durban Super Giants|DSG, Joburg Super Kings|JSK, Pretoria Capitals, Sunrisers Eastern Cape,
+    Karachi Kings, Lahore Qalandars, Islamabad United, Multan Sultans, Peshawar Zalmi, Quetta Gladiators,
+    Abu Dhabi Knight Riders, Desert Vipers, Dubai Capitals, Gulf Giants, MI Emirates, Sharjah Warriorz,
+    Dhaka Capitals, Rangpur Riders, Sylhet Titans, Chattogram Royals, Rajshahi Warriors, Noakhali Express`)
+];
+var RUGBY = [
+  ...list6("rugby", "XX", `Leinster, Munster, Ulster, Connacht, Bath, Bristol Bears|Bristol, Exeter Chiefs|Exeter, Gloucester, Harlequins|Quins, Leicester Tigers|Leicester, Newcastle Red Bulls|Newcastle, Northampton Saints|Northampton, Sale Sharks|Sale, Saracens, Cardiff, Dragons, Ospreys, Scarlets, Edinburgh, Glasgow Warriors|Glasgow, Bulls, Lions, Sharks, Stormers, Benetton, Zebre|Zebre Parma, Toulouse, Bordeaux-Begles|Bordeaux B\xE8gles|Bordeaux, La Rochelle, Toulon, Racing 92, Stade Francais|Stade Fran\xE7ais, Clermont, Castres, Bayonne, Montpellier, Crusaders, Blues, Hurricanes, Highlanders, Waikato Chiefs, Brumbies, Reds, Waratahs`)
+];
+var NATIONS = `Afghanistan, Albania, Algeria, Angola, Argentina, Armenia, Australia|Socceroos|Wallabies|Aussies, Austria, Azerbaijan, Bahrain, Bangladesh|Tigers, Belgium, Benin, Bolivia, Bosnia and Herzegovina|Bosnia, Botswana, Brazil, Bulgaria, Burkina Faso, Cameroon, Canada, Cape Verde, Chile, China, Colombia, Comoros, Costa Rica, Croatia, Cuba, Cura\xE7ao|Curacao, Cyprus, Czech Republic|Czechia, DR Congo|Congo DR, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, England, Equatorial Guinea, Estonia, Ethiopia, Fiji, Finland, France, Gabon, Gambia|The Gambia, Georgia, Germany, Ghana, Greece, Guatemala, Guinea, Haiti, Honduras, Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland|Republic of Ireland, Israel, Italy, Ivory Coast|C\xF4te d'Ivoire, Jamaica, Japan, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Latvia, Lebanon, Libya, Lithuania, Luxembourg, Malawi, Malaysia, Mali, Malta, Mauritania, Mexico, Moldova, Montenegro, Morocco, Mozambique, Namibia, Nepal, Netherlands|Holland, New Zealand|Black Caps|All Blacks|White Ferns, Nicaragua, Niger, Nigeria, North Korea, North Macedonia, Northern Ireland, Norway, Oman, Pakistan, Palestine, Panama, Papua New Guinea|PNG, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Russia, Rwanda, Samoa, Saudi Arabia, Scotland, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa|Proteas|Springboks|Bafana Bafana, South Korea, Spain, Sri Lanka, Sudan, Suriname, Sweden, Switzerland, Syria, Tajikistan, Tanzania, Thailand, Togo, Tonga, Trinidad and Tobago|Trinidad, Tunisia, T\xFCrkiye|Turkey|Turkiye, UAE|United Arab Emirates, Uganda, Ukraine, Uruguay, USA|United States|USMNT|USWNT, Uzbekistan, Venezuela, Vietnam, Wales, West Indies|Windies, Yemen, Zambia, Zimbabwe`;
+var nations = (sport) => list6(sport, "nation", NATIONS);
+var CLUBS = {
+  football: [...FOOTBALL, ...nations("football")],
+  cricket: [...CRICKET, ...nations("cricket")],
+  rugby: [...RUGBY, ...nations("rugby")],
+  tennis: [],
+  nfl: US.filter((c2) => c2.sport === "nfl"),
+  nba: US.filter((c2) => c2.sport === "nba"),
+  nhl: US.filter((c2) => c2.sport === "nhl"),
+  mlb: US.filter((c2) => c2.sport === "mlb"),
+  cfb: US.filter((c2) => c2.sport === "cfb")
+};
 
 // newsroom/src/tables.ts
 var HOUR7 = 36e5;
@@ -71884,20 +71935,20 @@ var PLANS = [
   { key: "golf", sport: "golf", name: "Golf", group: "World ranking", who: /^player/i, pages: () => ["List of male golfers who have been in the world top 10"], cols: [PTS], least: 10 },
   ...["East", "West"].map((side) => ({ key: `nba-${side}`, sport: "nba", name: "NBA", group: `${side}ern Conference`, pages: (y, m3) => [`Template:${season(y, m3)} NBA ${side} standings`], cols: [W, L, PCT, GB], months: [10, 11, 12, 1, 2, 3, 4, 5, 6] })),
   ...["AFC", "NFC"].map((side) => ({ key: `nfl-${side}`, sport: "nfl", name: "NFL", group: side, pages: (y, m3) => [`Template:${m3 >= 8 ? y : y - 1} ${side} standings`], cols: [W, L, ["T"], PCT], months: [9, 10, 11, 12, 1, 2] })),
-  { key: "nhl", sport: "nhl", name: "NHL", pages: (y, m3) => [`Template:${season(y, m3)} NHL standings`], cols: [P, W, L, ["OTL"], PTS], tables: 4, least: 7, months: [10, 11, 12, 1, 2, 3, 4, 5, 6] },
+  { key: "nhl", sport: "nhl", name: "NHL", pages: (y, m3) => [`Template:${season(y, m3)} NHL standings`], cols: [P, W, L, ["OTL"], PTS], tables: 4, parts: ["Atlantic Division", "Metropolitan Division", "Central Division", "Pacific Division"], least: 7, months: [10, 11, 12, 1, 2, 3, 4, 5, 6] },
   ...["AL East", "AL Central", "AL West", "NL East", "NL Central", "NL West"].map((side) => ({ key: `mlb-${side}`, sport: "mlb", name: "MLB", group: side.replace("AL", "American League,").replace("NL", "National League,"), pages: (y) => [`Template:${y} ${side} standings`], cols: [W, L, PCT, GB], least: 4, months: [4, 5, 6, 7, 8, 9, 10] })),
   { key: "wtc", sport: "cricket", name: "World Test Championship", pages: (y, m3) => [`${cycle(y, m3)} World Test Championship`], cols: [P, W, L, D, PCT], least: 7 },
   { key: "bbl", sport: "cricket", name: "Big Bash League", pages: (y, m3) => [`${season(y, m3)} Big Bash League season`], cols: [P, W, L, ["NR"], PTS, ["NRR"]], least: 7, months: [12, 1, 2] },
   { key: "ipl", sport: "cricket", name: "IPL", pages: (y) => [`${y} Indian Premier League`], cols: [P, W, L, ["NR"], PTS, ["NRR"]], least: 8, months: [3, 4, 5, 6] },
   { key: "sa20", sport: "cricket", name: "SA20", pages: (y, m3) => [`${m3 > 6 ? y + 1 : y} SA20`], cols: [P, W, L, ["NR"], PTS, ["NRR"]], least: 5, months: [12, 1, 2] },
-  { key: "t20i", sport: "cricket", name: "T20 world ranking", pages: () => ["ICC Men's T20I Team Rankings"], cols: [P, PTS, ["Rating"]], least: 10 },
+  { key: "t20i", sport: "cricket", name: "T20 world ranking", pages: () => ["ICC Men's T20I Team Rankings"], cols: [P, PTS, ["Rating"]], least: 10, most: 20 },
   { key: "odi", sport: "cricket", name: "One-day world ranking", pages: () => ["ICC Men's ODI Team Rankings"], cols: [P, PTS, ["Rating"]], least: 10 },
   { key: "sixnations", sport: "rugby", name: "Six Nations", pages: (y) => [`${y} Six Nations Championship`], cols: [P, W, D, L, PTS], least: 6, months: [2, 3] },
   { key: "urc", sport: "rugby", name: "United Rugby Championship", pages: (y, m3) => [`${season(y, m3)} United Rugby Championship`], cols: [P, W, D, L, PTS], least: 12 },
   { key: "top14", sport: "rugby", name: "Top 14", pages: (y, m3) => [`${season(y, m3)} Top 14 season`], cols: [P, W, D, L, PTS], least: 12 },
   { key: "prem", sport: "rugby", name: "Premiership Rugby", pages: (y, m3) => [`${season(y, m3)} Premiership Rugby`, `${season(y, m3)} Prem Rugby`], cols: [P, W, D, L, PTS], least: 8 }
 ];
-function tablesIn(html2) {
+function tablesAt(html2) {
   const out3 = [], open = [];
   let last = 0;
   for (const m3 of html2.matchAll(/<(\/?)table\b[^>]*>/g)) {
@@ -71906,19 +71957,20 @@ function tablesIn(html2) {
     if (!m3[1]) open.push({ at: m3.index, text: m3[0] });
     else {
       const t2 = open.pop();
-      if (t2) out3.push({ at: t2.at, text: `${t2.text}</table>` });
+      if (t2) out3.push({ at: t2.at, end: last, text: `${t2.text}</table>` });
     }
   }
-  return out3.sort((a, b3) => a.at - b3.at).map((x) => x.text);
+  return out3.sort((a, b3) => a.at - b3.at);
 }
+var tablesIn = (html2) => tablesAt(html2).map((x) => x.text);
 var cellText = (cell) => plain(cell.replace(/<(style|script|sup)\b[\s\S]*?<\/\1>/g, "").replace(/<div[^>]*class="[^"]*navbar[\s\S]*?<\/div>/g, "").replace(/<span[^>]*(?:sortkey|display:\s?none)[^>]*>[\s\S]*?<\/span>/g, "")).replace(/[−–](?=\d)/g, "\u2212").replace(/\s+/g, " ").trim();
 var rowsOf = (table2) => table2.split(/<tr\b[^>]*>/).slice(1).map((r) => [...r.split(/<\/tr>/)[0].matchAll(/<(t[hd])\b([^>]*)>([\s\S]*?)(?=<\/t[hd]>|<t[hd]\b|$)/g)].map((m3) => ({ text: cellText(m3[3]), html: m3[3], span: +(/colspan="?(\d+)/.exec(m3[2])?.[1] ?? 1), down: +(/rowspan="?(\d+)/.exec(m3[2])?.[1] ?? 1) })));
 var teamName = (t2) => t2.replace(/^(?:[a-z*^†‡]{1,3}\s?[–—-]\s?)/, "").replace(/\s*\((?:[A-Z]{1,3}(?:, ?[A-Z]{1,3})*|[a-z])\)/g, "").replace(/\[[^\]]*\]/g, "").replace(/[*†‡^#]+/g, "").replace(/\s+/g, " ").trim();
-var half = (t2) => t2.replace(/^(\d*)\s*\+?\s*(?:1\s*[⁄/]\s*2|½)$/, (_, n2) => `${n2 || 0}.5`);
+var half = (t2) => t2.replace(/^(\d+)\.0$/, "$1").replace(/^(\d*)\s*\+?\s*(?:1\s*[⁄/]\s*2|½)$/, (_, n2) => `${n2 || 0}.5`);
 var TEAM = /^(team|club|nation)s?(\s*v\s?t\s?e)?$/i;
 function readTable(table2, cols, least = 6, who = TEAM) {
   const rows = rowsOf(table2);
-  let title;
+  let title = cellText(/<caption\b[^>]*>([\s\S]*?)<\/caption>/.exec(table2)?.[1] ?? "").replace(/\s*v\s?t\s?e$/, "") || void 0;
   for (let i3 = 0; i3 < Math.min(rows.length, 6); i3++) {
     const head = rows[i3].flatMap((c2) => Array.from({ length: c2.span }, () => c2.text));
     if (rows[i3].length === 1 && rows[i3][0].text) title ??= rows[i3][0].text.replace(/\s*v\s?t\s?e$/, "");
@@ -71951,17 +72003,32 @@ function readTable(table2, cols, least = 6, who = TEAM) {
       if (!new RegExp("\\p{L}{2}", "u").test(name) || /^(team|club|nation)$/i.test(name) || !vals.every((v2) => /^[+−-]?\d*[.,]?\d*%?$|^[–—-]$/.test(v2)) || vals.filter((v2) => /\d/.test(v2)).length < Math.max(1, cols.length - 1)) continue;
       out3.push({ pos: +(/^\d+/.exec(line2[pos] ?? "")?.[0] ?? out3.length + 1), team: name, vals: vals.map((v2) => /^[–—-]$/.test(v2) ? "\u2013" : v2) });
     }
-    if (out3.length >= least) return { title, rows: out3.slice(0, 40) };
+    if (out3.length >= least && out3.some((r) => r.vals.some((v2) => /[1-9]/.test(v2)))) return { title, rows: out3.slice(0, 36) };
   }
   return void 0;
+}
+var SHORT2 = /* @__PURE__ */ new Map();
+function shortName(sport, name) {
+  let of = SHORT2.get(sport);
+  if (!of) {
+    of = new Map((CLUBS[sport] ?? []).flatMap((c2) => c2.names.map((n2) => [n2, c2.name])));
+    SHORT2.set(sport, of);
+  }
+  return of.get(name) ?? of.get(name.replace(/^(?:FC|AFC|SC|AC|AS|SSC|VfB|VfL|TSG|1\. FC) | (?:FC|AFC|SC|CF|BC)$/g, "")) ?? name;
 }
 var MONTHS2 = "January|February|March|April|May|June|July|August|September|October|November|December";
 var updated = (html2) => {
   const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS2}) \\d{4})|(?:(?:${MONTHS2}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
   return Number.isFinite(n2) ? new Date(n2).toISOString() : void 0;
 };
+var RULE2 = 2;
 async function leagueTables(state, at, log3) {
   if (!settings.daily) return [];
+  if (state.sportRule !== RULE2) {
+    for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR7);
+    state.scores = state.scores?.filter((x) => x.sport !== "cricket");
+    state.sportRule = RULE2;
+  }
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, kept = state.tables ??= {}, plans = PLANS.filter((p4) => !p4.months || p4.months.includes(m3)), none = [];
   for (const p4 of plans) {
     if (kept[p4.key] && at - kept[p4.key].read < 3 * HOUR7) continue;
@@ -71969,11 +72036,11 @@ async function leagueTables(state, at, log3) {
     for (const page3 of p4.pages(y, m3)) {
       try {
         const html2 = await pageOf(page3), year = /^\d{4}/.exec(page3)?.[0], race = p4.race ? racesIn(html2, p4.race, +year).pop() : void 0;
-        for (const t2 of tablesIn(html2)) {
-          const r = readTable(t2, p4.cols, p4.least, p4.who);
+        for (const t2 of tablesAt(html2)) {
+          const r = readTable(t2.text, p4.cols, p4.least, p4.who);
           if (!r || p4.title && !p4.title.test(r.title ?? "")) continue;
-          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title : void 0;
-          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows, at: race?.at ?? updated(r.title ?? "") ?? updated(html2) ?? now2.toISOString(), url: pageLink(page3) });
+          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title ?? p4.parts?.[found.length] : void 0, near4 = updated(html2.slice(t2.end, t2.end + 1500)) ?? updated(r.title ?? "") ?? updated(html2), fresh2 = near4 && at - Date.parse(near4) < 90 * 24 * HOUR7 ? near4 : void 0;
+          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows.slice(0, p4.most ?? 36).map((x) => ({ ...x, team: p4.race ? x.team.split(/-(?=[A-Z])/)[0] : shortName(p4.sport, x.team) })), at: race?.at ?? fresh2 ?? now2.toISOString(), url: pageLink(page3) });
           if (found.length >= (p4.tables ?? 1)) break;
         }
       } catch (e) {
@@ -72057,7 +72124,7 @@ function partsOf(body) {
   add2(body.slice(from));
   return out3;
 }
-var bare3 = (t2) => t2.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, "").replace(/\{\{[^{}]*\}\}/g, "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[https?:\S+\s*([^\]]*)\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+var bare3 = (t2) => t2.replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>|<!--[\s\S]*?-->/g, "").replace(/\{\{[^{}]*\}\}/g, "").replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[https?:\S+\s*([^\]]*)\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s*\(H\)/g, "").replace(/\s+/g, " ").trim();
 function runs(t2) {
   const m3 = /(\d{1,3})(?:\s?[/–-]\s?(\d{1,3}))?/.exec(bare3(t2));
   if (!m3) return void 0;
@@ -72120,57 +72187,6 @@ async function cricketResults(at, log3) {
   return out3;
 }
 
-// newsroom/src/teams.ts
-var list6 = (sport, land2, text4) => text4.trim().split(/\s*[,\n]\s*/).filter(Boolean).map((t2) => {
-  const names2 = t2.split("|").map((x) => x.trim());
-  return { name: names2[0], sport, land: land2, names: names2 };
-});
-var FOOTBALL = [
-  ...list6("football", "GB", `Arsenal|The Gunners, Aston Villa|Villa, Bournemouth, Brentford, Brighton|Brighton & Hove Albion|Brighton and Hove Albion, Burnley, Chelsea, Crystal Palace|Palace, Everton, Fulham, Ipswich|Ipswich Town, Leeds|Leeds United, Leicester|Leicester City, Liverpool, Man City|Manchester City, Man Utd|Manchester United|Man United, Newcastle|Newcastle United, Nottingham Forest|Nott'm Forest|Forest|Nottm Forest, Southampton, Sunderland, Tottenham|Tottenham Hotspur|Spurs, West Ham|West Ham United, Wolves|Wolverhampton Wanderers|Wolverhampton,
-    Birmingham|Birmingham City, Blackburn|Blackburn Rovers, Bristol City, Charlton|Charlton Athletic, Coventry|Coventry City, Derby|Derby County, Hull|Hull City, Middlesbrough|Boro, Millwall, Norwich|Norwich City, Oxford|Oxford United, Portsmouth|Pompey, Preston|Preston North End, QPR|Queens Park Rangers, Sheffield United|Sheff Utd|Sheffield Utd, Sheffield Wednesday|Sheff Wed, Stoke|Stoke City, Swansea|Swansea City, Watford, West Brom|West Bromwich Albion, Wrexham, Cardiff|Cardiff City, Bolton|Bolton Wanderers, Huddersfield|Huddersfield Town, Luton|Luton Town, Lincoln City, Bradford City, Stockport|Stockport County,
-    Celtic, Hearts|Heart of Midlothian, Hibernian|Hibs, Aberdeen, Motherwell, Dundee United|Dundee Utd, Dundee, St Mirren, Kilmarnock, Falkirk, Livingston`),
-  ...list6("football", "ES", `Real Madrid, Barcelona|Bar\xE7a|Barca|FC Barcelona, Atl\xE9tico Madrid|Atletico Madrid|Atletico|Atl\xE9tico, Athletic Bilbao|Athletic Club, Real Sociedad, Villarreal, Real Betis|Betis, Sevilla, Valencia, Girona, Osasuna, Celta Vigo|Celta, Rayo Vallecano|Rayo, Getafe, Mallorca, Espanyol, Alav\xE9s|Alaves|Deportivo Alaves, Elche, Levante, Real Oviedo|Oviedo, Las Palmas, Legan\xE9s|Leganes, Real Valladolid|Valladolid, Deportivo La Coru\xF1a|Deportivo La Coruna|Deportivo, Racing Santander, Almer\xEDa|Almeria, M\xE1laga|Malaga`),
-  ...list6("football", "IT", `Juventus|Juve, Inter Milan|Inter, AC Milan|Milan, Napoli, Roma|AS Roma, Lazio, Atalanta, Fiorentina, Bologna, Torino, Udinese, Genoa, Sassuolo, Cagliari, Parma, Como, Lecce, Hellas Verona|Verona, Pisa, Cremonese, Empoli, Venezia, Monza, Sampdoria, Palermo, Frosinone`),
-  ...list6("football", "DE", `Bayern Munich|Bayern|FC Bayern, Borussia Dortmund|Dortmund, RB Leipzig|Leipzig, Bayer Leverkusen|Leverkusen, Eintracht Frankfurt|Frankfurt, VfB Stuttgart|Stuttgart, Freiburg|SC Freiburg, Hoffenheim|TSG Hoffenheim, Werder Bremen|Bremen, Wolfsburg|VfL Wolfsburg, Borussia M\xF6nchengladbach|Borussia Monchengladbach|Monchengladbach|M\xF6nchengladbach|Gladbach, Mainz|Mainz 05, Augsburg|FC Augsburg, Union Berlin, St. Pauli|St Pauli|FC St Pauli, Heidenheim, Hamburg|Hamburger SV, Cologne|FC Cologne|1. FC K\xF6ln|K\xF6ln, Schalke|Schalke 04, Hertha Berlin|Hertha BSC, Paderborn, Hannover|Hannover 96`),
-  ...list6("football", "FR", `Paris Saint-Germain|PSG|Paris St-Germain|Paris St Germain, Marseille, Monaco|AS Monaco, Lyon|Olympique Lyonnais, Lille, Nice, Lens, Rennes, Strasbourg, Toulouse, Brest, Nantes, Auxerre, Angers, Le Havre, Metz, Lorient, Paris FC, Saint-\xC9tienne|Saint-Etienne|St Etienne, Reims, Montpellier`),
-  ...list6("football", "XX", `Ajax, PSV Eindhoven|PSV, Feyenoord, AZ Alkmaar, Twente|FC Twente, Benfica, Porto|FC Porto, Sporting|Sporting CP|Sporting Lisbon, Braga|SC Braga, Galatasaray, Fenerbah\xE7e|Fenerbahce, Be\u015Fikta\u015F|Besiktas, Trabzonspor, Club Brugge|Brugge, Anderlecht, Union Saint-Gilloise, Shakhtar Donetsk|Shakhtar, Dynamo Kyiv, Red Star Belgrade, Olympiacos|Olympiakos, PAOK, Panathinaikos, AEK Athens, Salzburg|RB Salzburg, Rapid Vienna, Sturm Graz, Young Boys, Basel|FC Basel, Slavia Prague, Sparta Prague, Copenhagen|FC Copenhagen, Midtjylland|FC Midtjylland, Bod\xF8/Glimt|Bodo/Glimt, Malm\xF6|Malmo, Qarabag|Qaraba\u011F, Dinamo Zagreb, Ferencv\xE1ros|Ferencvaros, Legia Warsaw, Lech Poznan|Lech Pozna\u0144, Maccabi Tel Aviv, Zenit, Spartak Moscow, CSKA Moscow,
-    Al-Nassr|Al Nassr, Al-Hilal|Al Hilal, Al-Ittihad|Al Ittihad, Al-Ahli|Al Ahli, Al-Ettifaq|Al Ettifaq, Al-Qadsiah|Al Qadsiah, Al-Sadd|Al Sadd, Al Ain|Al-Ain, Al Ahly|Al-Ahly, Zamalek, Pyramids|Pyramids FC, Esp\xE9rance|Esperance, Raja Casablanca, Wydad|Wydad Casablanca, RS Berkane, Mamelodi Sundowns|Sundowns, Kaizer Chiefs, Orlando Pirates, Simba|Simba SC, Young Africans|Yanga,
-    Flamengo, Palmeiras, Corinthians, Santos, S\xE3o Paulo|Sao Paulo, Fluminense, Botafogo, Gr\xEAmio|Gremio, Internacional, Cruzeiro, Atl\xE9tico Mineiro|Atletico Mineiro, Vasco da Gama|Vasco, Bahia, Boca Juniors|Boca, River Plate, Racing Club, Independiente, San Lorenzo, Rosario Central, Estudiantes, Pe\xF1arol|Penarol, Nacional, Colo-Colo|Colo Colo,
-    Inter Miami|Inter Miami CF, LA Galaxy, LAFC|Los Angeles FC, Seattle Sounders, Portland Timbers, Vancouver Whitecaps|Whitecaps, Toronto FC, CF Montr\xE9al|CF Montreal, Atlanta United, New York City FC|NYCFC, New York Red Bulls|Red Bulls, Columbus Crew, FC Cincinnati, Philadelphia Union, Austin FC, San Diego FC, Club Am\xE9rica|Club America, Cruz Azul, Chivas|Guadalajara, Tigres|Tigres UANL, Monterrey, Pumas|Pumas UNAM, Toluca, Pachuca,
-    Mohun Bagan|Mohun Bagan SG|Mohun Bagan Super Giant, East Bengal, Kerala Blasters, Bengaluru FC, Mumbai City|Mumbai City FC, FC Goa, Chennaiyin FC|Chennaiyin, Odisha FC, Jamshedpur FC, NorthEast United, Punjab FC, Hyderabad FC, Mohammedan SC, Urawa Red Diamonds|Urawa Reds, Kawasaki Frontale, Vissel Kobe, Ulsan HD|Ulsan, Jeonbuk|Jeonbuk Hyundai Motors, Johor Darul Ta'zim|JDT, Lion City Sailors, Buriram United, Sydney FC, Melbourne Victory, Melbourne City, Auckland FC, Wellington Phoenix, Central Coast Mariners, Western Sydney Wanderers, Adelaide United, Perth Glory, Brisbane Roar`)
-];
-var US = [
-  ...list6("nfl", "US", `Arizona Cardinals|Cardinals|Arizona, Atlanta Falcons|Falcons|Atlanta, Baltimore Ravens|Ravens|Baltimore, Buffalo Bills|Bills|Buffalo, Carolina Panthers|Panthers|Carolina, Chicago Bears|Bears|Chicago, Cincinnati Bengals|Bengals|Cincinnati, Cleveland Browns|Browns|Cleveland, Dallas Cowboys|Cowboys|Dallas, Denver Broncos|Broncos|Denver, Detroit Lions|Lions|Detroit, Green Bay Packers|Packers|Green Bay, Houston Texans|Texans|Houston, Indianapolis Colts|Colts|Indianapolis, Jacksonville Jaguars|Jaguars|Jags|Jacksonville, Kansas City Chiefs|Chiefs|Kansas City, Las Vegas Raiders|Raiders|Las Vegas, LA Chargers|Los Angeles Chargers|Chargers, LA Rams|Los Angeles Rams|Rams, Miami Dolphins|Dolphins|Miami, Minnesota Vikings|Vikings|Minnesota, New England Patriots|Patriots|Pats|New England, New Orleans Saints|Saints|New Orleans, New York Giants|NY Giants|Giants, New York Jets|NY Jets|Jets, Philadelphia Eagles|Eagles|Philadelphia, Pittsburgh Steelers|Steelers|Pittsburgh, San Francisco 49ers|49ers|Niners|San Francisco, Seattle Seahawks|Seahawks|Seattle, Tampa Bay Buccaneers|Buccaneers|Bucs|Tampa Bay, Tennessee Titans|Titans|Tennessee, Washington Commanders|Commanders|Washington`),
-  ...list6("nba", "US", `Atlanta Hawks|Hawks|Atlanta, Boston Celtics|Celtics|Boston, Brooklyn Nets|Nets|Brooklyn, Charlotte Hornets|Hornets|Charlotte, Chicago Bulls|Bulls|Chicago, Cleveland Cavaliers|Cavaliers|Cavs|Cleveland, Dallas Mavericks|Mavericks|Mavs|Dallas, Denver Nuggets|Nuggets|Denver, Detroit Pistons|Pistons|Detroit, Golden State Warriors|Warriors|Golden State, Houston Rockets|Rockets|Houston, Indiana Pacers|Pacers|Indiana, LA Clippers|Los Angeles Clippers|Clippers, LA Lakers|Los Angeles Lakers|Lakers, Memphis Grizzlies|Grizzlies|Memphis, Miami Heat|Heat|Miami, Milwaukee Bucks|Bucks|Milwaukee, Minnesota Timberwolves|Timberwolves|Wolves|Minnesota, New Orleans Pelicans|Pelicans|New Orleans, New York Knicks|Knicks|New York, Oklahoma City Thunder|Thunder|OKC|Oklahoma City, Orlando Magic|Magic|Orlando, Philadelphia 76ers|76ers|Sixers|Philadelphia, Phoenix Suns|Suns|Phoenix, Portland Trail Blazers|Trail Blazers|Blazers|Portland, Sacramento Kings|Kings|Sacramento, San Antonio Spurs|Spurs|San Antonio, Toronto Raptors|Raptors|Toronto, Utah Jazz|Jazz|Utah, Washington Wizards|Wizards|Washington`),
-  ...list6("nhl", "US", `Anaheim Ducks|Ducks|Anaheim, Boston Bruins|Bruins|Boston, Buffalo Sabres|Sabres|Buffalo, Calgary Flames|Flames|Calgary, Carolina Hurricanes|Hurricanes|Canes|Carolina, Chicago Blackhawks|Blackhawks|Chicago, Colorado Avalanche|Avalanche|Avs|Colorado, Columbus Blue Jackets|Blue Jackets|Columbus, Dallas Stars|Stars|Dallas, Detroit Red Wings|Red Wings|Detroit, Edmonton Oilers|Oilers|Edmonton, Florida Panthers|Panthers|Florida, LA Kings|Los Angeles Kings|Kings|Los Angeles, Minnesota Wild|Wild|Minnesota, Montreal Canadiens|Canadiens|Habs|Montreal, Nashville Predators|Predators|Preds|Nashville, New Jersey Devils|Devils|New Jersey, New York Islanders|Islanders|Isles, New York Rangers|NY Rangers|Rangers, Ottawa Senators|Senators|Sens|Ottawa, Philadelphia Flyers|Flyers|Philadelphia, Pittsburgh Penguins|Penguins|Pens|Pittsburgh, San Jose Sharks|Sharks|San Jose, Seattle Kraken|Kraken|Seattle, St. Louis Blues|St Louis Blues|Blues|St. Louis, Tampa Bay Lightning|Lightning|Bolts|Tampa Bay, Toronto Maple Leafs|Maple Leafs|Leafs|Toronto, Utah Mammoth|Mammoth|Utah, Vancouver Canucks|Canucks|Vancouver, Vegas Golden Knights|Golden Knights|Vegas, Washington Capitals|Capitals|Caps|Washington, Winnipeg Jets|Jets|Winnipeg`),
-  ...list6("mlb", "US", `Arizona Diamondbacks|Diamondbacks|D-backs|Arizona, Atlanta Braves|Braves|Atlanta, Baltimore Orioles|Orioles|Baltimore, Boston Red Sox|Red Sox|Boston, Chicago Cubs|Cubs, Chicago White Sox|White Sox, Cincinnati Reds|Reds|Cincinnati, Cleveland Guardians|Guardians|Cleveland, Colorado Rockies|Rockies|Colorado, Detroit Tigers|Tigers|Detroit, Houston Astros|Astros|Houston, Kansas City Royals|Royals|Kansas City, LA Angels|Los Angeles Angels|Angels, LA Dodgers|Los Angeles Dodgers|Dodgers, Miami Marlins|Marlins|Miami, Milwaukee Brewers|Brewers|Milwaukee, Minnesota Twins|Twins|Minnesota, New York Mets|Mets, New York Yankees|Yankees|Yanks, Athletics|A's, Philadelphia Phillies|Phillies|Philadelphia, Pittsburgh Pirates|Pirates|Pittsburgh, San Diego Padres|Padres|San Diego, San Francisco Giants|Giants|San Francisco, Seattle Mariners|Mariners|Seattle, St. Louis Cardinals|Cardinals|St. Louis, Tampa Bay Rays|Rays|Tampa Bay, Texas Rangers|Rangers|Texas, Toronto Blue Jays|Blue Jays|Jays|Toronto, Washington Nationals|Nationals|Nats|Washington`),
-  ...list6("cfb", "US", `Alabama|Crimson Tide, Arizona State, Arkansas, Army, Auburn, Baylor, Boise State, BYU, Cincinnati, Clemson, Colorado, Duke, Florida State, Florida, Georgia Tech, Georgia|Bulldogs, Houston, Illinois, Indiana|Hoosiers, Iowa State, Iowa|Hawkeyes, James Madison, Kansas State, Kansas, Kentucky, Louisville, LSU, Memphis, Miami|Hurricanes, Michigan State, Michigan|Wolverines, Minnesota, Mississippi State, Missouri, Navy, NC State, Nebraska|Huskers, North Carolina, North Texas, Northwestern, Notre Dame|Fighting Irish, Ohio State|Buckeyes, Oklahoma State, Oklahoma|Sooners, Ole Miss|Rebels, Oregon|Ducks, Penn State|Nittany Lions, Pittsburgh|Pitt, Purdue, Rutgers, San Diego State, SMU, South Carolina, South Florida|USF, TCU, Tennessee|Volunteers|Vols, Texas A&M|Aggies, Texas Tech|Red Raiders, Texas|Longhorns, Toledo, Tulane|Green Wave, UCF, UCLA, UNLV, USC|Trojans, Utah|Utes, Vanderbilt, Virginia Tech, Virginia|Cavaliers, Wake Forest, Washington|Huskies, West Virginia, Wisconsin|Badgers`)
-];
-var CRICKET = [
-  ...list6("cricket", "XX", `Sydney Sixers|Sixers, Sydney Thunder|Thunder, Melbourne Stars|Stars, Melbourne Renegades|Renegades, Perth Scorchers|Scorchers, Hobart Hurricanes|Hurricanes, Adelaide Strikers|Strikers, Brisbane Heat|Heat,
-    Mumbai Indians, Chennai Super Kings|CSK, Royal Challengers Bengaluru|RCB, Kolkata Knight Riders|KKR, Delhi Capitals, Rajasthan Royals, Punjab Kings, Sunrisers Hyderabad|SRH, Gujarat Titans, Lucknow Super Giants|LSG,
-    MI Cape Town, Paarl Royals, Durban's Super Giants|Durban Super Giants|DSG, Joburg Super Kings|JSK, Pretoria Capitals, Sunrisers Eastern Cape,
-    Karachi Kings, Lahore Qalandars, Islamabad United, Multan Sultans, Peshawar Zalmi, Quetta Gladiators,
-    Abu Dhabi Knight Riders, Desert Vipers, Dubai Capitals, Gulf Giants, MI Emirates, Sharjah Warriorz,
-    Dhaka Capitals, Rangpur Riders, Sylhet Titans, Chattogram Royals, Rajshahi Warriors, Noakhali Express`)
-];
-var RUGBY = [
-  ...list6("rugby", "XX", `Leinster, Munster, Ulster, Connacht, Bath, Bristol Bears|Bristol, Exeter Chiefs|Exeter, Gloucester, Harlequins|Quins, Leicester Tigers|Leicester, Newcastle Red Bulls|Newcastle, Northampton Saints|Northampton, Sale Sharks|Sale, Saracens, Cardiff, Dragons, Ospreys, Scarlets, Edinburgh, Glasgow Warriors|Glasgow, Bulls, Lions, Sharks, Stormers, Benetton, Zebre|Zebre Parma, Toulouse, Bordeaux-Begles|Bordeaux B\xE8gles|Bordeaux, La Rochelle, Toulon, Racing 92, Stade Francais|Stade Fran\xE7ais, Clermont, Castres, Bayonne, Montpellier, Crusaders, Blues, Hurricanes, Highlanders, Waikato Chiefs, Brumbies, Reds, Waratahs`)
-];
-var NATIONS = `Afghanistan, Albania, Algeria, Angola, Argentina, Armenia, Australia|Socceroos|Wallabies|Aussies, Austria, Azerbaijan, Bahrain, Bangladesh|Tigers, Belgium, Benin, Bolivia, Bosnia and Herzegovina|Bosnia, Botswana, Brazil, Bulgaria, Burkina Faso, Cameroon, Canada, Cape Verde, Chile, China, Colombia, Comoros, Costa Rica, Croatia, Cuba, Cura\xE7ao|Curacao, Cyprus, Czech Republic|Czechia, DR Congo|Congo DR, Denmark, Dominican Republic, Ecuador, Egypt, El Salvador, England, Equatorial Guinea, Estonia, Ethiopia, Fiji, Finland, France, Gabon, Gambia|The Gambia, Georgia, Germany, Ghana, Greece, Guatemala, Guinea, Haiti, Honduras, Hong Kong, Hungary, Iceland, India, Indonesia, Iran, Iraq, Ireland|Republic of Ireland, Israel, Italy, Ivory Coast|C\xF4te d'Ivoire, Jamaica, Japan, Jordan, Kazakhstan, Kenya, Kosovo, Kuwait, Latvia, Lebanon, Libya, Lithuania, Luxembourg, Malawi, Malaysia, Mali, Malta, Mauritania, Mexico, Moldova, Montenegro, Morocco, Mozambique, Namibia, Nepal, Netherlands|Holland, New Zealand|Black Caps|All Blacks|White Ferns, Nicaragua, Niger, Nigeria, North Korea, North Macedonia, Northern Ireland, Norway, Oman, Pakistan, Palestine, Panama, Papua New Guinea|PNG, Paraguay, Peru, Philippines, Poland, Portugal, Qatar, Romania, Russia, Rwanda, Samoa, Saudi Arabia, Scotland, Senegal, Serbia, Singapore, Slovakia, Slovenia, South Africa|Proteas|Springboks|Bafana Bafana, South Korea, Spain, Sri Lanka, Sudan, Suriname, Sweden, Switzerland, Syria, Tajikistan, Tanzania, Thailand, Togo, Tonga, Trinidad and Tobago|Trinidad, Tunisia, T\xFCrkiye|Turkey|Turkiye, UAE|United Arab Emirates, Uganda, Ukraine, Uruguay, USA|United States|USMNT|USWNT, Uzbekistan, Venezuela, Vietnam, Wales, West Indies|Windies, Yemen, Zambia, Zimbabwe`;
-var nations = (sport) => list6(sport, "nation", NATIONS);
-var CLUBS = {
-  football: [...FOOTBALL, ...nations("football")],
-  cricket: [...CRICKET, ...nations("cricket")],
-  rugby: [...RUGBY, ...nations("rugby")],
-  tennis: [],
-  nfl: US.filter((c2) => c2.sport === "nfl"),
-  nba: US.filter((c2) => c2.sport === "nba"),
-  nhl: US.filter((c2) => c2.sport === "nhl"),
-  mlb: US.filter((c2) => c2.sport === "mlb"),
-  cfb: US.filter((c2) => c2.sport === "cfb")
-};
-
 // newsroom/src/scores.ts
 var esc2 = (t2) => t2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 var BOOKS = new Map(Object.keys(CLUBS).map((sport) => {
@@ -72202,7 +72218,8 @@ var OTHER = /\b(aggregate|predict\w*|preview|odds|betting|bookmakers?|last (?:we
 var LIVE = /\blive\b(?! (?:in|up|with|on without))|\bLIVE\b|score(?:card)? updates|^watch\b|how to watch|line-?ups?|kick-?off time|team news/i;
 var ASIDE2 = /\b(panel|VAR|appeal|charged?|bans?|banned|investigat\w*|fined|transfers?|sign(?:s|ed|ing)?|injur(?:y|ies|ed)|contract|interview|column|podcast|ratings|rumou?rs?|gossip|news conference|target|linked|wants?|talks|deal|bid|sack(?:s|ed)?|preview|stats|facts)\b/i;
 var YOUNG = /\b(U-?(?:15|16|17|18|19|20|21|23)s?|under-(?:1\d|2[0-3])s?|youth|reserves?|academy|legends|junior|B team|legends)\b/i;
-var PICKS = /\b(picks?|predictions?|predicted|predicts?|odds|best bets?|preview|simulat\w+|prop bets?|how to watch|what time|schedule|probable)\b/i;
+var PICKS = /\b(picks?|predictions?|predicted|predicts?|odds|best bets?|preview|simulat\w+|prop bets?|how to watch|what time|schedule|probable|injury report|injuries|(?:game|open|live|discussion) thread|keys to|matchups?|what to watch|mailbag|power rankings?|mock draft|inactives|snap counts?|film (?:room|review)|roster|free agen\w+)\b/i;
+var BEFORE2 = /\bweek \d+\b|\bthis season\b|\b(?:first|last|previous|earlier) (?:meeting|matchup|game|time)\b/i;
 var WOMEN = /\b(women(?:['’]s)?|WSL|Lionesses|ladies|NWSL|WNBA|WBBL|WPL|Frauen|girls)\b/i;
 var RANGE = { football: [0, 13, 0], nhl: [0, 14, 1], nfl: [0, 73, 3], cfb: [0, 85, 3], nba: [62, 185, 140], mlb: [0, 29, 1], rugby: [0, 99, 3] };
 var SCORE2 = /(?<![\d.,:/$£€₹-])(\d{1,3})\s?[-–—‑]\s?(\d{1,3})(?![\d:/%]|[-–]\d|\s?(?:per cent|percent|years?|minutes?|days?|weeks?|months?|games?|people|man\b|yard|metre|meter|point (?:lead|margin)|inch))/g;
@@ -72377,7 +72394,7 @@ function scoresFrom(docs, at) {
     sports: for (const sport of sports) {
       if (sport === "tennis") continue;
       for (const [i3, l] of lines.entries()) {
-        if (l.length > 420 || i3 && (OTHER.test(l) || ASIDE2.test(d.title))) continue;
+        if (l.length > 420 || i3 && (OTHER.test(l) || BEFORE2.test(l) || ASIDE2.test(d.title))) continue;
         const m3 = matchIn(l.replace(/[‘’]/g, "\u2019").replace(/\s+/g, " ").replace(d.lang === "de" ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, "$1-$2"), sport, !english);
         const when2 = i3 ? dayOf2(l, d.published) : d.published;
         if (!m3 || when2 === void 0) continue;
@@ -72404,22 +72421,30 @@ function scoresFrom(docs, at) {
   const seen = /* @__PURE__ */ new Set(), sets2 = tennis.sort((a, b3) => `${b3.a}${b3.b}`.length - `${a.a}${a.b}`.length).filter((t2) => !seen.has(t2.id) && seen.add(t2.id)).slice(0, 20);
   return [...out3, ...sets2];
 }
+var reach = (m3, wide) => (/^Test match/.test(m3.league) ? 110 : wide) * HOUR8;
 var women = (m3) => /women/i.test(m3.league);
 var pair = (m3) => [m3.a, m3.b].sort().join("|");
 var apart = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
 function withLists(reports2, lists) {
   const used = /* @__PURE__ */ new Set(), out3 = lists.map((o) => {
-    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < 42 * HOUR8).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
+    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < reach(o, 42)).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
     if (r) used.add(r);
     return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
   });
-  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < 42 * HOUR8))))];
+  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
+}
+function leaguesFrom(scores, tables) {
+  const loose = /* @__PURE__ */ new Set(["", "Championship", "Europe", "Playoffs", ...Object.values(LAND2)]), all4 = tables.filter((t2) => t2.sport === "football" && t2.name !== "Champions League").map((t2) => ({ name: t2.name, teams: new Set(t2.rows.map((r) => r.team)) }));
+  return scores.map((m3) => {
+    const t2 = m3.sport === "football" && loose.has(m3.league) ? all4.find((x) => x.teams.has(m3.a) && x.teams.has(m3.b)) : void 0;
+    return t2 ? { ...m3, league: t2.name } : m3;
+  });
 }
 var KEEP = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 };
 var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf"]);
 var worth2 = (m3, at) => (WEIGHT[m3.league.replace(/, women$/, "")] ?? 2) + Math.min(m3.n, 8) * 0.8 - (women(m3) ? 1 : 0) - (m3.sport === "cricket" && /^(Test match|T20|One-day match)/.test(m3.league) && !(FULL.has(m3.a) && FULL.has(m3.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m3.at)) / DAY9) * 1.3;
 function keepScores(state, found, at) {
-  const same3 = (a, b3) => a.id === b3.id || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (DAILY.has(a.sport) || a.sport === "cricket" ? 20 : 34) * HOUR8, all4 = [...found];
+  const same3 = (a, b3) => a.id === b3.id || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = [...found];
   for (const m3 of state.scores ?? []) {
     const i3 = all4.findIndex((x) => same3(x, m3));
     if (i3 < 0) all4.push(m3);
@@ -72482,12 +72507,13 @@ function sitesOf(articles2, at) {
 }
 
 // newsroom/src/ws.ts
+var SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
   const seen = /* @__PURE__ */ new Set(), out3 = [];
   for (const d of docs) {
     let at = 0;
     for (const text4 of [d.summary, ...more.get(d.url) ?? []]) for (const x of sentences(withStops(noPlace(text4)))) {
-      const s2 = noPlace(x).trim(), key = s2.toLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, 90);
+      const s2 = noPlace(x).replace(SIGNPOST, "").trim(), key = s2.toLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, 90);
       if (!whole(s2) || seen.has(key)) {
         at++;
         continue;
@@ -72618,7 +72644,7 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   GROUPS.lastIndex = 0;
   for (const m3 of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m3.index + m3[0].length))) put(THE.test(m3[1]) ? `the ${m3[1]}` : m3[1].replace(/^Houthi$/, "the Houthis"), m3.index);
   if (!found.length && folk) put(folk, 0);
-  const list7 = found.sort((a, b3) => a.at - b3.at).map((x) => x.text).slice(0, 3);
+  const aside = head.search(/\s(?:despite|amid)\s/i), list7 = found.filter((x) => aside < 0 || x.at < aside).sort((a, b3) => a.at - b3.at).map((x) => x.text).slice(0, 3);
   if (!list7.length) {
     const crowd = /* @__PURE__ */ new Map();
     for (const d of docs) {
@@ -72651,9 +72677,10 @@ function relevant(s2, ws) {
   if (!ws.what || !cause || n2 < 3 || PLAIN2.test(s2.headline)) return false;
   return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
 }
-function whenIn(docs) {
+function whenIn(reports2, own2) {
   const votes = /* @__PURE__ */ new Map();
   let all4 = 0;
+  const docs = own2 ? [...reports2, ...Array.from({ length: Math.max(1, Math.round(reports2.length / 3)) }, () => own2)] : reports2;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s2, i3) => {
@@ -72729,7 +72756,7 @@ var LINKS = [
 ];
 function reasonsIn(list7) {
   return list7.flatMap((p4) => {
-    if (wordCount(p4.s) > SHORT2 || BIO.test(p4.s)) return [];
+    if (wordCount(p4.s) > SHORT3 || BIO.test(p4.s)) return [];
     for (const { re: re2, force, turned: turned2 } of LINKS) {
       const m3 = re2.exec(p4.s);
       if (!m3) continue;
@@ -72752,8 +72779,8 @@ function toCompare(s2, list7, reasons, hows) {
 }
 var BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|businessman|businesswoman|lawyer|engineer|footballer|singer|songwriter|actor|actress|author|journalist|advis[eo]r|economist|officer|academic|activist|player|coach|rapper|producer|executive|entrepreneur|billionaire|cleric|bishop|cardinal|president|minister|ruler|monarch|king|queen|city|town|village|municipality|company|corporation|club|organi[sz]ation)\b(?! (?:was|were|has|had|who (?:was|is) accused))|se publicó primero|appeared first on|est apparu en premier/i;
 var CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
-var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && wordCount(p4.s) <= SHORT2 && !BIO.test(p4.s)).slice(0, 24);
-var SHORT2 = 30;
+var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && wordCount(p4.s) <= SHORT3 && !BIO.test(p4.s)).slice(0, 24);
+var SHORT3 = 30;
 var said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set()) {
   const event = v2[0], out3 = [], vec = reasons.map((_, i3) => ({ effect: v2[1 + i3 * 3], cause: v2[2 + i3 * 3], whole: v2[3 + i3 * 3] }));
@@ -72800,7 +72827,7 @@ var HOW = [
   [/\b(veered|plunged|overturned|derailed|collided|collapsed|ploughed|plowed|skidded|swept (away|through)|spread (to|through|from)|leaked|ignited|caught fire|broke into|stormed|smuggled|hacked|disguised|hid(den)?|lured|dug|tunnel|gunmen|on foot|by (car|boat|sea|air|night|text|phone|email|letter|video)|step by step|in stages|in exchange for|in return for)\b/i, 1.8],
   [/\b(carried out|took place when|began when|happened when|started when|broke (out|in) when|opened fire|vote of \d|voted \d+|\d+ (votes )?to \d+|signed (a|an|the)|issued (a|an)|launched (a|an)|fired (a|\w+)|rammed|struck when|crashed (into|when|after)|used (a|an|the))\b/i, 1.8]
 ];
-var LEANS = /^(Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
+var LEANS = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
 var howsIn = (list7) => list7.filter((p4) => p4.outlet !== "Wikipedia" && !LEANS.test(p4.s) && wordCount(p4.s) <= 34).map((p4) => ({ p: p4, n: points(p4.s, HOW) })).filter((x) => x.n > 1.5).sort((a, b3) => b3.n - a.n).slice(0, 14).map((x) => x.p);
 function whatIn(s2, docs) {
   const n2 = /* @__PURE__ */ new Map();
@@ -72819,7 +72846,7 @@ function pickHow(hows, v2, event, used) {
   hows.forEach((p4, i3) => {
     if (!v2[i3] || used.includes(p4.s) || said.test(p4.s)) return;
     const x = alike2(v2[i3], event);
-    if (x > 0.93) return;
+    if (x > 0.93 || x < 0.52) return;
     const n2 = x + points(p4.s, HOW) * 0.035 - wordCount(p4.s) * 3e-3;
     if (n2 > top2) {
       top2 = n2;
@@ -72829,14 +72856,14 @@ function pickHow(hows, v2, event, used) {
   return best;
 }
 var REASONS = 40;
-var RULE2 = 3;
+var RULE3 = 4;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   const kept = state.ws ??= {}, media = /* @__PURE__ */ new Set();
   for (const list7 of reports.values()) for (const d of list7) media.add(flat2(d.outlet));
   const need = stories.map((s2) => ({ s: s2, docs: (reports.get(s2.id) ?? []).slice(0, 40) })).filter(({ s: s2, docs }) => {
     const k2 = kept[s2.id];
-    return docs.length > 0 && !(k2 && !k2.again && k2.rule === RULE2 && k2.head === s2.headline && docs.length <= k2.n * 1.5 + 1);
+    return docs.length > 0 && !(k2 && !k2.again && k2.rule === RULE3 && k2.head === s2.headline && docs.length <= k2.n * 1.5 + 1);
   });
   const urls = need.flatMap(({ docs }) => {
     const seen = /* @__PURE__ */ new Set();
@@ -72857,8 +72884,8 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const shown = new Set([s2.summary, ...(s2.known?.context ?? []).map((x) => x.text), ...(s2.known?.facts ?? []).map((x) => x.text), s2.known?.why?.text ?? ""].flatMap((t2) => sentences(t2)));
     const whys = mine ? chain(s2, w.pieces, w.reasons, [...mine.slice(0, after2), ...mine.slice(after2 + w.hows.length)], shown) : [];
     const what = whatIn(s2, docs), how = mine ? pickHow(w.hows, mine.slice(after2, after2 + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text]) : void 0;
-    const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = whenIn(docs) ?? `First reported on ${long(Date.parse(s2.publishedAt))}`;
-    kept[s2.id] = { at, n: docs.length, rule: RULE2, head: s2.headline, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: line(whys[0]) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
+    const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = whenIn(docs, { summary: s2.summary, published: Date.parse(s2.publishedAt) }) ?? `First reported on ${long(Date.parse(s2.publishedAt))}`;
+    kept[s2.id] = { at, n: docs.length, rule: RULE3, head: s2.headline, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: line(whys[0]) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
     if (how) n2.how++;
     if (whys.length) n2.why++;
     n2.steps[whys.length]++;
@@ -72990,7 +73017,7 @@ async function work(state, at, started) {
   await addPoints(edition.opinions, state, at, log2);
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...edition.lands ?? []], state, at, log2);
-  const winners = await lastWinners(state, at, log2), scores = keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log2))], at), tables = await leagueTables(state, at, log2);
+  const winners = await lastWinners(state, at, log2), tables = await leagueTables(state, at, log2), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log2))], at), tables);
   if (tables.length) edition.tables = tables;
   log2(`Scores: ${scores.length}. ${scores.slice(0, 40).map((m3) => `${m3.league || m3.sport}: ${m3.a} ${m3.x ?? m3.xs ?? ""}-${m3.y ?? m3.ys ?? ""} ${m3.b}${m3.how ? ` (${m3.how})` : ""}`).join(" | ")}`);
   if (scores.length) edition.scores = scores;

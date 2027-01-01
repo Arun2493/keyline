@@ -1,7 +1,7 @@
 import { choiceName, homeOf, phoneLand } from '../store';
 import type { Choice } from '../store';
 import type { Place } from '../types';
-import { countryName } from './geo';
+import { COUNTRIES, countryName } from './geo';
 import { homeFor, tongue } from './lang';
 
 /** A section at the top of Today: the top stories, the town of the reader, or anything that can be chosen. */
@@ -10,6 +10,11 @@ export type Section = 'top' | 'local' | Choice;
 const SHORT: Record<string, string> = { US: 'US', GB: 'UK', AE: 'UAE' };
 /** 🇮🇳 for IN. A computer without these pictures shows the two letters. */
 export const flag = (iso: string) => (/^[A-Z]{2}$/.test(iso) ? String.fromCodePoint(...[...iso].map((x) => 0x1f1a5 + x.charCodeAt(0))) : '');
+const LANDS = new Map(Object.keys(COUNTRIES).map((iso) => [countryName(iso), iso]));
+/** England, Scotland and Wales play on their own, and their flags are written in another way. */
+const HOME_NATIONS: Record<string, string> = { England: 'gbeng', Scotland: 'gbsct', Wales: 'gbwls' };
+/** The flag of a national team, or nothing for a club. */
+export const teamFlag = (name: string): string => { const iso = LANDS.get(name) ?? (name === 'UAE' ? 'AE' : name === 'USA' ? 'US' : undefined), part = HOME_NATIONS[name]; return part ? String.fromCodePoint(0x1f3f4, ...[...part].map((c) => 0xe0000 + c.charCodeAt(0)), 0xe007f) : iso ? flag(iso) : ''; };
 export const landIn = (t: Section) => (t.startsWith('in:') ? t.slice(3) : undefined);
 export const sectionName = (t: Section, home?: Place) => {
   const iso = landIn(t);

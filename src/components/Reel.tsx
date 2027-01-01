@@ -183,14 +183,15 @@ function Scene({ slide: s, width, height, bottom, ms, still, side = 22 }: { slid
   const z = useSharedValue(1);
   useEffect(() => { if (!still) z.value = withTiming(1.09, { duration: ms + 600, easing: Easing.linear }); }, []);
   const zoom = useAnimatedStyle(() => ({ transform: [{ scale: z.value }] }));
-  const room = width - 2 * side, steps = s.steps ?? [], tall = steps.length > 0;
+  // One day alone has the whole width for its words. Several days stand beside their dates.
+  const room = width - 2 * side, steps = s.steps ?? [], tall = steps.length > 0, one = steps.length === 1, wide = one ? room : room - 86, high = (x: number) => steps.reduce((n, t) => n + lines(t.text, x * k, wide, 'medium') * x * 1.38 * k + 12, one ? 32 : 0);
   // A picture is wide and a phone is high, so the picture keeps the upper part and the words get the rest.
   const size = fit([31, 29, 27, 25, 23, 21, 19], (x) => lines(s.text || ' ', x * k, room, 'bold', true) * x * 1.24 * k, height * (s.title ? 0.27 : 0.32));
-  const small = fit([18, 17, 16, 15, 14, 13], (x) => steps.reduce((n, t) => n + lines(t.text, x * k, room - 86, 'medium') * x * 1.38 * k + 12, 0), height * 0.44);
+  const small = fit([18, 17, 16, 15, 14, 13], high, height * (one ? 0.36 : 0.44));
   // A long headline gets smaller letters, so that it never runs over the top.
   const big = tall ? fit([33, 30, 27, 24, 22, 20, 18], (x) => lines(s.title ?? '', x * k, room, 'extra', true) * x * 1.12 * k, height * 0.27) : 40;
   // The picture reaches down to where the words begin.
-  const words = steps.reduce((n, t) => n + lines(t.text, small * k, room - 86, 'medium') * small * 1.38 * k + 12, 0) + lines(s.title ?? '', big * k, room, 'extra', true) * big * 1.12 * k + 74 + bottom;
+  const words = high(small) + lines(s.title ?? '', big * k, room, 'extra', true) * big * 1.12 * k + 74 + bottom;
   const box = Math.round(tall ? Math.max(height * 0.3, Math.min(height * 0.62, height - words + 34)) : height * 0.68);
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -212,9 +213,9 @@ function Scene({ slide: s, width, height, bottom, ms, still, side = 22 }: { slid
         {s.text ? <Rise after={140}><Marked text={s.text} keyline={s.keyline} marker={s.color} size={s.title ? Math.min(size, 23) : size} lh={(s.title ? Math.min(size, 23) : size) * 1.24} font={s.title ? 'medium' : 'bold'} tight={!s.title} color="#FFFFFF" /></Rise> : null}
         {steps.map((t, i) => (
           <Rise key={i} after={220 + i * 520}>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ width: 74 }}><Swatch color={s.color} size={13.5} font="extra">{shortDay(Date.parse(t.date))}</Swatch></View>
-              <Txt size={small} lh={small * 1.38} font="medium" color="#FFFFFF" style={{ flex: 1 }}>{t.text}</Txt>
+            <View style={{ flexDirection: one ? 'column' : 'row', gap: one ? 6 : 12 }}>
+              <View style={{ width: one ? undefined : 74 }}><Swatch color={s.color} size={13.5} font="extra">{shortDay(Date.parse(t.date))}</Swatch></View>
+              <Txt size={small} lh={small * 1.38} font="medium" color="#FFFFFF" style={one ? undefined : { flex: 1 }}>{t.text}</Txt>
             </View>
           </Rise>
         ))}

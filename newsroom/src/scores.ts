@@ -1,5 +1,5 @@
 import { hash, sentences } from '../../src/lib/text';
-import type { Match } from '../../src/types';
+import type { League, Match } from '../../src/types';
 import { FULL } from './cricket';
 import type { Article } from './read';
 import type { State } from './state';
@@ -43,7 +43,9 @@ const LIVE = /\blive\b(?! (?:in|up|with|on without))|\bLIVE\b|score(?:card)? upd
 const ASIDE = /\b(panel|VAR|appeal|charged?|bans?|banned|investigat\w*|fined|transfers?|sign(?:s|ed|ing)?|injur(?:y|ies|ed)|contract|interview|column|podcast|ratings|rumou?rs?|gossip|news conference|target|linked|wants?|talks|deal|bid|sack(?:s|ed)?|preview|stats|facts)\b/i;
 const YOUNG = /\b(U-?(?:15|16|17|18|19|20|21|23)s?|under-(?:1\d|2[0-3])s?|youth|reserves?|academy|legends|junior|B team|legends)\b/i;
 /** What somebody expects is no result. */
-const PICKS = /\b(picks?|predictions?|predicted|predicts?|odds|best bets?|preview|simulat\w+|prop bets?|how to watch|what time|schedule|probable)\b/i;
+const PICKS = /\b(picks?|predictions?|predicted|predicts?|odds|best bets?|preview|simulat\w+|prop bets?|how to watch|what time|schedule|probable|injury report|injuries|(?:game|open|live|discussion) thread|keys to|matchups?|what to watch|mailbag|power rankings?|mock draft|inactives|snap counts?|film (?:room|review)|roster|free agen\w+)\b/i;
+/** Further down a report also tells of the last time the two met. */
+const BEFORE = /\bweek \d+\b|\bthis season\b|\b(?:first|last|previous|earlier) (?:meeting|matchup|game|time)\b/i;
 const WOMEN = /\b(women(?:['’]s)?|WSL|Lionesses|ladies|NWSL|WNBA|WBBL|WPL|Frauen|girls)\b/i;
 /** The most and the least that each side can have, and the least of both together. */
 const RANGE: Partial<Record<Sport, [number, number, number]>> = { football: [0, 13, 0], nhl: [0, 14, 1], nfl: [0, 73, 3], cfb: [0, 85, 3], nba: [62, 185, 140], mlb: [0, 29, 1], rugby: [0, 99, 3] };
@@ -175,7 +177,7 @@ export function scoresFrom(docs: Article[], at: number): Match[] {
     sports: for (const sport of sports) {
       if (sport === 'tennis') continue;
       for (const [i, l] of lines.entries()) {
-        if (l.length > 420 || (i && (OTHER.test(l) || ASIDE.test(d.title)))) continue;
+        if (l.length > 420 || (i && (OTHER.test(l) || BEFORE.test(l) || ASIDE.test(d.title)))) continue;
         const m = matchIn(l.replace(/[‘’]/g, '’').replace(/\s+/g, ' ').replace(d.lang === 'de' ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, '$1-$2'), sport, !english);
         // A headline tells the result of today. A sentence further down can look back to another day.
         const when = i ? dayOf(l, d.published) : d.published;
@@ -205,15 +207,23 @@ export function scoresFrom(docs: Article[], at: number): Match[] {
   return [...out, ...sets];
 }
 
+/** A Test takes up to five days, and papers name another day of it than the list. Shorter matches can follow each other from one day to the next. */
+const reach = (m: Match, wide: number) => (/^Test match/.test(m.league) ? 110 : wide) * HOUR;
 const women = (m: Match) => /women/i.test(m.league), pair = (m: Match) => [m.a, m.b].sort().join('|'), apart = (a: Match, b: Match) => Math.abs(Date.parse(a.at) - Date.parse(b.at));
 /** The list knows the margin and the score, and the report is what people want to read. */
 export function withLists(reports: Match[], lists: Match[]): Match[] {
   const used = new Set<Match>(), out = lists.map((o) => {
-    const r = reports.filter((x) => x.sport === 'cricket' && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === 'draw') && apart(x, o) < 42 * HOUR).sort((a, b) => apart(a, o) - apart(b, o))[0];
+    const r = reports.filter((x) => x.sport === 'cricket' && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === 'draw') && apart(x, o) < reach(o, 42)).sort((a, b) => apart(a, o) - apart(b, o))[0];
     if (r) used.add(r);
     return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
   });
-  return [...out, ...reports.filter((r) => !used.has(r) && !(r.sport === 'cricket' && (r.how === 'won' || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < 42 * HOUR))))];
+  return [...out, ...reports.filter((r) => !used.has(r) && !(r.sport === 'cricket' && (r.how === 'won' || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
+}
+
+/** Reports of a match rarely name its league, or name another one in passing. Two teams of the same table have met in that league, unless a cup is named. */
+export function leaguesFrom(scores: Match[], tables: League[]): Match[] {
+  const loose = new Set(['', 'Championship', 'Europe', 'Playoffs', ...Object.values(LAND)]), all = tables.filter((t) => t.sport === 'football' && t.name !== 'Champions League').map((t) => ({ name: t.name, teams: new Set(t.rows.map((r) => r.team)) }));
+  return scores.map((m) => { const t = m.sport === 'football' && loose.has(m.league) ? all.find((x) => x.teams.has(m.a) && x.teams.has(m.b)) : undefined; return t ? { ...m, league: t.name } : m; });
 }
 
 /** How many days a result stays. Of a sport that pauses the last ones stay longer, so that its page is not empty. */
@@ -221,7 +231,7 @@ const KEEP: Record<string, number> = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, foo
 const worth = (m: Match, at: number) => (WEIGHT[m.league.replace(/, women$/, '')] ?? 2) + Math.min(m.n, 8) * 0.8 - (women(m) ? 1 : 0) - (m.sport === 'cricket' && /^(Test match|T20|One-day match)/.test(m.league) && !(FULL.has(m.a) && FULL.has(m.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m.at)) / DAY) * 1.3;
 export function keepScores(state: State, found: Match[], at: number): Match[] {
   // Two teams can play again the next day, so what was found together stays as it is. Only what we knew before is compared with it.
-  const same = (a: Match, b: Match) => a.id === b.id || (a.sport === b.sport && women(a) === women(b) && pair(a) === pair(b) && apart(a, b) < (DAILY.has(a.sport) || a.sport === 'cricket' ? 20 : 34) * HOUR), all: Match[] = [...found];
+  const same = (a: Match, b: Match) => a.id === b.id || (a.sport === b.sport && women(a) === women(b) && pair(a) === pair(b) && apart(a, b) < (a.sport === 'cricket' ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR)), all: Match[] = [...found];
   // What we know now counts more than what we knew an hour ago, unless most of its reports have left the feeds since.
   for (const m of state.scores ?? []) { const i = all.findIndex((x) => same(x, m)); if (i < 0) all.push(m); else if (m.n > all[i].n + 1 && !all[i].xs) all[i] = m; }
   const kept: Match[] = [];

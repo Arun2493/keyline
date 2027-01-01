@@ -537,5 +537,12 @@
  "West Indies": "西インド諸島",
  "Scotland": "スコットランド",
  "Wales": "ウェールズ",
- "Northern Ireland": "北アイルランド"
+ "Northern Ireland": "北アイルランド",
+ "Atlantic Division": "大西洋地区",
+ "Metropolitan Division": "メトロポリタン地区",
+ "Central Division": "セントラル地区",
+ "Pacific Division": "パシフィック地区",
+ "The leaders of the four divisions stand first, as they do in the playoffs.": "4地区の首位がプレーオフと同じく先に並びます。",
+ "The prices of your own stocks come from TradingView, some of them 15 minutes late.": "自分の株の価格はTradingViewのもので、一部は15分遅れです。",
+ "Add the companies you follow. They stand at the top of this page with their prices, and you see the news about them.": "気になる会社を追加してください。価格と一緒に一番上に出て、ニュースも見られます。"
 }
