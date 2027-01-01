@@ -4,7 +4,7 @@ import { COUNTRIES, countryName, isCountry, isWorldwide, placesIn, placesOf, reg
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
 import { closed, even, hash, hasMenu, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
-import { explain } from './explain';
+import { explain, oneSided } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
 /** A clause that hangs on another one, or that speaks of "it" and "them", does not say much alone. */
@@ -129,7 +129,8 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most + (0.6 * tell.get(d)!) / told1 : 0)
     // "Cameraman Eltayib Hassan, who was killed in a drone strike." stands below a photo and has no end.
     - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0)
-    - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
+    // "Launched by the terrorist Houthi militia": other papers tell the same without taking a side.
+    - (oneSided(d.summary) ? 0.6 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
   const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
   if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;

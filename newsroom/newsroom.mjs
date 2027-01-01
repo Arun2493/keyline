@@ -41081,9 +41081,11 @@ var BROKEN = new RegExp("^(?:\u2026|\\.\\.\\.)|\\b(?:published|recorded|reached|
 var NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
 var ofMine = (t2) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
 var unlabelled = (s2) => s2.replace(new RegExp("^\\p{Lu}[\\p{Ll}-]+(?: [\\p{Ll}-]+){1,5}: (?=\\p{Lu}\\p{Ll}+ )", "u"), (m3) => /\b(?:say|says|said|warns?|warned|asks?|asked|tells?|told|adds?|added|writes?|wrote|is|are|was|were|has|have|had|will)\b/.test(m3) ? m3 : "");
+var LOADED = /\b(?:imperium|imperialis(?:t|ts|tic|m)|gangster\w*|psychosis|psychopath\w*|lunatics?|madm[ae]n|scorned|soiled|shameful(?:ly)?|disgraceful(?:ly)?|despicable|monstrous|hypocri(?:sy|tes?|tical)|cowardly|barbaric|thuggish|warmonger\w*|stooges?|lackeys?|bloodthirsty|idiotic|idiots?|morons?|grotesque|sickening|unprovoked|so-called|genocidal|zionist (?:entity|regime|enemy)|(?:israeli |zionist )?occupation (?:forces|army|authorities)|israeli occupation|martyr(?:s|ed|dom)?|terrorist (?=houthi|hezbollah|hamas|regime|state|militia)|illegal (?:entity|invaders?)|possessing a functioning brain)\b/i;
+var oneSided = (t2) => LOADED.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
 var whole = (s2) => {
   const n2 = wordCount(s2);
-  return n2 >= 8 && n2 <= 36 && /[.!]["”’]?$/.test(s2) && !/(\.\.\.|…)["”’]?$/.test(s2) && !CAPTION.test(s2) && !PHOTO.test(s2) && !POLITE.test(s2) && !LEANING.test(s2) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s2) || /^it('s| is| was) (the|an?)\b/i.test(s2)) && !PROMO.test(s2) && !BROKEN.test(s2) && (s2.match(/["“”]/g)?.length ?? 0) % 2 === 0 && (s2.match(/\(/g)?.length ?? 0) === (s2.match(/\)/g)?.length ?? 0);
+  return n2 >= 8 && n2 <= 36 && /[.!]["”’]?$/.test(s2) && !/(\.\.\.|…)["”’]?$/.test(s2) && !CAPTION.test(s2) && !PHOTO.test(s2) && !POLITE.test(s2) && !LEANING.test(s2) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s2) || /^it('s| is| was) (the|an?)\b/i.test(s2)) && !PROMO.test(s2) && !BROKEN.test(s2) && !oneSided(s2) && (s2.match(/["“”]/g)?.length ?? 0) % 2 === 0 && (s2.match(/\(/g)?.length ?? 0) === (s2.match(/\)/g)?.length ?? 0);
 };
 function saidBy(shown, headline) {
   const shownNumbers = new Set(figuresIn(shown)), cover = new Set(tokens(shown)), title = new Set(tokens(headline)), dead = TOLL.test(shown);
@@ -41354,7 +41356,7 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
     return [d, [...t2].reduce((n2, x) => n2 + (c2.weights.get(x) ?? 0), 0) / Math.sqrt(Math.max(8, t2.size))];
   }));
   const told1 = Math.max(...tell.values()) || 1;
-  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
+  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (oneSided(d.summary) ? 0.6 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
   const best = [...c2.docs].sort((a, b3) => quality(b3) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
   if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;
@@ -42540,10 +42542,11 @@ function near(o, shelf, mine, theirs) {
   }
   return out3.sort((a, b3) => b3.score - a.score || b3.d.published - a.d.published);
 }
+var CALLS = /\b(?:tell us|share your|get in touch|we want to hear|joined by|joins us|stay with us|our (?:\w+ ){0,3}(?:commentator|correspondent|editor|reporter)s?)\b/i;
 function firstLines2(d) {
-  const head = new Set(tokens(d.title)), list7 = sentences(tidyText(d.summary.replace(new RegExp("^By:? \\p{Lu}[\\p{L}.\u2019' -]{3,40}\\.\\s+", "u"), ""))).filter((x) => !CAPTION.test(x) && !/\b(newsdesk|staff (writer|reporter))\b/i.test(x)), text4 = shorten(list7.join(" "), 44);
+  const head = new Set(tokens(d.title)), list7 = sentences(tidyText(d.summary.replace(new RegExp("^By:? \\p{Lu}[\\p{L}.\u2019' -]{3,40}\\.\\s+", "u"), ""))).filter((x) => !CAPTION.test(x) && !CALLS.test(x) && !/\b(newsdesk|staff (writer|reporter))\b/i.test(x)), text4 = shorten(list7.join(" "), 44);
   const more2 = tokens(text4).filter((t2) => !head.has(t2)).length;
-  return wordCount(text4) >= 9 && more2 >= 5 && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text4) ? text4 : void 0;
+  return wordCount(text4) >= 9 && more2 >= 5 && !oneSided(text4) && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text4) ? text4 : void 0;
 }
 var WALL = /^(the )?(economist|financial times|wall street journal|new york times|washington post|times|telegraph|bloomberg|athletic)$/i;
 var OF_YEAR = /\b(?:year in (?:review|pictures|photos)|biggest|(?:top|best|most|favou?rite)\b.{0,40}\bof 20\d\d|moments|(?:defined|shaped|captured)\b.{0,30}\b20\d\d|ring(?:s|ing)? in|ushers? in|new year)\b/i;
@@ -44205,7 +44208,7 @@ var CLAIMS = [
 ];
 var FRAME = /^an? (?:[\w-]+ )?interview with\b|\binterviewer:|\b(subscri(be|bers?|ption)|sign(ed)? up|log ?in|newsletter|cookies?|copyright|all rights reserved|read more|click here|follow us|whatsapp|advert(isement)?|e-?mail (us|address)|views? expressed|(this|the) (article|essay|piece|column|excerpt|commentary|op-ed|report) (was|is|has|first|originally|appear)|originally (published|appeared)|republish|is (a|an|the) ([\w-]+ ){0,6}(fellow|professor|columnist|writer|journalist|editor|author|lecturer|correspondent|director|analyst|reporter|researcher)\b|the (author|writer) (is|was|of|has)|getty images|photo(graph)? by|illustration by|support our|donat(e|ion))\b|https?:|www\.|@\w/i;
 var SPOKEN = /\b(said|says|told|asked|asks|added|adds|explained|recalled|according to|he|she) \b|[“"][^“”"]{30,400}[”"]/i;
-var OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|for (example|instance)|in fact|then),? +(?=\S)/i;
+var OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|lastly|finally|in conclusion|to conclude|in sum|in summary|all in all|firstly|secondly|thirdly|for (example|instance)|in fact|then),? +(?=\S)/i;
 var POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
 var WHO = /\b(he|she|they|him|her|them|his)\b/i;
 var NAMED2 = new RegExp("\\S\\s\\p{Lu}[\\p{L}\u2019'-]{2,}", "u");
@@ -44247,7 +44250,11 @@ function pointIn(summary2, headline) {
 }
 function without2(summary2, point) {
   const bare5 = (x) => x.toLowerCase().replace(/[^\p{L}\d]/gu, ""), mine = /* @__PURE__ */ new Set([bare5(cleanStart(point)), ...sentences(point).map((x) => bare5(cleanStart(x)))]);
-  return sentences(summary2).filter((x) => !mine.has(bare5(cleanStart(x)))).join(" ");
+  const said2 = sentences(point).map((x) => new Set(tokens(x))), near4 = (x) => {
+    const t2 = [...new Set(tokens(x))];
+    return t2.length > 3 && said2.some((m3) => t2.filter((w) => m3.has(w)).length >= t2.length * 0.85);
+  };
+  return sentences(summary2).filter((x) => !mine.has(bare5(cleanStart(x))) && !near4(x)).join(" ");
 }
 
 // src/lib/address.ts

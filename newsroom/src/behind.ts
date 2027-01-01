@@ -1,5 +1,6 @@
 import { Doc, tokens } from '../../src/lib/cluster';
 import { COUNTRIES, isWorldwide, placesIn } from '../../src/lib/geo';
+import { oneSided } from '../../src/lib/explain';
 import { isPaid } from '../../src/lib/paid';
 import { CAPTION, sentences, shorten, tidyText, tidyTitle, wordCount } from '../../src/lib/text';
 import type { Opinion, SourceRef, Story } from '../../src/types';
@@ -73,11 +74,13 @@ export function near(o: { headline: string; summary: string; country?: string },
   return out.sort((a, b) => b.score - a.score || b.d.published - a.d.published);
 }
 
+/** A call to the readers, or the guests of a programme: "Cubans: tell us what it means to you" and "we're joined by our commentator". */
+const CALLS = /\b(?:tell us|share your|get in touch|we want to hear|joined by|joins us|stay with us|our (?:\w+ ){0,3}(?:commentator|correspondent|editor|reporter)s?)\b/i;
 /** The first lines of a report, when they say more than its headline. */
 function firstLines(d: Doc): string | undefined {
-  const head = new Set(tokens(d.title)), list = sentences(tidyText(d.summary.replace(/^By:? \p{Lu}[\p{L}.’' -]{3,40}\.\s+/u, ''))).filter((x) => !CAPTION.test(x) && !/\b(newsdesk|staff (writer|reporter))\b/i.test(x)), text = shorten(list.join(' '), 44);
+  const head = new Set(tokens(d.title)), list = sentences(tidyText(d.summary.replace(/^By:? \p{Lu}[\p{L}.’' -]{3,40}\.\s+/u, ''))).filter((x) => !CAPTION.test(x) && !CALLS.test(x) && !/\b(newsdesk|staff (writer|reporter))\b/i.test(x)), text = shorten(list.join(' '), 44);
   const more = tokens(text).filter((t) => !head.has(t)).length;
-  return wordCount(text) >= 9 && more >= 5 && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text) ? text : undefined;
+  return wordCount(text) >= 9 && more >= 5 && !oneSided(text) && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text) ? text : undefined;
 }
 
 /** Papers that never let anybody read for free. */

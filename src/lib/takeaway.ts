@@ -14,7 +14,7 @@ const CLAIMS: [RegExp, number][] = [
 /** Lines that stand on every page and say nothing about the piece. */
 const FRAME = /^an? (?:[\w-]+ )?interview with\b|\binterviewer:|\b(subscri(be|bers?|ption)|sign(ed)? up|log ?in|newsletter|cookies?|copyright|all rights reserved|read more|click here|follow us|whatsapp|advert(isement)?|e-?mail (us|address)|views? expressed|(this|the) (article|essay|piece|column|excerpt|commentary|op-ed|report) (was|is|has|first|originally|appear)|originally (published|appeared)|republish|is (a|an|the) ([\w-]+ ){0,6}(fellow|professor|columnist|writer|journalist|editor|author|lecturer|correspondent|director|analyst|reporter|researcher)\b|the (author|writer) (is|was|of|has)|getty images|photo(graph)? by|illustration by|support our|donat(e|ion))\b|https?:|www\.|@\w/i;
 const SPOKEN = /\b(said|says|told|asked|asks|added|adds|explained|recalled|according to|he|she) \b|[“"][^“”"]{30,400}[”"]/i;
-const OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|for (example|instance)|in fact|then),? +(?=\S)/i;
+const OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|lastly|finally|in conclusion|to conclude|in sum|in summary|all in all|firstly|secondly|thirdly|for (example|instance)|in fact|then),? +(?=\S)/i;
 /** Begins with a word that points back to something we do not show. "It is time to act" points nowhere. */
 const POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
 
@@ -69,5 +69,7 @@ export function pointIn(summary: string, headline: string): string {
 /** The rest of the summary, so that nothing stands on the card twice. */
 export function without(summary: string, point: string): string {
   const bare = (x: string) => x.toLowerCase().replace(/[^\p{L}\d]/gu, ''), mine = new Set([bare(cleanStart(point)), ...sentences(point).map((x) => bare(cleanStart(x)))]);
-  return sentences(summary).filter((x) => !mine.has(bare(cleanStart(x)))).join(' ');
+  // "Lastly, no one believes that … the U.S.A." stands above, and below it the same sentence, which its site has cut off.
+  const said = sentences(point).map((x) => new Set(tokens(x))), near = (x: string) => { const t = [...new Set(tokens(x))]; return t.length > 3 && said.some((m) => t.filter((w) => m.has(w)).length >= t.length * 0.85); };
+  return sentences(summary).filter((x) => !mine.has(bare(cleanStart(x))) && !near(x)).join(' ');
 }

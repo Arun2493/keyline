@@ -80,10 +80,14 @@ export const NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:h
 export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
 /** "Economic and unemployment data: Cyberattacks have hit ..." begins with the name of its part of the page. */
 export const unlabelled = (s: string) => s.replace(/^\p{Lu}[\p{Ll}-]+(?: [\p{Ll}-]+){1,5}: (?=\p{Lu}\p{Ll}+ )/u, (m) => (/\b(?:say|says|said|warns?|warned|asks?|asked|tells?|told|adds?|added|writes?|wrote|is|are|was|were|has|have|had|will)\b/.test(m) ? m : ''));
+/** Words of one side. A fact does not need them. */
+const LOADED = /\b(?:imperium|imperialis(?:t|ts|tic|m)|gangster\w*|psychosis|psychopath\w*|lunatics?|madm[ae]n|scorned|soiled|shameful(?:ly)?|disgraceful(?:ly)?|despicable|monstrous|hypocri(?:sy|tes?|tical)|cowardly|barbaric|thuggish|warmonger\w*|stooges?|lackeys?|bloodthirsty|idiotic|idiots?|morons?|grotesque|sickening|unprovoked|so-called|genocidal|zionist (?:entity|regime|enemy)|(?:israeli |zionist )?occupation (?:forces|army|authorities)|israeli occupation|martyr(?:s|ed|dom)?|terrorist (?=houthi|hezbollah|hamas|regime|state|militia)|illegal (?:entity|invaders?)|possessing a functioning brain)\b/i;
+/** What stands between quotation marks is somebody's own voice, and it says so. */
+export const oneSided = (t: string) => LOADED.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
 /** A whole sentence that makes sense on its own. A question is not a fact. */
 export const whole = (s: string) => {
   const n = wordCount(s);
-  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && !LEANING.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && !BROKEN.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0 && (s.match(/\(/g)?.length ?? 0) === (s.match(/\)/g)?.length ?? 0);
+  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && !LEANING.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && !BROKEN.test(s) && !oneSided(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0 && (s.match(/\(/g)?.length ?? 0) === (s.match(/\)/g)?.length ?? 0);
 };
 
 /** Says whether a sentence only tells once more what the cover says: most of the headline in other words, or nothing new. */
