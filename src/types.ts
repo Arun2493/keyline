@@ -58,6 +58,8 @@ export interface Story {
   summary: string;
   /** The part of `summary` to highlight. Always an exact piece of it. */
   keyline: string;
+  /** The headline and the text are in our own words, written by the small AI of the newsroom from the text of the first source. */
+  ours?: true;
   points: string[];
   why: string;
   /** What came before, so the news makes sense. */

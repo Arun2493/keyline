@@ -93,7 +93,7 @@ export function supportPage(e: Edition): string {
 <p>We link to your own report from every story that uses it. If you do not want to be included, write to us and we will remove your site.</p>
 <h2>How stories are made</h2>
 <p>All through the day a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString('en-GB')} recent articles from ${e.counts.outlets.toLocaleString('en-GB')} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
-${e.mode === 'direct' ? '<p>The words on each story come from the outlet named under it.</p>' : '<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>'}
+${e.mode === 'direct' && !e.stories.some((s) => s.ours) ? '<p>The words on each story come from the outlet named under it.</p>' : '<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>'}
 <h2>Common questions</h2>
 <p><b>No reminders?</b> Open You, then Reminders, and check that the recap is on. Then check that your phone allows notifications for ${esc(settings.app)}.</p>
 <p><b>News looks old?</b> Open the app with a connection. It checks for a new edition every time you open it. In the background, the phone decides when an app may update.</p>
@@ -143,7 +143,8 @@ const top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** The page behind a shared story: its picture, what happened, who reports it, and the way into the app. `now` says if the app has it. */
-export function storyPage(s: Story, now: string | undefined, ours: boolean): string {
+export function storyPage(s: Story, now: string | undefined, mode: boolean): string {
+  const ours = mode || !!s.ours;
   const picture = webLink(s.picture?.url), why = s.why ? { text: s.why, by: '' } : s.known?.why, i = s.keyline ? s.summary.indexOf(s.keyline) : -1;
   const text = i < 0 ? esc(s.summary) : `${esc(s.summary.slice(0, i))}<mark>${esc(s.keyline)}</mark>${esc(s.summary.slice(i + s.keyline.length))}`;
   const from = s.sources.filter((r) => webLink(r.url)).slice(0, 6);
@@ -155,7 +156,7 @@ ${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption
 <p class="big">${text}</p>
 ${why ? `<h2>Why it matters</h2>\n<p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ''}</p>` : ''}
 <p><a class="open" href="../app/${now ? `?s=${esc(now)}` : ''}">${now ? 'Open the story in the app' : 'See the news of today'}</a></p>
-<h2>Who reports it</h2>
+${s.ours && s.sources[0] ? `<p class="small">AI tells this story in easy words, from the report of ${esc(s.sources[0].outlet)}. AI can make mistakes, so have a look at the reports as well.</p>\n` : ''}<h2>Who reports it</h2>
 <ul class="from">
 ${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || 'Read the report')}</a></li>`).join('\n')}
 </ul>

@@ -43,11 +43,11 @@ function find(s: Story): Side[] {
   for (const b of bags) for (const w of b) count.set(w, (count.get(w) ?? 0) + 1);
   const most = Math.max(...count.values()), core = [...count].filter(([, n]) => n >= Math.max(2, Math.min(most, bags.length * 0.5))).map(([w]) => w);
   const alike = (a: Set<string>, b: Set<string>) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / Math.max(1, Math.min(a.size, b.size)); };
-  const ours = new Set(tokens(s.headline)), toll = tollIn(s.headline), lead = s.sources[0];
+  const ours = new Set(tokens(s.headline)), toll = tollIn(s.headline), lead = s.ours ? undefined : s.sources[0];
   const fits = s.sources.flatMap((ref, i) => {
     const t = ref.title?.trim() ?? '', bag = new Set(tokens(t)), dead = tollIn(t);
     if (!ref.country || ref.lang || t.length > 130 || t.split(/\s+/).length < 4 || TORN.test(t) || ASIDE.test(t) || NO_NEWS.test(t) || ROAMING.test(ref.outlet) || !speaks(t)) return [];
-    // The headline of the first page stands there already. And an older count of the dead is no other view.
+    // The headline of the first page stands there already, when it is the one of a paper. And an older count of the dead is no other view.
     if (ref === lead || alike(bag, ours) > 0.92 || (toll !== undefined && dead !== undefined && dead < toll * 0.85)) return [];
     const near = core.filter((w) => bag.has(w)).length / Math.max(1, core.length);
     return core.length && !near ? [] : [{ ref, bag, near, i }];

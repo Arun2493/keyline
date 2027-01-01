@@ -1,4 +1,4 @@
-# What newsroom/voice/record.py needs, for Python 3.12 on Linux. Every package is fixed to one version and one checksum.
+# What newsroom/voice/record.py and newsroom/meaning/ need, for Python 3.12 on Linux. Every package is fixed to one version and one checksum.
 # Install with: pip install --require-hashes --no-deps -r newsroom/voice/requirements.txt
 addict==2.4.0 \
     --hash=sha256:249bb56bbfd3cdc2a004ea0ff4c2b6ddc84d53bc2194761636eb314d5cfa5dfc \
@@ -1379,6 +1379,8 @@ thinc==10.0.0 \
     --hash=sha256:eb15f97529d3c50303f5c58bf87a85fe59d20e892b1303616ee0a3b93aa5db0a \
     --hash=sha256:f901e64763a956fa0e3376c39aca9f019dc196b3e6248e9bfccfef34b67967c4 \
     --hash=sha256:fca954898365f66d9a128eccec51c0151c4298d9bdd6ca2d7094a0686f674b3f
+tokenizers==1.0.1 \
+    --hash=sha256:e2ae2080ccb2cd967f66f89e1912ba88d1da565477c7fd5fd91f2e49e9f4a751
 tqdm==4.70.2 \
     --hash=sha256:5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e \
     --hash=sha256:ade66c02b42aad5b97ae4ac56d6a3811e1bba404be081ae325e95d510f39079c

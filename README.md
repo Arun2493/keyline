@@ -33,12 +33,14 @@ A test app for Android: Actions, Android test app, Run workflow. The file then a
 
 How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once for everybody and not by every phone. Next to it are the recordings for “Read aloud”. For "Near you" the newsroom writes one small file for every local news site (`near/`), and a phone reads a site by itself only when that file is missing. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
 
+Who writes: a small free model (Gemma 4) runs inside the newsroom's own run on GitHub and tells every story in easy words, from the text of one paper. It costs nothing, and it cannot reach the internet. Then it is asked about every sentence of its own whether the paper says this too, and a set of checks looks for wrong numbers, names and days and for copied sentences. A story that does not pass keeps the words of its paper. The app says which stories an AI has told. To switch the writer off: Settings, Secrets and variables, Actions, Variables, New variable, name `PEN`, value `off`.
+
 The radio with the screen off: the website and the test app can do it. For the app in the stores, write `"screenOff": true` in `site.json` and `"enableBackgroundPlayback": true` in `app.json`, and build it again. Google Play then asks about a service for playing sound (App content, Foreground service permissions) and wants a link to a short film of the radio on the lock screen.
 
 What protects the app against attacks, and what its owner has to do: [SECURITY.md](.github/SECURITY.md).
 
 ## Credits
 
-News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Context: Wikipedia (CC BY-SA 4.0), with a link under each text. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+News feed list: based on [Kite](https://github.com/kagisearch/kite-public) by Kagi (MIT). Typefaces: Schibsted Grotesk and Newsreader (SIL Open Font License). Icons: Lucide (ISC). Countries: [countries database](https://github.com/mledoze/countries) (ODbL). Maps: Natural Earth (public domain). Towns: GeoNames (CC BY 4.0). Earthquakes: US Geological Survey. Storms, volcanoes, floods and fires: GDACS and NASA EONET. Weather: Open-Meteo, MET Norway and the US National Weather Service. Photos: Wikimedia Commons, with name and licence on each photo. Context: Wikipedia (CC BY-SA 4.0), with a link under each text. Voices: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0). Writer: [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it) (Apache 2.0).
 
 The full notices are in [LICENSES.md](LICENSES.md).

@@ -998,5 +998,9 @@
  "Now to life and style.": "இப்போது வாழ்க்கைமுறை.",
  "In culture.": "கலாச்சாரச் செய்திகள்.",
  "That is the news for now. Thank you for listening.": "இப்போதைக்குச் செய்திகள் இவ்வளவே. கேட்டதற்கு நன்றி.",
- "And finally, some good news.": "இறுதியாக, ஒரு நல்ல செய்தி."
+ "And finally, some good news.": "இறுதியாக, ஒரு நல்ல செய்தி.",
+ "Told by AI": "AI சொற்களில்",
+ "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "{1} செய்தியை வைத்து AI இதை எளிய சொற்களில் சொல்கிறது. AI தவறு செய்யலாம், எனவே மூலச் செய்திகளையும் பாருங்கள்.",
+ "When the AI is not sure enough, you read the words of the paper itself.": "AI போதுமான அளவு உறுதியாக இல்லாதபோது, அந்த ஊடகத்தின் சொந்தச் சொற்களையே படிக்கிறீர்கள்.",
+ "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "செய்தியின் மற்ற பக்கங்களில் அங்கே பெயரிட்ட ஊடகங்களின் வாக்கியங்கள் இருக்கும். “பின்னணி”யில் பெரும்பாலும் விக்கிப்பீடியா கட்டுரையின் முதல் வரிகள் இருக்கும், சிலசமயம் சுருக்கப்பட்டு (CC BY-SA 4.0)."
 }

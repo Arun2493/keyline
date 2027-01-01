@@ -35,7 +35,7 @@ import { Article, FeedReport, readAll, SourceRow } from './read';
 import { HOMES } from '../../src/lib/lang';
 import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
-import { jobsFor } from './pen';
+import { jobsFor, ownWords } from './pen';
 import { calm } from './net';
 import { gameFor } from './game';
 import { goodNews } from './good';
@@ -135,24 +135,13 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     await addBackground([...edition.stories, ...edition.lands], state, at, log);
     await addWs([...edition.stories, ...edition.lands], state, at, log);
     await sayOnce([...edition.stories, ...edition.lands], log);
-    for (const s of edition.stories) {
-      // What the same story said on another day is a step of its own in the week.
-      const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
-      if (was && was.story.headline !== s.headline && on(was.story).slice(0, 10) !== on(s).slice(0, 10)) { const id = hash(`${s.id} ${on(was.story).slice(0, 10)}`); state.briefs[id] = { ...was, story: { ...was.story, id } }; }
-      state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
-    }
-    // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
-    edition.day = dayRecap(edition.stories, at);
-    edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
   }
   // Many magazines sell their articles. This is for readers who do not buy them.
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
   await addPoints(edition.opinions, state, at, log, undefined, [...edition.stories, ...(edition.lands ?? [])]);
   addViewPictures(edition.opinions, reading.opinion, state, log);
-  edition.big = addBigNews(edition.stories, state, at);
   // A bad hour here must not stop the news.
   try { edition.good = await goodNews(reading.good, english(reading.news), [...edition.stories, ...(edition.lands ?? [])], at, log); } catch (e) { log(`Good news: ${(e as Error).message}`); }
-  edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   const winners = await lastWinners(state, at, log), tables = await leagueTables(state, at, log), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log))], at), tables);
   if (tables.length) edition.tables = tables;
   log(`Scores: ${scores.length}. ${scores.slice(0, 40).map((m) => `${m.league || m.sport}: ${m.a} ${m.x ?? m.xs ?? ''}-${m.y ?? m.ys ?? ''} ${m.b}${m.how ? ` (${m.how})` : ''}`).join(' | ')}`);
@@ -177,6 +166,9 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   if (settings.show) for (const [code, l] of homes) for (const s of l.slice(0, 8)) log(`Own | ${code} | ${s.countries[0]} | ${s.outlets} | ${s.sources[0].outlet} | ${s.headline} | ${s.summary.slice(0, 160)} | ${s.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...(towns.news ?? [])], at);
   log(`Sites that readers can add: ${sites.index.length}`);
+  if (edition.mode !== 'newsroom') await finish(edition, state, at);
+  edition.big = addBigNews(edition.stories, state, at);
+  edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
@@ -185,6 +177,25 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   summary(reading.reports);
   if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion), results: english(reading.results), markets: english(reading.markets), own: reading.news.filter((a) => a.lang !== 'en' && HOMES[a.lang.split('-')[0]]?.includes(a.country)) });
   return edition;
+}
+
+/**
+ * Everything that compares stories with the reports needs the words of the papers, so this comes last: the small free writer tells the
+ * stories in our own words. Without it, or when it fails, they keep the words of their papers. The recap and the alerts then take what stands there.
+ */
+async function finish(edition: Edition, state: State, at: number) {
+  const all = [...edition.stories, ...(edition.good ?? []).filter((s) => !edition.stories.includes(s) && !edition.lands?.includes(s)), ...(edition.lands ?? [])];
+  writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(jobsFor(all, at)));
+  try { await ownWords(all, at, log); } catch (e) { log(`Own words: ${(e as Error).message}`); }
+  for (const s of edition.stories) {
+    // What the same story said on another day is a step of its own in the week.
+    const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
+    if (was && was.story.headline !== s.headline && on(was.story).slice(0, 10) !== on(s).slice(0, 10)) { const id = hash(`${s.id} ${on(was.story).slice(0, 10)}`); state.briefs[id] = { ...was, story: { ...was.story, id } }; }
+    state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+  }
+  // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
+  edition.day = dayRecap(edition.stories, at);
+  edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
 }
 
 /** A country keeps its last story until a newer one comes, for a week at most. So a paper that does not answer leaves no gap. */
@@ -330,8 +341,6 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   put('404.html', gonePage());
   put('page.css', pageCss);
   sharedPages(edition, stories, state, put);
-  // The writer on this computer comes after this. It tells the same news in our own words.
-  writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(edition.mode === 'newsroom' ? [] : jobsFor(edition, at)));
   if (!existsSync(settings.web)) return;
   cpSync(settings.web, join(out, 'app'), { recursive: true });
   const start = join(out, 'app', 'index.html');
@@ -341,7 +350,7 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
 /** A page for every story and every view, so that a shared link shows what it is about and leads into the app. */
 function sharedPages(edition: Edition, stories: Story[], state: State, put: (name: string, text: string) => void) {
   mkdirSync(join(settings.out, 's'), { recursive: true });
-  const ours = edition.mode === 'newsroom', now = [...stories, ...(edition.lands ?? []), ...(edition.good ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
+  const now = [...stories, ...(edition.lands ?? []), ...(edition.good ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
   const add = (id: string, make: () => string) => { if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try { put(`s/${id}.html`, make()); done.add(id); } catch (e) { log(`Page for ${id}: ${(e as Error).message}`); } };
   // A story from yesterday leads to what it says today.
   const by = new Map(now.flatMap((s) => s.sources.map((x) => [x.url, s.id] as const)));
@@ -352,8 +361,8 @@ function sharedPages(edition: Edition, stories: Story[], state: State, put: (nam
     const best = [...n].sort((a, b) => b[1] - a[1])[0];
     return best && best[1] * 3 >= s.sources.length ? best[0] : undefined;
   };
-  for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, today(s), ours));
-  for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
+  for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, today(s), edition.mode === 'newsroom'));
+  for (const o of edition.opinions) add(o.id, () => viewPage(o, edition.mode === 'newsroom'));
   log(`Pages for shared stories: ${done.size}`);
 }
 

@@ -1,4 +1,4 @@
-# Tries small free models that could tell the news in our own words. It only writes into its log. Nothing goes online.
+# Tries the small free writer of the newsroom on the stories of the last edition. It only writes into its log. Nothing goes online.
 # Start it by hand: Actions, Try a writer, Run workflow.
 name: Try a writer
 
@@ -6,25 +6,22 @@ on:
   workflow_dispatch:
     inputs:
       stories:
-        description: How many stories each model writes
+        description: How many stories it writes
         default: '40'
-      models:
-        description: Which models, as a list
-        default: '["gemma-4-E4B-it-qat|google/|q4_0","gemma-4-E4B-it|ggml-org/|Q4_0"]'
+      logs:
+        description: Numbers of earlier jobs whose scores the checker is compared with
+        default: ''
 
 permissions: {}
 
 jobs:
   try:
-    name: ${{ matrix.model }}
-    strategy:
-      fail-fast: false
-      matrix:
-        model: ${{ fromJSON(inputs.models) }}
+    name: Write some stories
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
@@ -34,6 +31,14 @@ jobs:
         with:
           node-version: 24
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: newsroom/voice/requirements.txt
+
+      - run: pip install --quiet --disable-pip-version-check --require-hashes --no-deps -r newsroom/voice/requirements.txt
+
       # The stories of the last edition, as the newsroom has kept them.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
@@ -41,46 +46,30 @@ jobs:
           key: newsroom-none
           restore-keys: newsroom-
 
-      - name: Get the program that runs the model
+      - name: Get the writer
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
+        with:
+          path: ~/keyline-writer
+          key: writer-gemma-4-e4b-modernbert-nli
+
+      - name: Download the writer the first time, check it every time, and start it
+        run: bash newsroom/pen.sh
+
+      - name: Compare the checker with what it said before
+        if: ${{ inputs.logs != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          LOGS: ${{ inputs.logs }}
         run: |
-          mkdir -p ~/writer && cd ~/writer
-          gh api 'repos/ggml-org/llama.cpp/releases?per_page=60' > releases.json
-          python3 - <<'PY'
-          import json, re
-          rows = json.load(open('releases.json')); print(len(rows), 'releases:', ' '.join(f"{r['tag_name']}({len(r['assets'])})" for r in rows[:25]))
-          good = lambda a: re.search(r'(linux|ubuntu)', a['name'], re.I) and re.search(r'(x64|x86_64|amd64)', a['name'], re.I) and re.search(r'\.(zip|tar\.gz|tar\.xz|tar\.zst)$', a['name']) and not re.search(r'vulkan|cuda|rocm|sycl|openvino|hip|kompute|debug|android|s390x|musa|cann', a['name'], re.I)
-          for r in rows:
-              fit = sorted(filter(good, r['assets']), key=lambda a: (not re.search('cpu', a['name'], re.I), len(a['name'])))
-              if fit:
-                  print('Taking', r['tag_name'], r['published_at'], fit[0]['name'], fit[0].get('digest')); open('tag.txt', 'w').write(r['tag_name']); open('asset.txt', 'w').write(fit[0]['name']); break
-          PY
-          gh release download "$(cat tag.txt)" --repo ggml-org/llama.cpp --pattern "$(cat asset.txt)"
-          case "$(cat asset.txt)" in *.zip) unzip -q "$(cat asset.txt)";; *) tar -xf "$(cat asset.txt)";; esac
-          find . -type f \( -name 'llama-server*' -o -name llama \) | head -4; ls | head -20
-
-      - name: Get the model
-        env:
-          MODEL: ${{ matrix.model }}
-        run: |
-          IFS='|' read -r name owner quant <<< "$MODEL"
-          python3 tools/try-writer.py "$name" "$owner" "$quant" ~/writer
+          mkdir -p ~/compare/onnx logs; for i in $LOGS; do [[ "$i" =~ ^[0-9]+$ ]] && gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$i/logs" > "logs/$i.txt"; done; ls -la logs
+          ln -s ~/keyline-writer/model.onnx ~/compare/onnx/model.onnx; ln -s ~/keyline-writer/tokenizer.json ~/compare/tokenizer.json
+          curl -fsSL --retry 3 -o ~/compare/onnx/model_int8.onnx https://huggingface.co/onnx-community/ModernBERT-base-nli-ONNX/resolve/257f45d1807508f060b054de8bd22ce03640ddd3/onnx/model_int8.onnx
+          echo '18e5092f3611e732cef56ec4d1caec3ba10567ebdb4b72a37cc4427b758d40f4  '$HOME/compare/onnx/model_int8.onnx | sha256sum -c -
+          python tools/try-checker.py ~/compare logs/*.txt
 
       - name: Write
         env:
           STORIES: ${{ inputs.stories }}
         run: |
-          lscpu | grep -E 'Model name|^CPU\(s\)|avx512_vnni' | cut -c1-90; free -g | head -2
-          server=$(find ~/writer -name llama-server -type f | head -1); [ -n "$server" ] && run=("$server") || { server=$(find ~/writer -name llama -type f | head -1); run=("$server" serve); }
-          chmod +x "$server"
-          LD_LIBRARY_PATH=$(dirname "$server") "${run[@]}" --model ~/writer/model.gguf --threads 4 --ctx-size 12288 --parallel 3 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
-          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1 && break; sleep 2; done
-          node newsroom/pen.mjs --try http://127.0.0.1:8080 newsroom/.cache/pen-jobs.json "$STORIES" ~/writer/made.json || { tail -30 ~/writer/server.log; exit 1; }
-          kill %1 || true
-
-      - name: Let the small checking models look at every sentence
-        run: |
-          pip install --quiet --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet --disable-pip-version-check transformers sentencepiece protobuf tiktoken
-          python3 tools/judge-try.py ~/writer/made.json 2>&1 | grep -v -i "warn"
+          lscpu | grep 'Model name'; free -g | head -2
+          node newsroom/pen.mjs --try http://127.0.0.1:8088 newsroom/.cache/pen-jobs.json "$STORIES" || { tail -30 /tmp/writer.log; exit 1; }

@@ -998,5 +998,9 @@
  "Now to life and style.": "続いて、暮らしの話題です。",
  "In culture.": "文化の話題です。",
  "That is the news for now. Thank you for listening.": "以上、ニュースをお伝えしました。お聞きいただきありがとうございました。",
- "And finally, some good news.": "最後に、良いニュースです。"
+ "And finally, some good news.": "最後に、良いニュースです。",
+ "Told by AI": "AIによる文章",
+ "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "この記事は、{1}の報道をもとにAIがやさしい言葉で書きました。AIは間違えることがあるので、元の記事もご覧ください。",
+ "When the AI is not sure enough, you read the words of the paper itself.": "AIに十分な確信がないときは、媒体そのものの文章を表示します。",
+ "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "記事のほかのページには、そこに名前のあるメディアの文が載っています。「背景」にはウィキペディアの冒頭が出ることが多く、短くしている場合もあります（CC BY-SA 4.0）。"
 }

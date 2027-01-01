@@ -998,5 +998,9 @@
  "Now to life and style.": "А теперь о стиле жизни.",
  "In culture.": "О культуре.",
  "That is the news for now. Thank you for listening.": "Это были новости. Спасибо, что слушали.",
- "And finally, some good news.": "И напоследок хорошая новость."
+ "And finally, some good news.": "И напоследок хорошая новость.",
+ "Told by AI": "Пересказ ИИ",
+ "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "ИИ пересказывает эту новость простыми словами по материалу издания {1}. ИИ может ошибаться, поэтому загляните и в исходные статьи.",
+ "When the AI is not sure enough, you read the words of the paper itself.": "Когда ИИ не совсем уверен, вы читаете слова самого издания.",
+ "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "На других страницах новости стоят фразы указанных там изданий. В разделе «Контекст» часто стоят первые строки статьи из Википедии, иногда сокращённые (CC BY-SA 4.0)."
 }

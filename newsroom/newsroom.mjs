@@ -9595,8 +9595,8 @@ var init_node3 = __esm({
         throw new SecureFSError("escapes-root", path3);
       }
       /** The whole file, or undefined if there is none. */
-      async read(path3, limits3) {
-        return withFile(stateOf(this), path3, (handle) => readCapped(handle, limits3.maxBytes ?? Infinity, path3)).catch(absent);
+      async read(path3, limits4) {
+        return withFile(stateOf(this), path3, (handle) => readCapped(handle, limits4.maxBytes ?? Infinity, path3)).catch(absent);
       }
       /** The file in chunks, or undefined if there is none. It is closed when use ends. */
       async readStream(path3, use) {
@@ -9722,14 +9722,14 @@ var init_node3 = __esm({
        * Writes a whole directory in this one, or nothing. One name, from anyone. Refuses if it exists at the start.
        * maxEntries counts what the call creates, not what is handed in.
        */
-      async writeTree(name, entries, limits3) {
+      async writeTree(name, entries, limits4) {
         const state = stateOf(this);
-        let entriesLeft = limits3.maxEntries ?? Infinity;
+        let entriesLeft = limits4.maxEntries ?? Infinity;
         const count2 = () => {
           if (--entriesLeft < 0)
             throw new SecureFSError("limit-exceeded", name);
         };
-        const budget = { bytes: limits3.maxTotalBytes ?? Infinity };
+        const budget = { bytes: limits4.maxTotalBytes ?? Infinity };
         const floor = await lookup(state, [parseName(name)], name, { followLeaf: false, changes: true }, async ({ dir, names: names2 }) => {
           if (await fsp.lstat(dir.at(name)).catch(ignore("ENOENT")))
             throw new SecureFSError("exists", name);
@@ -12100,8 +12100,8 @@ function betaGlobTool(ctx) {
       if ((await root2.stat(dir))?.kind !== "dir")
         return "no matches";
       const matches3 = [];
-      const limits3 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
-      await root2.walk(dir, limits3, (entry) => {
+      const limits4 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
+      await root2.walk(dir, limits4, (entry) => {
         if (SKIPPED_WHEN_SEARCHING.test(entry.path))
           return "skip";
         const file2 = path2.posix.relative(dir, entry.path);
@@ -12249,8 +12249,8 @@ async function runWalkGrep(pattern, root2, rel, searchPath, signal) {
     if ((await root2.stat(rel))?.kind === "file")
       return grepPath(rel);
     let remaining = WALK_MAX_ENTRIES;
-    const limits3 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
-    return root2.walk(rel, limits3, async (entry) => {
+    const limits4 = { ifUnlistable: "skip", maxEntries: null, maxDepth: WALK_MAX_DEPTH };
+    return root2.walk(rel, limits4, async (entry) => {
       if (SKIPPED_WHEN_SEARCHING.test(entry.path))
         return "skip";
       if (remaining-- <= 0 || stop2.signal.aborted)
@@ -16206,7 +16206,7 @@ var init_ResumedTurn = __esm({
     init_resumption();
     ResumedTurn = /* @__PURE__ */ (() => {
       class ResumedTurn2 {
-        constructor(limits3, request) {
+        constructor(limits4, request) {
           _ResumedTurn_limits.set(this, void 0);
           _ResumedTurn_request.set(this, void 0);
           _ResumedTurn_content.set(this, []);
@@ -16214,7 +16214,7 @@ var init_ResumedTurn = __esm({
           _ResumedTurn_iterations.set(this, []);
           _ResumedTurn_usageByModel.set(this, /* @__PURE__ */ new Map());
           _ResumedTurn_resumesTaken.set(this, {});
-          __classPrivateFieldSet(this, _ResumedTurn_limits, limits3, "f");
+          __classPrivateFieldSet(this, _ResumedTurn_limits, limits4, "f");
           __classPrivateFieldSet(this, _ResumedTurn_request, request, "f");
         }
         get blockCount() {
@@ -30722,8 +30722,8 @@ var init_BetaMessageThread = __esm({
       }
       /** @internal The turn that `props` started, if the client has `betaAutoResumeMiddleware` to resume it. */
       _startResumedTurn({ options }) {
-        const limits3 = this._state.isThread ? autoResumeOptions(this._client) : void 0;
-        return limits3 && new ResumedTurn(limits3, options);
+        const limits4 = this._state.isThread ? autoResumeOptions(this._client) : void 0;
+        return limits4 && new ResumedTurn(limits4, options);
       }
       /** Like `send()`, and returns the reply's stream. The turn is in progress until the stream ends or is aborted. */
       stream(messages, params = {}, options = {}) {
@@ -40219,8 +40219,8 @@ var init_sdk = __esm({
 });
 
 // newsroom/src/run.ts
-import { appendFileSync, cpSync, existsSync as existsSync4, mkdirSync as mkdirSync4, readFileSync as readFileSync8, rmSync as rmSync3, writeFileSync as writeFileSync6 } from "node:fs";
-import { join as join8 } from "node:path";
+import { appendFileSync, cpSync, existsSync as existsSync5, mkdirSync as mkdirSync4, readFileSync as readFileSync8, rmSync as rmSync3, writeFileSync as writeFileSync6 } from "node:fs";
+import { join as join10 } from "node:path";
 import { gzipSync } from "node:zlib";
 
 // src/lib/cluster.ts
@@ -40284,7 +40284,7 @@ function teller() {
   };
 }
 var once = (list7) => list7.filter(teller());
-function group(docs, { join: join9 = 0.3, merge: merge2 = 0.36, hours = 72 } = {}) {
+function group(docs, { join: join11 = 0.3, merge: merge2 = 0.36, hours = 72 } = {}) {
   const df = /* @__PURE__ */ new Map();
   const raw = docs.map((d) => {
     const tf = /* @__PURE__ */ new Map();
@@ -40336,7 +40336,7 @@ function group(docs, { join: join9 = 0.3, merge: merge2 = 0.36, hours = 72 } = {
       const set2 = index3.get(t2);
       if (set2) for (const k2 of set2) hits.set(k2, (hits.get(k2) ?? 0) + x);
     }
-    let best = -1, bestSim = join9;
+    let best = -1, bestSim = join11;
     for (const k2 of hits.keys()) {
       const w = work2[k2];
       if (Math.abs(w.newest - docs[i3].published) > hours * 36e5) continue;
@@ -40491,9 +40491,9 @@ var HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police
 var AT_HOME = /\b(?:in|across|around|throughout|into|of) the country\b|\bthe country['’]s\b|\bnationwide\b/i;
 var WORLDWIDE = new Set("US GB QA DE FR AE SG HK CH".split(" "));
 var isWorldwide = (iso) => !iso || WORLDWIDE.has(iso);
-var placesOf = (title, body, paper, sure2 = false) => {
+var placesOf = (title, body, paper, sure = false) => {
   const found = placesIn(title, body);
-  const own3 = sure2 || AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? "");
+  const own3 = sure || AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? "");
   return found.length || !paper || LARGE.has(paper) && !own3 || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 var bare = (x) => x.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
@@ -41458,12 +41458,12 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
     return [d, t2.reduce((n2, x) => n2 + (c2.weights.get(x) ?? 0), 0) / Math.sqrt(t2.length || 1)];
   }));
   const most = Math.max(...core.values()) || 1;
-  const tell = new Map(c2.docs.map((d) => {
+  const tell2 = new Map(c2.docs.map((d) => {
     const t2 = new Set(tokens(sentences(tidyText(d.summary)).slice(0, 2).join(" ")));
     return [d, [...t2].reduce((n2, x) => n2 + (c2.weights.get(x) ?? 0), 0) / Math.sqrt(Math.max(8, t2.size))];
   }));
-  const told1 = Math.max(...tell.values()) || 1;
-  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c2.docs) ? 0.7 : 0) - (isLow(d, c2.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : QUOTES.test(d.title) ? 0.4 : 0);
+  const told1 = Math.max(...tell2.values()) || 1;
+  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell2.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c2.docs) ? 0.7 : 0) - (isLow(d, c2.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : QUOTES.test(d.title) ? 0.4 : 0);
   const best = [...c2.docs].sort((a, b3) => quality(b3) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
   if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;
@@ -41756,6 +41756,10 @@ var settings = {
   xToken: env.X_BEARER_TOKEN || "",
   xStoriesADay: num(env.X_STORIES_A_DAY, 4),
   hasWriter: !!env.ANTHROPIC_API_KEY,
+  /** Where the small free writer answers, when it runs on this computer. See pen.ts. */
+  writer: (env.PEN_URL || "").replace(/\/+$/, ""),
+  /** How long it may write. */
+  penMinutes: num(env.PEN_MINUTES, 40),
   /** Only in a trial run: writes the data into the log. */
   show: env.SHOW_DATA === "true",
   sources: env.SOURCES_FILE || "newsroom/sources.json",
@@ -41765,6 +41769,8 @@ var settings = {
   web: "newsroom/web",
   /** Where the small model lies that tells what a text is about. */
   meaning: env.MEANING_DIR || `${env.HOME}/keyline-meaning`,
+  /** Where the small model lies that tells whether a text says what a sentence says. See agrees.ts. */
+  agree: env.AGREE_DIR || `${env.HOME}/keyline-writer`,
   /** Storms, floods, fires and more from GDACS, NASA and USGS, for the page "Earth now". */
   earth: env.EARTH !== "off",
   /** A word, a fact and the history of the day. */
@@ -42410,10 +42416,10 @@ function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) 
     }
     if (EVENT.test(p4.title) && inTime && t2.length > 1) {
       const missing = t2.filter((x) => !NEUTRAL.has(x) && !has3(x) && !KINDS3.some((k2) => k2.has(x) && about2.some((y) => k2.has(y))));
-      const real = t2.filter((x) => !NEUTRAL.has(x)), sure2 = real.filter((x) => !KINDS3.some((k2) => k2.has(x)));
+      const real = t2.filter((x) => !NEUTRAL.has(x)), sure = real.filter((x) => !KINDS3.some((k2) => k2.has(x)));
       const proper = new Set((name.match(new RegExp("\\p{Lu}[\\p{L}\\p{M}'\u2019]*", "gu")) ?? []).flatMap((w) => tokens(w)));
       const loose = missing.length === 1 && real.length > 3 && !proper.has(missing[0]);
-      if ((!missing.length || loose) && sure2.some((x) => capitals.some((y) => kin(x, y))) && beyond >= 1) score = Math.max(score, 2.6 + Math.min(0.6, beyond * 0.08) + Math.min(0.75, sure2.length * 0.25) + (years.includes(year) ? 0.3 : 0) - missing.length * 0.5);
+      if ((!missing.length || loose) && sure.some((x) => capitals.some((y) => kin(x, y))) && beyond >= 1) score = Math.max(score, 2.6 + Math.min(0.6, beyond * 0.08) + Math.min(0.75, sure.length * 0.25) + (years.includes(year) ? 0.3 : 0) - missing.length * 0.5);
     }
     if (!score) continue;
     good.push({ score: score + (p4.index ? 0.3 / p4.index : 0), page: { title: p4.title, text: text4, url: p4.fullurl ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(p4.title.replace(/ /g, "_"))}` } });
@@ -44458,7 +44464,7 @@ function supportPage(e) {
 <p>We link to your own report from every story that uses it. If you do not want to be included, write to us and we will remove your site.</p>
 <h2>How stories are made</h2>
 <p>All through the day a program reads the public news feeds of outlets around the world. In the latest edition it found ${e.counts.articles.toLocaleString("en-GB")} recent articles from ${e.counts.outlets.toLocaleString("en-GB")} outlets. It groups reports about the same event and ranks each by how many outlets and countries carry it. At most one story in five may come from a single outlet, except where only one outlet reports from that part of the world.</p>
-${e.mode === "direct" ? "<p>The words on each story come from the outlet named under it.</p>" : "<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>"}
+${e.mode === "direct" && !e.stories.some((s2) => s2.ours) ? "<p>The words on each story come from the outlet named under it.</p>" : "<p>AI then writes each story in plain words from the reports listed under it, and a set of checks looks for numbers no report mentions and for copied sentences. AI can still make mistakes, so every story links to the original reports.</p>"}
 <h2>Common questions</h2>
 <p><b>No reminders?</b> Open You, then Reminders, and check that the recap is on. Then check that your phone allows notifications for ${esc(settings.app)}.</p>
 <p><b>News looks old?</b> Open the app with a connection. It checks for a new edition every time you open it. In the background, the phone decides when an app may update.</p>
@@ -44502,7 +44508,8 @@ var preview = (path3, title, about2, picture, ours, type = "article") => `${ours
 var appPreview = () => preview("app/", settings.app, "The world\u2019s news in plain words. See what matters, what it means, and who reports it.", void 0, true, "website");
 var top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
 var day2 = (iso) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
-function storyPage(s2, now2, ours) {
+function storyPage(s2, now2, mode) {
+  const ours = mode || !!s2.ours;
   const picture = webLink(s2.picture?.url), why = s2.why ? { text: s2.why, by: "" } : s2.known?.why, i3 = s2.keyline ? s2.summary.indexOf(s2.keyline) : -1;
   const text4 = i3 < 0 ? esc(s2.summary) : `${esc(s2.summary.slice(0, i3))}<mark>${esc(s2.keyline)}</mark>${esc(s2.summary.slice(i3 + s2.keyline.length))}`;
   const from = s2.sources.filter((r) => webLink(r.url)).slice(0, 6);
@@ -44515,7 +44522,8 @@ ${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption
 ${why ? `<h2>Why it matters</h2>
 <p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ""}</p>` : ""}
 <p><a class="open" href="../app/${now2 ? `?s=${esc(now2)}` : ""}">${now2 ? "Open the story in the app" : "See the news of today"}</a></p>
-<h2>Who reports it</h2>
+${s2.ours && s2.sources[0] ? `<p class="small">AI tells this story in easy words, from the report of ${esc(s2.sources[0].outlet)}. AI can make mistakes, so have a look at the reports as well.</p>
+` : ""}<h2>Who reports it</h2>
 <ul class="from">
 ${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || "Read the report")}</a></li>`).join("\n")}
 </ul>
@@ -72572,68 +72580,107 @@ async function makeWeek(state, claude, at, log3, hidden = /* @__PURE__ */ new Se
 }
 
 // newsroom/src/pen.ts
-import { existsSync as existsSync3, readFileSync as readFileSync7, writeFileSync as writeFileSync5 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync7, writeFileSync as writeFileSync5 } from "node:fs";
+import { join as join8 } from "node:path";
+
+// newsroom/src/agrees.ts
+import { spawn as spawn2 } from "node:child_process";
+import { existsSync as existsSync3 } from "node:fs";
+import { join as join7 } from "node:path";
+import { createInterface } from "node:readline";
+async function openChecker(log3) {
+  if (!existsSync3(join7(settings.agree, "model.onnx")) || !existsSync3(join7(settings.agree, "tokenizer.json"))) return void 0;
+  let p4, said2 = "";
+  try {
+    p4 = spawn2("python3", ["newsroom/meaning/agrees.py", settings.agree], { stdio: ["pipe", "pipe", "pipe"] });
+    const own3 = p4, waits = [];
+    let over = false;
+    const end2 = (why) => {
+      over = true;
+      for (const w of waits.splice(0)) w.no(new Error(why));
+    };
+    own3.stderr.on("data", (x) => {
+      said2 = (said2 + x).slice(-600);
+    });
+    own3.stdin.on("error", () => end2("it stopped"));
+    own3.on("error", (e) => end2(e.message));
+    own3.on("close", (code) => end2(said2.trim().split("\n").pop() || `ended with ${code}`));
+    createInterface({ input: own3.stdout }).on("line", (l) => waits.shift()?.ok(l));
+    const next2 = (ms) => new Promise((ok, no) => {
+      if (over) return no(new Error("it stopped"));
+      const t2 = setTimeout(() => {
+        no(new Error("no answer"));
+        own3.kill("SIGKILL");
+      }, ms);
+      waits.push({ ok: (l) => {
+        clearTimeout(t2);
+        ok(l);
+      }, no: (e) => {
+        clearTimeout(t2);
+        no(e);
+      } });
+    });
+    await next2(12e4);
+    return {
+      ask: async (news, list7) => {
+        if (!list7.length) return [];
+        const a = next2(12e4);
+        own3.stdin.write(`${JSON.stringify(list7.map((s2) => [news, s2]))}
+`);
+        const out3 = JSON.parse(await a);
+        if (out3.length !== list7.length || !out3.every((x) => x >= 0 && x <= 1)) throw new Error("the checker gave a strange answer");
+        return out3;
+      },
+      stop: () => {
+        own3.stdin.end();
+        own3.kill();
+      }
+    };
+  } catch (e) {
+    p4?.kill("SIGKILL");
+    log3(`The checker of our own words does not start: ${e.message}`);
+    return void 0;
+  }
+}
+
+// newsroom/src/pen.ts
 var SYSTEM = `You write for a news app. People in every country read it, and many of them are still learning English. So you use short sentences and everyday words.
 
 You get one short news text. Tell the same news in your own words.
 
 headline: what happened, in 5 to 11 words, in the present tense. No full stop, no question and no colon. Write it like a normal sentence: only the first word and names begin with a capital letter.
-summary: 2 to 4 short sentences, together about as long as the text. The first one says who did what, and where.
+summary: 2 to 4 short sentences, together about as long as the text. The first one says who did what, and where, and tells more than the headline.
 
 Rules
 1. Say what the text says and nothing else. Add no reason, no result, no feeling and nothing that you know or guess.
-2. Names, numbers, dates and places stay exactly as they are. "At least 65" stays "at least 65". "Born after 1 January 2009" stays "born after 1 January 2009".
-3. Keep the words that limit what is said, such as "planned", "could", "nearly", "not yet", "accused of", "alleged" or "imminent".
-4. Keep who did it, whom it happened to, and who says so, for example "Cuba says" or "according to the police".
+2. Names, numbers, dates and places stay exactly as they are. "At least 300" stays "at least 300", and "on or before 3 May" stays "on or before 3 May".
+3. Keep the words that limit what is said, such as "nearly", "planned", "could", "not yet", "accused of", "alleged" or "imminent".
+4. Keep who did it, whom it happened to, and who says so, for example "Cuba says" or "according to the police". A company and its owner are not the same.
 5. Use other words and another order than the text. Never take more than five words in a row from it, except names.
-6. Do not write "the text", "the report" or "the article".`;
+6. Every sentence tells something new. Put a day or a place into the sentence that it belongs to, and never write "This happened on Friday".
+7. Do not write "the text", "the report" or "the article".`;
 var SCHEMA = { type: "object", properties: { headline: { type: "string", maxLength: 110 }, summary: { type: "string", maxLength: 520 } }, required: ["headline", "summary"], additionalProperties: false };
 var EXAMPLE = [
   { role: "user", content: "Floods sweep through Almora, killing 12 as dam bursts\nFlood waters tore through the port city of Almora late on Tuesday, killing at least 12 people and forcing nearly 3,000 from their homes, officials said. Mayor Ines Duarte blamed a dam that had been due for repairs since 2019, an accusation that its owner rejects." },
-  { role: "assistant", content: JSON.stringify({ headline: "At least 12 people die in a flood in Almora", summary: "A flood has hit Almora, a city with a port. Officials say that at least 12 people died on Tuesday night and that almost 3,000 had to leave their homes. Mayor Ines Duarte says an old dam is to blame, because nobody has repaired it since 2019. The owner of the dam says this is not true." }) }
+  { role: "assistant", content: JSON.stringify({ headline: "At least 12 people die in a flood in Almora", summary: "Late on Tuesday a flood hit Almora, a city with a port. Officials say that at least 12 people died and that nearly 3,000 had to leave their homes. Mayor Ines Duarte says a dam is to blame, because its repairs were due in 2019. The owner of the dam says this is not true." }) }
 ];
 var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var MONTHS3 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var ask = (j) => `${j.headline}
-${j.summary}`;
+${uncut(j.summary)}`;
 async function talk(server, messages, more2) {
   const res = await fetch(`${server}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(24e4), body: JSON.stringify({ messages, cache_prompt: true, chat_template_kwargs: { enable_thinking: false }, ...more2 }) });
   if (!res.ok) throw new Error(`The model answers ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return await res.json();
 }
+var mend = (text4, from) => text4.replace(new RegExp("\\b(\\p{Lu}[\\p{L}-]{2,})['\u2019]s\\b", "gu"), (all4, x) => new RegExp(`\\b${x}s\\b`).test(from) && !new RegExp(`\\b${x}\\b`).test(from) ? `${x}s` : all4);
+var uncut = (t2) => /(?:…|\.\.\.)["”’)]*$/.test(t2) ? t2.replace(/[\s,;:–—-]*\S*(?:…|\.\.\.)["”’)]*$/, "").replace(/(?:[\s,;:–—-]+(?:an?|the|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|his|her|its|their))+$/i, "") : t2;
 async function write2(server, j, more2 = []) {
-  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings;
-  const w = JSON.parse(a.choices[0].message.content), summary2 = tidy(w.summary);
-  return { headline: calm2(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), summary: summary2, ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
+  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings, from = `${j.headline} ${j.summary}`;
+  const w = JSON.parse(a.choices[0].message.content), summary2 = mend(tidy(w.summary), from);
+  return { headline: mend(calm2(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), from), summary: summary2, ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
 }
 var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
-async function sure(server, j, w, fresh3 = false, show) {
-  const out3 = [];
-  for (const s2 of [w.headline, ...sentences(w.summary)]) {
-    const a = await talk(server, fresh3 ? [
-      { role: "system", content: "You check news texts for mistakes. You answer with one word: yes or no." },
-      { role: "user", content: `This is the news:
-${j.headline}. ${j.summary}
-
-Somebody tells it like this:
-${w.headline}. ${w.summary}
-
-Look at one sentence of that: \u201C${s2}\u201D
-Does the news say this too, with the same people, numbers, places and days, and with nothing added?` }
-    ] : [
-      { role: "system", content: SYSTEM },
-      ...EXAMPLE,
-      { role: "user", content: ask(j) },
-      own2(w),
-      { role: "user", content: `Now look for mistakes in it. Take this sentence: \u201C${s2}\u201D
-Does the text say this too, with the same people, numbers, places and days, and with nothing added? Answer with one word: yes or no.` }
-    ], { temperature: 0, max_tokens: 1, logprobs: true, top_logprobs: 20 });
-    const top2 = a.choices[0].logprobs?.content?.[0]?.top_logprobs ?? [], of = (re2) => top2.filter((x) => re2.test(x.token.trim())).reduce((n2, x) => n2 + Math.exp(x.logprob), 0), yes = of(/^yes$/i), no = of(/^no$/i);
-    show?.(top2.slice(0, 5).map((x) => `${JSON.stringify(x.token)} ${Math.exp(x.logprob).toFixed(3)}`).join(" "));
-    out3.push(yes + no > 0 ? yes / (yes + no) : NaN);
-  }
-  return out3;
-}
 var fold4 = (t2) => t2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var USUAL = new Set([...DAYS, ...MONTHS3, "I", "God", "Internet", "English", ..."The A An It He She They We In On At By For From After Before But And Or As With This That These Those There Their His Her Its Some Many Most More Several Both All Every Each No Not Only Now Then When While If Since Under Over During About Around Between Against Until Also However Meanwhile Officials Police People Experts Scientists Researchers Leaders Workers".split(" ")].map(fold4));
 var ALSO2 = [[/\b(?:US|U\.S\.|USA|America\w*|United States)\b/, "US United States America American Americans"], [/\b(?:UK|U\.K\.|Britain|British|United Kingdom|England)\b/, "UK United Kingdom Britain British"], [/\b(?:EU|European Union)\b/, "EU European Union"], [/\b(?:UN|U\.N\.|United Nations)\b/, "UN United Nations"], [/\b(?:UAE|Emirat\w*)\b/, "UAE United Arab Emirates"], [/\b(?:DRC|DR Congo)\b/, "Democratic Republic of Congo"]];
@@ -72642,6 +72689,7 @@ function strangeNames(text4, given) {
   const known3 = (w) => {
     const x = fold4(w);
     if (words2.has(x) || USUAL.has(x) || x.length < 2) return true;
+    if (new RegExp("^\\p{Lu}{2,6}$", "u").test(w) && new RegExp(`(?:^|[^\\p{L}])${[...w].map((c2) => `${c2}[\\p{L}-]+`).join("(?:\\s+(?:of|for|and|the|on|in))*\\s+")}`, "u").test(given)) return true;
     const stem2 = x.slice(0, Math.max(4, x.length - 3));
     return x.length > 4 && [...words2].some((y) => y.startsWith(stem2) || y.length > 3 && x.startsWith(y.slice(0, Math.max(4, y.length - 1))));
   };
@@ -72663,28 +72711,165 @@ function taken(text4, from, most) {
   }
   return void 0;
 }
-function judge(w, j) {
+var SMALL3 = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+var MORE2 = "at least|more than|over|above|upwards? of|no fewer than|a minimum of|in excess of|exceeding";
+var LESS = "about|around|some|roughly|approximately|an estimated|nearly|almost|close to|up to|as many as|as much as|under|below|less than|fewer than";
+var COUNTED = new RegExp(`(?:\\b(${MORE2}|${LESS})\\s+)?(?:[A-Z]{0,3}[$\u20AC\xA3\u20B9])?(?<![\\d.,\\p{L}])(\\d[\\d,]*(?:\\.\\d+)?|${SMALL3.slice(2).join("|")})(?![\\d\\p{L}])`, "giu");
+function limits3(t2) {
+  const out3 = /* @__PURE__ */ new Map();
+  for (const m3 of t2.matchAll(COUNTED)) {
+    const n2 = SMALL3.indexOf(m3[2].toLowerCase()) > 0 ? SMALL3.indexOf(m3[2].toLowerCase()) : Number(m3[2].replace(/,/g, "")), q = m3[1]?.toLowerCase() ?? "";
+    const by = out3.get(n2) ?? /* @__PURE__ */ new Map();
+    by.set(!q ? "" : new RegExp(`^(?:${MORE2})$`, "i").test(q) ? "more" : "less", q);
+    out3.set(n2, by);
+  }
+  return out3;
+}
+var CAREFUL = [
+  [/\b(?:alleg\w*|accus\w*|suspect(?:s|ed|edly)?|charged with)\b/i, /\b(?:alleg\w*|accus\w*|suspect\w*|possibl[ey]|charge[sd]?|claim\w*|believ\w*|blam\w*|says?|said|according to)\b/i],
+  [/\b(?:feared|presumed|believed|thought) (?:to|dead|missing|killed|trapped|drowned|lost)\b/i, /\b(?:fear\w*|presum\w*|believ\w*|thought|think\w*|probably|likely|may|might|could)\b/i],
+  [/\bimminent(?:ly)?\b/i, /\b(?:imminent(?:ly)?|immediate(?:ly)?|soon|right now|at the moment|for now|at this time|yet)\b/i],
+  [/\bunconfirmed\b/i, /\b(?:unconfirmed|not (?:yet )?(?:been )?confirmed|may|might|could)\b/i],
+  [/\bon or (?:after|before)\b/i, new RegExp("\\bon or (?:after|before)\\b|\\b(?:since|from) (?:\\d|\\p{Lu})|\\bor (?:later|earlier)\\b", "iu")]
+];
+var OFFICE = "CEO|chief executive|boss|chief|president|head|leader|owner|founder|coach|captain|minister|mayor|governor|ambassador|chair(?:man|woman|person)?|director|manager";
+var TOP = "CEO|chief executive|boss|chief|president|head|leader|chair(?:man|woman|person)?|director";
+function strangeOffices(text4, from) {
+  return [...text4.matchAll(new RegExp(`\\b(\\p{Lu}[\\p{L}-]{2,})(?:['\u2019]s?)? (?:new |former |acting |deputy )?(${OFFICE})\\b`, "gu"))].filter(([, name, office]) => {
+    if (placesIn(name).length) return false;
+    const x = name.slice(0, 5), same4 = new RegExp(`^(?:${TOP})$`).test(office) ? TOP : office;
+    return !new RegExp(`\\b${x}\\w*(?:['\u2019]s?)?,? (?:[\\w-]+ ){0,3}(?:${same4})\\b`, "i").test(from) && !new RegExp(`\\b(?:${same4})(?:,| of| for| at| in)?(?: officer)?(?:,| of| for| at| in)? (?:[\\w\u2019'-]+ ){0,3}${x}\\w*(?!\\w|['\u2019]s)`, "i").test(from);
+  }).map((m3) => m3[0]);
+}
+function judge(w, j, last = false) {
   const from = `${j.headline}. ${j.summary}`, all4 = `${from}
 ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text4 = `${w.headline}. ${w.summary}`, out3 = [], n2 = wordCount(w.summary), h = wordCount(w.headline), long2 = wordCount(j.summary);
   if (h < 4 || h > 14 || w.headline.length > 100) out3.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out3.push("The headline has a question mark or a colon.");
   if (n2 < Math.max(9, Math.min(24, long2 * 0.5))) out3.push(`The summary is too short. It has ${n2} words, and the text has ${long2}.`);
-  if (n2 > Math.max(34, long2 * 1.5)) out3.push(`The summary is too long. It has ${n2} words, and the text has ${long2}.`);
+  if (n2 > Math.max(34, (long2 + wordCount(j.headline)) * 1.3)) out3.push(`The summary is too long. It has ${n2} words, and the text has ${long2}.`);
   const numbers2 = strangeNumbers(text4, all4, [j.at]);
   if (numbers2.length) out3.push(`These numbers do not stand in the text: ${numbers2.join(", ")}.`);
   const names2 = strangeNames(text4, all4);
   if (names2.length) out3.push(`These names do not stand in the text: ${names2.join(", ")}.`);
+  const offices = strangeOffices(text4, from);
+  if (offices.length) out3.push(`The text does not speak of a ${offices.join(" or a ")}.`);
   const days = [...new Set(text4.match(new RegExp(`\\b(?:${[...DAYS, ...MONTHS3.filter((m3) => m3 !== "May" && m3 !== "March")].join("|")})\\b`, "g")) ?? [])].filter((d) => !new RegExp(`\\b${d.slice(0, 3)}`, "i").test(from));
   if (days.length) out3.push(`The text does not speak of ${days.join(" or ")}.`);
   for (const m3 of text4.matchAll(/\b(?:after|before|since|until|by|from)\s((?:19|20)\d\d)\b/gi)) if (!new RegExp(`\\b(?:after|before|since|until|by|from|in|of|early|late|mid)[ -]${m3[1]}\\b`, "i").test(from) && new RegExp(`\\b(?:${MONTHS3.map((x) => x.slice(0, 3)).join("|")})[a-z]*\\.?,? (?:\\d{1,2}(?:st|nd|rd|th)?,? )?${m3[1]}\\b`, "i").test(from)) out3.push(`Give the whole date with ${m3[1]}.`);
-  const own3 = taken(w.summary, from, 7) ?? (plain6(w.headline) === plain6(j.headline) ? w.headline : taken(w.headline, from, 7));
+  const mine = limits3(w.summary);
+  for (const [x, by] of limits3(j.summary)) if (!by.has("") && mine.has(x) && ![...by.keys()].some((k2) => mine.get(x).has(k2))) out3.push(`The text says "${[...by.values()][0]} ${x}".`);
+  for (const [theirs, ours] of CAREFUL) {
+    const m3 = theirs.exec(j.summary);
+    if (m3 && !ours.test(w.summary)) out3.push(`Keep the word "${m3[0]}" from the text. Without it the news is another one.`);
+  }
+  const own3 = taken(w.summary, from, 8);
   if (own3) out3.push(`This is copied from the text: "${own3}". Say it in other words.`);
+  if (!last && h > 9 && plain6(w.headline) === plain6(j.headline)) out3.push("The headline is the one of the text. Say it in other words.");
+  const big = (x) => plain6(x).match(/[\p{L}\p{N}]{4,}/gu) ?? [], head = big(w.headline), first2 = big(sentences(w.summary)[0] ?? "");
+  if (!last && first2.length && first2.every((x) => head.some((y) => y.slice(0, 5) === x.slice(0, 5)))) out3.push("The first sentence only says the headline again. Tell more in it.");
   if (/\bthe (?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(w.summary) && !/\b(?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(from)) out3.push("Do not speak of the text or the report.");
   if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out3.push("The first sentence has to say who or what it is about.");
   return out3;
 }
-function jobsFor(e, at) {
-  return [...e.stories, ...e.good ?? [], ...e.lands ?? []].flatMap((s2) => {
+var SURE = 0.5;
+var PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
+async function tell(server, j, check, note) {
+  let more2 = [], why = "";
+  for (let i3 = 0; i3 < 2; i3++) {
+    const w = await write2(server, j, more2), bad = judge(w, j, i3 > 0);
+    let p4 = [];
+    if (!bad.length) {
+      const parts4 = sentences(w.summary);
+      p4 = await check(`${j.headline}. ${uncut(j.summary)}`, [`${w.headline}.`, ...parts4]);
+      const ok = p4.map((x) => x >= SURE);
+      if (ok.every(Boolean)) {
+        note?.(w, bad, p4);
+        return { w, low: Math.min(...p4) };
+      }
+      const left = parts4.filter((_, k2) => ok[k2 + 1]), leans = parts4.some((s2, k2) => k2 > 0 && ok[k2 + 1] && !ok[k2] && PRONOUN.test(s2)), short = { headline: w.headline, summary: left.join(" ") };
+      if (ok[0] && ok[1] && !leans && left.length > 1 && !judge(short, j, i3 > 0).length) {
+        note?.(w, bad, p4);
+        return { w: short, low: Math.min(...p4.filter((_, k2) => ok[k2])) };
+      }
+      bad.push(...[w.headline, ...parts4].filter((_, k2) => !ok[k2]).map((s2) => `The text does not say exactly this: \u201C${s2}\u201D`));
+    }
+    note?.(w, bad, p4);
+    why = bad.join(" ");
+    more2 = [own2(w), { role: "user", content: `${why} Write both again and keep all rules.` }];
+  }
+  return { why };
+}
+var RULE3 = 1;
+function put(s2, w) {
+  const was = s2.headline.replace(/[.!]$/, ""), what = s2.ws?.what;
+  if (what && what.text.replace(/[.!]$/, "") === was) s2.ws = { ...s2.ws, what: { ...what, text: `${w.headline}.` } };
+  s2.headline = w.headline;
+  s2.summary = w.summary;
+  s2.ours = true;
+  s2.keyline = pickKeyline(w.summary, new Map(tokens(`${w.headline} ${w.summary}`).map((x) => [x, 1])), w.headline);
+  s2.words = hardWords([s2.headline, s2.summary, s2.known?.why?.text, ...(s2.known?.context ?? []).map((x) => x.text), ...(s2.known?.facts ?? []).map((x) => x.text), ...s2.points].filter(Boolean).join(" "));
+}
+async function ownWords(stories, at, log3) {
+  const { writer: server, penMinutes: minutes } = settings, file2 = join8(settings.cache, "pen.json"), list7 = stories.filter((s2) => !s2.ours);
+  if (!server || !list7.length) return;
+  const began = Date.now();
+  for (let i3 = 0; ; i3++) {
+    const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok, () => false);
+    if (up) break;
+    if (i3 > 45) return log3("Own words: the writer does not answer, so the stories keep the words of their papers");
+    await new Promise((go) => setTimeout(go, 2e3));
+  }
+  const checker = await openChecker(log3);
+  if (!checker) return log3("Own words: nobody can check them, so the stories keep the words of their papers");
+  let kept = {};
+  try {
+    kept = JSON.parse(readFileSync7(file2, "utf8"));
+  } catch {
+  }
+  const show = [], n2 = { old: 0, made: 0, not: 0, late: 0, broken: 0 };
+  const one = async (s2) => {
+    const key = hash(`${RULE3} ${s2.headline}
+${s2.summary}`), k2 = kept[key];
+    if (k2) {
+      k2.at = at;
+      if (k2.w) {
+        put(s2, k2.w);
+        n2.old++;
+      } else n2.not++;
+      return;
+    }
+    if (Date.now() - began > minutes * 6e4 || n2.broken > 4) {
+      n2.late++;
+      return;
+    }
+    const j = { id: s2.id, at, reports: [], headline: s2.headline, summary: s2.summary, countries: s2.countries };
+    try {
+      const { w, low, why } = await tell(server, j, checker.ask);
+      kept[key] = { at, ...w ? { w } : {} };
+      show.push(`PAPER | ${s2.headline} | ${s2.summary}
+${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${why}`}`);
+      if (w) {
+        put(s2, w);
+        n2.made++;
+      } else n2.not++;
+    } catch (e) {
+      n2.broken++;
+      n2.late++;
+      if (n2.broken < 4) log3(`Own words: ${e.message}`);
+    }
+  };
+  for (const s2 of list7) await one(s2);
+  checker.stop();
+  for (const [k2, v2] of Object.entries(kept)) if (at - v2.at > 5 * 864e5) delete kept[k2];
+  writeFileSync5(file2, JSON.stringify(kept));
+  log3(`Own words: ${n2.old + n2.made} of ${list7.length} stories, ${n2.made} of them new, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n2.not} could not be told well enough, and for ${n2.late} there was no time`);
+  console.log(`::group::Told in our own words
+${show.join("\n\n")}
+::endgroup::`);
+}
+function jobsFor(list7, at) {
+  return list7.flatMap((s2) => {
     const docs = reports.get(s2.id) ?? [], lead = docs.find((d) => d.url === s2.sources[0]?.url) ?? docs[0];
     if (!lead) return [];
     const own3 = new Set(tokens(`${lead.title} ${lead.summary}`)), seen = /* @__PURE__ */ new Set([lead.outlet]), text4 = (x) => shorten(tidyText(x), 80);
@@ -72693,56 +72878,34 @@ function jobsFor(e, at) {
     return [{ id: s2.id, at, headline: s2.headline, summary: s2.summary, countries: s2.countries, reports: [lead, ...more2].map((d) => ({ outlet: d.outlet, country: d.country, title: tidyText(d.title), text: text4(d.summary), on: d.published })) }];
   });
 }
-async function tryIt(server, from, many2, out3) {
+async function tryIt(server, from, many2) {
   const all4 = JSON.parse(readFileSync7(from, "utf8")), main = all4.slice(0, 90), step = (l, n2) => l.filter((_, i3) => i3 % Math.max(1, Math.floor(l.length / n2)) === 0).slice(0, n2);
-  const list7 = [...main.slice(0, Math.ceil(many2 * 0.35)), ...step(main.slice(Math.ceil(many2 * 0.35)), Math.ceil(many2 * 0.25)), ...step(all4.slice(90), Math.floor(many2 * 0.4))];
-  let fine = 0, second = 0;
-  const speeds = [], made2 = [], spent = { write: 0, same: 0, fresh: 0 };
-  const one = async (j) => {
-    const from0 = Date.now(), say = [`
-### ${j.reports.length} reports`, `  PAPER | ${j.headline} | ${j.summary}`];
-    try {
-      let w = await write2(server, j), bad = judge(w, j);
-      if (w.speed) speeds.push(w.speed);
-      say.push(`  OURS  | ${w.headline} | ${w.summary}${bad.length ? `
-  WRONG | ${bad.join(" ")}` : ""}`);
-      if (bad.length) {
-        w = await write2(server, j, [own2(w), { role: "user", content: `${bad.join(" ")} Write both again and keep all rules.` }]);
-        if (w.speed) speeds.push(w.speed);
-        bad = judge(w, j);
-        second++;
-        say.push(`  AGAIN | ${w.headline} | ${w.summary}${bad.length ? `
-  WRONG | ${bad.join(" ")}` : ""}`);
-      }
-      const first2 = !made2.length, wrote = Date.now(), s2 = await sure(server, j, w, false, first2 ? (x) => say.push(`          ${x}`) : void 0), same4 = Date.now(), f2 = await sure(server, j, w, true, first2 ? (x) => say.push(`          ${x}`) : void 0);
-      spent.write += wrote - from0;
-      spent.same += same4 - wrote;
-      spent.fresh += Date.now() - same4;
-      say.push(`  SURE  | ${s2.map((x) => x.toFixed(2)).join(" ")}
-  FRESH | ${f2.map((x) => x.toFixed(2)).join(" ")}`);
-      if (!bad.length) fine++;
-      made2.push({ reports: [{ title: j.headline, text: j.summary }], headline: w.headline, sentences: sentences(w.summary), sure: s2, fresh: f2 });
-    } catch (x) {
-      say.push(`  FAILED| ${x.message}`);
-    }
-    console.log(say.join("\n"));
+  const list7 = [...main.slice(0, Math.ceil(many2 * 0.35)), ...step(main.slice(Math.ceil(many2 * 0.35)), Math.ceil(many2 * 0.25)), ...step(all4.slice(90), Math.floor(many2 * 0.4))], checker = await openChecker(console.log);
+  if (!checker) throw new Error("No checker");
+  let fine = 0, tries = 0, asked = 0;
+  const began = Date.now(), ask2 = async (a, b3) => {
+    const t2 = Date.now(), r = await checker.ask(a, b3);
+    asked += Date.now() - t2;
+    return r;
   };
-  const mid = (f2) => (speeds.reduce((n2, s2) => n2 + f2(s2), 0) / Math.max(1, speeds.length)).toFixed(1);
-  for (const [workers, part] of [[1, list7.slice(0, Math.ceil(list7.length / 2))], [3, list7.slice(Math.ceil(list7.length / 2))]]) {
-    const began = Date.now(), queue = [...part];
-    speeds.length = 0;
-    spent.write = spent.same = spent.fresh = 0;
-    await Promise.all(Array.from({ length: workers }, async () => {
-      for (let j = queue.shift(); j; j = queue.shift()) await one(j);
-    }));
-    console.log(`
-== ${workers} at once: ${((Date.now() - began) / 1e3 / Math.max(1, part.length)).toFixed(1)} seconds a story (writing ${(spent.write / 1e3 / part.length).toFixed(1)}, checking ${(spent.same / 1e3 / part.length).toFixed(1)} or ${(spent.fresh / 1e3 / part.length).toFixed(1)}). Reads ${mid((s2) => s2.read)} tokens at ${mid((s2) => s2.readSpeed)} a second, writes ${mid((s2) => s2.wrote)} at ${mid((s2) => s2.writeSpeed)}`);
+  for (const j of list7) {
+    const say = [`
+### ${j.headline} | ${j.summary}`];
+    const r = await tell(server, j, ask2, (w, bad, p4) => {
+      tries++;
+      say.push(`  OURS  | ${w.headline} | ${w.summary}`, ...p4.length ? [`  SURE  | ${p4.map((x) => x.toFixed(2)).join(" ")}`] : [], ...bad.length ? [`  WRONG | ${bad.join(" ")}`] : []);
+    }).catch((e) => ({ w: void 0, why: e.message }));
+    if (r.w) {
+      fine++;
+      say.push(`  GOES  | ${r.w.headline} | ${r.w.summary}`);
+    } else say.push(`  STAYS | ${r.why}`);
+    console.log(say.join("\n"));
   }
+  checker.stop();
   console.log(`
-== ${fine} of ${list7.length} texts may go out, ${second} needed a second try.`);
-  if (out3) writeFileSync5(out3, JSON.stringify(made2));
+== ${fine} of ${list7.length} texts may go out, after ${tries} tries. ${((Date.now() - began) / 1e3 / Math.max(1, list7.length)).toFixed(1)} seconds a story, ${(asked / 1e3 / Math.max(1, list7.length)).toFixed(1)} of them for the checker.`);
 }
-if (process.argv[2] === "--try" && existsSync3(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12), process.argv[6]).catch((e) => {
+if (process.argv[2] === "--try" && existsSync4(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12)).catch((e) => {
   console.error(`::error::${e.message}`);
   process.exit(1);
 });
@@ -73283,13 +73446,13 @@ var updated = (html2) => {
   const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS4}) \\d{4})|(?:(?:${MONTHS4}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
   return Number.isFinite(n2) ? new Date(n2).toISOString() : void 0;
 };
-var RULE3 = 4;
+var RULE4 = 4;
 async function leagueTables(state, at, log3) {
   if (!settings.daily) return [];
-  if (state.sportRule !== RULE3) {
+  if (state.sportRule !== RULE4) {
     for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR8);
     state.scores = state.scores?.filter((x) => x.sport !== "cricket" && !(x.x !== void 0 && x.x === x.y && x.sport !== "football" && x.sport !== "rugby") && !(x.sport === "football" && /^(?:Championship|)$/.test(x.league)));
-    state.sportRule = RULE3;
+    state.sportRule = RULE4;
   }
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, kept = state.tables ??= {}, plans = PLANS.filter((p4) => !p4.months || p4.months.includes(m3)), none = [];
   for (const p4 of plans) {
@@ -73679,8 +73842,8 @@ function scoresFrom(docs, at) {
   }
   const out3 = [];
   for (const [key, all4] of by) {
-    const votes = /* @__PURE__ */ new Map(), tell = (x) => x.m.x === void 0 ? x.m.how === "draw" ? "draw" : x.m.a.name : [x.m.a.name, x.m.b.name].sort().map((n2) => n2 === x.m.a.name ? x.m.x : x.m.y).join("-");
-    for (const x of all4) votes.set(tell(x), [...votes.get(tell(x)) ?? [], x]);
+    const votes = /* @__PURE__ */ new Map(), tell2 = (x) => x.m.x === void 0 ? x.m.how === "draw" ? "draw" : x.m.a.name : [x.m.a.name, x.m.b.name].sort().map((n2) => n2 === x.m.a.name ? x.m.x : x.m.y).join("-");
+    for (const x of all4) votes.set(tell2(x), [...votes.get(tell2(x)) ?? [], x]);
     const near4 = (DAILY.has(all4[0].sport) ? 20 : 34) * HOUR9, groups2 = [...votes.values()].map((l) => ({ l, p: l.reduce((n2, x) => n2 + x.points, 0), t: Math.min(...l.map((x) => x.at)) })).sort((a, b3) => b3.p - a.p);
     for (const best of groups2) {
       if (best.p < 4 || groups2.some((g3) => g3 !== best && Math.abs(g3.t - best.t) < near4 && g3.p > best.p * 0.7)) continue;
@@ -73861,9 +74024,9 @@ async function sayOnce(stories, log3) {
 
 // newsroom/src/twice.ts
 var NAME4 = new RegExp("(?<!\\p{L})\\p{Lu}\\p{Ll}{2,}(?: \\p{Lu}[\\p{L}\u2019'-]+){1,2}", "gu");
-var OFFICE = new RegExp("(?<!\\p{L})(?:President|Prime Minister|PM|Premier|Chancellor|King|Queen|Prince|Princess|Pope|Minister|Governor|Senator|Secretary|Mayor|Justice|Judge|General) (\\p{Lu}[\\p{L}\u2019'-]+(?: \\p{Lu}[\\p{L}\u2019'-]+){0,2})", "gu");
+var OFFICE2 = new RegExp("(?<!\\p{L})(?:President|Prime Minister|PM|Premier|Chancellor|King|Queen|Prince|Princess|Pope|Minister|Governor|Senator|Secretary|Mayor|Justice|Judge|General) (\\p{Lu}[\\p{L}\u2019'-]+(?: \\p{Lu}[\\p{L}\u2019'-]+){0,2})", "gu");
 function peopleOf(s2) {
-  const text4 = [`${s2.headline}. ${s2.summary}`, ...(reports.get(s2.id) ?? []).slice(0, 8).map((d) => `${d.title}. ${d.summary.slice(0, 500)}`)].join(" | "), office = [...text4.matchAll(OFFICE)].map((m3) => m3[1]);
+  const text4 = [`${s2.headline}. ${s2.summary}`, ...(reports.get(s2.id) ?? []).slice(0, 8).map((d) => `${d.title}. ${d.summary.slice(0, 500)}`)].join(" | "), office = [...text4.matchAll(OFFICE2)].map((m3) => m3[1]);
   return new Set((text4.match(NAME4) ?? []).filter((n2) => !placesIn(n2).length && !n2.split(" ").every((w) => isWord(w)) && !office.some((o) => o.includes(n2) || n2.includes(o))));
 }
 var FIGURES = [/\b(?:inflation|consumer prices?|cpi|cost of living)\b|\bprices (?:jump|r[io]se|climb|surge|f[ae]ll|ease)/i, /\b(?:gdp|economic growth)\b|\beconomy (?:grows?|grew|shrinks?|shrank|expands?|expanded|contracts?)\b/i, /\b(?:unemployment|jobless)\b/i, /\bexports?\b.{0,40}\b(?:r[io]se|rises?|jump\w*|surge\w*|hit|record|f[ae]ll|drop\w*|grow|grew)\b/i];
@@ -73892,13 +74055,13 @@ async function tellOnce(stories, lands, log3) {
     const [stays, goes] = all4[b3].outlets > all4[a].outlets && b3 < stories.length ? [b3, a] : [a, b3], land2 = all4[goes].countries[0];
     if (land2 && !all4.some((s2, i3) => i3 !== goes && !gone.has(i3) && s2.countries[0] === land2)) continue;
     gone.add(goes);
-    join7(all4[stays], all4[goes]);
+    join9(all4[stays], all4[goes]);
     said2.push(`${near4.toFixed(2)} "${all4[goes].headline}" is told by "${all4[stays].headline}"`);
   }
   log3(`The same event in other words: ${said2.length}${said2.length ? `. ${said2.join(" | ")}` : ""}`);
   return { stories: stories.filter((_, i3) => !gone.has(i3)), lands: lands.filter((_, i3) => !gone.has(stories.length + i3)) };
 }
-function join7(s2, other) {
+function join9(s2, other) {
   const mine = reports.get(s2.id) ?? [], more2 = (reports.get(other.id) ?? []).filter((d) => !mine.some((x) => x.url === d.url)), seen = new Set(s2.sources.map((x) => x.outlet));
   s2.sources = [...s2.sources, ...other.sources.filter((x) => !seen.has(x.outlet) && seen.add(x.outlet))].slice(0, 12);
   if (!mine.length || !more2.length) return;
@@ -73994,10 +74157,10 @@ async function dropStrangers(stories, state, at, log3) {
 }
 
 // newsroom/src/ws.ts
-var OFFICE2 = /^(?:President|Prime|Minister|Party|Government|State|Council|Parliament|Court|Church|Union|City|Police|Army|King|Queen|Prince|Princess|Pope|Chief|Governor|Mayor|Senate|Congress|Ministry|Department|Committee|Commission|Board|Bank|University|School|Federal|North|South|East|West|Northern|Southern|Eastern|Western)$/;
+var OFFICE3 = /^(?:President|Prime|Minister|Party|Government|State|Council|Parliament|Court|Church|Union|City|Police|Army|King|Queen|Prince|Princess|Pope|Chief|Governor|Mayor|Senate|Congress|Ministry|Department|Committee|Commission|Board|Bank|University|School|Federal|North|South|East|West|Northern|Southern|Eastern|Western)$/;
 var STUCK = new RegExp("\\p{Ll}{2,} (?:The|He|She|They|It|But|This|These|Those|There|When|While|After|Before|If|As|We|You|Our|His|Her|Their|Its|According|Meanwhile|However|At|In|On|For|From|With) \\p{Ll}{2,}", "u");
 var HEADED = new RegExp("^(?:\\S+ ){0,6}?(\\p{Lu}[\\p{L}'\u2019-]+)(?: \\S+){1,7} (?<!\\b(?:when|that|as|and|but|because|if|after|before|while|said|says|which|where|of|to|by|for|with|from|than) )(?=(?:Mr|Mrs|Ms|Dr) \\1 (?:is|was|has|had|said|told|will|would|also|did|does|could|may|might|can|says|wants|plans|believes|added|\\p{Ll}+ed)\\b)", "u");
-var glued = (s2) => STUCK.test(s2) || [...s2.matchAll(new RegExp("(?<=\\p{Ll}{3}) (\\p{Lu}\\p{Ll}{2,}) (?=\\p{Ll})", "gu"))].some((m3) => !OFFICE2.test(m3[1]) && new RegExp(`(?<![\\p{L}'\u2019-])${m3[1].toLowerCase()}(?![\\p{L}'\u2019-])`, "u").test(s2));
+var glued = (s2) => STUCK.test(s2) || [...s2.matchAll(new RegExp("(?<=\\p{Ll}{3}) (\\p{Lu}\\p{Ll}{2,}) (?=\\p{Ll})", "gu"))].some((m3) => !OFFICE3.test(m3[1]) && new RegExp(`(?<![\\p{L}'\u2019-])${m3[1].toLowerCase()}(?![\\p{L}'\u2019-])`, "u").test(s2));
 function piecesOf(docs, more2 = /* @__PURE__ */ new Map()) {
   const seen = /* @__PURE__ */ new Set(), out3 = [];
   for (const d of docs) {
@@ -74086,7 +74249,7 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   const long2 = head.match(/[\p{L}]{4,}/gu) ?? [];
   if (long2.length > 2 && long2.filter((x) => new RegExp("^\\p{Lu}", "u").test(x)).length > long2.length * 0.8) head = head.split(" ").map((w, i3) => !i3 || w.slice(1) !== w.slice(1).toLowerCase() || has3(w.replace(/[^\p{L}\p{M}-]+$|'s?$/gu, "")) || names2.has(flat3(w.replace(/'s?[,:]?$/, ""))) || placesIn(w).length ? w : w.toLowerCase()).join(" ");
   const found = [], told = (t2) => found.some((x) => flat3(x.text).includes(flat3(t2)) || flat3(t2).includes(flat3(x.text)) || sameOne(x.text, t2) || sameOne(t2, x.text));
-  const put = (text4, at) => {
+  const put2 = (text4, at) => {
     if (text4 && !told(text4)) found.push({ text: text4, at });
   };
   const lead = /^(?:(?:In|After|As|Amid|With|Despite|Following|At|On|From)\b[^,:]{2,70},\s+|[\p{L} .&-]{2,24}(?::|\s[-–—])\s+)/u.exec(head)?.[0] ?? "", main = head.slice(lead.length), doc = three_default(main);
@@ -74110,35 +74273,35 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   };
   const hit = /^(?:(At least|More than|Nearly|Almost|Up to|About|Some|Over)\s)?(\d[\d,]*|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Dozens|Hundreds|Thousands|Scores)\s(?:more\s)?(?:people\s)?(?:are\s|were\s|have been\s)?(?:arrested|detained|killed|dead|die|died|injured|hurt|wounded|missing|evacuated|rescued|feared|charged|stranded|trapped|homeless|hospitali[sz]ed|jailed|poisoned|displaced|buried|protest|march|rally|flee|gather|mourn|strike)\b/i.exec(main);
   let folk = "";
-  if (hit) put(`${hit[1] ? `${hit[1]} ${hit[2].toLowerCase()}` : hit[2]}${/s$/i.test(hit[2]) ? " of" : ""} ${/^(one|1)$/i.test(hit[2]) ? "person" : "people"}`, 0);
+  if (hit) put2(`${hit[1] ? `${hit[1]} ${hit[2].toLowerCase()}` : hit[2]}${/s$/i.test(hit[2]) ? " of" : ""} ${/^(one|1)$/i.test(hit[2]) ? "person" : "people"}`, 0);
   if (!hit && starts && FOLK.test(bare5) && !/^(his|her|their|its|this|these|those|what|how|why|when|who)\b/i.test(bare5) && !ones2.some((w) => named3(w.replace(/'s?$/, "")) && !/'s?$/.test(w))) {
     const boss = /\b(ceo|boss|chief executive|chief)$/i, post = new RegExp(`(?:${POST}|boss|chief executive)$`, "u").test(bare5), last = flat3(ones2[ones2.length - 1]);
     const holder = post ? [...names2.values()].filter((x) => [...x.roles.keys()].some((r) => boss.test(bare5) ? boss.test(r) : flat3(r).split(" ").slice(-1)[0] === last)).sort((a, b3) => b3.docs.size - a.docs.size)[0] : void 0;
     folk = holder ? `${bare5} ${holder.full}` : ones2.length === 1 && !/s$|police|people|troops|men$|women$/i.test(bare5) ? `${/^(government|parliament|court|party|coalition|military|army|navy|ministry|militia|crew|staff|team|club|king|queen|pope)$/i.test(bare5) ? "the" : /^[aeiou]/i.test(bare5) ? "an" : "a"} ${bare5.toLowerCase()}` : bare5.replace(new RegExp("\\bEx-\\p{Lu}", "u"), (c2) => c2.toLowerCase());
-    if (ones2.length > 1 || holder || /^(Democrats|Republicans|Palestinians?|Israelis?|Ukrainians?|Russians?|Christians|Muslims|Jews)$/.test(bare5)) put(folk, 0);
-  } else if (starts && new RegExp("^(\\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Dozens of|Hundreds of|Thousands of)\\s+\\p{Lu}\\p{L}+s$", "u").test(bare5)) put(bare5, 0);
+    if (ones2.length > 1 || holder || /^(Democrats|Republicans|Palestinians?|Israelis?|Ukrainians?|Russians?|Christians|Muslims|Jews)$/.test(bare5)) put2(folk, 0);
+  } else if (starts && new RegExp("^(\\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Dozens of|Hundreds of|Thousands of)\\s+\\p{Lu}\\p{L}+s$", "u").test(bare5)) put2(bare5, 0);
   for (const m3 of head.matchAll(new RegExp("\\p{Lu}[\\p{L}\\p{M}'-]+", "gu"))) {
     const text4 = called(flat3(m3[0].replace(/'s?$/, "")), m3[0]);
-    if (text4) put(text4, m3.index);
+    if (text4) put2(text4, m3.index);
   }
   for (const p4 of doc.people().out("array")) {
     const full = cleanName(p4);
-    if (new RegExp("^\\p{Lu}[^\\s]+\\s(?:\\S+\\s)?\\p{Lu}[^\\s]+$", "u").test(full) && isPerson(full, all4) && !placesIn(full).length && !three_default(full).has("#Place")) put(full, Math.max(0, head.indexOf(full)));
+    if (new RegExp("^\\p{Lu}[^\\s]+\\s(?:\\S+\\s)?\\p{Lu}[^\\s]+$", "u").test(full) && isPerson(full, all4) && !placesIn(full).length && !three_default(full).has("#Place")) put2(full, Math.max(0, head.indexOf(full)));
   }
   if (starts && !folk) {
     const parts4 = bare5.split(/,? and |, /), lands = parts4.map((p4) => /^US$|^U\.S\.$/.test(p4) ? "US" : /^UK$|^U\.K\.$/.test(p4) ? "GB" : wordCount(p4) <= 3 && !/'s?$/.test(p4) && !GROUP_END.test(p4) && !/(an|ian|ish|ese|ch|i)$/.test(p4) && isLand(p4) ? placesIn(p4)[0] : void 0);
-    if (lands.length < 4 && lands.every((iso) => iso && iso !== "UN")) lands.forEach((iso, i3) => put(countryName(iso), i3));
-    else if (new RegExp("^\\p{Lu}", "u").test(bare5) && ones2.length <= 5 && (GROUP_END.test(bare5) || !placesIn(bare5).length && !NOBODY2.test(bare5) && !THING.test(bare5)) && !NO_NAME.test(bare5) && !media.has(flat3(bare5)) && ones2.every((w) => new RegExp("^(\\p{Lu}|of$|and$|&$|de$|la$|the$)", "u").test(w)) && (has3(bare5) || has3(bare5, "") && !all4.includes(bare5.toLowerCase()))) put(GROUPS.test(bare5) && THE.test(bare5) ? `the ${bare5}` : bare5, 0);
+    if (lands.length < 4 && lands.every((iso) => iso && iso !== "UN")) lands.forEach((iso, i3) => put2(countryName(iso), i3));
+    else if (new RegExp("^\\p{Lu}", "u").test(bare5) && ones2.length <= 5 && (GROUP_END.test(bare5) || !placesIn(bare5).length && !NOBODY2.test(bare5) && !THING.test(bare5)) && !NO_NAME.test(bare5) && !media.has(flat3(bare5)) && ones2.every((w) => new RegExp("^(\\p{Lu}|of$|and$|&$|de$|la$|the$)", "u").test(w)) && (has3(bare5) || has3(bare5, "") && !all4.includes(bare5.toLowerCase()))) put2(GROUPS.test(bare5) && THE.test(bare5) ? `the ${bare5}` : bare5, 0);
   }
   const front = new RegExp("^((?:\\p{Lu}[\\p{L}'.-]+\\s?){1,3}?)(?:(?:,\\s(\\p{Lu}[\\p{L}'.-]+))?\\s(?:and|&)\\s((?:\\p{Lu}[\\p{L}'.-]+\\s?){1,3}?))?\\s(?=\\p{Ll})", "u").exec(`${main} `);
   if (front && !found.length) {
     const lands = [front[1], front[2], front[3]].filter(Boolean).map((x) => x.trim());
-    if (lands.every(named1)) lands.forEach((x, i3) => put(countryName(placesIn(x)[0]), i3));
-    else if (!front[3] && GROUP_END.test(lands[0]) && lands[0].includes(" ") && !media.has(flat3(lands[0]))) put(lands[0], 0);
+    if (lands.every(named1)) lands.forEach((x, i3) => put2(countryName(placesIn(x)[0]), i3));
+    else if (!front[3] && GROUP_END.test(lands[0]) && lands[0].includes(" ") && !media.has(flat3(lands[0]))) put2(lands[0], 0);
   }
   GROUPS.lastIndex = 0;
-  for (const m3 of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m3.index + m3[0].length))) put(THE.test(m3[1]) ? `the ${m3[1].replace(/^Houthi$/, "Houthis")}` : m3[1], m3.index);
-  if (!found.length && folk) put(folk, 0);
+  for (const m3 of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m3.index + m3[0].length))) put2(THE.test(m3[1]) ? `the ${m3[1].replace(/^Houthi$/, "Houthis")}` : m3[1], m3.index);
+  if (!found.length && folk) put2(folk, 0);
   const aside = head.search(/\s(?:despite|amid)\s/i), list7 = found.filter((x) => aside < 0 || x.at < aside).sort((a, b3) => a.at - b3.at).map((x) => x.text).slice(0, 3);
   if (!list7.length) {
     const crowd = /* @__PURE__ */ new Map();
@@ -74498,7 +74661,7 @@ var onFront = (s2, t2) => {
   });
 };
 var REASONS = 40;
-var RULE4 = 15;
+var RULE5 = 15;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);
@@ -74506,7 +74669,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
   for (const list7 of reports.values()) for (const d of list7) media.add(flat3(d.outlet));
   const need = stories.map((s2) => ({ s: s2, docs: (reports.get(s2.id) ?? []).slice(0, 40) })).filter(({ s: s2, docs }) => {
     const k2 = kept[s2.id];
-    return docs.length > 0 && !(k2 && !k2.again && k2.rule === RULE4 && k2.head === s2.headline && docs.length <= k2.n * 1.5 + 1);
+    return docs.length > 0 && !(k2 && !k2.again && k2.rule === RULE5 && k2.head === s2.headline && docs.length <= k2.n * 1.5 + 1);
   });
   const urls = need.flatMap(({ docs }) => {
     const seen = /* @__PURE__ */ new Set();
@@ -74554,7 +74717,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
       return k2 < 0 ? void 0 : mine[3 + k2 * 3];
     })]) : void 0;
     const who = whoIn(docs, media, s2.headline), where2 = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
-    kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where2 ? { where: { text: where2 } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
+    kept[s2.id] = { at, n: docs.length, rule: RULE5, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where2 ? { where: { text: where2 } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
     const now2 = kept[s2.id], more2 = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
     if (Object.keys(more2).length) now2.more = more2;
     if (how) n2.how++;
@@ -74720,27 +74883,15 @@ async function work(state, at, started) {
     await addBackground([...edition.stories, ...edition.lands], state, at, log2);
     await addWs([...edition.stories, ...edition.lands], state, at, log2);
     await sayOnce([...edition.stories, ...edition.lands], log2);
-    for (const s2 of edition.stories) {
-      const was = state.briefs[s2.id], on = (x) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
-      if (was && was.story.headline !== s2.headline && on(was.story).slice(0, 10) !== on(s2).slice(0, 10)) {
-        const id = hash(`${s2.id} ${on(was.story).slice(0, 10)}`);
-        state.briefs[id] = { ...was, story: { ...was.story, id } };
-      }
-      state.briefs[s2.id] = { story: s2, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
-    }
-    edition.day = dayRecap(edition.stories, at);
-    edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b3) => b3.story)]), at);
   }
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...edition.lands ?? []], state, at, log2);
   await addPoints(edition.opinions, state, at, log2, void 0, [...edition.stories, ...edition.lands ?? []]);
   addViewPictures(edition.opinions, reading.opinion, state, log2);
-  edition.big = addBigNews(edition.stories, state, at);
   try {
     edition.good = await goodNews(reading.good, english(reading.news), [...edition.stories, ...edition.lands ?? []], at, log2);
   } catch (e) {
     log2(`Good news: ${e.message}`);
   }
-  edition.game = gameFor([...edition.stories, ...edition.lands ?? []], state, at, log2);
   const winners = await lastWinners(state, at, log2), tables = await leagueTables(state, at, log2), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log2))], at), tables);
   if (tables.length) edition.tables = tables;
   log2(`Scores: ${scores.length}. ${scores.slice(0, 40).map((m3) => `${m3.league || m3.sport}: ${m3.a} ${m3.x ?? m3.xs ?? ""}-${m3.y ?? m3.ys ?? ""} ${m3.b}${m3.how ? ` (${m3.how})` : ""}`).join(" | ")}`);
@@ -74763,6 +74914,9 @@ async function work(state, at, started) {
   if (settings.show) for (const [code, l] of homes) for (const s2 of l.slice(0, 8)) log2(`Own | ${code} | ${s2.countries[0]} | ${s2.outlets} | ${s2.sources[0].outlet} | ${s2.headline} | ${s2.summary.slice(0, 160)} | ${s2.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...towns.news ?? []], at);
   log2(`Sites that readers can add: ${sites.index.length}`);
+  if (edition.mode !== "newsroom") await finish2(edition, state, at);
+  edition.big = addBigNews(edition.stories, state, at);
+  edition.game = gameFor([...edition.stories, ...edition.lands ?? []], state, at, log2);
   await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
   if (odd.n) log2(`${odd.n} odd articles were left out`);
   log2(`Done in ${Math.round((Date.now() - started) / 1e3)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
@@ -74774,6 +74928,25 @@ async function work(state, at, started) {
   summary(reading.reports);
   if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion), results: english(reading.results), markets: english(reading.markets), own: reading.news.filter((a) => a.lang !== "en" && HOMES[a.lang.split("-")[0]]?.includes(a.country)) });
   return edition;
+}
+async function finish2(edition, state, at) {
+  const all4 = [...edition.stories, ...(edition.good ?? []).filter((s2) => !edition.stories.includes(s2) && !edition.lands?.includes(s2)), ...edition.lands ?? []];
+  writeFileSync6(join10(settings.cache, "pen-jobs.json"), JSON.stringify(jobsFor(all4, at)));
+  try {
+    await ownWords(all4, at, log2);
+  } catch (e) {
+    log2(`Own words: ${e.message}`);
+  }
+  for (const s2 of edition.stories) {
+    const was = state.briefs[s2.id], on = (x) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
+    if (was && was.story.headline !== s2.headline && on(was.story).slice(0, 10) !== on(s2).slice(0, 10)) {
+      const id = hash(`${s2.id} ${on(was.story).slice(0, 10)}`);
+      state.briefs[id] = { ...was, story: { ...was.story, id } };
+    }
+    state.briefs[s2.id] = { story: s2, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+  }
+  edition.day = dayRecap(edition.stories, at);
+  edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b3) => b3.story)]), at);
 }
 function everyCountry(lands, stories, state, at, gone, log3) {
   const isNew = teller(), last = state.lands ??= {}, when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt), late = (s2) => at - when2(s2) > 120 * HOUR10;
@@ -74809,7 +74982,7 @@ function everyCountry(lands, stories, state, at, gone, log3) {
 function report(edition, feeds) {
   const say = (t2) => console.log(`  ${calm3(t2)}`);
   const cut3 = (t2, n2 = 170) => t2.length > n2 ? `${t2.slice(0, n2)}...` : t2;
-  const tell = (s2) => {
+  const tell2 = (s2) => {
     const k2 = s2.known;
     const days = Math.round((settings.now() - Date.parse(s2.updatedAt ?? s2.publishedAt)) / 864e5);
     say(`- [${s2.topic}] ${s2.countries.join(" ") || "no country"} | ${s2.headline}${days > 4 ? ` (${days} days old)` : ""}`);
@@ -74823,14 +74996,14 @@ function report(edition, feeds) {
     for (const x of (s2.whys ?? []).slice(1)) say(`  why that: ${x.text} (${x.by ?? ""})`);
   };
   console.log("::group::What every story says");
-  edition.stories.forEach(tell);
+  edition.stories.forEach(tell2);
   console.log("::endgroup::");
   console.log("::group::The top story of every other country");
-  [...edition.lands ?? []].sort((a, b3) => String(partOf(a)).localeCompare(String(partOf(b3)))).forEach(tell);
+  [...edition.lands ?? []].sort((a, b3) => String(partOf(a)).localeCompare(String(partOf(b3)))).forEach(tell2);
   console.log("::endgroup::");
   console.log("::group::The good news");
   (edition.good ?? []).forEach((s2) => {
-    tell(s2);
+    tell2(s2);
     say(`  from: ${s2.sources.map((x) => x.outlet).join(", ")}${s2.picture ? "" : ", no picture"}`);
   });
   console.log("::endgroup::");
@@ -74904,42 +75077,41 @@ async function publish(edition, state, reports2, at, lands, towns, homes, sites)
   const { out: out3 } = settings;
   rmSync3(out3, { recursive: true, force: true });
   mkdirSync4(out3, { recursive: true });
-  const put = (name, text4) => writeFileSync6(join8(out3, name), text4);
+  const put2 = (name, text4) => writeFileSync6(join10(out3, name), text4);
   const { files, stories } = await copyPictures(edition.stories, log2);
-  if (files.size) mkdirSync4(join8(out3, "pictures"), { recursive: true });
-  for (const [name, data] of files) writeFileSync6(join8(out3, "pictures", name), data);
-  put("edition.json", JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s2 }) => s2) }));
-  mkdirSync4(join8(out3, "land"), { recursive: true });
-  for (const [iso, list7] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
-  mkdirSync4(join8(out3, "own"), { recursive: true });
-  for (const [code, list7] of homes) if (list7.length) put(`own/${code}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
-  mkdirSync4(join8(out3, "site"), { recursive: true });
-  for (const [id, text4] of sites.files) put(`site/${id}.json`, text4);
-  put("sites.json", JSON.stringify({ at: edition.generatedAt, list: sites.index }));
-  mkdirSync4(join8(out3, "near"), { recursive: true });
-  for (const [id, text4] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text4);
-  put("big.json", JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
+  if (files.size) mkdirSync4(join10(out3, "pictures"), { recursive: true });
+  for (const [name, data] of files) writeFileSync6(join10(out3, "pictures", name), data);
+  put2("edition.json", JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s2 }) => s2) }));
+  mkdirSync4(join10(out3, "land"), { recursive: true });
+  for (const [iso, list7] of lands) if (/^[A-Z]{2}$/.test(iso)) put2(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
+  mkdirSync4(join10(out3, "own"), { recursive: true });
+  for (const [code, list7] of homes) if (list7.length) put2(`own/${code}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
+  mkdirSync4(join10(out3, "site"), { recursive: true });
+  for (const [id, text4] of sites.files) put2(`site/${id}.json`, text4);
+  put2("sites.json", JSON.stringify({ at: edition.generatedAt, list: sites.index }));
+  mkdirSync4(join10(out3, "near"), { recursive: true });
+  for (const [id, text4] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put2(`near/${id}.json`, text4);
+  put2("big.json", JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
   saveState(state, at);
-  put("state.json", JSON.stringify({ ...state, spent: void 0, x: void 0 }));
-  put("health.json", JSON.stringify({ checkedAt: new Date(at).toISOString(), working: reports2.filter((r) => r.ok).length, failing: reports2.filter((r) => !r.ok).length, notes: notes.filter((n2) => !/\$\d/.test(n2)), feeds: reports2.sort((a, b3) => Number(a.ok) - Number(b3.ok) || a.outlet.localeCompare(b3.outlet)) }, null, 1));
-  put("index.html", homePage(edition, existsSync4(settings.web)));
-  put("privacy.html", privacyPage());
-  put("support.html", supportPage(edition));
-  put("404.html", gonePage());
-  put("page.css", pageCss);
-  sharedPages(edition, stories, state, put);
-  writeFileSync6(join8(settings.cache, "pen-jobs.json"), JSON.stringify(edition.mode === "newsroom" ? [] : jobsFor(edition, at)));
-  if (!existsSync4(settings.web)) return;
-  cpSync(settings.web, join8(out3, "app"), { recursive: true });
-  const start2 = join8(out3, "app", "index.html");
+  put2("state.json", JSON.stringify({ ...state, spent: void 0, x: void 0 }));
+  put2("health.json", JSON.stringify({ checkedAt: new Date(at).toISOString(), working: reports2.filter((r) => r.ok).length, failing: reports2.filter((r) => !r.ok).length, notes: notes.filter((n2) => !/\$\d/.test(n2)), feeds: reports2.sort((a, b3) => Number(a.ok) - Number(b3.ok) || a.outlet.localeCompare(b3.outlet)) }, null, 1));
+  put2("index.html", homePage(edition, existsSync5(settings.web)));
+  put2("privacy.html", privacyPage());
+  put2("support.html", supportPage(edition));
+  put2("404.html", gonePage());
+  put2("page.css", pageCss);
+  sharedPages(edition, stories, state, put2);
+  if (!existsSync5(settings.web)) return;
+  cpSync(settings.web, join10(out3, "app"), { recursive: true });
+  const start2 = join10(out3, "app", "index.html");
   writeFileSync6(start2, readFileSync8(start2, "utf8").replace("</head>", () => `${appPreview()}</head>`));
 }
-function sharedPages(edition, stories, state, put) {
-  mkdirSync4(join8(settings.out, "s"), { recursive: true });
-  const ours = edition.mode === "newsroom", now2 = [...stories, ...edition.lands ?? [], ...edition.good ?? []], here = new Set(now2.map((s2) => s2.id)), done = /* @__PURE__ */ new Set();
+function sharedPages(edition, stories, state, put2) {
+  mkdirSync4(join10(settings.out, "s"), { recursive: true });
+  const now2 = [...stories, ...edition.lands ?? [], ...edition.good ?? []], here = new Set(now2.map((s2) => s2.id)), done = /* @__PURE__ */ new Set();
   const add2 = (id, make) => {
     if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try {
-      put(`s/${id}.html`, make());
+      put2(`s/${id}.html`, make());
       done.add(id);
     } catch (e) {
       log2(`Page for ${id}: ${e.message}`);
@@ -74956,8 +75128,8 @@ function sharedPages(edition, stories, state, put) {
     const best = [...n2].sort((a, b3) => b3[1] - a[1])[0];
     return best && best[1] * 3 >= s2.sources.length ? best[0] : void 0;
   };
-  for (const s2 of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b3) => b3.story)]) add2(s2.id, () => storyPage(s2, today(s2), ours));
-  for (const o of edition.opinions) add2(o.id, () => viewPage(o, ours));
+  for (const s2 of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b3) => b3.story)]) add2(s2.id, () => storyPage(s2, today(s2), edition.mode === "newsroom"));
+  for (const o of edition.opinions) add2(o.id, () => viewPage(o, edition.mode === "newsroom"));
   log2(`Pages for shared stories: ${done.size}`);
 }
 function showData({ edition, ...docs }) {

@@ -87,7 +87,7 @@ jobs:
     needs: ready
     if: needs.ready.outputs.go == 'yes'
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 130
     permissions:
       contents: read
     steps:
@@ -132,11 +132,28 @@ jobs:
             { curl -fsSL --retry 3 -o model.onnx "$from/onnx/model_quantized.onnx" && curl -fsSL --retry 3 -o tokenizer.json "$from/tokenizer.json" && real; } || { rm -rf ~/keyline-meaning; exit 1; }
           fi
 
+      # A small free model tells every story in our own words, out of the text of its paper, and another one checks each sentence. Both run right
+      # here, the writer as a user of its own that cannot reach the internet. If any of this fails, the stories keep the words of their papers.
+      - name: Get the writer
+        if: ${{ vars.PEN != 'off' }}
+        continue-on-error: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
+        with:
+          path: ~/keyline-writer
+          key: writer-gemma-4-e4b-modernbert-nli
+
+      - name: Download the writer the first time, check it every time, and start it
+        if: ${{ vars.PEN != 'off' }}
+        continue-on-error: true
+        run: bash newsroom/pen.sh
+
       - name: Read, choose, write and check
-        timeout-minutes: 35
+        timeout-minutes: 90
         run: node newsroom/newsroom.mjs
         # All of these are optional: Settings, Secrets and variables, Actions. What each one does is in newsroom/src/settings.ts.
         env:
+          PEN_URL: ${{ vars.PEN != 'off' && 'http://127.0.0.1:8088' || '' }}
+          PEN_MINUTES: ${{ vars.PEN_MINUTES }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           WRITER_MODEL: ${{ vars.WRITER_MODEL }}
@@ -150,6 +167,11 @@ jobs:
           EARTH: ${{ vars.EARTH }}
           LOCAL_SITES: ${{ vars.LOCAL_SITES }}
           SHOW_DATA: ${{ inputs.try }}
+
+      - name: Let the writer go
+        if: ${{ !cancelled() && vars.PEN != 'off' }}
+        continue-on-error: true
+        run: sudo pkill -u writer || true
 
       # The voices for "Read aloud". They are free and run right here. If any of this fails, the edition still goes out and phones read with their own voice.
       - name: Get the voices

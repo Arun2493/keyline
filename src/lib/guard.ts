@@ -33,7 +33,7 @@ function story(s: Story): Story | undefined {
     sources: list<SourceRef>(s.sources, (r) => is(r.outlet) && !!webLink(r.url)),
     outlets: number(s.outlets, 1), nations: number(s.nations, 1), updatedAt: day(s.updatedAt) ? s.updatedAt : undefined,
     picture: pictureOf(s.picture),
-    known: knownOf(s.known),
+    known: knownOf(s.known), ours: s.ours === true ? true : undefined,
     ws: wsOf(s.ws),
     whys: s.whys ? list<Line>(s.whys, (x) => !!lineOf(x)).map((x) => lineOf(x)!).slice(0, 5) : undefined,
     voice: s.voice && is(s.voice.at) && Array.isArray(s.voice.by) ? s.voice : undefined,

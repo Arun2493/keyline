@@ -29,6 +29,10 @@ export const settings = {
   xToken: env.X_BEARER_TOKEN || '',
   xStoriesADay: num(env.X_STORIES_A_DAY, 4),
   hasWriter: !!env.ANTHROPIC_API_KEY,
+  /** Where the small free writer answers, when it runs on this computer. See pen.ts. */
+  writer: (env.PEN_URL || '').replace(/\/+$/, ''),
+  /** How long it may write. */
+  penMinutes: num(env.PEN_MINUTES, 40),
   /** Only in a trial run: writes the data into the log. */
   show: env.SHOW_DATA === 'true',
   sources: env.SOURCES_FILE || 'newsroom/sources.json',
@@ -38,6 +42,8 @@ export const settings = {
   web: 'newsroom/web',
   /** Where the small model lies that tells what a text is about. */
   meaning: env.MEANING_DIR || `${env.HOME}/keyline-meaning`,
+  /** Where the small model lies that tells whether a text says what a sentence says. See agrees.ts. */
+  agree: env.AGREE_DIR || `${env.HOME}/keyline-writer`,
   /** Storms, floods, fires and more from GDACS, NASA and USGS, for the page "Earth now". */
   earth: env.EARTH !== 'off',
   /** A word, a fact and the history of the day. */
