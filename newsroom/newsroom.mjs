@@ -49544,7 +49544,8 @@ function fresh2(text4, headline, least2) {
   const list7 = split(text4), rest = list7.length > 1 && near3(headline, list7[0]) > 0.85 && near3(list7[0], headline) > 0.7 ? list7.slice(1).join(" ") : "";
   return rest.length >= least2 ? rest : text4;
 }
-var STOCK = /publicad[oa] originalmente|apareci[óo] primero|originally (?:published|appeared)|est apparu en premier|haga clic|haz clic|clique aqui|cliquez ici|hier klicken|klik di sini|читайте также|подпис(?:ыв|ат)|(?:यहां|यहाँ) क्लिक|اضغط هنا|اقرأ أيضا|এখানে ক্লিক|ഇവിടെ ക്ലിക്ക്|இங்கே கிளிக்|ఇక్కడ క్లిక్/iu;
+var STOCK = /(?:continuar|seguir|sigue) leyendo|leer m[áa]s|lire (?:la suite|aussi|plus)|weiterlesen|mehr lesen|leia (?:mais|tamb[ée]m)|baca (?:juga|selengkapnya)|читать (?:далее|также)|publicad[oa] originalmente|apareci[óo] primero|originally (?:published|appeared)|est apparu en premier|haga clic|haz clic|clique aqui|cliquez ici|hier klicken|klik di sini|читайте также|подпис(?:ыв|ат)|(?:यहां|यहाँ) क्लिक|اضغط هنا|اقرأ أيضا|এখানে ক্লিক|ഇവിടെ ക്ലിക്ക്|இங்கே கிளிக்|ఇక్కడ క్లిక్/iu;
+var LEANS = /^(?:es[oae]s?|est[aeo]s?|él|ella|ellos|añadió|agregó|además|también|sin embargo|asimismo|por su parte|il|elle|ils|elles|ces|cette|ce|cela|mais|aussi|er|sie|es|diese[rsmn]?|das|damit|auch|dabei|zudem|ele|ela|eles|ess[ea]s?|isso|também|além|он|она|они|это|эти|также|кроме|ia|dia|mereka|hal ini|ini|itu|selain itu|namun|वह|वे|उन्होंने|इस|इन|यह|ये|इसके|उनके|उसने|وأضاف|وأضافت|كما|هذا|هذه|وقال|وقالت|وذلك|তিনি|তারা|এই|এটি|এর|এ|அவர்|அவர்கள்|இது|இந்த|இதில்|ఆయన|ఆమె|వారు|ఇది|ఈ|ఇందులో|അദ്ദേഹം|അവർ|അവർക്ക്|ഇത്|ഈ|ഇതിന്|ഇതിൽ|ഇതോടെ)(?=[\s,])/iu;
 function storyOf(all4, code, homes) {
   const c2 = { ...all4, docs: all4.docs.filter((d) => ownLetters(d.title, code) && ownLetters(d.summary.slice(0, 300), code)) };
   if (!c2.docs.length) return null;
@@ -49553,12 +49554,18 @@ function storyOf(all4, code, homes) {
   const docs = [...c2.docs].sort((a, b3) => good(b3) - good(a)), lead = docs[0], headline = headOf3(lead), summary2 = fresh2(long2(lead), headline, least2);
   if (summary2.length < least2 || near3(headline, summary2) > 0.95 || headline.length < 12) return null;
   const seen = /* @__PURE__ */ new Set(), sources = docs.filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 12);
+  const front = new Set(roots2(`${headline} ${summary2}`, code)), known3 = (t2) => {
+    const r = roots2(t2, code);
+    return r.filter((w) => front.has(w)).length / (r.length || 1);
+  };
   const points2 = [], had = [headline, summary2];
   for (const d of sources.slice(1)) {
-    const list7 = split(clean(d.summary)), s2 = (list7[0] ?? "").replace(/(?<=[\p{L}\p{M}\d)%])$/u, SPACELESS2.test(code) ? "\u3002" : /^(hi|bn)$/.test(code) ? "\u0964" : ".");
-    if (points2.length > 2 || STOCK.test(s2) || s2.length < least2 || s2.length > 240 || /…$/.test(s2) || had.some((x) => near3(x, s2) > 0.6)) continue;
+    if (points2.length > 2) break;
+    const s2 = split(clean(d.summary)).slice(0, 3).map((x) => x.replace(/(?<=[\p{L}\p{M}\d)%])$/u, SPACELESS2.test(code) ? "\u3002" : /^(hi|bn)$/.test(code) ? "\u0964" : ".")).find((x, i3) => !(STOCK.test(x) || new RegExp("^\\p{Ll}", "u").test(x) || (x.match(/["“”«»„]/g)?.length ?? 0) % 2 > 0 || LEANS.test(x) || i3 > 0 && /^\d/.test(x) || x.length < least2 || x.length > 240 || /…$/.test(x) || had.some((y) => near3(y, x) > 0.6) || known3(x) > 0.58));
+    if (!s2) continue;
     points2.push(`${d.outlet}: ${s2}`);
     had.push(s2);
+    for (const w of roots2(s2, code)) front.add(w);
   }
   const votes = /* @__PURE__ */ new Map();
   for (const d of docs) {
@@ -73928,9 +73935,9 @@ var HOW = [
   // What was signed and how they voted is how a law came about. "Launched a manhunt" and "carried out an exchange" say nothing about the way.
   [/\b(vote of \d|voted \d+|(?:in )?an? \d+[- ](?:to[- ])?\d+ vote|\d+ (votes )?to \d+|signed (an?|the) (\w+ ){0,3}(order|proclamation|decree|bill|law|directive|memo\w*|deal|agreement)|crashed (into|when|after)|broke (out|in) when|struck when|happened when|began when|started when)\b/i, 1.8]
 ];
-var LEANS = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
+var LEANS2 = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
 var way = (s2) => points(s2.replace(new RegExp("\\b(?:via|through) (?:the |a |an )?(?=\\p{Lu})", "gu"), "in "), HOW);
-var howsIn = (list7) => list7.filter((p4) => p4.outlet !== "Wikipedia" && !LEANS.test(p4.s) && wordCount(p4.s) <= 34).map((p4) => ({ p: p4, n: way(p4.s) })).filter((x) => x.n > 1.5).sort((a, b3) => b3.n - a.n).slice(0, 14).map((x) => x.p);
+var howsIn = (list7) => list7.filter((p4) => p4.outlet !== "Wikipedia" && !LEANS2.test(p4.s) && wordCount(p4.s) <= 34).map((p4) => ({ p: p4, n: way(p4.s) })).filter((x) => x.n > 1.5).sort((a, b3) => b3.n - a.n).slice(0, 14).map((x) => x.p);
 var UP2 = /\b(?:ris(?:es?|ing)|rose|higher|increas\w+|soar\w*|surg\w+|jump\w*|climb\w*|gains?|grow(?:s|th)?)\b/i;
 var DOWN2 = /\b(?:falls?|fell|falling|drop\w*|lower\w*|decreas\w+|plung\w+|slump\w*|declin\w+|shrink\w*|sinks?)\b/i;
 var opposite = (a, b3) => UP2.test(a) && !DOWN2.test(a) && DOWN2.test(b3) && !UP2.test(b3) || DOWN2.test(a) && !UP2.test(a) && UP2.test(b3) && !DOWN2.test(b3);

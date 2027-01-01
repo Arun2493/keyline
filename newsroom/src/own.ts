@@ -3,7 +3,7 @@ import { COUNTRIES, countryName } from '../../src/lib/geo';
 import { HOMES } from '../../src/lib/lang';
 import { hash } from '../../src/lib/text';
 import type { Story, Topic } from '../../src/types';
-import { comparer, Told, toldBy, where } from './alike';
+import { comparer, roots, Told, toldBy, where } from './alike';
 import type { Article } from './read';
 
 /**
@@ -152,7 +152,9 @@ function fresh(text: string, headline: string, least: number): string {
   return rest.length >= least ? rest : text;
 }
 /** What papers put under many of their texts. */
-const STOCK = /publicad[oa] originalmente|apareci[óo] primero|originally (?:published|appeared)|est apparu en premier|haga clic|haz clic|clique aqui|cliquez ici|hier klicken|klik di sini|читайте также|подпис(?:ыв|ат)|(?:यहां|यहाँ) क्लिक|اضغط هنا|اقرأ أيضا|এখানে ক্লিক|ഇവിടെ ക്ലിക്ക്|இங்கே கிளிக்|ఇక్కడ క్లిక్/iu;
+const STOCK = /(?:continuar|seguir|sigue) leyendo|leer m[áa]s|lire (?:la suite|aussi|plus)|weiterlesen|mehr lesen|leia (?:mais|tamb[ée]m)|baca (?:juga|selengkapnya)|читать (?:далее|также)|publicad[oa] originalmente|apareci[óo] primero|originally (?:published|appeared)|est apparu en premier|haga clic|haz clic|clique aqui|cliquez ici|hier klicken|klik di sini|читайте также|подпис(?:ыв|ат)|(?:यहां|यहाँ) क्लिक|اضغط هنا|اقرأ أيضا|এখানে ক্লিক|ഇവിടെ ക്ലിക്ക്|இங்கே கிளிக்|ఇక్కడ క్లిక్/iu;
+/** "He added that ..." only makes sense after the sentence before it. */
+const LEANS = /^(?:es[oae]s?|est[aeo]s?|él|ella|ellos|añadió|agregó|además|también|sin embargo|asimismo|por su parte|il|elle|ils|elles|ces|cette|ce|cela|mais|aussi|er|sie|es|diese[rsmn]?|das|damit|auch|dabei|zudem|ele|ela|eles|ess[ea]s?|isso|também|além|он|она|они|это|эти|также|кроме|ia|dia|mereka|hal ini|ini|itu|selain itu|namun|वह|वे|उन्होंने|इस|इन|यह|ये|इसके|उनके|उसने|وأضاف|وأضافت|كما|هذا|هذه|وقال|وقالت|وذلك|তিনি|তারা|এই|এটি|এর|এ|அவர்|அவர்கள்|இது|இந்த|இதில்|ఆయన|ఆమె|వారు|ఇది|ఈ|ఇందులో|അദ്ദേഹം|അവർ|അവർക്ക്|ഇത്|ഈ|ഇതിന്|ഇതിൽ|ഇതോടെ)(?=[\s,])/iu;
 function storyOf(all: Cluster, code: string, homes: string[]): Story | null {
   const c = { ...all, docs: all.docs.filter((d) => ownLetters(d.title, code) && ownLetters(d.summary.slice(0, 300), code)) };
   if (!c.docs.length) return null;
@@ -163,12 +165,17 @@ function storyOf(all: Cluster, code: string, homes: string[]): Story | null {
   if (summary.length < least || near(headline, summary) > 0.95 || headline.length < 12) return null;
   const seen = new Set<string>(), sources = docs.filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 12);
   // What the other papers add, each in one sentence.
+  // How much of a sentence the headline and the text together have said already. Half of it may be new in words and not in sense.
+  const front = new Set(roots(`${headline} ${summary}`, code)), known = (t: string) => { const r = roots(t, code); return r.filter((w) => front.has(w)).length / (r.length || 1); };
   const points: string[] = [], had = [headline, summary];
   for (const d of sources.slice(1)) {
-    const list = split(clean(d.summary)), s = (list[0] ?? '').replace(/(?<=[\p{L}\p{M}\d)%])$/u, SPACELESS.test(code) ? '。' : /^(hi|bn)$/.test(code) ? '।' : '.');
-    if (points.length > 2 || STOCK.test(s) || s.length < least || s.length > 240 || /…$/.test(s) || had.some((x) => near(x, s) > 0.6)) continue;
+    if (points.length > 2) break;
+    // The first sentence mostly tells the news once more. Then the next one may add something.
+    const s = split(clean(d.summary)).slice(0, 3).map((x) => x.replace(/(?<=[\p{L}\p{M}\d)%])$/u, SPACELESS.test(code) ? '。' : /^(hi|bn)$/.test(code) ? '।' : '.')).find((x, i) => !(STOCK.test(x) || /^\p{Ll}/u.test(x) || (x.match(/["“”«»„]/g)?.length ?? 0) % 2 > 0 || LEANS.test(x) || (i > 0 && /^\d/.test(x)) || x.length < least || x.length > 240 || /…$/.test(x) || had.some((y) => near(y, x) > 0.6) || known(x) > 0.58));
+    if (!s) continue;
     points.push(`${d.outlet}: ${s}`);
     had.push(s);
+    for (const w of roots(s, code)) front.add(w);
   }
   const votes = new Map<string, number>();
   for (const d of docs) { const t = partOf(d.url) ?? (d.topic !== 'world' ? d.topic : undefined); if (t) votes.set(t, (votes.get(t) ?? 0) + 1); }
