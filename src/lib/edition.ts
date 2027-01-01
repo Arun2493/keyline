@@ -123,7 +123,7 @@ async function run(force: boolean) {
   if (e === 'same') st.set({ load: 'ready', checkedAt: at });
   else if (e) {
     const words = await wordsFor(e);
-    // The words of the reader's language did not come with it. The news of an hour ago in that language is better than new headlines in English.
+    // The words of the reader's language did not come with it. The news from before in that language is better than new headlines in English.
     if (!words && st.full) { await AsyncStorage.removeItem('keyline-etag').catch(() => {}); return st.set({ load: 'ready' }); }
     const before = new Set((st.full ?? st.edition)?.stories.map((s) => s.id));
     const fresh = before.size ? pureEdition(e).stories.filter((s) => !before.has(s.id)).map((s) => s.id) : [];

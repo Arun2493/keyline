@@ -10,7 +10,7 @@ export const PUBLISHER_NAME = own.publisher;
 /** Where your newsroom puts the edition online, for example https://yourname.github.io/keyline */
 export const SITE_URL = own.site.replace(/\/+$/, '');
 
-/** The edition your newsroom writes every hour. Until site.json has your address, the app reads the outlets in src/lib/sources.ts by itself. */
+/** The edition your newsroom writes every three hours. Until site.json has your address, the app reads the outlets in src/lib/sources.ts by itself. */
 export const EDITION_URL = process.env.EXPO_PUBLIC_EDITION_URL ?? (/YOURNAME/i.test(SITE_URL) ? '' : `${SITE_URL}/edition.json`);
 
 /**

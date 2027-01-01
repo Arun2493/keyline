@@ -32,9 +32,8 @@ def pairs(name, short, pick):
 
 pairs('cross-encoder/nli-deberta-v3-base', 'nli', lambda p, l: float(p[l['entailment']]))
 pairs('tasksource/ModernBERT-base-nli', 'mbert', lambda p, l: float(p[l['entailment']]))
-pairs('lytang/MiniCheck-RoBERTa-Large', 'mini', lambda p, l: float(p[1]))
 
-for name, short in (('KRLabsOrg/lettucedect-base-modernbert-en-v1', 'lettuce'), ('KRLabsOrg/lettucedect-large-modernbert-en-v1', 'lettuceL')):
+for name, short in (('KRLabsOrg/lettucedect-large-modernbert-en-v1', 'lettuceL'),):
     began = time.time()
     try:
         tok, model = AutoTokenizer.from_pretrained(name), AutoModelForTokenClassification.from_pretrained(name).eval()
@@ -58,9 +57,13 @@ for name, short in (('KRLabsOrg/lettucedect-base-modernbert-en-v1', 'lettuce'), 
         print(f'{short} = {name}: {type(e).__name__} {str(e)[:200]}')
 
 print('\n1 means: this stands in the reports. 0 means: it does not.')
-last = None
+last, n = None, 0
 for (s, _, claim), m in zip(rows, marks):
     if s is not last:
-        print('\n#', s['headline'])
-        last = s
+        print('\n#', s['headline'], '\n  PAPER |', ' | '.join(f"{r['title']} | {r['text']}" for r in s['reports'][:1]))
+        last, n = s, 0
+    for k in ('sure', 'fresh'):
+        if n < len(s.get(k, [])) and s[k][n] is not None:
+            m[k] = s[k][n]
+    n += 1
     print('  ', ' '.join(f'{k} {v:.2f}' for k, v in m.items()), '|', claim)

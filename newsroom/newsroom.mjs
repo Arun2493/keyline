@@ -2990,11 +2990,11 @@ function traceHeaderNames() {
 }
 function takeTraceHeaders(headers2) {
   const names2 = traceHeaderNames();
-  const taken = Array.from(headers2.entries()).filter(([name]) => names2.has(name));
-  for (const [name] of taken) {
+  const taken2 = Array.from(headers2.entries()).filter(([name]) => names2.has(name));
+  for (const [name] of taken2) {
     headers2.delete(name);
   }
-  return taken;
+  return taken2;
 }
 function withoutTraceHeaders(middleware) {
   return (request, next2, ctx) => {
@@ -16254,7 +16254,7 @@ var init_ResumedTurn = __esm({
           if (resumptionToken(message) === void 0 || this.resumes >= maxResumes)
             return false;
           const stopReason = message.stop_reason;
-          const taken = (_a2 = __classPrivateFieldGet(this, _ResumedTurn_resumesTaken, "f"))[stopReason] ?? (_a2[stopReason] = 0);
+          const taken2 = (_a2 = __classPrivateFieldGet(this, _ResumedTurn_resumesTaken, "f"))[stopReason] ?? (_a2[stopReason] = 0);
           const context3 = {
             message,
             request: __classPrivateFieldGet(this, _ResumedTurn_request, "f"),
@@ -16264,7 +16264,7 @@ var init_ResumedTurn = __esm({
           continuedCalls.add(__classPrivateFieldGet(this, _ResumedTurn_request, "f"));
           if (shouldResume && !await shouldResume(context3))
             return false;
-          __classPrivateFieldGet(this, _ResumedTurn_resumesTaken, "f")[stopReason] = taken + 1;
+          __classPrivateFieldGet(this, _ResumedTurn_resumesTaken, "f")[stopReason] = taken2 + 1;
           return true;
         }
         /** The body of the request that resumes a turn started with `body`. */
@@ -30441,7 +30441,7 @@ var init_BetaToolRunner = __esm({
         const built = buildHeaders([__classPrivateFieldGet(this, _BetaToolRunner_helperHeader, "f"), headers2]);
         return {
           ...__classPrivateFieldGet(this, _BetaToolRunner_options, "f"),
-          resolveHeaders: (own2 = headers2) => own2 === headers2 ? built : buildHeaders([__classPrivateFieldGet(this, _BetaToolRunner_helperHeader, "f"), own2])
+          resolveHeaders: (own3 = headers2) => own3 === headers2 ? built : buildHeaders([__classPrivateFieldGet(this, _BetaToolRunner_helperHeader, "f"), own3])
         };
       }, _BetaToolRunner_streamThatStartsTools = function _BetaToolRunner_streamThatStartsTools2(thread) {
         const toolsets = /* @__PURE__ */ new Map();
@@ -40491,10 +40491,10 @@ var HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police
 var AT_HOME = /\b(?:in|across|around|throughout|into|of) the country\b|\bthe country['’]s\b|\bnationwide\b/i;
 var WORLDWIDE = new Set("US GB QA DE FR AE SG HK CH".split(" "));
 var isWorldwide = (iso) => !iso || WORLDWIDE.has(iso);
-var placesOf = (title, body, paper, sure = false) => {
+var placesOf = (title, body, paper, sure2 = false) => {
   const found = placesIn(title, body);
-  const own2 = sure || AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? "");
-  return found.length || !paper || LARGE.has(paper) && !own2 || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+  const own3 = sure2 || AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? "");
+  return found.length || !paper || LARGE.has(paper) && !own3 || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 var bare = (x) => x.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
 var untie = (x) => {
@@ -41485,8 +41485,8 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
   const near4 = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d) >= most * 0.42) : docs;
   const { why, before: before3, facts, points: points2 } = isParty(lead.title) ? { why: void 0, before: void 0, facts: [], points: [] } : explain(near4, lead, text4);
   const known3 = { ...why ? { why } : {}, ...before3 ? { context: [before3] } : {}, ...facts.length ? { facts } : {} };
-  const own2 = placesIn(lead.title, summary2), told = docs.slice(0, 5).map((d) => ({ title: d.title, at: placesIn(d.title) }));
-  const titles = told.filter((x, i3) => !x.at.length || !i3 || x.at.some((iso) => own2.includes(iso) || told.some((y, k2) => k2 !== i3 && y.at.includes(iso)))).map((x) => x.title);
+  const own3 = placesIn(lead.title, summary2), told = docs.slice(0, 5).map((d) => ({ title: d.title, at: placesIn(d.title) }));
+  const titles = told.filter((x, i3) => !x.at.length || !i3 || x.at.some((iso) => own3.includes(iso) || told.some((y, k2) => k2 !== i3 && y.at.includes(iso)))).map((x) => x.title);
   const places3 = placesOf(lead.title, `${summary2} ${titles.join(" ")}`, nations2 === 1 ? lead.country : void 0, outlets > 1 || !!lead.home);
   const votes = /* @__PURE__ */ new Map();
   for (const d of docs) if (d.topic && d.topic !== "world") votes.set(d.topic, (votes.get(d.topic) ?? 0) + 1);
@@ -42012,17 +42012,17 @@ function dayIn(text4, at) {
 function dayRecap(stories, now2) {
   const pool = once(stories.filter((s2) => now2 - when(s2) < DAY2).sort((a, b3) => weight(b3) - weight(a)));
   if (!pool.length) return void 0;
-  const top2 = pool[0], taken = /* @__PURE__ */ new Set([top2.id]);
+  const top2 = pool[0], taken2 = /* @__PURE__ */ new Set([top2.id]);
   const lines = [];
   for (const { key } of REGIONS) {
-    const s2 = pool.find((x) => !taken.has(x.id) && partOf(x) === key) ?? (partOf(top2) === key ? top2 : void 0);
+    const s2 = pool.find((x) => !taken2.has(x.id) && partOf(x) === key) ?? (partOf(top2) === key ? top2 : void 0);
     if (s2) {
-      taken.add(s2.id);
+      taken2.add(s2.id);
       lines.push({ region: key, text: lineOf(s2), storyId: s2.id });
     }
   }
   lines.sort((a, b3) => weight(pool.find((s2) => s2.id === b3.storyId)) - weight(pool.find((s2) => s2.id === a.storyId)));
-  return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : "", lines, numbers: numbersIn(pool, taken) };
+  return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : "", lines, numbers: numbersIn(pool, taken2) };
 }
 function weekRecap(stories, now2) {
   const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
@@ -42126,8 +42126,8 @@ function numbersIn(stories, shown) {
     const f2 = figureIn(`${s2.headline}. ${s2.summary}`, s2.headline.length);
     const again = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
     const rest = f2 && s2.headline.startsWith(f2.value) ? s2.headline.slice(f2.value.length).trim() : s2.headline;
-    const digits = f2 ? /\d[\d,.]*\d|\d/.exec(f2.value)[0] : "", own2 = f2 && !s2.headline.includes(digits) ? sayingOf(s2.summary, digits) : "";
-    if (f2 && (own2 || s2.headline.includes(digits)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own2 || (again && again > 12 ? s2.headline.slice(0, again) : brief(rest, digits)), storyId: s2.id });
+    const digits = f2 ? /\d[\d,.]*\d|\d/.exec(f2.value)[0] : "", own3 = f2 && !s2.headline.includes(digits) ? sayingOf(s2.summary, digits) : "";
+    if (f2 && (own3 || s2.headline.includes(digits)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own3 || (again && again > 12 ? s2.headline.slice(0, again) : brief(rest, digits)), storyId: s2.id });
   }
   return out3;
 }
@@ -42394,8 +42394,8 @@ function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) 
   for (const p4 of pages2) {
     const text4 = firstLines(p4.extract ?? ""), name = nameOf(p4.title), f2 = flat(name);
     if (wordCount(text4) < 9 || wordCount(text4) > 62 || DULL.test(p4.title) || PLAIN.test(sentences(text4)[0] ?? "") || KNOWN.has(f2) || COUNTRY.has(f2) || media.has(f2) || p4.pageprops?.disambiguation !== void 0 || /\bmay (also )?refer to\b/.test(text4)) continue;
-    const t2 = [...new Set(tokens(name))].filter((x) => !/^\d+(st|nd|rd|th)?$/.test(x)), own2 = new Set(t2);
-    const inText = [...new Set(tokens(text4))], beyond = inText.filter((x) => !own2.has(x) && has3(x)).length, news = inText.filter((x) => !shown.has(x)).length;
+    const t2 = [...new Set(tokens(name))].filter((x) => !/^\d+(st|nd|rd|th)?$/.test(x)), own3 = new Set(t2);
+    const inText = [...new Set(tokens(text4))], beyond = inText.filter((x) => !own3.has(x) && has3(x)).length, news = inText.filter((x) => !shown.has(x)).length;
     if (news < 4) continue;
     const years = (p4.title.match(/\b(1[89]|20)\d\d\b/g) ?? []).map(Number), inTime = /\bpresent\b/i.test(p4.title) || years.every((y) => words2.includes(String(y)) || y === year || y === year - 1);
     const names2 = [f2, f2.replace(/ [ivx]+$/, ""), ...(p4.also ?? []).map(flat)].filter((x) => x.length > 3), short = (p4.extract ?? "").slice(0, 260).match(/\b[A-Z]{3,8}\b/g)?.find((x) => !KNOWN.has(x.toLowerCase()) && !/^(US|UK|USA|UAE|EU|UN)$/.test(x) && new RegExp(`\\b${x}\\b`).test(`${s2.headline} ${s2.summary}`));
@@ -42410,10 +42410,10 @@ function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) 
     }
     if (EVENT.test(p4.title) && inTime && t2.length > 1) {
       const missing = t2.filter((x) => !NEUTRAL.has(x) && !has3(x) && !KINDS3.some((k2) => k2.has(x) && about2.some((y) => k2.has(y))));
-      const real = t2.filter((x) => !NEUTRAL.has(x)), sure = real.filter((x) => !KINDS3.some((k2) => k2.has(x)));
+      const real = t2.filter((x) => !NEUTRAL.has(x)), sure2 = real.filter((x) => !KINDS3.some((k2) => k2.has(x)));
       const proper = new Set((name.match(new RegExp("\\p{Lu}[\\p{L}\\p{M}'\u2019]*", "gu")) ?? []).flatMap((w) => tokens(w)));
       const loose = missing.length === 1 && real.length > 3 && !proper.has(missing[0]);
-      if ((!missing.length || loose) && sure.some((x) => capitals.some((y) => kin(x, y))) && beyond >= 1) score = Math.max(score, 2.6 + Math.min(0.6, beyond * 0.08) + Math.min(0.75, sure.length * 0.25) + (years.includes(year) ? 0.3 : 0) - missing.length * 0.5);
+      if ((!missing.length || loose) && sure2.some((x) => capitals.some((y) => kin(x, y))) && beyond >= 1) score = Math.max(score, 2.6 + Math.min(0.6, beyond * 0.08) + Math.min(0.75, sure2.length * 0.25) + (years.includes(year) ? 0.3 : 0) - missing.length * 0.5);
     }
     if (!score) continue;
     good.push({ score: score + (p4.index ? 0.3 / p4.index : 0), page: { title: p4.title, text: text4, url: p4.fullurl ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(p4.title.replace(/ /g, "_"))}` } });
@@ -42665,7 +42665,7 @@ var text = (x) => {
 };
 var nearby = /* @__PURE__ */ new Map();
 async function addBehind(opinions, docs, stories, state, at, log3) {
-  const shelf = shelve(docs.filter((d) => at - d.published < 3 * WEEK)), told = stories.map((s2) => ({ id: s2.id, title: s2.headline, summary: s2.summary, outlet: "", country: "", url: `story:${s2.id}`, published: at, depth: 0 })), own2 = shelve(told);
+  const shelf = shelve(docs.filter((d) => at - d.published < 3 * WEEK)), told = stories.map((s2) => ({ id: s2.id, title: s2.headline, summary: s2.summary, outlet: "", country: "", url: `story:${s2.id}`, published: at, depth: 0 })), own3 = shelve(told);
   const v2 = await meanings([...opinions.map(text), ...shelf.docs.map((k2) => text(k2.d)), ...told.map(text)], log3), n2 = opinions.length;
   const theirs = v2 && new Map([...shelf.docs.map((k2, i3) => [k2.d.url, v2[n2 + i3]]), ...told.map((d, i3) => [d.url, v2[n2 + shelf.docs.length + i3]])]);
   const landsOf2 = (o) => placesIn(o.headline, o.summary);
@@ -42691,7 +42691,7 @@ async function addBehind(opinions, docs, stories, state, at, log3) {
     const ref = (d, text4) => ({ outlet: d.outlet, country: d.country, title: tidyTitle(d.title, d.outlet), url: d.url, ...text4 ? { text: text4 } : {} });
     o.same = same4 && ref(same4);
     o.reads = free.length ? free.slice(0, 4).map((d) => ref(d, firstLines2(d))) : void 0;
-    const s2 = near(o, own2, v2?.[i3], theirs)[0];
+    const s2 = near(o, own3, v2?.[i3], theirs)[0];
     o.story = s2 && s2.score >= 0.66 ? s2.d.id : void 0;
     if (wiki) n22.background++;
     if (free.length) n22.news++;
@@ -43339,8 +43339,8 @@ function checkStory(raw, reports2, dates, last) {
   if (n2 > 92) must.push(`The summary has ${n2} words. Cut it to 75 or fewer.`);
   const wrong = odd2(`${headline}. ${summary2}`);
   if (wrong.length) must.push(`These numbers in the headline or summary are in none of the reports: ${wrong.join(", ")}. Use only numbers from the reports.`);
-  const taken = copied(summary2, reports2);
-  if (taken) must.push(`This part is copied from a report: "${taken}". Say it in your own words.`);
+  const taken2 = copied(summary2, reports2);
+  if (taken2) must.push(`This part is copied from a report: "${taken2}". Say it in your own words.`);
   const points2 = [];
   for (const p4 of (raw.points ?? []).map(tidy).filter(Boolean)) {
     const bad = odd2(p4), copy2 = copied(p4, reports2);
@@ -43391,12 +43391,12 @@ function checkStory(raw, reports2, dates, last) {
     }
   };
 }
-function checkCaption(raw, page3, taken, at) {
+function checkCaption(raw, page3, taken2, at) {
   let t2 = noStop(tidy(raw));
   const n2 = wordCount(t2), now2 = new Date(at).getUTCFullYear();
-  if (n2 < 2 || n2 > 15 || t2.length > 100 || strangeNumbers(t2, `${page3} ${taken ?? ""}`, []).length) t2 = "";
-  if (!taken || taken > now2) return t2 || void 0;
-  if (taken < now2 && !t2.includes(String(taken))) t2 = t2 ? `${t2}, ${taken}` : `Archive photo, ${taken}`;
+  if (n2 < 2 || n2 > 15 || t2.length > 100 || strangeNumbers(t2, `${page3} ${taken2 ?? ""}`, []).length) t2 = "";
+  if (!taken2 || taken2 > now2) return t2 || void 0;
+  if (taken2 < now2 && !t2.includes(String(taken2))) t2 = t2 ? `${t2}, ${taken2}` : `Archive photo, ${taken2}`;
   return t2 || void 0;
 }
 function checkOpinion(raw, piece, dates, last) {
@@ -43407,8 +43407,8 @@ function checkOpinion(raw, piece, dates, last) {
   if (n2 < 20 || n2 > 88) must.push(`The summary has ${n2} words. It needs 35 to 70.`);
   const wrong = strangeNumbers(`${headline}. ${summary2}`, piece, dates);
   if (wrong.length) must.push(`These numbers are not in the piece: ${wrong.join(", ")}.`);
-  const taken = copied(summary2, [piece]);
-  if (taken) must.push(`This part is copied: "${taken}". Say it in your own words.`);
+  const taken2 = copied(summary2, [piece]);
+  if (taken2) must.push(`This part is copied: "${taken2}". Say it in your own words.`);
   if (must.length) return { problems: must };
   const points2 = (raw.points ?? []).map(tidy).filter((p4) => wordCount(p4) >= 4 && wordCount(p4) <= 30 && !strangeNumbers(p4, piece, dates).length && !copied(p4, [piece]));
   const main = tidy(raw.takeaway ?? ""), sound2 = wordCount(main) >= 5 && wordCount(main) <= 32 && !strangeNumbers(main, piece, dates).length && !copied(main, [piece]) && !summary2.includes(main.replace(/[.!]$/, ""));
@@ -43731,15 +43731,15 @@ async function addContext(briefs, claude, state, at, log3, news = []) {
   await inParallel(need, 5, async (b3) => {
     const s2 = b3.story;
     const pages2 = [...new Map((s2.lookup ?? []).map((t2) => known(state, t2)).filter((x) => !!x).map((x) => [x.title, x])).values()];
-    const own2 = [s2.headline, s2.summary, ...s2.points, s2.why, s2.next ?? ""].join(" ");
+    const own3 = [s2.headline, s2.summary, ...s2.points, s2.why, s2.next ?? ""].join(" ");
     const told = b3.articles.map((id) => reports2.get(id)).filter((a) => !!a).slice(0, 6).map((a) => `${a.outlet}: ${a.title}. ${shorten(a.summary, 90)}`);
-    const all4 = [own2, ...pages2.map((p4) => `${p4.title}. ${p4.text}`), ...told];
+    const all4 = [own3, ...pages2.map((p4) => `${p4.title}. ${p4.text}`), ...told];
     const safe2 = (t2) => t2.replace(/</g, "\u2039").replace(/>/g, "\u203A");
     try {
       const { data } = await claude.ask(CONTEXT, [{
         role: "user",
         content: [`<story place="${safe2(s2.place)}">
-${safe2(own2)}
+${safe2(own3)}
 </story>`, ...told.map((t2) => `<report>
 ${safe2(t2)}
 </report>`), ...pages2.map((p4, n2) => `<article n="${n2 + 1}" title="${safe2(p4.title)}">
@@ -44081,8 +44081,8 @@ async function pickEvents(all4, claude, at, log3) {
     return e.cluster;
   }).sort((a, b3) => b3.score - a.score), want, (c2) => topicOf(byCluster.get(c2)), (c2) => place(byCluster.get(c2))).map((c2) => byCluster.get(c2)));
 }
-async function pickShow(events2, taken, claude, at, log3) {
-  const want = settings.entertainment, has3 = new Set(taken.flatMap((e) => e.all.map((a) => a.id)));
+async function pickShow(events2, taken2, claude, at, log3) {
+  const want = settings.entertainment, has3 = new Set(taken2.flatMap((e) => e.all.map((a) => a.id)));
   const list7 = events2.filter((e) => topicOf(e) === "entertainment" && !e.all.some((a) => has3.has(a.id)) && e.cluster.docs[0].summary.length > 60);
   if (!want || !list7.length) return [];
   const land2 = (e) => place(e) ?? e.all[0].country ?? "";
@@ -48948,14 +48948,14 @@ var rightly = (t2) => t2.replace(SLIP, (w) => {
 function calm2(raw, text4 = "") {
   const title = raw.replace(/<!\[CDATA\[|\]\]>/g, "").trim();
   if (!isLoud(title)) return raw;
-  const prose = text4.replace(new RegExp(`(?:(?:\\p{Lu}[\\p{L}\\p{M}\\p{N}'\u2019&.-]*|\\d[\\d,.]*)[\\s,:;\u201C\u201D"\u2018\u2019]+(?:(?:a|an|the|of|in|on|at|to|for|from|by|with|as|and|or|is)\\s+){0,2}){6,}`, "gu"), ". "), own2 = /* @__PURE__ */ new Map();
+  const prose = text4.replace(new RegExp(`(?:(?:\\p{Lu}[\\p{L}\\p{M}\\p{N}'\u2019&.-]*|\\d[\\d,.]*)[\\s,:;\u201C\u201D"\u2018\u2019]+(?:(?:a|an|the|of|in|on|at|to|for|from|by|with|as|and|or|is)\\s+){0,2}){6,}`, "gu"), ". "), own3 = /* @__PURE__ */ new Map();
   if (!isLoud(prose)) for (const m3 of prose.matchAll(new RegExp(`(^|\\p{Ll}\\s["\u201C\u2018]|[.!?:;"\u201C\u201D\u2018(\u2013\u2014|\u2026\\n\u2022]\\s*|\\s)(\\p{L}[\\p{L}\\p{M}\\p{N}'\u2019&-]*)`, "gu"))) {
     const k2 = plain3(m3[2]);
-    if (new RegExp("^\\p{Ll}", "u").test(m3[2])) own2.set(k2, "small");
-    else if (new RegExp('^\\s$|^\\p{Ll}\\s["\u201C\u2018]$', "u").test(m3[1]) && !own2.has(k2)) {
+    if (new RegExp("^\\p{Ll}", "u").test(m3[2])) own3.set(k2, "small");
+    else if (new RegExp('^\\s$|^\\p{Ll}\\s["\u201C\u2018]$', "u").test(m3[1]) && !own3.has(k2)) {
       const at = m3.index + m3[1].length, next2 = new RegExp("^\\s(\\p{Lu}[\\p{L}\\p{M}\u2019'-]*)", "u").exec(prose.slice(at + m3[2].length))?.[1], last2 = new RegExp("(\\p{Lu}[\\p{L}\\p{M}\u2019'-]*)\\s$", "u").exec(prose.slice(0, at))?.[1];
       if ((next2 || last2) && (roots(k2).some((x) => SMALL2.has(x)) || BOTH.has(k2)) && ![next2 && `${m3[2]} ${next2}`, last2 && `${last2} ${m3[2]}`].some((x) => x && title.toLowerCase().includes(x.toLowerCase()))) continue;
-      own2.set(k2, "name");
+      own3.set(k2, "name");
     }
   }
   const parts4 = [...title.matchAll(new RegExp("\\p{L}[\\p{L}\\p{M}\\p{N}'\u2019&.-]*", "gu"))].map((m3) => {
@@ -48989,7 +48989,7 @@ function calm2(raw, text4 = "") {
     return end2 < 0 ? 0 : parts4[i3].at + end2;
   };
   const kindOf2 = (k2) => {
-    if (own2.has(k2)) return own2.get(k2);
+    if (own3.has(k2)) return own3.get(k2);
     if (NAMES2.has(k2)) return "name";
     if (LITTLE.has(k2) || roots(k2).some((x) => SMALL2.has(x)) || BOTH.has(k2)) return "small";
     return MAYBE2.has(k2) ? "maybe" : roots(k2).some((x) => RARE2.has(x)) || WORDY.test(k2) ? "rare" : "name";
@@ -49005,10 +49005,10 @@ function calm2(raw, text4 = "") {
     if (!cap || kind === "keep" || kind === "name") return true;
     if (/^(?:may|march|august)$/.test(k2) && (/^\s\d/.test(title.slice(parts4[i3].at + w.length)) || /\b(?:in|on|since|until|by|from|of|last|next|early|late|mid|before|after|this)\s$/i.test(title.slice(0, parts4[i3].at)))) return true;
     const does = /^(?:grant|chase|mark|will|bill|hope|drew|sue|rob|pat|ford|wade|norm)$/.test(k2) && i3 > 0 && beside2(i3 - 1) && !LITTLE.has(parts4[i3 - 1].k);
-    if (FIRST2.has(k2) && !does && next2 && !its && own2.get(k2) !== "small" && kinds[i3 + 1] === "name" && !placesIn(parts4[i3 + 1].w).length) return true;
+    if (FIRST2.has(k2) && !does && next2 && !its && own3.get(k2) !== "small" && kinds[i3 + 1] === "name" && !placesIn(parts4[i3 + 1].w).length) return true;
     if (LITTLE.has(k2)) return false;
     if (ROLE.has(k2) && next2 && !its && (kinds[i3 + 1] === "name" || GIVEN.has(parts4[i3 + 1].k))) return true;
-    if (own2.get(k2) === "small") return false;
+    if (own3.get(k2) === "small") return false;
     if (after2 && (FAMILY2.has(k2) || kind === "rare" && !WORDY.test(k2) && !/(?:ed|ing)$/.test(k2))) return true;
     if (after2 && HEAD.has(k2) && (parts4[i3 - 1].w === parts4[i3 - 1].w.toUpperCase() || !placesIn(parts4[i3 - 1].w).length && !GIVEN.has(parts4[i3 - 1].k))) return true;
     if (/^(?:west|south|north|east)$/.test(k2) && parts4[i3 - 1]?.k === "the" && !new RegExp("^\\s\\p{Ll}", "u").test(title.slice(parts4[i3].at + w.length)) && !(next2 && kinds[i3 + 1] !== "keep")) return true;
@@ -49033,7 +49033,7 @@ function calm2(raw, text4 = "") {
       return;
     }
     const bits = w.split("-"), low = bits.map((b3) => b3.length > 1 && !new RegExp(".\\p{Lu}", "u").test(b3) && /^(?:small|rare)$/.test(kindOf2(plain3(b3))));
-    out3 += bits.length > 1 && kinds[i3] === "name" && own2.get(parts4[i3].k) !== "name" ? bits.map((b3, n2) => low[n2] && (n2 || low[1]) || !n2 && BEFORE2.has(b3.toLowerCase()) ? b3.toLowerCase() : b3).join("-") : w;
+    out3 += bits.length > 1 && kinds[i3] === "name" && own3.get(parts4[i3].k) !== "name" ? bits.map((b3, n2) => low[n2] && (n2 || low[1]) || !n2 && BEFORE2.has(b3.toLowerCase()) ? b3.toLowerCase() : b3).join("-") : w;
   });
   return out3 + title.slice(last);
 }
@@ -49337,14 +49337,14 @@ async function readAll(sources, state, at, log3) {
     try {
       const feed = s2.links ? await lookAt(s2, state, at) : parseFeed(await download(s2.url));
       if (!feed.items.length) throw new Error("no articles in it");
-      const says = s2.outlet || outletName(feed.title, s2.url), known3 = s2.outlet ? "" : nameAt(s2.url), own2 = known3 && letters(known3).length > 3 && (letters(says).includes(letters(known3)) || letters(known3).includes(letters(says)) || !/\s/.test(says)) ? known3 : says, taken = !s2.outlet && owner.get(letters(own2));
-      const outlet = paperName(taken && taken !== siteOf(s2.url) ? siteOf(s2.url) : own2, feed.items[0].link || s2.url);
-      const plain6 = s2.kind === "score" || s2.kind === "market", items2 = feed.items.slice(0, plain6 ? 60 : 30);
+      const says = s2.outlet || outletName(feed.title, s2.url), known3 = s2.outlet ? "" : nameAt(s2.url), own3 = known3 && letters(known3).length > 3 && (letters(says).includes(letters(known3)) || letters(known3).includes(letters(says)) || !/\s/.test(says)) ? known3 : says, taken2 = !s2.outlet && owner.get(letters(own3));
+      const outlet = paperName(taken2 && taken2 !== siteOf(s2.url) ? siteOf(s2.url) : own3, feed.items[0].link || s2.url);
+      const plain7 = s2.kind === "score" || s2.kind === "market", items2 = feed.items.slice(0, plain7 ? 60 : 30);
       const sample = items2.slice(0, 12).map((i3) => `${i3.title}. ${i3.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s2.lang);
-      const maxAge = s2.kind === "score" ? 200 : plain6 ? 50 : s2.kind === "fact" || s2.kind === "magazine" || s2.slow ? THREE_WEEKS : s2.kind === "good" ? 12 * 24 : s2.kind ? 7 * 24 : s2.town ? 96 : !s2.country || isLarge(s2.country) ? 40 : 110;
+      const maxAge = s2.kind === "score" ? 200 : plain7 ? 50 : s2.kind === "fact" || s2.kind === "magazine" || s2.slow ? THREE_WEEKS : s2.kind === "good" ? 12 * 24 : s2.kind ? 7 * 24 : s2.town ? 96 : !s2.country || isLarge(s2.country) ? 40 : 110;
       let kept = 0;
-      const feedLang = lang, clean3 = plain6 ? (t2) => t2 : refrains(feed.items.map((i3) => i3.summary)), end2 = plain6 ? (t2) => t2 : unfinished(feed.items.map((i3) => i3.summary)), head = plain6 ? (t2) => t2 : sameEnd(feed.items.map((i3) => i3.title));
+      const feedLang = lang, clean3 = plain7 ? (t2) => t2 : refrains(feed.items.map((i3) => i3.summary)), end2 = plain7 ? (t2) => t2 : unfinished(feed.items.map((i3) => i3.summary)), head = plain7 ? (t2) => t2 : sameEnd(feed.items.map((i3) => i3.title));
       items2.forEach((it, i3) => {
         const lang2 = feedLang === "en" && otherThan(`${it.title}. ${it.summary.slice(0, 400)}`) || feedLang;
         if (s2.kind !== "score" && HOME_ONLY.test(it.link)) return;
@@ -49369,14 +49369,14 @@ async function readAll(sources, state, at, log3) {
             old.depth = i3 / items2.length;
             old.topic = s2.topic;
           }
-          if (plain6) return;
+          if (plain7) return;
           if (s2.topic !== "world" && old.topic === "world") old.topic = s2.topic;
           return;
         }
         const whole2 = end2(it.summary), title = lang2 === "en" ? rightly(onceOnly(head(it.title), outlet)) : onceOnly(head(it.title), outlet), text4 = lang2 === "en" ? rightly(sameCase(noSurname(fromPaper(clean3(whole2), title, outlet), clean3(whole2)), title)) : clean3(whole2);
         const a = {
           id,
-          title: lang2 === "en" && !plain6 ? calm2(spelled(title), text4) : title,
+          title: lang2 === "en" && !plain7 ? calm2(spelled(title), text4) : title,
           summary: text4,
           outlet,
           country: s2.country,
@@ -49601,7 +49601,7 @@ function landsNamed(text4, code) {
     list7 = Object.keys(COUNTRIES).filter((iso) => iso !== "CX").flatMap((iso) => {
       let name = names2?.of(iso) ?? "";
       if (name === iso || name.length < 2) name = "";
-      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "").replace(new RegExp("(?<=\\p{Script=Cyrillic}{4})[\u0430\u044F\u0439\u044C\u044B\u0438\u0435\u043E\u0443]$", "u"), "") : name) : "", edge = own2 && /^(es|pt|fr|de|id|ar)$/.test(code) ? `${own2}${code === "de" ? "s?" : ""}(?!\\p{L})` : own2, all5 = [edge, ALSO[code]?.[iso], more(code, iso), ...hot(iso)].filter(Boolean).join("|");
+      const own3 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "").replace(new RegExp("(?<=\\p{Script=Cyrillic}{4})[\u0430\u044F\u0439\u044C\u044B\u0438\u0435\u043E\u0443]$", "u"), "") : name) : "", edge = own3 && /^(es|pt|fr|de|id|ar)$/.test(code) ? `${own3}${code === "de" ? "s?" : ""}(?!\\p{L})` : own3, all5 = [edge, ALSO[code]?.[iso], more(code, iso), ...hot(iso)].filter(Boolean).join("|");
       return all5 ? [[iso, new RegExp(SPACELESS2.test(code) ? `(?:${all5})` : code === "ar" ? `(?<![\\p{L}\\p{M}])[\u0648\u0641\u0628\u0644\u0643]?(?:${all5})` : `(?<![\\p{L}\\p{M}])(?:${all5})`, "u")]] : [];
     });
     maps.set(code, list7);
@@ -49717,24 +49717,24 @@ function ownNews(articles2, code, at) {
   };
   const soft = (c2) => c2.docs.filter((d) => /^(entertainment|lifestyle|culture)$/.test(partOf3(d.url) ?? d.topic ?? "")).length > c2.docs.length / 2 ? 0.6 : 1;
   const order2 = rank(group(docs), at).map((c2) => ({ c: c2, worth: c2.score * local(c2) * soft(c2) * (c2.outlets > 1 ? 1.5 : shouts(c2.docs[0].title)) })).sort((a, b3) => b3.worth - a.worth);
-  const taken = /* @__PURE__ */ new Set(), { told, same: same4 } = comparer(code, order2.slice(0, 3e3).map(({ c: c2 }) => `${c2.docs[0].title} ${c2.docs[0].summary.slice(0, 200)}`)), had = [];
+  const taken2 = /* @__PURE__ */ new Set(), { told, same: same4 } = comparer(code, order2.slice(0, 3e3).map(({ c: c2 }) => `${c2.docs[0].title} ${c2.docs[0].summary.slice(0, 200)}`)), had = [];
   for (const [room2, most] of [[2, MOST4], [5, 12]]) for (const { c: c2 } of order2) {
     if (out3.length >= most) break;
-    if (taken.has(c2)) continue;
+    if (taken2.has(c2)) continue;
     const s2 = storyOf(c2, code, homes);
     if (!s2) continue;
     const paper = s2.sources[0].outlet, land2 = s2.sources[0].country;
     if (c2.outlets < 2 && (light2.get(s2.topic) ?? 0) >= (LIGHT[s2.topic] ?? MOST4)) continue;
     const t2 = told(s2.headline, toldBy(s2));
     if (had.some((x) => same4(x.t, t2, where(x.at, s2.countries) === "far" ? "far" : ""))) {
-      taken.add(c2);
+      taken2.add(c2);
       continue;
     }
     if (c2.outlets < 2 && ((papers.get(paper) ?? 0) >= room2 || homes.length > 1 && (lands.get(land2) ?? 0) >= 6)) continue;
     papers.set(paper, (papers.get(paper) ?? 0) + 1);
     lands.set(land2, (lands.get(land2) ?? 0) + 1);
     light2.set(s2.topic, (light2.get(s2.topic) ?? 0) + 1);
-    taken.add(c2);
+    taken2.add(c2);
     had.push({ t: t2, at: s2.countries });
     out3.push(s2);
   }
@@ -49861,12 +49861,12 @@ function photoFrom(p4) {
   let credit = (meta("Attribution") || meta("Artist")).replace(/^(photo(graph)?( by)?:?|by|author:?)\s+/i, "").replace(/\s*\(talk.*$/i, "").trim();
   if (!credit || /^unknown/i.test(credit)) credit = "Unknown photographer";
   if (credit.length > 48) credit = `${credit.slice(0, 46).replace(/\s+\S*$/, "")}\u2026`;
-  const taken = +(/\b(1[89]\d\d|20\d\d)\b/.exec(meta("DateTimeOriginal"))?.[1] ?? NaN);
+  const taken2 = +(/\b(1[89]\d\d|20\d\d)\b/.exec(meta("DateTimeOriginal"))?.[1] ?? NaN);
   const url = String(i3.thumburl).replace(/\?.*$/, "");
   return {
     title,
     about: meta("ImageDescription").slice(0, 260),
-    ...taken ? { taken } : {},
+    ...taken2 ? { taken: taken2 } : {},
     look: url.replace(/\/\d+px-/, "/500px-"),
     picture: { url, credit, license: license.replace(/^cc[ -]by/i, "CC BY").replace(/^public domain$/i, "public domain"), link: i3.descriptionurl, focusY: shape3 < 1 ? 0.3 : 0.45 }
   };
@@ -49963,7 +49963,7 @@ async function addPictures(stories, claude, at, log3) {
 async function copyPictures(stories, log3) {
   const dir = join6(settings.cache, "pictures"), files = /* @__PURE__ */ new Map();
   mkdirSync3(dir, { recursive: true });
-  const own2 = !/YOURNAME/i.test(settings.site);
+  const own3 = !/YOURNAME/i.test(settings.site);
   const get = async (name, url) => {
     let data = null;
     try {
@@ -49978,7 +49978,7 @@ async function copyPictures(stories, log3) {
     return !!data;
   };
   const out3 = [...stories];
-  if (own2) await inParallel(stories, 4, async (s2, i3) => {
+  if (own3) await inParallel(stories, 4, async (s2, i3) => {
     const p4 = s2.picture;
     if (!p4?.link || !/wikimedia\.org/.test(p4.link)) return;
     const id = hash(p4.link), big = `${id}.jpg`, small = `${id}-s.jpg`;
@@ -50599,10 +50599,10 @@ var match_debug_default = matchDebug;
 // node_modules/compromise/src/API/debug/hooks-debug.js
 var colorSpec = (doc) => {
   return doc.docs.map((terms, index3) => {
-    const plain6 = terms.map((t2) => t2.pre + t2.text + t2.post).join("").trim();
-    const text4 = dim("'" + plain6 + "'");
+    const plain7 = terms.map((t2) => t2.pre + t2.text + t2.post).join("").trim();
+    const text4 = dim("'" + plain7 + "'");
     const spec = doc.update([[index3]]).out("spec");
-    return text4 + grey(i(spec.slice(plain6.length)));
+    return text4 + grey(i(spec.slice(plain7.length)));
   }).join("\n");
 };
 var hooksDebug = (headings) => (doc, hooks2) => {
@@ -72341,20 +72341,20 @@ async function addPoints(opinions, state, at, log3, reader = readArticles, stori
   for (const o of need) if (pages2.no.has(o.url)) known3[o.id] = { ...known3[o.id], at, rule: RULE2 };
   const work2 = opinions.filter((o) => read2.has(o.id)).map((o) => {
     const first2 = pointIn(o.summary, o.headline), list7 = candidates2(read2.get(o.id), o.headline);
-    const start2 = bare2(read2.get(o.id).slice(0, 3).join(" ")), own2 = !start2.includes(bare2(o.summary).slice(0, 60));
-    return { o, list: list7, first: first2, own: own2 };
+    const start2 = bare2(read2.get(o.id).slice(0, 3).join(" ")), own3 = !start2.includes(bare2(o.summary).slice(0, 60));
+    return { o, list: list7, first: first2, own: own3 };
   }).filter((x) => x.list.length > 3);
   const about2 = (o) => `${o.headline}. ${o.summary}`.slice(0, 500);
   const texts = work2.flatMap(({ o, list: list7, first: first2 }) => [about2(o), cleanStart(o.takeaway ?? first2), ...list7.map((c2) => c2.text)]);
   const by = new Map(stories.map((s2) => [s2.id, s2])), others = opinions.map((o) => ({ o, list: reportsOn(o, by) })).filter((x) => x.list.length);
   const v2 = await meanings([...texts, ...others.flatMap(({ o, list: list7 }) => [about2(o), ...list7.map((x) => x.text)])], log3);
   let i3 = 0, quoted = 0;
-  for (const { o, list: list7, first: first2, own: own2 } of work2) {
+  for (const { o, list: list7, first: first2, own: own3 } of work2) {
     const centre = v2?.[i3], mine = v2?.[i3 + 1], theirs = v2?.slice(i3 + 2, i3 + 2 + list7.length);
     i3 += 2 + list7.length;
     if (!v2 || !centre || !mine || !theirs) continue;
     const lead = cleanStart(o.takeaway ?? first2), all4 = [...list7, { text: lead, place: 0.5, whole: claimOf(lead) }], points2 = weigh(all4, [...theirs, mine], centre);
-    points2[points2.length - 1] = o.takeaway ? 9 : (own2 ? 0.5 : 0.3) + (o.kind === "Magazine" ? 0.12 : 0) + claimOf(lead) * 0.17 + (alike2(mine, centre) - 0.7) * 0.2;
+    points2[points2.length - 1] = o.takeaway ? 9 : (own3 ? 0.5 : 0.3) + (o.kind === "Magazine" ? 0.12 : 0) + claimOf(lead) * 0.17 + (alike2(mine, centre) - 0.7) * 0.2;
     const order2 = points2.map((p4, k2) => [p4, k2]).sort((a, b3) => b3[0] - a[0]), best = order2[0][1], isOwn = best === all4.length - 1;
     const means = meansOf(list7, theirs, centre, { text: all4[best].text, v: isOwn ? mine : theirs[best] }, `${o.headline} ${o.summary}`);
     known3[o.id] = { at, rule: RULE2, ...isOwn ? {} : { t: all4[best].text }, ...means ? { m: means } : {} };
@@ -72451,11 +72451,11 @@ function addViewPictures(opinions, docs, state, log3) {
 // newsroom/src/keep.ts
 var MOST5 = 80;
 var LONG3 = 4 * 864e5;
-function keepNames(stories, state, at, taken = /* @__PURE__ */ new Set()) {
+function keepNames(stories, state, at, taken2 = /* @__PURE__ */ new Set()) {
   const names2 = state.names ??= {}, docs = stories.map((s2) => reports.get(s2.id)), when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt);
   for (const s2 of [...Object.values(state.briefs).map((b3) => b3.story), ...Object.values(state.lands ?? {})]) if (!names2[s2.id] && at - when2(s2) < LONG3) names2[s2.id] = { at: Math.min(at, when2(s2)), head: s2.headline, of: [...new Set(s2.sources.map((x) => hash(x.url)))] };
   const mine = stories.map((s2, i3) => [...new Set((docs[i3] ?? s2.sources).map((d) => hash(d.url)))].slice(0, MOST5)), by = /* @__PURE__ */ new Map();
-  for (const [id, n2] of Object.entries(names2)) if (!taken.has(id)) for (const k2 of n2.of) {
+  for (const [id, n2] of Object.entries(names2)) if (!taken2.has(id)) for (const k2 of n2.of) {
     const l = by.get(k2);
     if (l) l.push(id);
     else by.set(k2, [id]);
@@ -72466,16 +72466,16 @@ function keepNames(stories, state, at, taken = /* @__PURE__ */ new Set()) {
     return [...n2].filter(([id, both2]) => both2 * 2 >= Math.min(mine[i3].length, names2[id].of.length) || both2 > 1 && sameNews(s2.headline, names2[id].head)).map(([id, both2]) => ({ i: i3, id, both: both2 }));
   }).sort((a, b3) => b3.both - a.both || names2[b3.id].at - names2[a.id].at || a.i - b3.i);
   const given = /* @__PURE__ */ new Map();
-  for (const { i: i3, id } of pairs3) if (!given.has(i3) && !taken.has(id)) {
+  for (const { i: i3, id } of pairs3) if (!given.has(i3) && !taken2.has(id)) {
     given.set(i3, id);
-    taken.add(id);
+    taken2.add(id);
   }
   stories.forEach((s2, i3) => {
     if (given.has(i3)) return;
     let id = s2.id;
-    while (taken.has(id)) id = hash(`${id} ${at}`);
+    while (taken2.has(id)) id = hash(`${id} ${at}`);
     given.set(i3, id);
-    taken.add(id);
+    taken2.add(id);
   });
   let back = 0;
   for (const s2 of stories) reports.delete(s2.id);
@@ -72575,50 +72575,64 @@ async function makeWeek(state, claude, at, log3, hidden = /* @__PURE__ */ new Se
 import { existsSync as existsSync3, readFileSync as readFileSync7, writeFileSync as writeFileSync5 } from "node:fs";
 var SYSTEM = `You write for a news app. People in every country read it, and many of them are still learning English. So you use short sentences and everyday words.
 
-You get reports about one event from several papers. Tell this news in your own words.
+You get one short news text. Tell the same news in your own words.
 
-headline: what happened, in 5 to 11 words, in the present tense, without a full stop. Only the first word and names begin with a capital letter. No question and no colon.
-summary: 2 to 4 short sentences, 30 to 60 words together. First say who did what, and where. Then the most important numbers, the reason, and what comes next, if the reports give them.
+headline: what happened, in 5 to 11 words, in the present tense. No full stop, no question and no colon. Write it like a normal sentence: only the first word and names begin with a capital letter.
+summary: 2 to 4 short sentences, together about as long as the text. The first one says who did what, and where.
 
 Rules
-1. Every sentence must stand in the reports. What they do not say, you leave out. Add nothing that you know or guess.
-2. Names, numbers and places stay exactly as they are. "At least 65" stays "at least 65".
-3. Name a day only when a report says that this very thing happened on that day. The day behind the name of a paper is only the day of its report.
-4. Use other words than the reports. Never take more than five words in a row from them, except names.
-5. When only one side says something, say who says it, for example "Cuba says" or "according to the police".
-6. No opinion, no feelings and no general remarks. Do not speak of the reports or the papers.`;
+1. Say what the text says and nothing else. Add no reason, no result, no feeling and nothing that you know or guess.
+2. Names, numbers, dates and places stay exactly as they are. "At least 65" stays "at least 65". "Born after 1 January 2009" stays "born after 1 January 2009".
+3. Keep the words that limit what is said, such as "planned", "could", "nearly", "not yet", "accused of", "alleged" or "imminent".
+4. Keep who did it, whom it happened to, and who says so, for example "Cuba says" or "according to the police".
+5. Use other words and another order than the text. Never take more than five words in a row from it, except names.
+6. Do not write "the text", "the report" or "the article".`;
 var SCHEMA = { type: "object", properties: { headline: { type: "string", maxLength: 110 }, summary: { type: "string", maxLength: 520 } }, required: ["headline", "summary"], additionalProperties: false };
+var EXAMPLE = [
+  { role: "user", content: "Floods sweep through Almora, killing 12 as dam bursts\nFlood waters tore through the port city of Almora late on Tuesday, killing at least 12 people and forcing nearly 3,000 from their homes, officials said. Mayor Ines Duarte blamed a dam that had been due for repairs since 2019, an accusation that its owner rejects." },
+  { role: "assistant", content: JSON.stringify({ headline: "At least 12 people die in a flood in Almora", summary: "A flood has hit Almora, a city with a port. Officials say that at least 12 people died on Tuesday night and that almost 3,000 had to leave their homes. Mayor Ines Duarte says an old dam is to blame, because nobody has repaired it since 2019. The owner of the dam says this is not true." }) }
+];
 var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var MONTHS3 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-var dayOf = (t2) => {
-  const d = new Date(t2);
-  return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS3[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
-};
-var ask = (j) => `Today is ${dayOf(j.at)}.
-
-${j.reports.map((r, i3) => `[${i3 + 1}] ${r.outlet}${r.country ? ` (${countryName(r.country)})` : ""}, ${DAYS[new Date(r.on).getUTCDay()]}: ${r.title}${r.text ? `
-${r.text}` : ""}`).join("\n\n")}
-
-Now write the headline and the summary in your own words.`;
-async function write2(server, j, more2 = []) {
-  const res = await fetch(`${server}/v1/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    signal: AbortSignal.timeout(24e4),
-    body: JSON.stringify({
-      messages: [{ role: "system", content: SYSTEM }, { role: "user", content: ask(j) }, ...more2],
-      temperature: more2.length ? 0.6 : 0.2,
-      top_p: 0.9,
-      max_tokens: 330,
-      cache_prompt: true,
-      chat_template_kwargs: { enable_thinking: false },
-      response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } }
-    })
-  });
+var ask = (j) => `${j.headline}
+${j.summary}`;
+async function talk(server, messages, more2) {
+  const res = await fetch(`${server}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(24e4), body: JSON.stringify({ messages, cache_prompt: true, chat_template_kwargs: { enable_thinking: false }, ...more2 }) });
   if (!res.ok) throw new Error(`The model answers ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const a = await res.json(), t2 = a.timings;
-  const w = JSON.parse(a.choices[0].message.content);
-  return { headline: tidy(w.headline).replace(/[.\s]+$/, ""), summary: tidy(w.summary), ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
+  return await res.json();
+}
+async function write2(server, j, more2 = []) {
+  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings;
+  const w = JSON.parse(a.choices[0].message.content), summary2 = tidy(w.summary);
+  return { headline: calm2(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), summary: summary2, ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
+}
+var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
+async function sure(server, j, w, fresh3 = false, show) {
+  const out3 = [];
+  for (const s2 of [w.headline, ...sentences(w.summary)]) {
+    const a = await talk(server, fresh3 ? [
+      { role: "system", content: "You check news texts for mistakes. You answer with one word: yes or no." },
+      { role: "user", content: `This is the news:
+${j.headline}. ${j.summary}
+
+Somebody tells it like this:
+${w.headline}. ${w.summary}
+
+Look at one sentence of that: \u201C${s2}\u201D
+Does the news say this too, with the same people, numbers, places and days, and with nothing added?` }
+    ] : [
+      { role: "system", content: SYSTEM },
+      ...EXAMPLE,
+      { role: "user", content: ask(j) },
+      own2(w),
+      { role: "user", content: `Now look for mistakes in it. Take this sentence: \u201C${s2}\u201D
+Does the text say this too, with the same people, numbers, places and days, and with nothing added? Answer with one word: yes or no.` }
+    ], { temperature: 0, max_tokens: 1, logprobs: true, top_logprobs: 20 });
+    const top2 = a.choices[0].logprobs?.content?.[0]?.top_logprobs ?? [], of = (re2) => top2.filter((x) => re2.test(x.token.trim())).reduce((n2, x) => n2 + Math.exp(x.logprob), 0), yes = of(/^yes$/i), no = of(/^no$/i);
+    show?.(top2.slice(0, 5).map((x) => `${JSON.stringify(x.token)} ${Math.exp(x.logprob).toFixed(3)}`).join(" "));
+    out3.push(yes + no > 0 ? yes / (yes + no) : NaN);
+  }
+  return out3;
 }
 var fold4 = (t2) => t2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var USUAL = new Set([...DAYS, ...MONTHS3, "I", "God", "Internet", "English", ..."The A An It He She They We In On At By For From After Before But And Or As With This That These Those There Their His Her Its Some Many Most More Several Both All Every Each No Not Only Now Then When While If Since Under Over During About Around Between Against Until Also However Meanwhile Officials Police People Experts Scientists Researchers Leaders Workers".split(" ")].map(fold4));
@@ -72639,65 +72653,93 @@ function strangeNames(text4, given) {
   }
   return [...bad];
 }
+var plain6 = (w) => w.toLowerCase().normalize("NFKC").replace(/['’]/g, "");
+function taken(text4, from, most) {
+  const seen = plain6(from).match(/[\p{L}\p{N}]+/gu) ?? [], mine = [...text4.replace(/['’]/g, "").matchAll(/[\p{L}\p{N}]+/gu)].map((m3) => ({ w: m3[0].toLowerCase(), counts: !/^[\p{Lu}\d]/u.test(m3[0]) }));
+  for (let i3 = 0; i3 < mine.length; i3++) for (let k2 = seen.indexOf(mine[i3].w); k2 >= 0; k2 = seen.indexOf(mine[i3].w, k2 + 1)) {
+    let n2 = 0, c2 = 0;
+    while (i3 + n2 < mine.length && mine[i3 + n2].w === seen[k2 + n2]) c2 += Number(mine[i3 + n2++].counts);
+    if (c2 >= most && n2 >= most + 2) return mine.slice(i3, i3 + n2).map((x) => x.w).join(" ");
+  }
+  return void 0;
+}
 function judge(w, j) {
-  const texts = j.reports.flatMap((r) => [r.title, r.text]).filter(Boolean), all4 = `${texts.join("\n")}
-${[.../* @__PURE__ */ new Set([...j.countries, ...j.reports.map((r) => r.country)])].filter(Boolean).map(countryName).join(" ")}`, out3 = [], n2 = wordCount(w.summary), h = wordCount(w.headline);
+  const from = `${j.headline}. ${j.summary}`, all4 = `${from}
+${j.countries.filter(Boolean).map(countryName).join(" ")}`, text4 = `${w.headline}. ${w.summary}`, out3 = [], n2 = wordCount(w.summary), h = wordCount(w.headline), long2 = wordCount(j.summary);
   if (h < 4 || h > 14 || w.headline.length > 100) out3.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out3.push("The headline has a question mark or a colon.");
-  if (n2 < 24) out3.push(`The summary has ${n2} words. It needs 40 to 70.`);
-  if (n2 > 92) out3.push(`The summary has ${n2} words. Cut it to 70.`);
-  const numbers2 = strangeNumbers(`${w.headline}. ${w.summary}`, all4, [j.at]);
-  if (numbers2.length) out3.push(`These numbers stand in no report: ${numbers2.join(", ")}.`);
-  const names2 = strangeNames(`${w.headline}. ${w.summary}`, all4);
-  if (names2.length) out3.push(`These names stand in no report: ${names2.join(", ")}.`);
-  const taken = copied(w.summary, texts, 8) ?? copied(w.headline, texts, 7);
-  if (taken) out3.push(`This is copied from a report: "${taken}". Say it in other words.`);
-  if (/\b(?:the (?:reports?|articles?|papers?|outlets?|sources?) (?:says?|states?|mentions?|describes?)|according to (?:the )?(?:reports?|articles?|papers?|outlets?|sources)|this (?:news|article|report|event) )/i.test(w.summary)) out3.push("The summary speaks of the reports.");
+  if (n2 < Math.max(9, Math.min(24, long2 * 0.5))) out3.push(`The summary is too short. It has ${n2} words, and the text has ${long2}.`);
+  if (n2 > Math.max(34, long2 * 1.5)) out3.push(`The summary is too long. It has ${n2} words, and the text has ${long2}.`);
+  const numbers2 = strangeNumbers(text4, all4, [j.at]);
+  if (numbers2.length) out3.push(`These numbers do not stand in the text: ${numbers2.join(", ")}.`);
+  const names2 = strangeNames(text4, all4);
+  if (names2.length) out3.push(`These names do not stand in the text: ${names2.join(", ")}.`);
+  const days = [...new Set(text4.match(new RegExp(`\\b(?:${[...DAYS, ...MONTHS3.filter((m3) => m3 !== "May" && m3 !== "March")].join("|")})\\b`, "g")) ?? [])].filter((d) => !new RegExp(`\\b${d.slice(0, 3)}`, "i").test(from));
+  if (days.length) out3.push(`The text does not speak of ${days.join(" or ")}.`);
+  for (const m3 of text4.matchAll(/\b(?:after|before|since|until|by|from)\s((?:19|20)\d\d)\b/gi)) if (!new RegExp(`\\b(?:after|before|since|until|by|from|in|of|early|late|mid)[ -]${m3[1]}\\b`, "i").test(from) && new RegExp(`\\b(?:${MONTHS3.map((x) => x.slice(0, 3)).join("|")})[a-z]*\\.?,? (?:\\d{1,2}(?:st|nd|rd|th)?,? )?${m3[1]}\\b`, "i").test(from)) out3.push(`Give the whole date with ${m3[1]}.`);
+  const own3 = taken(w.summary, from, 7) ?? (plain6(w.headline) === plain6(j.headline) ? w.headline : taken(w.headline, from, 7));
+  if (own3) out3.push(`This is copied from the text: "${own3}". Say it in other words.`);
+  if (/\bthe (?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(w.summary) && !/\b(?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(from)) out3.push("Do not speak of the text or the report.");
+  if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out3.push("The first sentence has to say who or what it is about.");
   return out3;
 }
 function jobsFor(e, at) {
   return [...e.stories, ...e.good ?? [], ...e.lands ?? []].flatMap((s2) => {
     const docs = reports.get(s2.id) ?? [], lead = docs.find((d) => d.url === s2.sources[0]?.url) ?? docs[0];
     if (!lead) return [];
-    const own2 = new Set(tokens(`${lead.title} ${lead.summary}`)), seen = /* @__PURE__ */ new Set([lead.outlet]), text4 = (x) => shorten(tidyText(x), 80);
-    const near4 = (d) => [...new Set(tokens(`${d.title} ${d.summary}`))].filter((w) => own2.has(w)).length;
+    const own3 = new Set(tokens(`${lead.title} ${lead.summary}`)), seen = /* @__PURE__ */ new Set([lead.outlet]), text4 = (x) => shorten(tidyText(x), 80);
+    const near4 = (d) => [...new Set(tokens(`${d.title} ${d.summary}`))].filter((w) => own3.has(w)).length;
     const more2 = docs.filter((d) => d !== lead).map((d) => ({ d, n: near4(d) + Math.min(60, wordCount(d.summary)) / 12 })).filter((x) => x.n >= 4).sort((a, b3) => b3.n - a.n).map((x) => x.d).filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 4);
     return [{ id: s2.id, at, headline: s2.headline, summary: s2.summary, countries: s2.countries, reports: [lead, ...more2].map((d) => ({ outlet: d.outlet, country: d.country, title: tidyText(d.title), text: text4(d.summary), on: d.published })) }];
   });
 }
 async function tryIt(server, from, many2, out3) {
   const all4 = JSON.parse(readFileSync7(from, "utf8")), main = all4.slice(0, 90), step = (l, n2) => l.filter((_, i3) => i3 % Math.max(1, Math.floor(l.length / n2)) === 0).slice(0, n2);
-  const list7 = [...main.slice(0, Math.ceil(many2 * 0.5)), ...step(main.slice(Math.ceil(many2 * 0.5)), Math.ceil(many2 * 0.25)), ...step(all4.slice(90), Math.floor(many2 * 0.25))];
+  const list7 = [...main.slice(0, Math.ceil(many2 * 0.35)), ...step(main.slice(Math.ceil(many2 * 0.35)), Math.ceil(many2 * 0.25)), ...step(all4.slice(90), Math.floor(many2 * 0.4))];
   let fine = 0, second = 0;
-  const speeds = [], began = Date.now(), made2 = [];
-  for (const j of list7) {
-    console.log(`
-### ${j.reports.length} reports, ${wordCount(ask(j))} words`);
-    for (const r of j.reports) console.log(`  [${r.outlet}, ${DAYS[new Date(r.on).getUTCDay()]}] ${r.title} | ${r.text}`);
+  const speeds = [], made2 = [], spent = { write: 0, same: 0, fresh: 0 };
+  const one = async (j) => {
+    const from0 = Date.now(), say = [`
+### ${j.reports.length} reports`, `  PAPER | ${j.headline} | ${j.summary}`];
     try {
       let w = await write2(server, j), bad = judge(w, j);
       if (w.speed) speeds.push(w.speed);
-      console.log(`  OURS  | ${w.headline} | ${w.summary}${bad.length ? `
+      say.push(`  OURS  | ${w.headline} | ${w.summary}${bad.length ? `
   WRONG | ${bad.join(" ")}` : ""}`);
       if (bad.length) {
-        w = await write2(server, j, [{ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) }, { role: "user", content: `${bad.join(" ")} Write both again and keep all rules.` }]);
+        w = await write2(server, j, [own2(w), { role: "user", content: `${bad.join(" ")} Write both again and keep all rules.` }]);
         if (w.speed) speeds.push(w.speed);
         bad = judge(w, j);
         second++;
-        console.log(`  AGAIN | ${w.headline} | ${w.summary}${bad.length ? `
+        say.push(`  AGAIN | ${w.headline} | ${w.summary}${bad.length ? `
   WRONG | ${bad.join(" ")}` : ""}`);
       }
-      if (!bad.length) {
-        fine++;
-        made2.push({ reports: j.reports, headline: w.headline, sentences: sentences(w.summary) });
-      }
+      const first2 = !made2.length, wrote = Date.now(), s2 = await sure(server, j, w, false, first2 ? (x) => say.push(`          ${x}`) : void 0), same4 = Date.now(), f2 = await sure(server, j, w, true, first2 ? (x) => say.push(`          ${x}`) : void 0);
+      spent.write += wrote - from0;
+      spent.same += same4 - wrote;
+      spent.fresh += Date.now() - same4;
+      say.push(`  SURE  | ${s2.map((x) => x.toFixed(2)).join(" ")}
+  FRESH | ${f2.map((x) => x.toFixed(2)).join(" ")}`);
+      if (!bad.length) fine++;
+      made2.push({ reports: [{ title: j.headline, text: j.summary }], headline: w.headline, sentences: sentences(w.summary), sure: s2, fresh: f2 });
     } catch (x) {
-      console.log(`  FAILED| ${x.message}`);
+      say.push(`  FAILED| ${x.message}`);
     }
-  }
+    console.log(say.join("\n"));
+  };
   const mid = (f2) => (speeds.reduce((n2, s2) => n2 + f2(s2), 0) / Math.max(1, speeds.length)).toFixed(1);
+  for (const [workers, part] of [[1, list7.slice(0, Math.ceil(list7.length / 2))], [3, list7.slice(Math.ceil(list7.length / 2))]]) {
+    const began = Date.now(), queue = [...part];
+    speeds.length = 0;
+    spent.write = spent.same = spent.fresh = 0;
+    await Promise.all(Array.from({ length: workers }, async () => {
+      for (let j = queue.shift(); j; j = queue.shift()) await one(j);
+    }));
+    console.log(`
+== ${workers} at once: ${((Date.now() - began) / 1e3 / Math.max(1, part.length)).toFixed(1)} seconds a story (writing ${(spent.write / 1e3 / part.length).toFixed(1)}, checking ${(spent.same / 1e3 / part.length).toFixed(1)} or ${(spent.fresh / 1e3 / part.length).toFixed(1)}). Reads ${mid((s2) => s2.read)} tokens at ${mid((s2) => s2.readSpeed)} a second, writes ${mid((s2) => s2.wrote)} at ${mid((s2) => s2.writeSpeed)}`);
+  }
   console.log(`
-== ${fine} of ${list7.length} texts may go out, ${second} needed a second try. ${((Date.now() - began) / 1e3 / Math.max(1, list7.length)).toFixed(1)} seconds a story. Reads ${mid((s2) => s2.read)} tokens at ${mid((s2) => s2.readSpeed)} a second, writes ${mid((s2) => s2.wrote)} at ${mid((s2) => s2.writeSpeed)}`);
+== ${fine} of ${list7.length} texts may go out, ${second} needed a second try.`);
   if (out3) writeFileSync5(out3, JSON.stringify(made2));
 }
 if (process.argv[2] === "--try" && existsSync3(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12), process.argv[6]).catch((e) => {
@@ -72719,10 +72761,10 @@ var ALSO3 = /^(america|united states|usa?|britain|great britain|uk|england|scotl
 var PERSON2 = /^(trump|biden|vance|rubio|putin|lavrov|zelensk\w+|xi|modi|netanyahu|erdogan|macron|merz|starmer|burnham|khamenei|maduro|milei|lula|kim|orban|meloni|carney|trudeau|albanese|ramaphosa|tinubu|ruto|kagame|museveni|diaz-canel|petro|sheinbaum|marcos|takaichi|ishiba|prabowo|anwar|hasina|yunus|sharif|munir|kremlin|white house|pentagon|congress|fed)\b/;
 function hide(title, iso) {
   if (!COUNTRIES[iso]) return void 0;
-  const own2 = bare3(countryName(iso)), towns = new Set((TOWNS2[iso] ?? "").split("\n").slice(0, 400).map((l) => bare3(l.split("|")[0])).filter((n2) => n2.length > 3));
-  const w = [...title.matchAll(/[\p{L}\p{M}'’.-]+/gu)], names2 = /* @__PURE__ */ new Set([own2, ...own2.split(" and ")]);
+  const own3 = bare3(countryName(iso)), towns = new Set((TOWNS2[iso] ?? "").split("\n").slice(0, 400).map((l) => bare3(l.split("|")[0])).filter((n2) => n2.length > 3));
+  const w = [...title.matchAll(/[\p{L}\p{M}'’.-]+/gu)], names2 = /* @__PURE__ */ new Set([own3, ...own3.split(" and ")]);
   let out3 = "", at = 0, hidden = 0;
-  const long2 = title.match(new RegExp("\\p{L}{4,}", "gu")) ?? [], loud = long2.filter((x) => new RegExp("^\\p{Lu}", "u").test(x)).length > long2.length * 0.8, plain6 = (t2) => loud ? t2.toLowerCase() : t2;
+  const long2 = title.match(new RegExp("\\p{L}{4,}", "gu")) ?? [], loud = long2.filter((x) => new RegExp("^\\p{Lu}", "u").test(x)).length > long2.length * 0.8, plain7 = (t2) => loud ? t2.toLowerCase() : t2;
   for (let i3 = 0; i3 < w.length; i3++) {
     let n2 = Math.min(5, w.length - i3);
     for (; n2 > 0; n2--) {
@@ -72734,7 +72776,7 @@ function hide(title, iso) {
     if (PERSON2.test(name)) return void 0;
     const owns = /['’]s?$/.test(last[0]), kind = !names2.has(name) && !towns.has(name) && !ALSO3.test(name);
     if (kind && i3 && new RegExp("^\\p{Lu}", "u").test(w[i3 - 1][0]) && new RegExp("^\\s+\\p{Lu}", "u").test(next2) && !loud && title.slice(w[i3 - 1].index + w[i3 - 1][0].length, from) === " ") return void 0;
-    const thing = !kind && !owns && new RegExp("^\\s+\\p{L}", "u").test(next2) && !towns.has(name) && three_default(`They ${plain6(next2.trim())}`).terms().eq(1).has("(#Noun|#Adjective)") && three_default(plain6(title)).match(`${plain6(last[0]).replace(/[^\p{L}]/gu, "")} .`).terms().eq(1).has("(#Noun|#Adjective)");
+    const thing = !kind && !owns && new RegExp("^\\s+\\p{L}", "u").test(next2) && !towns.has(name) && three_default(`They ${plain7(next2.trim())}`).terms().eq(1).has("(#Noun|#Adjective)") && three_default(plain7(title)).match(`${plain7(last[0]).replace(/[^\p{L}]/gu, "")} .`).terms().eq(1).has("(#Noun|#Adjective)");
     let before3 = title.slice(at, from), word = owns || thing ? "this country's" : "this country";
     if (kind && new RegExp("^\\s+\\p{L}", "u").test(next2) && !/[^s]s$/.test(name)) {
       word = "this country's";
@@ -72761,9 +72803,9 @@ function worth(s2) {
 }
 var ROUNDS = 5;
 var FIRST_DAY = Date.UTC(2026, 11, 31);
-var dayOf2 = (at) => new Date(at).toISOString().slice(0, 10);
+var dayOf = (at) => new Date(at).toISOString().slice(0, 10);
 function gameFor(stories, state, at, log3) {
-  const day4 = dayOf2(at), old = state.game;
+  const day4 = dayOf(at), old = state.game;
   if (old?.game.day === day4) return old.game;
   const past3 = (old?.past ?? []).slice(-35), seen = new Set(past3), all4 = /* @__PURE__ */ new Map();
   for (const s2 of stories) {
@@ -72926,7 +72968,7 @@ function bright(s2) {
 }
 var COLUMN = /\b(?:good news in history|horoscope|astrology|quote of the day|quotes? (?:about|to|for|on)|newsletter|podcast|quiz|gift guides?|best (?:books|gifts|podcasts|quotes)|this day in|weekly (?:good|digest|round)|what went right this week|here'?s what|top \d+|(?<![\d,.])\d{1,3} (?:\w+ ){0,3}(?:quotes|books|gifts|ways|tips|ideas|best|things|stories|good news|places|destinations)|how to|stuck)\b|\?$|^(?:why|opinion|watch|listen|sponsored|ad)\b/i;
 var DULL3 = /^(?:sport|entertainment|lifestyle|business|politics)$/;
-async function glad(own2, news, at, log3) {
+async function glad(own3, news, at, log3) {
   const text4 = (a) => `${a.title}. ${sentences(a.summary)[0] ?? ""}`.slice(0, 320), words2 = (t2) => new Set((t2.match(GLAD) ?? []).map((x) => x.toLowerCase())).size;
   const sad = (a) => SAD2.test(a.title) || themesOf({ headline: a.title, summary: a.summary }).has("bad");
   const stem2 = (t2) => new Set((t2.toLowerCase().match(/[a-z]{5,}/g) ?? []).map((w) => w.slice(0, 5))), fits = (a) => {
@@ -72934,7 +72976,7 @@ async function glad(own2, news, at, log3) {
     return !/\bbest of 20\d\d\b/i.test(a.summary) && [...stem2(a.title)].some((w) => t2.has(w));
   };
   const clear = (a) => !dark(`${a.title}. ${sentences(a.summary).slice(0, 3).join(" ")}`);
-  const mine = own2.filter((a) => a.title.split(/\s+/).length > 3 && !COLUMN.test(a.title) && !themesOf({ headline: a.title }).has("bad") && a.summary.length > 60 && fits(a) && clear(a));
+  const mine = own3.filter((a) => a.title.split(/\s+/).length > 3 && !COLUMN.test(a.title) && !themesOf({ headline: a.title }).has("bad") && a.summary.length > 60 && fits(a) && clear(a));
   const others = news.filter((a) => a.lang === "en" && at - a.published < 76 * HOUR6 && !DULL3.test(a.topic ?? "") && a.summary.length > 70 && a.title.split(/\s+/).length > 4 && !NO_NEWS.test(a.title) && words2(a.title) > 0 && !sad(a) && clear(a));
   const all4 = [...mine, ...others], v2 = await meanings([...LIKE, ...UNLIKE, ...all4.map(text4)], log3), about2 = /* @__PURE__ */ new Map();
   const list7 = all4.map((doc, i3) => {
@@ -72946,8 +72988,8 @@ async function glad(own2, news, at, log3) {
   });
   return { list: list7.filter((x) => !v2 || x.n >= 0.2).sort((a, b3) => b3.n - a.n), about: about2 };
 }
-async function goodNews(own2, news, stories, at, log3) {
-  const { list: list7, about: about2 } = await glad(own2, news, at, log3), score = new Map(list7.map((x) => [x.doc.id, x]));
+async function goodNews(own3, news, stories, at, log3) {
+  const { list: list7, about: about2 } = await glad(own3, news, at, log3), score = new Map(list7.map((x) => [x.doc.id, x]));
   const piles = rank(group(list7.map((x) => x.doc)), at).map((c2) => ({ c: c2, n: Math.max(...c2.docs.map((d) => score.get(d.id).n)), own: c2.docs.some((d) => score.get(d.id).own) })).sort((a, b3) => b3.n - a.n);
   const out3 = [], papers = /* @__PURE__ */ new Map(), lands = /* @__PURE__ */ new Map(), seen = [], had = new Map(stories.flatMap((s2) => s2.sources.map((x) => [x.url, s2])));
   const room2 = Math.max(MOST6 / 3, MOST6 - piles.filter((x) => x.own).length);
@@ -72965,7 +73007,7 @@ async function goodNews(own2, news, stories, at, log3) {
     if (!mine) others++;
     out3.push(s2);
   }
-  log3(`Good news: ${out3.length} stories, ${out3.length - others} from sites that only report such, out of ${own2.length} of their articles and ${news.length} others`);
+  log3(`Good news: ${out3.length} stories, ${out3.length - others} from sites that only report such, out of ${own3.length} of their articles and ${news.length} others`);
   return out3;
 }
 
@@ -73587,7 +73629,7 @@ function leagueOf(text4, sport, a, b3) {
 }
 var WEIGHT = { "Champions League": 9, "Premier League": 8, "World Cup qualifying": 8, "Africa Cup of Nations": 8, "La Liga": 7, "Serie A": 6, Bundesliga: 6, "Ligue 1": 5, "FA Cup": 6, "League Cup": 5, "Test match": 7, T20: 6, "One-day match": 6, IPL: 7, "Six Nations": 7, Playoffs: 7, "National teams": 6, "Europa League": 6 };
 var DAYS2 = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var dayOf3 = (text4, published) => {
+var dayOf2 = (text4, published) => {
   const m3 = new RegExp(`\\b(${DAYS2.join("|")})\\b`).exec(text4);
   if (!m3) return published;
   const back = (new Date(published).getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7;
@@ -73609,7 +73651,7 @@ function scoresFrom(docs, at) {
     const english = !d.lang || d.lang === "en", sports = (english ? sportsOf(d) : ["football"]).filter((s2) => age <= (BACK[s2] ?? 52)), text4 = `${d.title}. ${d.summary.slice(0, 700)}`;
     const lines = [d.title, ...sentences(d.summary).slice(0, 3)];
     if (sports.includes("tennis")) {
-      const i3 = lines.findIndex((l, k2) => TENNIS.test(l) && (!k2 || new RegExp(`\\b(${DAYS2.join("|")})\\b`).test(l) && dayOf3(l, d.published) !== void 0 || /\b(?:finals?|semi-?finals?|quarter-?finals?|round|opener)\b/i.test(l) && !/\b(?:19|20)\d\d\b|\blast (?:year|season|month|week)\b/i.test(l))), m3 = i3 < 0 ? null : TENNIS.exec(lines[i3]);
+      const i3 = lines.findIndex((l, k2) => TENNIS.test(l) && (!k2 || new RegExp(`\\b(${DAYS2.join("|")})\\b`).test(l) && dayOf2(l, d.published) !== void 0 || /\b(?:finals?|semi-?finals?|quarter-?finals?|round|opener)\b/i.test(l) && !/\b(?:19|20)\d\d\b|\blast (?:year|season|month|week)\b/i.test(l))), m3 = i3 < 0 ? null : TENNIS.exec(lines[i3]);
       if (m3) {
         const last = (x) => x.replace(/^(?:No|World|Top|Defending|Former|Britain|British)\b\.?\s*/, "").trim(), family = (x) => x.split(" ").slice(-1)[0];
         const a = last(m3[1]), b3 = last(m3[2]);
@@ -73627,7 +73669,7 @@ function scoresFrom(docs, at) {
         }
         if (sport === "football" && !i3 && /\b(?:half-?time|at the break|at the interval)\b/i.test(l)) break;
         const m3 = matchIn(l.replace(/[‘’]/g, "\u2019").replace(/\s+/g, " ").replace(d.lang === "de" ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, "$1-$2"), sport, !english);
-        const when2 = i3 ? dayOf3(l, d.published) : d.published;
+        const when2 = i3 ? dayOf2(l, d.published) : d.published;
         if (!m3 || when2 === void 0 || level(sport, m3.x, m3.y, text4)) continue;
         const women2 = WOMEN.test(`${d.title} ${d.url} ${l}`), key = [sport, women2, ...[m3.a.name, m3.b.name].sort()].join("|");
         by.set(key, [...by.get(key) ?? [], { m: m3, d, sport, points: m3.sure * (i3 ? 1 : 2), league: leagueOf(`${text4} ${d.url.replace(/[-/]/g, " ")}`, sport, m3.a, m3.b), women: women2, at: when2 }]);
@@ -73929,8 +73971,8 @@ async function dropStrangers(stories, state, at, log3) {
   const fits = state.fits ??= {}, key = fitKey, said2 = (s2) => [s2.known?.why, ...s2.known?.context ?? [], ...s2.known?.facts ?? []].filter((x) => !!x && x.by !== "Wikipedia");
   const all4 = stories.flatMap((s2) => said2(s2).map((x) => ({ s: s2, x, k: key(s2, x) }))), need = all4.filter((y) => !fits[y.k]);
   const v2 = need.length ? await meanings(need.flatMap(({ s: s2, x }) => {
-    const own2 = `${s2.headline}. ${s2.summary.slice(0, 220)}`;
-    return [own2, x.text, placeless(own2), placeless(x.text)];
+    const own3 = `${s2.headline}. ${s2.summary.slice(0, 220)}`;
+    return [own3, x.text, placeless(own3), placeless(x.text)];
   }), log3) : void 0;
   if (v2) need.forEach(({ s: s2, x, k: k2 }, i3) => {
     const cover = new Set(tokens(`${s2.headline} ${s2.summary}`)), near4 = alike2(v2[i3 * 4], v2[i3 * 4 + 1]), bare5 = alike2(v2[i3 * 4 + 2], v2[i3 * 4 + 3]), mine = [...new Set(tokens(x.text))], words2 = mine.filter((t2) => cover.has(t2)).length, core = themes(`${s2.headline} ${s2.summary}`);
@@ -74146,10 +74188,10 @@ var strays = (t2, published, near4, day4, close2 = 0.58) => {
   const l = daysIn2(t2, published);
   return !l.includes(day4) && l.some((d) => Math.abs(d - day4) < 2.5 * 864e5);
 };
-function dayIn3(docs, own2) {
+function dayIn3(docs, own3) {
   const votes = /* @__PURE__ */ new Map();
   let all4 = 0;
-  const told = own2 && dayIn3([own2]);
+  const told = own3 && dayIn3([own3]);
   if (told !== void 0) return told;
   for (const d of docs) {
     const first2 = sentences(d.summary).slice(0, 2);
@@ -74324,8 +74366,8 @@ var line = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url, ...p4.old ? { old:
 var reasonOnly = (p4, shown) => {
   const r = p4, t2 = shown.has(p4.s) && r.clause && !r.turned ? r.clause.replace(/^[\s,;]+/, "") : "";
   const bare5 = t2.replace(new RegExp(", (?:the )?\\p{Lu}[\\p{L}' .-]{1,28} (?:reports?|reported|said|says)\\.?$", "u"), ".");
-  const own2 = /^(?:follow(?:s|ed)|comes?|came)\b/i.test(bare5) ? `It ${bare5.charAt(0).toLowerCase()}${bare5.slice(1)}` : bare5;
-  return wordCount(t2) > 3 ? { ...line(p4), text: own2.charAt(0).toUpperCase() + own2.slice(1) } : line(p4);
+  const own3 = /^(?:follow(?:s|ed)|comes?|came)\b/i.test(bare5) ? `It ${bare5.charAt(0).toLowerCase()}${bare5.slice(1)}` : bare5;
+  return wordCount(t2) > 3 ? { ...line(p4), text: own3.charAt(0).toUpperCase() + own3.slice(1) } : line(p4);
 };
 function toCompare(s2, list7, reasons, hows) {
   return [`${s2.headline}. ${s2.summary.slice(0, 220)}`, ...reasons.flatMap((r) => [r.effect, r.cause, r.s]), ...hows.map((h) => h.s), ...older(list7).map((p4) => p4.s)];
@@ -74712,11 +74754,11 @@ async function work(state, at, started) {
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older, apart2);
-  const taken = new Set([...edition.stories, ...edition.lands ?? []].map((s2) => s2.id));
-  keepNames([...lands.values()].flat(), state, at, taken);
+  const taken2 = new Set([...edition.stories, ...edition.lands ?? []].map((s2) => s2.id));
+  keepNames([...lands.values()].flat(), state, at, taken2);
   log2(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
   const homes = new Map(TONGUES.filter((t2) => t2.code !== "en").map((t2) => [t2.code, ownNews(reading.news, t2.code, at)]));
-  for (const l of homes.values()) keepNames(l, state, at, taken);
+  for (const l of homes.values()) keepNames(l, state, at, taken2);
   log2(`Own news by language: ${[...homes].map(([code, l]) => `${code} ${l.length}`).join(", ")}`);
   if (settings.show) for (const [code, l] of homes) for (const s2 of l.slice(0, 8)) log2(`Own | ${code} | ${s2.countries[0]} | ${s2.outlets} | ${s2.sources[0].outlet} | ${s2.headline} | ${s2.summary.slice(0, 160)} | ${s2.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...towns.news ?? []], at);

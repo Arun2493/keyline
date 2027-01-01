@@ -2,12 +2,12 @@
 
 A world news app for Android and iPhone: the important stories from every continent, in plain words, with the key line highlighted, plus news and weather for the reader's own town.
 
-This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom makes a new edition about once an hour by itself: Actions, Newsroom. GitHub's own timer leaves out many runs, so every edition also sets a clock that starts the next one. The clock needs one setting: Settings, Environments, clock, Wait timer, 60 minutes. GitHub stops the timer of a project after 60 days without a change to it; then press Enable workflow there.
+This repository has what is needed to run and build the app. The tests, the store texts and pictures, and the demo edition are not in it. The newsroom makes a new edition every three hours by itself: Actions, Newsroom. GitHub's own timer leaves out many runs, so every edition also sets a clock that starts the next one. The clock needs one setting: Settings, Environments, clock, Wait timer, 60 minutes. GitHub stops the timer of a project after 60 days without a change to it; then press Enable workflow there.
 
 | Folder | What is in it |
 |---|---|
 | `App.tsx`, `src/` | The app (Expo, React Native, TypeScript) |
-| `newsroom/` | Made to run every hour: reads about 1,500 feeds, chooses, gives every country its own story, writes, checks, reads the stories aloud, publishes one file |
+| `newsroom/` | Made to run every three hours: reads about 1,500 feeds, chooses, gives every country its own story, writes, checks, reads the stories aloud, publishes one file |
 | `newsroom/src/prompts.ts` | What Claude is asked to do. Change the tone here |
 | `newsroom/src/check.ts` | The checks every story has to pass |
 | `newsroom/src/background.ts` | The context under a story when there is no key for Claude: the first lines of the Wikipedia article that fits |
@@ -31,7 +31,7 @@ npm run feeds           which news sites answer right now
 
 A test app for Android: Actions, Android test app, Run workflow. The file then appears under Releases.
 
-How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. For "Near you" the newsroom writes one small file for every local news site (`near/`), and a phone reads a site by itself only when that file is missing. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
+How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once for everybody and not by every phone. Next to it are the recordings for “Read aloud”. For "Near you" the newsroom writes one small file for every local news site (`near/`), and a phone reads a site by itself only when that file is missing. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
 
 The radio with the screen off: the website and the test app can do it. For the app in the stores, write `"screenOff": true` in `site.json` and `"enableBackgroundPlayback": true` in `app.json`, and build it again. Google Play then asks about a service for playing sound (App content, Foreground service permissions) and wants a link to a short film of the radio on the lock screen.
 

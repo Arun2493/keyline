@@ -24,8 +24,12 @@ names = [m['id'] for m in found]
 print('Found:', ', '.join(names[:12]))
 order = [n for o in owner.split(',') for n in names if n.startswith(o)] + [n for n in names if re.search(r'GGUF$', n, re.I)]
 for name in dict.fromkeys(order):
-    about = get(f'{hub}/api/models/{name}')
-    files = [f for f in get(f'{hub}/api/models/{name}/tree/main') if re.search(quant, f['path'], re.I) and f['path'].endswith('.gguf') and not re.search(r'mmproj|draft|mtp|-of-', f['path'], re.I)]
+    try:
+        about, tree = get(f'{hub}/api/models/{name}'), get(f'{hub}/api/models/{name}/tree/main')
+    except OSError as e:
+        print(name, e)
+        continue
+    files = [f for f in tree if re.search(quant, f['path'], re.I) and f['path'].endswith('.gguf') and not re.search(r'mmproj|draft|mtp|-of-', f['path'], re.I)]
     if not files:
         continue
     f = min(files, key=lambda x: x['size'])

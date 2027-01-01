@@ -7,44 +7,16 @@ on:
     inputs:
       stories:
         description: How many stories each model writes
-        default: '16'
+        default: '40'
       models:
         description: Which models, as a list
-        default: '["Qwen3.5-4B|unsloth/|Q4_K_M","Qwen3.5-9B|unsloth/|Q4_K_M","gemma-4-E4B-it|ggml-org/|Q4_0"]'
+        default: '["gemma-4-E4B-it-qat|google/|q4_0","gemma-4-E4B-it|ggml-org/|Q4_0"]'
 
 permissions: {}
 
 jobs:
-  read:
-    name: Read the news once
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
-        with:
-          node-version: 24
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
-        with:
-          path: newsroom/.cache
-          key: newsroom-none
-          restore-keys: newsroom-
-      - run: node newsroom/newsroom.mjs | grep -E "^(Read|Done|Good news)|error" | cut -c1-200
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # 7.0.2
-        with:
-          name: jobs
-          path: newsroom/.cache/pen-jobs.json
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 1
-
   try:
     name: ${{ matrix.model }}
-    needs: read
     strategy:
       fail-fast: false
       matrix:
@@ -62,10 +34,12 @@ jobs:
         with:
           node-version: 24
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # 8.0.2
+      # The stories of the last edition, as the newsroom has kept them.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # 6.1.0
         with:
-          name: jobs
-          path: jobs
+          path: newsroom/.cache
+          key: newsroom-none
+          restore-keys: newsroom-
 
       - name: Get the program that runs the model
         env:
@@ -100,9 +74,9 @@ jobs:
           lscpu | grep -E 'Model name|^CPU\(s\)|avx512_vnni' | cut -c1-90; free -g | head -2
           server=$(find ~/writer -name llama-server -type f | head -1); [ -n "$server" ] && run=("$server") || { server=$(find ~/writer -name llama -type f | head -1); run=("$server" serve); }
           chmod +x "$server"
-          LD_LIBRARY_PATH=$(dirname "$server") "${run[@]}" --model ~/writer/model.gguf --threads 4 --ctx-size 6144 --parallel 1 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
+          LD_LIBRARY_PATH=$(dirname "$server") "${run[@]}" --model ~/writer/model.gguf --threads 4 --ctx-size 12288 --parallel 3 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1 && break; sleep 2; done
-          node newsroom/pen.mjs --try http://127.0.0.1:8080 jobs/pen-jobs.json "$STORIES" ~/writer/made.json || { tail -30 ~/writer/server.log; exit 1; }
+          node newsroom/pen.mjs --try http://127.0.0.1:8080 newsroom/.cache/pen-jobs.json "$STORIES" ~/writer/made.json || { tail -30 ~/writer/server.log; exit 1; }
           kill %1 || true
 
       - name: Let the small checking models look at every sentence
