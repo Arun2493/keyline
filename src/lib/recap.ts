@@ -135,6 +135,19 @@ export function figureIn(text: string, head = 0): { value: string; label: string
   }
   return best;
 }
+/** A long headline without its second half: "Copper prices surge as Trump imposes 15% import tariff", and not also what people fear. */
+function brief(head: string, digits: string): string {
+  const at = head.indexOf(digits), cut = at < 0 || wordCount(head) < 13 ? -1 : head.slice(at).search(/[,;–—](?!\d)/), part = cut > 0 ? head.slice(0, at + cut).trim() : '';
+  return wordCount(part) > 5 ? part : head;
+}
+/** The sentence with the number in it, or its first part when it is long. */
+function sayingOf(text: string, digits: string): string {
+  const s = sentences(text).find((x) => x.includes(digits))?.replace(/[.!]$/, '');
+  if (!s || /…$/.test(s)) return '';
+  if (wordCount(s) <= 19) return s;
+  const at = s.indexOf(digits), cut = s.slice(at).search(/[,;:–—](?!\d)/), part = cut > 0 ? s.slice(0, at + cut) : '';
+  return part && wordCount(part) > 4 && wordCount(part) <= 19 ? part : '';
+}
 /** Up to three figures of three stories. None is about news that is on the page already, also not in other words. Fewer figures are better than the same news twice. */
 function numbersIn(stories: Story[], shown: Set<string>): DayRecap['numbers'] {
   const out: DayRecap['numbers'] = [];
@@ -150,10 +163,9 @@ function numbersIn(stories: Story[], shown: Set<string>): DayRecap['numbers'] {
     const again = f && s.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[.!]?$`, 'i'));
     // "23" above "23 dead as tour bus plunges off road" as well.
     const rest = f && s.headline.startsWith(f.value) ? s.headline.slice(f.value.length).trim() : s.headline;
-    // "23 tourists in eastern Turkey" leaves out that they died, and "15% import tariff" on what. Where the headline has the number, all of it stands below.
-    const own = !!f && !s.headline.includes(f.value) && f.label.split(' ').length > 2 && !/^(and|or|but|to|in|at|on|for|by|from|with|of|into|over|under|per|a|an|the)\b/i.test(f.label);
-    // Without words of its own, a number only makes sense beside a headline that has it.
-    if (f && (own || s.headline.includes(f.value)) && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: own ? f.label : again && again > 12 ? s.headline.slice(0, again) : rest, storyId: s.id });
+    // "23 tourists in eastern Turkey" leaves out that they died, and "15% import tariff" on what. So a whole headline or a whole sentence stands below.
+    const digits = f ? /\d[\d,.]*\d|\d/.exec(f.value)![0] : '', own = f && !s.headline.includes(digits) ? sayingOf(s.summary, digits) : '';
+    if (f && (own || s.headline.includes(digits)) && !out.some((x) => x.value === f.value)) out.push({ value: f.value, label: own || (again && again > 12 ? s.headline.slice(0, again) : brief(rest, digits)), storyId: s.id });
   }
   return out;
 }

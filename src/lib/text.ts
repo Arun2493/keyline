@@ -257,7 +257,7 @@ const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABE
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}]/gu, '') === b.toLowerCase().replace(/[^\p{L}]/gu, '');
 /** The title of a view without its label and its writer. Both already stand above it. */
 export function viewTitle(title: string, author?: string, loudNames = false): { title: string; author?: string } {
-  let t = title.trim().replace(/\s+:\s/g, ': ').replace(LABELS, '').replace(LABELS, '').replace(LABEL_FIRST, ''), by = author && NOBODY.test(author) ? undefined : author?.replace(/^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\p{Lu}\p{Ll}{2,})(\p{Lu}\p{Ll}{2,})$/u, '$1 $2');
+  let t = title.trim().replace(/\s+:\s/g, ': ').replace(LABELS, '').replace(LABELS, '').replace(LABEL_FIRST, ''), by = author && NOBODY.test(author) ? undefined : author?.replace(/\*+$/, '').replace(/(\p{L})- (?=\p{Lu})/gu, '$1-').replace(/^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\p{Lu}\p{Ll}{2,})(\p{Lu}\p{Ll}{2,})$/u, '$1 $2');
   // "DAVID MARCUS: ..." is how some papers put the writer into the title.
   const loud = loudNames ? /^(\p{Lu}{2,}(?:[ .'’-]+\p{Lu}+){1,3}):\s+(?=\S)/u.exec(t) : null;
   if (loud && loud[1].length < 34) { t = t.slice(loud[0].length); by ??= loud[1].toLowerCase().replace(/(^|[ .'’-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()); }
@@ -268,7 +268,7 @@ export function viewTitle(title: string, author?: string, loudNames = false): { 
   return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
 }
 /** An author field that names a desk and no person. The card already says that it is an editorial. */
-const NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web))$/i;
+const NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web|administrator|video|magazine))$/i;
 
 /** Short, stable id. */
 export function hash(s: string): string {

@@ -87,7 +87,7 @@ export function Reel({ kind }: { kind: 'day' | 'week' }) {
   useEffect(() => { const u = slides[i + 1]?.story?.picture?.url; if (u) void Image.prefetch(u).catch(() => {}); }, [i, slides]);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Escape') close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [go, close]);
@@ -99,7 +99,7 @@ export function Reel({ kind }: { kind: 'day' | 'week' }) {
   const dark = !s.number && !s.end;
   const fg = dark ? '#FFFFFF' : '#000000';
   return (
-    <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: dark ? '#000000' : s.color }]}>
+    <View accessibilityViewIsModal role="dialog" aria-modal style={[StyleSheet.absoluteFill, { backgroundColor: dark ? '#000000' : s.color }]}>
       {s.end ? null : s.number ? <Poster key={s.key} slide={s} width={W} top={inset.top + 74} height={H - inset.top - 74 - inset.bottom} still={still} /> : <Scene key={s.key} slide={s} width={W} height={H} bottom={inset.bottom} ms={time(s)} still={still} />}
       {zone(-1, { left: 0, width: '32%' })}
       {s.end ? null : zone(1, { right: 0, width: '68%' })}

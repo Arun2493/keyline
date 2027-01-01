@@ -40438,9 +40438,12 @@ var surname = (w) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|Kin
 var LARGE = new Set("US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH VN DE FR IT ES PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA IL IR SA AE QA EG ZA NG KE GH ET MA BR MX AR CO CL VA".split(" "));
 var isLarge = (iso) => LARGE.has(iso);
 var HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
+var AT_HOME = /\b(?:in|across|around|throughout|into|of) the country\b|\bthe country['’]s\b|\bnationwide\b/i;
+var WORLDWIDE = new Set("US GB QA DE FR AE SG HK CH".split(" "));
 var placesOf = (title, body, paper, sure = false) => {
   const found = placesIn(title, body);
-  return found.length || !paper || LARGE.has(paper) && !sure || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+  const own2 = sure || AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? "");
+  return found.length || !paper || LARGE.has(paper) && !own2 || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 function placesIn(title, body = "") {
   [title, body] = [title, body].map((t2) => t2.replace(/\b(?:the )?(?:U\.?S\.?|United States|American) (?:Geological Survey|National Hurricane Cent(?:er|re))\b|\bUSGS\b/gi, " "));
@@ -40712,7 +40715,7 @@ var VIEWS = [
   ["science", /\b(scien(ces?|tists?|tific)|researchers?|telescope|nasa|spacecraft|asteroids?|galax(y|ies)|fossils?|physics|quantum|astronom\w+|species|archaeolog\w+|dna|genom\w+|evolution|mathematics|brains?|neuroscien\w+|psycholog\w+)\b/gi],
   ["tech", /\b(artificial intelligence|a\.?i\.?|chatbots?|openai|google|apple|microsoft|nvidia|semiconductors?|chips?|smartphones?|software|cyber\w*|hackers?|crypto\w*|bitcoin|startups?|robots?|social media|tiktok|data cent(er|re)s?|algorithms?|internet|online|digital|tech(nolog(y|ies))?)\b/gi],
   ["sport", /\b(cricket|football(ers?)?|soccer|rugby|tennis|olympics?|world cup|premier league|nba|nfl|athletes?|coach(es)?|hockey|championships?|stadiums?|sports?|marathon|golf|boxing)\b/gi],
-  ["entertainment", /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|anime|music(al|ians?)?|albums?|singers?|rappers?|songs?|concerts?|actors?|actress(es)?|oscars?|grammys?|netflix|tv|television|documentar(y|ies)|video ?games?|broadway|comed(y|ians?)|celebrit(y|ies)|supervillains?|superhero(es)?)\b/gi],
+  ["entertainment", /\b(films?|movies?|cinemas?|box office|bollywood|nollywood|hollywood|k-?pop|anime|music(al|ians?)?|albums?|singers?|rappers?|songs?|concerts?|actor|actress(es)?|oscars?|grammys?|netflix|tv|television|documentar(y|ies)|video ?games?|broadway|comed(y|ians?)|celebrit(y|ies)|supervillains?|superhero(es)?)\b/gi],
   ["lifestyle", /\b(cuisine|food|recipes?|cooking|restaurants?|fashion|beauty|hotels?|travel(l?ers?)?|tourists?|holidays?|marriage|dating|parent(s|ing|hood)|friendship|pleasure|pets?|dogs?|self-help|resolutions?|habits?|happiness|wellness|gardens?|weddings?)\b/gi],
   ["culture", /\b(festivals?|museums?|novel(s|ists?)?|authors?|books?|poe(ts?|try)|painters?|artists?|exhibitions?|heritage|temples?|monuments?|languages?|histor(y|ians?|ical)|awards?|litera(ture|ry)|writers?|theatre|religio(n|us)|church|clergy|christmas|santa claus|hind(us?|utva)|mosque|education|schools?|universit(y|ies)|students?|scholarships?|child(hood|care)|teenagers?|masculinity|architecture|philosoph(y|ers?|ical)|cultur(es?|al)|nostalgia|traditions?)\b/gi]
 ];
@@ -40978,7 +40981,7 @@ var WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &)
 var WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, "u");
 var same = (a, b3) => a.toLowerCase().replace(/[^\p{L}]/gu, "") === b3.toLowerCase().replace(/[^\p{L}]/gu, "");
 function viewTitle(title, author, loudNames = false) {
-  let t2 = title.trim().replace(/\s+:\s/g, ": ").replace(LABELS, "").replace(LABELS, "").replace(LABEL_FIRST, ""), by = author && NOBODY.test(author) ? void 0 : author?.replace(new RegExp("^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\\p{Lu}\\p{Ll}{2,})(\\p{Lu}\\p{Ll}{2,})$", "u"), "$1 $2");
+  let t2 = title.trim().replace(/\s+:\s/g, ": ").replace(LABELS, "").replace(LABELS, "").replace(LABEL_FIRST, ""), by = author && NOBODY.test(author) ? void 0 : author?.replace(/\*+$/, "").replace(new RegExp("(\\p{L})- (?=\\p{Lu})", "gu"), "$1-").replace(new RegExp("^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\\p{Lu}\\p{Ll}{2,})(\\p{Lu}\\p{Ll}{2,})$", "u"), "$1 $2");
   const loud = loudNames ? new RegExp("^(\\p{Lu}{2,}(?:[ .'\u2019-]+\\p{Lu}+){1,3}):\\s+(?=\\S)", "u").exec(t2) : null;
   if (loud && loud[1].length < 34) {
     t2 = t2.slice(loud[0].length);
@@ -40993,7 +40996,7 @@ function viewTitle(title, author, loudNames = false) {
   if (first && by && same(first[1], by)) t2 = t2.slice(first[0].length);
   return wordCount(t2) >= 2 ? { title: t2.trim(), author: by } : { title: title.trim(), author };
 }
-var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web))$/i;
+var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web|administrator|video|magazine))$/i;
 function hash(s2) {
   let a = 2166136261, b3 = 16777619;
   for (let i3 = 0; i3 < s2.length; i3++) {
@@ -41058,7 +41061,7 @@ var untied = (s2) => {
   return t2 === s2 ? s2 : t2.charAt(0).toUpperCase() + t2.slice(1);
 };
 var LEANING = new RegExp("^(?:In (?:this|that) (?:context|case|way)|In response\\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\\b|\\b(?:than when|today than)\\b|^(?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}then \\p{Ll}", "iu");
-var BROKEN = /\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b/;
+var BROKEN = /\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b|\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\b/;
 var NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
 var whole = (s2) => {
   const n2 = wordCount(s2);
@@ -41357,7 +41360,11 @@ function mainPieces(list7, most = 18) {
   return [...first, ...turns].slice(0, most);
 }
 var bareTitle = (t2) => t2.toLowerCase().replace(/[^\p{L}\d]/gu, "");
-var NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
+var NO_VIEW = /^from the past pages\b|^out now\b|\b(crossword|sudoku|horoscopes?|promo codes?|coupons?|discount codes?|gift guides?|cyber monday|black friday|prime day)\b|\b\d+% off\b|^(?:(?:the |our )?\d+ )?best .{3,60} deals\b/i;
+var itself = (author, outlet) => {
+  const bare4 = (x) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, "");
+  return author && bare4(author).startsWith(bare4(outlet)) ? void 0 : author;
+};
 var SLOW = /\b(brookings\.edu|cfr\.org|cepr\.org|fpri\.org|fpriinsights|imf\.org)\b/;
 var ANALYSIS = new RegExp(`theconversation|${SLOW.source}`);
 var opinionFrom = careful((d) => {
@@ -41375,7 +41382,7 @@ var opinionFrom = careful((d) => {
     topic: d.topic && d.topic !== "world" ? d.topic : viewTopic(d.title, summary2),
     outlet: d.outlet,
     country: d.country,
-    author,
+    author: itself(author, d.outlet),
     headline: title,
     summary: summary2,
     keyline: pickKeyline(summary2, w, title),
@@ -41413,7 +41420,7 @@ var SOFT = /\b(celebrat\w+|greetings?|wishes|awards?|awarded|honou?r(s|ed|ee)?|u
 function landsFrom(ranked, stories, now2, older2 = [], most) {
   const has3 = /* @__PURE__ */ new Map(), one = (iso) => has3.set(iso, (has3.get(iso) ?? 0) + 1);
   for (const s2 of stories) if (s2.countries[0] && !isSoft(s2.topic)) one(s2.countries[0]);
-  const before3 = new Map(has3), full = (iso) => Math.max(most ?? 0, (before3.get(iso) ?? 0) + AT_HOME);
+  const before3 = new Map(has3), full = (iso) => Math.max(most ?? 0, (before3.get(iso) ?? 0) + AT_HOME2);
   const told = /* @__PURE__ */ new Map(), papers = /* @__PURE__ */ new Map(), isNew = teller(), out3 = [];
   stories.forEach(isNew);
   const fill = (list7, hours, pace, least, perPaper = 0) => {
@@ -41446,7 +41453,7 @@ function landsFrom(ranked, stories, now2, older2 = [], most) {
   fill(older2.map((d) => ({ docs: [d], weights: /* @__PURE__ */ new Map(), outlets: 1, countries: 1, newest: d.published, score: 0 })), (most ? 7 : 21) * 24, 48, (iso) => isCountry(iso) ? most ? 8 : 1 : 0, most ? 4 : 0);
   return out3.sort((a, b3) => b3.points - a.points).map((x) => x.s);
 }
-var AT_HOME = 22;
+var AT_HOME2 = 22;
 var LAND_FULL = 24;
 var grouped = (news, apart2) => apart2?.size ? [...group(news.filter((d) => !apart2.has(d.id))), ...group(news.filter((d) => apart2.has(d.id)))] : group(news);
 function moreFrom(news, e, now2, older2 = [], apart2) {
@@ -41921,6 +41928,17 @@ function figureIn(text4, head = 0) {
   }
   return best;
 }
+function brief(head, digits) {
+  const at = head.indexOf(digits), cut3 = at < 0 || wordCount(head) < 13 ? -1 : head.slice(at).search(/[,;–—](?!\d)/), part = cut3 > 0 ? head.slice(0, at + cut3).trim() : "";
+  return wordCount(part) > 5 ? part : head;
+}
+function sayingOf(text4, digits) {
+  const s2 = sentences(text4).find((x) => x.includes(digits))?.replace(/[.!]$/, "");
+  if (!s2 || /…$/.test(s2)) return "";
+  if (wordCount(s2) <= 19) return s2;
+  const at = s2.indexOf(digits), cut3 = s2.slice(at).search(/[,;:–—](?!\d)/), part = cut3 > 0 ? s2.slice(0, at + cut3) : "";
+  return part && wordCount(part) > 4 && wordCount(part) <= 19 ? part : "";
+}
 function numbersIn(stories, shown) {
   const out3 = [];
   const told = stories.filter((x) => shown.has(x.id)).map((x) => new Set(tokens(`${x.headline} ${x.summary}`)));
@@ -41933,8 +41951,8 @@ function numbersIn(stories, shown) {
     const f2 = figureIn(`${s2.headline}. ${s2.summary}`, s2.headline.length);
     const again = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
     const rest = f2 && s2.headline.startsWith(f2.value) ? s2.headline.slice(f2.value.length).trim() : s2.headline;
-    const own2 = !!f2 && !s2.headline.includes(f2.value) && f2.label.split(" ").length > 2 && !/^(and|or|but|to|in|at|on|for|by|from|with|of|into|over|under|per|a|an|the)\b/i.test(f2.label);
-    if (f2 && (own2 || s2.headline.includes(f2.value)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own2 ? f2.label : again && again > 12 ? s2.headline.slice(0, again) : rest, storyId: s2.id });
+    const digits = f2 ? /\d[\d,.]*\d|\d/.exec(f2.value)[0] : "", own2 = f2 && !s2.headline.includes(digits) ? sayingOf(s2.summary, digits) : "";
+    if (f2 && (own2 || s2.headline.includes(digits)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own2 || (again && again > 12 ? s2.headline.slice(0, again) : brief(rest, digits)), storyId: s2.id });
   }
   return out3;
 }
@@ -48706,6 +48724,8 @@ var isLoud = (t2) => {
 var plain3 = (w) => w.replace(/’/g, "'").replace(/'s$/i, "").toLowerCase();
 var roots = (w) => [w, w.replace(/ies$/, "y"), w.replace(/(?:s|es)$/, ""), w.replace(/s$/, ""), w.replace(/(?:ed|ing|er|ers|est|ly)$/, ""), w.replace(/(?:ed|ing|er|ers|est)$/, "e"), w.replace(/(.)\1(?:ed|ing|er|ers)$/, "$1"), w.replace(/^(?:re|un|non|anti|pre|over|under|out)-?/, "")].filter((x) => x.length > 2);
 var WORDY = /.{3}(?:tions?|isms?|ness|ous|ful|less|able|ible|ments?|[iy]s(?:es|ed|ing)|iz(?:es|ed|ing)|iest|ating|ated|ates|ical|ically|ilit(?:y|ies)|ology|fying|fied)$/;
+var SHORT = [[/\bspox\b/gi, "spokesperson"], [/\bgov['’]?t\b\.?(?! \.)/g, "government"], [/\bGov['’]?t\b\.?/g, "Government"], [/\bGOVT\b\.?/g, "GOVERNMENT"], [/\bN\.? ?Korea(?=n?\b)/g, "North Korea"], [/\bS\.? Korea(?=n?\b)/g, "South Korea"], [/\bS\.? Africa(?=n?\b)/g, "South Africa"], [/\bDems\b/g, "Democrats"], [/\bintl\b\.?/gi, "international"], [/\bw\/(?= )/g, "with"], [/\bSCOTUS\b/g, "Supreme Court"], [/\bPOTUS\b/g, "US president"]];
+var spelled = (t2) => SHORT.reduce((x, [re2, to]) => x.replace(re2, to), t2);
 function calm2(raw, text4 = "") {
   const title = raw.replace(/<!\[CDATA\[|\]\]>/g, "").trim();
   if (!isLoud(title)) return raw;
@@ -49124,7 +49144,7 @@ async function readAll(sources, state, at, log3) {
         const whole2 = end2(it.summary), title = onceOnly(head(it.title), outlet), text4 = lang2 === "en" ? sameCase(fromPaper(clean3(whole2), title, outlet), title) : clean3(whole2);
         const a = {
           id,
-          title: lang2 === "en" && !plain6 ? calm2(title, text4) : title,
+          title: lang2 === "en" && !plain6 ? calm2(spelled(title), text4) : title,
           summary: text4,
           outlet,
           country: s2.country,
@@ -49226,7 +49246,7 @@ var WORLDLY = /^(BBC|CNN|DW\b|RFI|法广|德国之声|联合国|France ?24|VOA|A
 var SPACELESS2 = /^(zh|ja)$/;
 var ALSO = {
   hi: { US: "\u0905\u092E\u0947\u0930\u093F\u0915\u093E|\u0905\u092E\u0947\u0930\u093F\u0915\u0940|\u091F\u094D\u0930\u0902\u092A|\u091F\u094D\u0930\u092E\u094D\u092A", GB: "\u092C\u094D\u0930\u093F\u091F\u0947\u0928|\u0932\u0902\u0926\u0928", RU: "\u092A\u0941\u0924\u093F\u0928", CN: "\u091A\u0940\u0928\u0940|\u0936\u0940 \u091C\u093F\u0928\u092A\u093F\u0902\u0917", IL: "\u0907\u091C\u0930\u093E\u092F\u0932|\u0907\u091C\u0930\u093E\u0907\u0932|\u0928\u0947\u0924\u0928\u094D\u092F\u093E\u0939\u0942", PK: "\u092A\u093E\u0915 " },
-  ml: { US: "\u0D05\u0D2E\u0D47\u0D30\u0D3F\u0D15\u0D4D\u0D15|\u0D2F\u0D41\u0D0E\u0D38\u0D4D|\u0D1F\u0D4D\u0D30\u0D02\u0D2A", GB: "\u0D2C\u0D4D\u0D30\u0D3F\u0D1F\u0D4D\u0D1F|\u0D32\u0D23\u0D4D\u0D1F\u0D28", RU: "\u0D31\u0D37\u0D4D\u0D2F|\u0D2A\u0D41\u0D1F\u0D3F\u0D28", IL: "\u0D07\u0D38\u0D4D\u0D30\u0D2F\u0D47\u0D32|\u0D07\u0D38\u0D4D\u0D30\u0D3E\u0D2F\u0D47\u0D32", PK: "\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D25\u0D3E\u0D28|\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D24\u0D3E\u0D28|\u0D2A\u0D3E\u0D15\u0D4D ", UA: "\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D48\u0D28|\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D46\u0D2F\u0D4D\u0D28", CU: "\u0D15\u0D4D\u0D2F\u0D42\u0D2C" },
+  ml: { US: "\u0D05\u0D2E\u0D47\u0D30\u0D3F\u0D15\u0D4D\u0D15|\u0D2F\u0D41\u0D0E\u0D38\u0D4D|\u0D1F\u0D4D\u0D30\u0D02\u0D2A", GB: "\u0D2C\u0D4D\u0D30\u0D3F\u0D1F\u0D4D\u0D1F|\u0D2C\u0D4D\u0D30\u0D3F\u0D1F\u0D4D\u0D1F\u0D40\u0D37|\u0D2F\u0D41\u0D15\u0D46|\u0D32\u0D23\u0D4D\u0D1F[\u0D28\u0D7B]", RU: "\u0D31\u0D37\u0D4D\u0D2F|\u0D2A\u0D41\u0D1F\u0D3F[\u0D28\u0D7B]", IL: "\u0D07\u0D38\u0D4D\u0D30\u0D2F\u0D47|\u0D07\u0D38\u0D4D\u0D30\u0D3E\u0D2F\u0D47|\u0D07\u0D38\u0D4D\u0D30\u0D3E\u0D08|\u0D07\u0D38\u0D4D\u0D31\u0D3E\u0D08|\u0D07\u0D38\u0D4D\u0D30\u0D47", PK: "\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D25\u0D3E|\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D24\u0D3E|\u0D2A\u0D3E\u0D15\u0D4D\u0D15\u0D3F\u0D38\u0D4D|\u0D2A\u0D3E\u0D15\u0D4D ", UA: "\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D48|\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D46|\u0D09\u0D15\u0D4D\u0D30\u0D48|\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D47", CU: "\u0D15\u0D4D\u0D2F\u0D42\u0D2C", TR: "\u0D24\u0D41\u0D7C\u0D15\u0D4D\u0D15\u0D3F", SA: "\u0D38\u0D0A\u0D26\u0D3F|\u0D38\u0D57\u0D26\u0D3F|\u0D38\u0D4C\u0D26\u0D3F|\u0D31\u0D3F\u0D2F\u0D3E\u0D26", QA: "\u0D16\u0D24\u0D4D\u0D24|\u0D16\u0D24\u0D4D\u0D35|\u0D26\u0D4B\u0D39", AE: "\u0D2F\u0D41\u0D0E\u0D07|\u0D2F\u0D41\\.\u0D0E\\.\u0D07|\u0D26\u0D41\u0D2C|\u0D05\u0D2C\u0D41\u0D26\u0D3E\u0D2C|\u0D05\u0D2C\u0D42\u0D26\u0D2C", LK: "\u0D36\u0D4D\u0D30\u0D40\u0D32\u0D19\u0D4D\u0D15", BD: "\u0D2C\u0D02\u0D17\u0D4D\u0D32\u0D3E\u0D26\u0D47", NP: "\u0D28\u0D47\u0D2A\u0D4D\u0D2A\u0D3E", CN: "\u0D1A\u0D48\u0D28|\u0D1A\u0D48\u0D28\u0D40", JP: "\u0D1C\u0D2A\u0D4D\u0D2A\u0D3E|\u0D1C\u0D3E\u0D2A\u0D4D\u0D2A", IQ: "\u0D07\u0D31\u0D3E\u0D16", SY: "\u0D38\u0D3F\u0D31\u0D3F\u0D2F", KW: "\u0D15\u0D41\u0D35\u0D48", OM: "\u0D12\u0D2E\u0D3E[\u0D28\u0D7B]", AU: "\u0D13\u0D38\u0D4D\u0D1F\u0D4D\u0D30\u0D47\u0D32\u0D3F\u0D2F|\u0D13\u0D38\u0D4D\u200C\u0D1F\u0D4D\u0D30\u0D47\u0D32\u0D3F\u0D2F" },
   ta: { US: "\u0B85\u0BAE\u0BC6\u0BB0\u0BBF\u0B95\u0BCD\u0B95|\u0B9F\u0BBF\u0BB0\u0BAE\u0BCD\u0BAA\u0BCD|\u0B9F\u0BCD\u0BB0\u0BAE\u0BCD\u0BAA\u0BCD", GB: "\u0BAA\u0BBF\u0BB0\u0BBF\u0B9F\u0BCD\u0B9F\u0BA9\u0BCD|\u0BB2\u0BA3\u0BCD\u0B9F\u0BA9\u0BCD", RU: "\u0BB0\u0BB7\u0BBF\u0BAF|\u0BB0\u0BB7\u0BCD\u0BAF|\u0BAA\u0BC1\u0BA4\u0BBF\u0BA9\u0BCD", PK: "\u0BAA\u0BBE\u0B95\u0BBF\u0BB8\u0BCD\u0BA4\u0BBE\u0BA9|\u0BAA\u0BBE\u0B95\u0BCD\\." },
   te: { US: "\u0C05\u0C2E\u0C46\u0C30\u0C3F\u0C15\u0C3E|\u0C1F\u0C4D\u0C30\u0C02\u0C2A\u0C4D", GB: "\u0C2C\u0C4D\u0C30\u0C3F\u0C1F\u0C28\u0C4D|\u0C32\u0C02\u0C21\u0C28\u0C4D", RU: "\u0C30\u0C37\u0C4D\u0C2F\u0C3E|\u0C2A\u0C41\u0C24\u0C3F\u0C28\u0C4D", PK: "\u0C2A\u0C3E\u0C15\u0C4D |\u0C2A\u0C3E\u0C15\u0C3F\u0C38\u0C4D\u0C24\u0C3E\u0C28\u0C4D|\u0C2A\u0C3E\u0C15\u0C3F\u0C38\u0C4D\u0C25\u0C3E\u0C28\u0C4D" },
   bn: { US: "\u09AF\u09C1\u0995\u09CD\u09A4\u09B0\u09BE\u09B7\u09CD\u099F\u09CD\u09B0|\u0986\u09AE\u09C7\u09B0\u09BF\u0995\u09BE|\u099F\u09CD\u09B0\u09BE\u09AE\u09CD\u09AA|\u09AE\u09BE\u09B0\u09CD\u0995\u09BF\u09A8", GB: "\u09AC\u09CD\u09B0\u09BF\u099F\u09C7\u09A8|\u09B2\u09A8\u09CD\u09A1\u09A8|\u09AF\u09C1\u0995\u09CD\u09A4\u09B0\u09BE\u099C\u09CD\u09AF", RU: "\u09AA\u09C1\u09A4\u09BF\u09A8", IN: "\u09AD\u09BE\u09B0\u09A4|\u09A6\u09BF\u09B2\u09CD\u09B2\u09BF|\u0995\u09B2\u0995\u09BE\u09A4\u09BE", BD: "\u09A2\u09BE\u0995\u09BE" },
@@ -49240,10 +49260,28 @@ var ALSO = {
   de: { US: "USA|US-|Trump|Washington|amerikanisch", GB: "Gro\xDFbritannien|London|britisch", RU: "Russland|Putin|Moskau|russisch|Kreml", UA: "Ukraine|Kyjiw|Kiew|Selenskyj|ukrainisch" },
   id: { US: "AS |Amerika|Trump|Washington", GB: "Inggris|London", RU: "Rusia|Putin" }
 };
+var HOT = `
+IR|Ormuz|Ormuz|Ormuz|Hormus|Hormuz|\u041E\u0440\u043C\u0443\u0437|\u970D\u5C14\u6728\u5179|\u30DB\u30EB\u30E0\u30BA|\u0939\u094B\u0930\u094D\u092E\u0941/\u0939\u0949\u0930\u094D\u092E\u0941|\u0647\u0631\u0645\u0632|\u09B9\u09B0\u09AE\u09C1\u099C|\u0C39\u0C4B\u0C30\u0C4D\u0C2E\u0C41\u0C1C|\u0BB9\u0BBE\u0BB0\u0BCD\u0BAE\u0BC1\u0BB8\u0BCD/\u0BB9\u0BCB\u0BB0\u0BCD\u0BAE\u0BC1\u0BB8\u0BCD|\u0D39\u0D4B\u0D7C\u0D2E\u0D41\u0D38/\u0D39\u0D4B\u0D7C\u0D2E\u0D41\u0D38\u0D4D
+IR|Teher\xE1n|T\xE9h\xE9ran|Teer\xE3|Teheran|Teheran|\u0422\u0435\u0433\u0435\u0440\u0430\u043D|\u5FB7\u9ED1\u5170|\u30C6\u30D8\u30E9\u30F3|\u0924\u0947\u0939\u0930\u093E\u0928|\u0637\u0647\u0631\u0627\u0646|\u09A4\u09C7\u09B9\u09B0\u09BE\u09A8|\u0C1F\u0C46\u0C39\u0C4D\u0C30\u0C3E|\u0BA4\u0BC6\u0BB9\u0BCD\u0BB0\u0BBE\u0BA9\u0BCD/\u0B9F\u0BC6\u0BB9\u0BCD\u0BB0\u0BBE\u0BA9\u0BCD|\u0D1F\u0D46\u0D39\u0D4D\u0D31\u0D3E/\u0D1F\u0D46\u0D39\u0D4D\u200C\u0D31\u0D3E/\u0D24\u0D46\u0D39\u0D4D\u0D31\u0D3E
+PS|Gaza|Gaza|Gaza|Gaza|Gaza|\u0441\u0435\u043A\u0442\u043E\u0440 \u0413\u0430\u0437/\u0441\u0435\u043A\u0442\u043E\u0440\u0430 \u0413\u0430\u0437/\u0441\u0435\u043A\u0442\u043E\u0440\u0435 \u0413\u0430\u0437/\u0441\u0435\u043A\u0442\u043E\u0440\u0435 \u0433\u0430\u0437/\u0441\u0435\u043A\u0442\u043E\u0440\u0443 \u0413\u0430\u0437/\u0432 \u0413\u0430\u0437\u0435/\u0412 \u0413\u0430\u0437\u0435/\u0432 \u0413\u0430\u0437\u0443/\u0438\u0437 \u0413\u0430\u0437\u044B|\u52A0\u6C99|\u30AC\u30B6|\u0917\u093E\u091C\u093E/\u0917\u093C\u091C\u093C\u093E/\u0917\u093E\u091C\u093C\u093E|\u063A\u0632\u0629|\u0997\u09BE\u099C\u09BE|\u0C17\u0C3E\u0C1C\u0C3E|\u0B95\u0BBE\u0B9A\u0BBE/\u0B95\u0BBE\u0BB8\u0BBE|\u0D17\u0D3E\u0D38/\u0D17\u0D38\u0D4D\u0D38/\u0D17\u0D3E\u0D38\u0D3E
+RU|Mosc\xFA/Kremlin|Moscou/Kremlin|Moscou/Kremlin|Moskau/Kreml|Moskow/Kremlin|\u041C\u043E\u0441\u043A\u0432/\u041A\u0440\u0435\u043C\u043B|\u83AB\u65AF\u79D1/\u514B\u91CC\u59C6\u6797|\u30E2\u30B9\u30AF\u30EF|\u092E\u0949\u0938\u094D\u0915\u094B/\u092E\u093E\u0938\u094D\u0915\u094B|\u0645\u0648\u0633\u0643\u0648/\u0627\u0644\u0643\u0631\u0645\u0644\u064A\u0646|\u09AE\u09B8\u09CD\u0995\u09CB|\u0C2E\u0C3E\u0C38\u0C4D\u0C15\u0C4B|\u0BAE\u0BBE\u0BB8\u0BCD\u0B95\u0BCB|\u0D2E\u0D4B\u0D38\u0D4D\u0D15\u0D4B/\u0D2A\u0D41\u0D1F\u0D3F\u0D7B
+UA|Kiev/Kyiv|Kyiv/Kiev|Kiev/Kyiv|Kiew/Kyjiw|Kyiv/Kiev|\u041A\u0438\u0435\u0432|\u57FA\u8F85|\u30AD\u30FC\u30A6/\u30A6\u30AF\u30E9\u30A4\u30CA|\u0915\u0940\u0935/\u092F\u0942\u0915\u094D\u0930\u0947\u0928/\u091C\u0947\u0932\u0947\u0902\u0938\u094D\u0915\u0940/\u091C\u093C\u0947\u0932\u0947\u0902\u0938\u094D\u0915\u0940|\u0643\u064A\u064A\u0641/\u0632\u064A\u0644\u064A\u0646\u0633\u0643\u064A|\u0995\u09BF\u09AF\u09BC\u09C7\u09AD/\u099C\u09C7\u09B2\u09C7\u09A8\u09B8\u09CD\u0995\u09BF|\u0C15\u0C40\u0C35\u0C4D/\u0C1C\u0C46\u0C32\u0C46\u0C28\u0C4D|\u0B95\u0BC0\u0BB5\u0BCD/\u0B9C\u0BC6\u0BB2\u0BC6\u0BA9\u0BCD\u0BB8\u0BCD\u0B95\u0BBF|\u0D15\u0D40\u0D35/\u0D15\u0D3F\u0D2F\u0D46\u0D35/\u0D38\u0D46\u0D32\u0D7B\u0D38\u0D4D\u0D15\u0D3F/\u0D38\u0D46\u0D32\u0D46\u0D7B\u0D38\u0D4D\u0D15\u0D3F
+CN|Pek\xEDn/Xi Jinping|P\xE9kin/Xi Jinping|Pequim/Xi Jinping|Peking/Xi Jinping|Beijing/Xi Jinping|\u041F\u0435\u043A\u0438\u043D/\u0421\u0438 \u0426\u0437\u0438\u043D\u044C\u043F\u0438\u043D|\u5317\u4EAC/\u4E60\u8FD1\u5E73|\u5317\u4EAC/\u7FD2\u8FD1\u5E73/\u7FD2\u6C0F|\u092C\u0940\u091C\u093F\u0902\u0917/\u091C\u093F\u0928\u092A\u093F\u0902\u0917/\u091A\u093F\u0928\u092B\u093F\u0902\u0917|\u0628\u0643\u064A\u0646/\u062C\u064A\u0646 \u0628\u064A\u0646\u063A|\u09AC\u09C7\u0987\u099C\u09BF\u0982/\u099C\u09BF\u09A8\u09AA\u09BF\u0982|\u0C2C\u0C40\u0C1C\u0C3F\u0C02\u0C17\u0C4D/\u0C1C\u0C3F\u0C28\u0C4D\u200C\u0C2A\u0C3F\u0C02\u0C17\u0C4D/\u0C1C\u0C3F\u0C28\u0C4D\u0C2A\u0C3F\u0C02\u0C17\u0C4D|\u0BAA\u0BC6\u0BAF\u0BCD\u0B9C\u0BBF\u0B99\u0BCD/\u0B9C\u0BBF\u0BA9\u0BCD\u0BAA\u0BBF\u0B99\u0BCD|\u0D2C\u0D46\u0D2F\u0D4D\u0D1C\u0D3F\u0D19/\u0D2C\u0D40\u0D1C\u0D3F\u0D02\u0D17/\u0D2C\u0D46\u0D2F\u0D4D\u0D1C\u0D3F\u0D02\u0D17/\u0D1C\u0D3F\u0D7B\u0D2A\u0D3F\u0D19
+IL|Netanyahu/Eisenkot/Tel Aviv|Netanyahou/N\xE9tanyahou/Tel-Aviv|Netanyahu/Tel Aviv|Netanjahu/Tel Aviv|Netanyahu/Tel Aviv|\u041D\u0435\u0442\u0430\u043D\u044C\u044F\u0445\u0443/\u0422\u0435\u043B\u044C-\u0410\u0432\u0438\u0432|\u5185\u5854\u5C3C\u4E9A\u80E1/\u7279\u62C9\u7EF4\u592B|\u30CD\u30BF\u30CB\u30E4\u30D5/\u30C6\u30EB\u30A2\u30D3\u30D6|\u0928\u0947\u0924\u0928\u094D\u092F\u093E\u0939\u0942/\u0924\u0947\u0932 \u0905\u0935\u0940\u0935|\u0646\u062A\u0646\u064A\u0627\u0647\u0648/\u062A\u0644 \u0623\u0628\u064A\u0628|\u09A8\u09C7\u09A4\u09BE\u09A8\u09BF\u09AF\u09BC\u09BE\u09B9\u09C1/\u09A4\u09C7\u09B2 \u0986\u09AC\u09BF\u09AC|\u0C28\u0C46\u0C24\u0C28\u0C4D\u0C2F\u0C3E\u0C39\u0C41|\u0BA8\u0BC6\u0BA4\u0BA9\u0BCD\u0BAF\u0BBE\u0B95\u0BC1/\u0BA8\u0BC6\u0BA4\u0BA9\u0BCD\u0BAF\u0BBE\u0BB9\u0BC1|\u0D28\u0D46\u0D24\u0D28\u0D4D\u0D2F\u0D3E\u0D39\u0D41/\u0D1F\u0D46\u0D7D \u0D05\u0D35\u0D40\u0D35
+CU|La Habana|La Havane|Havana|Havanna|Havana|\u0413\u0430\u0432\u0430\u043D|\u54C8\u74E6\u90A3|\u30CF\u30D0\u30CA|\u0939\u0935\u093E\u0928\u093E|\u0647\u0627\u0641\u0627\u0646\u0627|\u09B9\u09BE\u09AD\u09BE\u09A8\u09BE|\u0C39\u0C35\u0C3E\u0C28\u0C3E|\u0BB9\u0BB5\u0BBE\u0BA9\u0BBE|\u0D39\u0D35\u0D3E\u0D28
+VE|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|\u041C\u0430\u0434\u0443\u0440\u043E/\u041A\u0430\u0440\u0430\u043A\u0430\u0441|\u9A6C\u675C\u7F57|\u30DE\u30C9\u30A5\u30ED|\u092E\u093E\u0926\u0941\u0930\u094B|\u0645\u0627\u062F\u0648\u0631\u0648|\u09AE\u09BE\u09A6\u09C1\u09B0\u09CB|\u0C2E\u0C26\u0C41\u0C30\u0C4B|\u0BAE\u0BA4\u0BC1\u0BB0\u0BCB|\u0D2E\u0D21\u0D41\u0D31\u0D4B/\u0D2E\u0D26\u0D42\u0D31\u0D4B/\u0D2E\u0D21\u0D42\u0D31\u0D4B
+AF|talib\xE1n/talibanes/Kabul|talibans/Kaboul|Talib\xE3/talib\xE3s/Cabul|Taliban/Kabul|Taliban/Kabul|\u0422\u0430\u043B\u0438\u0431\u0430\u043D/\u0442\u0430\u043B\u0438\u0431/\u041A\u0430\u0431\u0443\u043B|\u5854\u5229\u73ED/\u5580\u5E03\u5C14|\u30BF\u30EA\u30D0\u30F3/\u30AB\u30D6\u30FC\u30EB|\u0924\u093E\u0932\u093F\u092C\u093E\u0928/\u0915\u093E\u092C\u0941\u0932|\u0637\u0627\u0644\u0628\u0627\u0646/\u0643\u0627\u0628\u0644|\u09A4\u09BE\u09B2\u09C7\u09AC\u09BE\u09A8/\u0995\u09BE\u09AC\u09C1\u09B2|\u0C24\u0C3E\u0C32\u0C3F\u0C2C/\u0C15\u0C3E\u0C2C\u0C42\u0C32\u0C4D|\u0BA4\u0BBE\u0BB2\u0BBF\u0BAA\u0BBE\u0BA9\u0BCD/\u0BA4\u0BB2\u0BBF\u0BAA\u0BBE\u0BA9\u0BCD/\u0B95\u0BBE\u0BAA\u0BC2\u0BB2\u0BCD|\u0D24\u0D3E\u0D32\u0D3F\u0D2C\u0D3E/\u0D15\u0D3E\u0D2C\u0D42
+LB|Hezbol\xE1/Hezbollah/Beirut|Hezbollah/Beyrouth|Hezbollah/Beirute|Hisbollah/Beirut|Hizbullah/Beirut|\u0425\u0435\u0437\u0431\u043E\u043B\u043B/\u0411\u0435\u0439\u0440\u0443\u0442|\u771F\u4E3B\u515A/\u8D1D\u9C81\u7279|\u30D2\u30BA\u30DC\u30E9/\u30D9\u30A4\u30EB\u30FC\u30C8|\u0939\u093F\u091C\u094D\u092C\u0941\u0932\u094D\u0932\u093E\u0939/\u0939\u093F\u091C\u093C\u094D\u092C\u0941\u0932\u094D\u0932\u093E\u0939/\u092C\u0947\u0930\u0942\u0924|\u062D\u0632\u0628 \u0627\u0644\u0644\u0647/\u0628\u064A\u0631\u0648\u062A|\u09B9\u09BF\u099C\u09AC\u09C1\u09B2\u09CD\u09B2\u09BE\u09B9/\u09AC\u09C8\u09B0\u09C1\u09A4|\u0C39\u0C3F\u0C1C\u0C4D\u0C2C\u0C41\u0C32\u0C4D\u0C32\u0C3E/\u0C2C\u0C40\u0C30\u0C41\u0C1F\u0C4D|\u0BB9\u0BC6\u0BB8\u0BCD\u0BAA\u0BCA\u0BB2\u0BCD\u0BB2\u0BBE/\u0BB9\u0BBF\u0BB8\u0BCD\u0BAA\u0BC1\u0BB2\u0BCD\u0BB2\u0BBE/\u0BAA\u0BC6\u0BAF\u0BCD\u0BB0\u0BC2\u0B9F\u0BCD|\u0D39\u0D3F\u0D38\u0D4D\u0D2C\u0D41\u0D32\u0D4D\u0D32/\u0D39\u0D3F\u0D38\u0D4D\u0D2C\u0D41\u0D33\u0D4D\u0D33/\u0D2C\u0D46\u0D2F\u0D4D\u0D31\u0D42
+YE|hut\xED/hut\xEDes|Houthis/houthis|houthis|Huthi/Huthis|Houthi|\u0445\u0443\u0441\u0438\u0442|\u80E1\u585E|\u30D5\u30FC\u30B7|\u0939\u0942\u0924\u0940/\u0939\u0942\u0925\u0940|\u0627\u0644\u062D\u0648\u062B\u064A|\u09B9\u09C1\u09A5\u09BF|\u0C39\u0C4C\u0C24\u0C40|\u0BB9\u0BC2\u0BA4\u0BBF/\u0BB9\u0BB5\u0BC1\u0BA4\u0BBF|\u0D39\u0D42\u0D24\u0D3F
+KP|Kim Jong|Kim Jong|Kim Jong|Kim Jong|Kim Jong|\u041A\u0438\u043C \u0427\u0435\u043D|\u91D1\u6B63\u6069|\u91D1\u6B63\u6069|\u0915\u093F\u092E \u091C\u094B\u0902\u0917|\u0643\u064A\u0645 \u062C\u0648\u0646\u063A|\u0995\u09BF\u09AE \u099C\u0982|\u0C15\u0C3F\u0C2E\u0C4D \u0C1C\u0C4B\u0C02\u0C17\u0C4D|\u0B95\u0BBF\u0BAE\u0BCD \u0B9C\u0BBE\u0B99\u0BCD/\u0B95\u0BBF\u0BAE\u0BCD \u0B9C\u0BCB\u0B99\u0BCD|\u0D15\u0D3F\u0D02 \u0D1C\u0D4B\u0D19
+US|Casa Blanca|Maison Blanche|Casa Branca|Wei\xDFes Haus/Wei\xDFe Haus/Wei\xDFen Haus|Gedung Putih|\u0411\u0435\u043B\u044B\u0439 \u0434\u043E\u043C/\u0411\u0435\u043B\u043E\u0433\u043E \u0434\u043E\u043C\u0430/\u0411\u0435\u043B\u043E\u043C \u0434\u043E\u043C\u0435|\u767D\u5BAB|\u30DB\u30EF\u30A4\u30C8\u30CF\u30A6\u30B9|\u0935\u094D\u0939\u093E\u0907\u091F \u0939\u093E\u0909\u0938|\u0627\u0644\u0628\u064A\u062A \u0627\u0644\u0623\u0628\u064A\u0636|\u09B9\u09CB\u09AF\u09BC\u09BE\u0987\u099F \u09B9\u09BE\u0989\u09B8|\u0C35\u0C48\u0C1F\u0C4D\u200C\u0C39\u0C4C\u0C38\u0C4D/\u0C35\u0C48\u0C1F\u0C4D \u0C39\u0C4C\u0C38\u0C4D|\u0BB5\u0BC6\u0BB3\u0BCD\u0BB3\u0BC8 \u0BAE\u0BBE\u0BB3\u0BBF\u0B95\u0BC8|\u0D35\u0D48\u0D31\u0D4D\u0D31\u0D4D \u0D39\u0D57\u0D38
+`.trim().split("\n").map((l) => l.split("|"));
+var ORDER = "es fr pt de id ru zh ja hi ar bn te ta ml".split(" ");
 var maps = /* @__PURE__ */ new Map();
 function landsNamed(text4, code) {
   let list7 = maps.get(code);
   if (!list7) {
+    const hot = (iso) => HOT.filter((r) => r[0] === iso).map((r) => (r[ORDER.indexOf(code) + 1] ?? "").split("/").map((x) => x.replace(/[.*+?^${}()[\]\\]/g, "\\$&")).join("|"));
     let names2;
     try {
       names2 = new Intl.DisplayNames([code === "zh" ? "zh-Hans" : code], { type: "region" });
@@ -49253,7 +49291,7 @@ function landsNamed(text4, code) {
     list7 = Object.keys(COUNTRIES).flatMap((iso) => {
       let name = names2?.of(iso) ?? "";
       if (name === iso || name.length < 2) name = "";
-      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "") : name) : "", all4 = [own2, ALSO[code]?.[iso]].filter(Boolean).join("|");
+      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "") : name) : "", all4 = [own2, ALSO[code]?.[iso], ...hot(iso)].filter(Boolean).join("|");
       return all4 ? [[iso, new RegExp(SPACELESS2.test(code) ? `(?:${all4})` : `(?<![\\p{L}\\p{M}])(?:${all4})`, "u")]] : [];
     });
     maps.set(code, list7);
@@ -49316,7 +49354,8 @@ function storyOf(all4, code, homes) {
   }
   const topic2 = [...votes].sort((a, b3) => b3[1] - a[1])[0]?.[0] ?? "world", photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
   const begin = split(summary2), first = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS2.test(code) ? 80 : 190) && summary2.startsWith(begin[0]) ? begin[0] : "";
-  const named3 = landsNamed(headline, code), far = named3.filter((iso) => !homes.includes(iso)), at = far.length ? named3.slice(0, 2) : named3.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
+  const named3 = landsNamed(headline, code), far = named3.filter((iso) => !homes.includes(iso)), told = named3.length ? [] : landsNamed(summary2, code), abroad2 = told.filter((iso) => !homes.includes(iso));
+  const at = far.length ? named3.slice(0, 2) : abroad2.length > 1 && abroad2.length === told.length ? abroad2.slice(0, 2) : named3.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
   return {
     id: hash([...docs].sort((a, b3) => a.published - b3.published)[0].url),
     topic: topic2,
@@ -72194,13 +72233,13 @@ function keepNames(stories, state, at, taken = /* @__PURE__ */ new Set()) {
 var HOUR5 = 36e5;
 var isoDay = (iso) => iso.slice(0, 10);
 var weigh2 = (s2) => Math.log2(1 + s2.outlets) + 1.3 * Math.log2(1 + s2.nations);
-var brief = (s2) => ({ id: s2.id, date: isoDay(s2.updatedAt ?? s2.publishedAt), topic: s2.topic, regions: regionsOf(s2.countries), countries: s2.countries, headline: s2.headline, summary: s2.summary, ...s2.next ? { next: s2.next } : {}, ...s2.number ? { number: s2.number } : {} });
+var brief2 = (s2) => ({ id: s2.id, date: isoDay(s2.updatedAt ?? s2.publishedAt), topic: s2.topic, regions: regionsOf(s2.countries), countries: s2.countries, headline: s2.headline, summary: s2.summary, ...s2.next ? { next: s2.next } : {}, ...s2.number ? { number: s2.number } : {} });
 async function makeDay(stories, claude, state, at, log3) {
   const pool = stories.filter((s2) => at - Date.parse(s2.updatedAt ?? s2.publishedAt) < 26 * HOUR5);
   if (claude.client && pool.length >= 5) {
     try {
       const { data } = await claude.ask(DAY5, [
-        { role: "user", content: JSON.stringify({ now: new Date(at).toUTCString(), stories: pool.slice(0, 60).map(brief) }) }
+        { role: "user", content: JSON.stringify({ now: new Date(at).toUTCString(), stories: pool.slice(0, 60).map(brief2) }) }
       ]);
       const by = new Map(pool.map((s2) => [s2.id, s2]));
       const source = pool.map((s2) => `${s2.headline} ${s2.summary} ${s2.points.join(" ")} ${s2.number?.value ?? ""}`).join("\n");
@@ -72230,7 +72269,7 @@ async function makeWeek(state, claude, at, log3, hidden = /* @__PURE__ */ new Se
   if (claude.client && week.length >= 12) {
     const pool = [...week].sort((a, b3) => weigh2(b3) - weigh2(a)).slice(0, 130).sort((a, b3) => Date.parse(a.publishedAt) - Date.parse(b3.publishedAt));
     try {
-      const { data } = await claude.ask(WEEK2, [{ role: "user", content: JSON.stringify({ now: new Date(at).toUTCString(), stories: pool.map(brief) }) }]);
+      const { data } = await claude.ask(WEEK2, [{ role: "user", content: JSON.stringify({ now: new Date(at).toUTCString(), stories: pool.map(brief2) }) }]);
       const by = new Map(pool.map((s2) => [s2.id, s2]));
       const source = pool.map((s2) => `${s2.headline} ${s2.summary} ${s2.points.join(" ")} ${s2.next ?? ""} ${s2.number?.value ?? ""}`).join("\n");
       const dates = [...new Set(pool.map((s2) => Date.parse(isoDay(s2.publishedAt)))), at];
@@ -72355,10 +72394,10 @@ function gameFor(stories, state, at, log3) {
 // newsroom/src/races.ts
 var HOUR6 = 36e5;
 var DAY8 = 24 * HOUR6;
-var SHORT = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var SHORT2 = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 function dayIn2(text4, year) {
   const t2 = text4.replace(/\[[^\]]*\]/g, ""), a = /(\d{1,2})\s+([A-Z][a-z]{2})[a-z]*\.?(?:\s+(\d{4}))?\s*$/.exec(t2) ?? void 0, b3 = a ? void 0 : /^\s*([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?/.exec(t2) ?? void 0, [d, m3, y] = a ? [a[1], a[2], a[3]] : b3 ? [b3[2], b3[1], b3[3]] : [];
-  const month2 = SHORT.indexOf((m3 ?? "").toLowerCase());
+  const month2 = SHORT2.indexOf((m3 ?? "").toLowerCase());
   return month2 < 0 ? NaN : Date.UTC(y ? +y : year, month2, +d, 10);
 }
 var link = (html2) => {
@@ -72411,7 +72450,7 @@ function tennisIn(wiki, tour, year, at) {
     if (i3 < 0 || cells.length < i3 + 3) continue;
     const date = i3 ? /(\d{1,2})\s+([A-Z][a-z]{2})[a-z]*\.?\s*$/.exec(cells[i3 - 1]) ?? /([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2})\s*$/.exec(cells[i3 - 1]) : null;
     if (date) week = /^\d/.test(date[1]) ? [+date[1], date[2]] : [+date[2], date[1]];
-    const m3 = week ? SHORT.indexOf(week[1].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i3]), won = cells[i3 + 1];
+    const m3 = week ? SHORT2.indexOf(week[1].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i3]), won = cells[i3 + 1];
     const sets2 = won.replace(/<sup>[\s\S]*?<\/sup>/g, "").split(/<br\s*\/?>/).slice(1).join(" ").replace(/[–—]/g, "-").match(/\d{1,2}-\d{1,2}|ret\.|w\/o|walkover/g), a = name(won), b3 = name(cells[i3 + 2]);
     if (m3 < 0 || !a || !b3 || !sets2) continue;
     const start2 = Date.UTC(m3 === 11 && !out3.length ? year - 1 : year, m3, week[0], 14), close = start2 + (/Grand Slam/i.test(cells[i3]) ? 13 : 6) * DAY8, event = (title[2] ?? title[1].replace(/^\d{4} /, "")).replace(/\s*\([^)]*\)$/, "").trim();
@@ -72610,12 +72649,12 @@ function readTable(table2, cols, least = 6, who = TEAM2) {
   }
   return void 0;
 }
-var SHORT2 = /* @__PURE__ */ new Map();
+var SHORT3 = /* @__PURE__ */ new Map();
 function shortName(sport, name) {
-  let of = SHORT2.get(sport);
+  let of = SHORT3.get(sport);
   if (!of) {
     of = new Map((CLUBS[sport] ?? []).flatMap((c2) => c2.names.map((n2) => [n2, c2.name])));
-    SHORT2.set(sport, of);
+    SHORT3.set(sport, of);
   }
   return of.get(name) ?? of.get(name.replace(/^(?:FC|AFC|SC|AC|AS|SSC|VfB|VfL|TSG|1\. FC) | (?:FC|AFC|SC|CF|BC)$/g, "")) ?? name;
 }
@@ -73485,7 +73524,7 @@ var repeats = (headline, t2) => {
 };
 function reasonsIn(list7) {
   return list7.flatMap((p4) => {
-    if (wordCount(p4.s) > SHORT3 || BIO.test(p4.s) || EMPTY3.test(p4.s) || ofMine(p4.s)) return [];
+    if (wordCount(p4.s) > SHORT4 || BIO.test(p4.s) || EMPTY3.test(p4.s) || ofMine(p4.s)) return [];
     for (const { re: re2, force, turned: turned2, least } of LINKS) {
       const m4 = re2.exec(p4.s);
       if (!m4) continue;
@@ -73509,7 +73548,7 @@ function reasonsIn(list7) {
     return m3 && wordCount(a) > 3 && wordCount(b3) > 2 && wordCount(b3) < 24 && !CONTRAST.test(a) && !LONG_AGO.test(a) ? [{ ...p4, clause: p4.s.slice(m3.index), effect: a, cause: b3, force: 2.05, aim: true }] : [];
   });
 }
-var openIn = (list7) => list7.filter((p4) => UNKNOWN.test(p4.s) && !/^(?:Despite|Although|While|Though|Even)\b/.test(p4.s) && wordCount(p4.s) <= SHORT3 + 4 && !ofMine(p4.s) && !LEANING.test(p4.s) && !BIO.test(p4.s)).slice(0, 6);
+var openIn = (list7) => list7.filter((p4) => UNKNOWN.test(p4.s) && !/^(?:Despite|Although|While|Though|Even)\b/.test(p4.s) && wordCount(p4.s) <= SHORT4 + 4 && !ofMine(p4.s) && !LEANING.test(p4.s) && !BIO.test(p4.s)).slice(0, 6);
 var line = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url, ...p4.old ? { old: true } : {} });
 var reasonOnly = (p4, shown) => {
   const r = p4, t2 = shown.has(p4.s) && r.clause && !r.turned ? r.clause.replace(/^[\s,;]+/, "") : "";
@@ -73521,8 +73560,8 @@ function toCompare(s2, list7, reasons, hows) {
 }
 var BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|businessman|businesswoman|lawyer|engineer|footballer|singer|songwriter|actor|actress|author|journalist|advis[eo]r|economist|officer|academic|activist|player|coach|rapper|producer|executive|entrepreneur|billionaire|cleric|bishop|cardinal|president|minister|ruler|monarch|king|queen|city|town|village|municipality|company|corporation|club|organi[sz]ation)\b(?! (?:was|were|has|had|who (?:was|is) accused))|se publicó primero|appeared first on|est apparu en premier/i;
 var CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
-var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && !EMPTY3.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && wordCount(p4.s) <= SHORT3 && !BIO.test(p4.s)).slice(0, 24);
-var SHORT3 = 30;
+var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && !EMPTY3.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && wordCount(p4.s) <= SHORT4 && !BIO.test(p4.s)).slice(0, 24);
+var SHORT4 = 30;
 var said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 var DENIES = /\b(?:den(?:y|ies|ied)|reject(?:s|ed)?|dismiss(?:es|ed)?|refut(?:es|ed))\b/i;
 var REACTS = /\b(?:slam(?:s|med)?|condemn(?:s|ed)?|critici[sz]e[sd]?|denounce[sd]?|vow(?:s|ed)?|welcom(?:es|ed)|prais(?:es|ed)|hail(?:s|ed)?|urge[sd]?|call(?:s|ed) (?:on|for|the)|respond(?:s|ed)?|react(?:s|ed)?|expressed|warn(?:s|ed)?)\b/i;

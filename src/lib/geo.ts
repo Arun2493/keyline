@@ -65,10 +65,13 @@ const LARGE = new Set('US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH 
 export const isLarge = (iso: string) => LARGE.has(iso);
 const HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
 /** The countries of a story. A small country's own paper rarely names it: "Prime minister opens new school" is about home. */
+const AT_HOME = /\b(?:in|across|around|throughout|into|of) the country\b|\bthe country['’]s\b|\bnationwide\b/i, WORLDWIDE = new Set('US GB QA DE FR AE SG HK CH'.split(' '));
 export const placesOf = (title: string, body: string, paper?: string, sure = false): string[] => {
   const found = placesIn(title, body);
   // When two papers of a large country report something and nobody abroad does, it is about home as well.
-  return found.length || !paper || (LARGE.has(paper) && !sure) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
+  // "There were almost no cases in the country": a paper from Dhaka means its own. Those that write for the whole world say which one.
+  const own = sure || (AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? ''));
+  return found.length || !paper || (LARGE.has(paper) && !own) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 
 /** Countries a text talks about, most mentioned first. */

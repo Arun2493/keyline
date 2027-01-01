@@ -45,17 +45,35 @@ const WORLDLY = /^(BBC|CNN|DW\b|RFI|法广|德国之声|联合国|France ?24|VOA
 const SPACELESS = /^(zh|ja)$/;
 /** What papers call these countries, besides the name in the lists of the world. The name of a president stands for his country. */
 const ALSO: Record<string, Record<string, string>> = {
-  hi: { US: 'अमेरिका|अमेरिकी|ट्रंप|ट्रम्प', GB: 'ब्रिटेन|लंदन', RU: 'पुतिन', CN: 'चीनी|शी जिनपिंग', IL: 'इजरायल|इजराइल|नेतन्याहू', PK: 'पाक ' }, ml: { US: 'അമേരിക്ക|യുഎസ്|ട്രംപ', GB: 'ബ്രിട്ട|ലണ്ടന', RU: 'റഷ്യ|പുടിന', IL: 'ഇസ്രയേല|ഇസ്രായേല', PK: 'പാകിസ്ഥാന|പാകിസ്താന|പാക് ', UA: 'യുക്രൈന|യുക്രെയ്ന', CU: 'ക്യൂബ' },
+  hi: { US: 'अमेरिका|अमेरिकी|ट्रंप|ट्रम्प', GB: 'ब्रिटेन|लंदन', RU: 'पुतिन', CN: 'चीनी|शी जिनपिंग', IL: 'इजरायल|इजराइल|नेतन्याहू', PK: 'पाक ' }, ml: { US: 'അമേരിക്ക|യുഎസ്|ട്രംപ', GB: 'ബ്രിട്ട|ബ്രിട്ടീഷ|യുകെ|ലണ്ട[നൻ]', RU: 'റഷ്യ|പുടി[നൻ]', IL: 'ഇസ്രയേ|ഇസ്രായേ|ഇസ്രാഈ|ഇസ്റാഈ|ഇസ്രേ', PK: 'പാകിസ്ഥാ|പാകിസ്താ|പാക്കിസ്|പാക് ', UA: 'യുക്രൈ|യുക്രെ|ഉക്രൈ|യുക്രേ', CU: 'ക്യൂബ', TR: 'തുർക്കി', SA: 'സഊദി|സൗദി|സൌദി|റിയാദ', QA: 'ഖത്ത|ഖത്വ|ദോഹ', AE: 'യുഎഇ|യു\\.എ\\.ഇ|ദുബ|അബുദാബ|അബൂദബ', LK: 'ശ്രീലങ്ക', BD: 'ബംഗ്ലാദേ', NP: 'നേപ്പാ', CN: 'ചൈന|ചൈനീ', JP: 'ജപ്പാ|ജാപ്പ', IQ: 'ഇറാഖ', SY: 'സിറിയ', KW: 'കുവൈ', OM: 'ഒമാ[നൻ]', AU: 'ഓസ്ട്രേലിയ|ഓസ്‌ട്രേലിയ' },
   ta: { US: 'அமெரிக்க|டிரம்ப்|ட்ரம்ப்', GB: 'பிரிட்டன்|லண்டன்', RU: 'ரஷிய|ரஷ்ய|புதின்', PK: 'பாகிஸ்தான|பாக்\\.' }, te: { US: 'అమెరికా|ట్రంప్', GB: 'బ్రిటన్|లండన్', RU: 'రష్యా|పుతిన్', PK: 'పాక్ |పాకిస్తాన్|పాకిస్థాన్' }, bn: { US: 'যুক্তরাষ্ট্র|আমেরিকা|ট্রাম্প|মার্কিন', GB: 'ব্রিটেন|লন্ডন|যুক্তরাজ্য', RU: 'পুতিন', IN: 'ভারত|দিল্লি|কলকাতা', BD: 'ঢাকা' },
   ja: { US: '米国|米大統領|アメリカ|トランプ|米軍|米政府', GB: '英国|ロンドン', RU: 'プーチン', KR: '韓国', KP: '北朝鮮' }, zh: { US: '美国|特朗普|白宫|美军|美司法|美外交|美联储|美股|美总统', GB: '英国|伦敦', RU: '俄罗斯|普京|俄军', UA: '乌克兰|泽连斯基', KR: '韩国' }, ar: { US: 'أمريكا|أميركا|الأمريكي|الأميركي|واشنطن|ترامب', GB: 'بريطانيا|لندن', RU: 'موسكو|بوتين|الروسي', IR: 'الإيراني|طهران', IL: 'الإسرائيلي|نتنياهو|الاحتلال' },
   ru: { US: 'США|Трамп|Вашингтон', GB: 'Британи|Лондон', UA: 'Украин|Киев|Зеленск|ВСУ', IR: 'Иран', CN: 'Кита' }, es: { US: 'EE\\. ?UU|EEUU|estadounidense|Trump|Washington', GB: 'Reino Unido|Londres|británic', RU: 'Putin|Moscú|rus[oa]', UA: 'Zelenski|ucranian' }, pt: { US: 'EUA|Trump|Washington|americano', GB: 'Londres|britânic', RU: 'Putin|russ[oa]', UA: 'Zelensky|ucranian' },
   fr: { US: 'États-Unis|Trump|Washington|américain', GB: 'Royaume-Uni|Londres|britannique', RU: 'Poutine|Moscou|russe', UA: 'Zelensky|ukrainien' }, de: { US: 'USA|US-|Trump|Washington|amerikanisch', GB: 'Großbritannien|London|britisch', RU: 'Russland|Putin|Moskau|russisch|Kreml', UA: 'Ukraine|Kyjiw|Kiew|Selenskyj|ukrainisch' }, id: { US: 'AS |Amerika|Trump|Washington', GB: 'Inggris|London', RU: 'Rusia|Putin' },
 };
+/** Places and people that stand for a country in every headline: Hormuz, Gaza, Putin. In the order es fr pt de id ru zh ja hi ar bn te ta ml, and / stands between two ways to write it. */
+const HOT = `
+IR|Ormuz|Ormuz|Ormuz|Hormus|Hormuz|Ормуз|霍尔木兹|ホルムズ|होर्मु/हॉर्मु|هرمز|হরমুজ|హోర్ముజ|ஹார்முஸ்/ஹோர்முஸ்|ഹോർമുസ/ഹോർമുസ്
+IR|Teherán|Téhéran|Teerã|Teheran|Teheran|Тегеран|德黑兰|テヘラン|तेहरान|طهران|তেহরান|టెహ్రా|தெஹ்ரான்/டெஹ்ரான்|ടെഹ്റാ/ടെഹ്‌റാ/തെഹ്റാ
+PS|Gaza|Gaza|Gaza|Gaza|Gaza|сектор Газ/сектора Газ/секторе Газ/секторе газ/сектору Газ/в Газе/В Газе/в Газу/из Газы|加沙|ガザ|गाजा/ग़ज़ा/गाज़ा|غزة|গাজা|గాజా|காசா/காஸா|ഗാസ/ഗസ്സ/ഗാസാ
+RU|Moscú/Kremlin|Moscou/Kremlin|Moscou/Kremlin|Moskau/Kreml|Moskow/Kremlin|Москв/Кремл|莫斯科/克里姆林|モスクワ|मॉस्को/मास्को|موسكو/الكرملين|মস্কো|మాస్కో|மாஸ்கோ|മോസ്കോ/പുടിൻ
+UA|Kiev/Kyiv|Kyiv/Kiev|Kiev/Kyiv|Kiew/Kyjiw|Kyiv/Kiev|Киев|基辅|キーウ/ウクライナ|कीव/यूक्रेन/जेलेंस्की/ज़ेलेंस्की|كييف/زيلينسكي|কিয়েভ/জেলেনস্কি|కీవ్/జెలెన్|கீவ்/ஜெலென்ஸ்கி|കീവ/കിയെവ/സെലൻസ്കി/സെലെൻസ്കി
+CN|Pekín/Xi Jinping|Pékin/Xi Jinping|Pequim/Xi Jinping|Peking/Xi Jinping|Beijing/Xi Jinping|Пекин/Си Цзиньпин|北京/习近平|北京/習近平/習氏|बीजिंग/जिनपिंग/चिनफिंग|بكين/جين بينغ|বেইজিং/জিনপিং|బీజింగ్/జిన్‌పింగ్/జిన్పింగ్|பெய்ஜிங்/ஜின்பிங்|ബെയ്ജിങ/ബീജിംഗ/ബെയ്ജിംഗ/ജിൻപിങ
+IL|Netanyahu/Eisenkot/Tel Aviv|Netanyahou/Nétanyahou/Tel-Aviv|Netanyahu/Tel Aviv|Netanjahu/Tel Aviv|Netanyahu/Tel Aviv|Нетаньяху/Тель-Авив|内塔尼亚胡/特拉维夫|ネタニヤフ/テルアビブ|नेतन्याहू/तेल अवीव|نتنياهو/تل أبيب|নেতানিয়াহু/তেল আবিব|నెతన్యాహు|நெதன்யாகு/நெதன்யாஹு|നെതന്യാഹു/ടെൽ അവീവ
+CU|La Habana|La Havane|Havana|Havanna|Havana|Гаван|哈瓦那|ハバナ|हवाना|هافانا|হাভানা|హవానా|ஹவானா|ഹവാന
+VE|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|Maduro/Caracas|Мадуро/Каракас|马杜罗|マドゥロ|मादुरो|مادورو|মাদুরো|మదురో|மதுரோ|മഡുറോ/മദൂറോ/മഡൂറോ
+AF|talibán/talibanes/Kabul|talibans/Kaboul|Talibã/talibãs/Cabul|Taliban/Kabul|Taliban/Kabul|Талибан/талиб/Кабул|塔利班/喀布尔|タリバン/カブール|तालिबान/काबुल|طالبان/كابل|তালেবান/কাবুল|తాలిబ/కాబూల్|தாலிபான்/தலிபான்/காபூல்|താലിബാ/കാബൂ
+LB|Hezbolá/Hezbollah/Beirut|Hezbollah/Beyrouth|Hezbollah/Beirute|Hisbollah/Beirut|Hizbullah/Beirut|Хезболл/Бейрут|真主党/贝鲁特|ヒズボラ/ベイルート|हिज्बुल्लाह/हिज़्बुल्लाह/बेरूत|حزب الله/بيروت|হিজবুল্লাহ/বৈরুত|హిజ్బుల్లా/బీరుట్|ஹெஸ்பொல்லா/ஹிஸ்புல்லா/பெய்ரூட்|ഹിസ്ബുല്ല/ഹിസ്ബുള്ള/ബെയ്റൂ
+YE|hutí/hutíes|Houthis/houthis|houthis|Huthi/Huthis|Houthi|хусит|胡塞|フーシ|हूती/हूथी|الحوثي|হুথি|హౌతీ|ஹூதி/ஹவுதி|ഹൂതി
+KP|Kim Jong|Kim Jong|Kim Jong|Kim Jong|Kim Jong|Ким Чен|金正恩|金正恩|किम जोंग|كيم جونغ|কিম জং|కిమ్ జోంగ్|கிம் ஜாங்/கிம் ஜோங்|കിം ജോങ
+US|Casa Blanca|Maison Blanche|Casa Branca|Weißes Haus/Weiße Haus/Weißen Haus|Gedung Putih|Белый дом/Белого дома/Белом доме|白宫|ホワイトハウス|व्हाइट हाउस|البيت الأبيض|হোয়াইট হাউস|వైట్‌హౌస్/వైట్ హౌస్|வெள்ளை மாளிகை|വൈറ്റ് ഹൗസ
+`.trim().split('\n').map((l) => l.split('|')), ORDER = 'es fr pt de id ru zh ja hi ar bn te ta ml'.split(' ');
 const maps = new Map<string, [string, RegExp][]>();
 /** The countries that a headline names, in the language of the paper. */
 export function landsNamed(text: string, code: string): string[] {
   let list = maps.get(code);
   if (!list) {
+    const hot = (iso: string) => HOT.filter((r) => r[0] === iso).map((r) => (r[ORDER.indexOf(code) + 1] ?? '').split('/').map((x) => x.replace(/[.*+?^${}()[\]\\]/g, '\\$&')).join('|'));
     let names: Intl.DisplayNames | undefined;
     try { names = new Intl.DisplayNames([code === 'zh' ? 'zh-Hans' : code], { type: 'region' }); } catch { /* A computer without this list only knows the names above. */ }
     const safe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -63,7 +81,7 @@ export function landsNamed(text: string, code: string): string[] {
       let name = names?.of(iso) ?? '';
       if (name === iso || name.length < 2) name = '';
       // Endings change in these languages, so the last sign may differ: കേരളം, കേരളത്തിൽ.
-      const own = name ? safe(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(/\p{M}*$/u, '') : name) : '', all = [own, ALSO[code]?.[iso]].filter(Boolean).join('|');
+      const own = name ? safe(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(/\p{M}*$/u, '') : name) : '', all = [own, ALSO[code]?.[iso], ...hot(iso)].filter(Boolean).join('|');
       return all ? [[iso, new RegExp(SPACELESS.test(code) ? `(?:${all})` : `(?<![\\p{L}\\p{M}])(?:${all})`, 'u')]] : [];
     });
     maps.set(code, list);
@@ -108,7 +126,9 @@ function storyOf(all: Cluster, code: string, homes: string[]): Story | null {
   const topic = ([...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'world') as Topic, photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
   // The first sentence tells the news, so it gets the highlighter when more follows.
   const begin = split(summary), first = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS.test(code) ? 80 : 190) && summary.startsWith(begin[0]) ? begin[0] : '';
-  const named = landsNamed(headline, code), far = named.filter((iso) => !homes.includes(iso)), at = far.length ? named.slice(0, 2) : named.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
+  // A headline without any country is about home, unless the text speaks of two others and not of home: "Five foreign ministers will visit Iran".
+  const named = landsNamed(headline, code), far = named.filter((iso) => !homes.includes(iso)), told = named.length ? [] : landsNamed(summary, code), abroad = told.filter((iso) => !homes.includes(iso));
+  const at = far.length ? named.slice(0, 2) : abroad.length > 1 && abroad.length === told.length ? abroad.slice(0, 2) : named.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
   return {
     id: hash([...docs].sort((a, b) => a.published - b.published)[0].url), topic, countries: at, place: at.map(countryName).join(', '), headline, summary, keyline: first, points, why: '', words: [],
     picture: photo?.picture ? { url: photo.picture, credit: photo.outlet, link: photo.url } : undefined,

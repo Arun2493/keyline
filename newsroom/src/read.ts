@@ -6,7 +6,7 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { refrains } from './refrain';
 import { isLarge, placesIn } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
-import { calm } from './case';
+import { calm, spelled } from './case';
 import { languageOf, otherThan, splitWords } from './language';
 import { paperName } from './names';
 import { lookAt } from './look';
@@ -163,7 +163,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const whole = end(it.summary), title = onceOnly(head(it.title), outlet), text = lang === 'en' ? sameCase(fromPaper(clean(whole), title, outlet), title) : clean(whole);
         const a: Article = {
-          id, title: lang === 'en' && !plain ? calm(title, text) : title, summary: text, outlet, country: s.country, url: it.link, published,
+          id, title: lang === 'en' && !plain ? calm(spelled(title), text) : title, summary: text, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];

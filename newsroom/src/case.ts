@@ -35,6 +35,10 @@ const roots = (w: string) => [w, w.replace(/ies$/, 'y'), w.replace(/(?:s|es)$/, 
 const WORDY = /.{3}(?:tions?|isms?|ness|ous|ful|less|able|ible|ments?|[iy]s(?:es|ed|ing)|iz(?:es|ed|ing)|iest|ating|ated|ates|ical|ically|ilit(?:y|ies)|ology|fying|fied)$/;
 type Kind = 'keep' | 'name' | 'small' | 'rare' | 'maybe';
 
+/** Short forms that only people of the trade know. A reader in Kenya or in Brazil does not. */
+const SHORT: [RegExp, string][] = [[/\bspox\b/gi, 'spokesperson'], [/\bgov['’]?t\b\.?(?! \.)/g, 'government'], [/\bGov['’]?t\b\.?/g, 'Government'], [/\bGOVT\b\.?/g, 'GOVERNMENT'], [/\bN\.? ?Korea(?=n?\b)/g, 'North Korea'], [/\bS\.? Korea(?=n?\b)/g, 'South Korea'], [/\bS\.? Africa(?=n?\b)/g, 'South Africa'], [/\bDems\b/g, 'Democrats'], [/\bintl\b\.?/gi, 'international'], [/\bw\/(?= )/g, 'with'], [/\bSCOTUS\b/g, 'Supreme Court'], [/\bPOTUS\b/g, 'US president']];
+export const spelled = (t: string) => SHORT.reduce((x, [re, to]) => x.replace(re, to), t);
+
 /** A headline with capitals for names only. `text` is the article itself: it shows how a word is written in the middle of a sentence. */
 export function calm(raw: string, text = ''): string {
   const title = raw.replace(/<!\[CDATA\[|\]\]>/g, '').trim();

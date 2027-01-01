@@ -11,6 +11,8 @@ if (own) {
     if (back) early('edition.json');
     if (l && l !== 'en' && /^[a-z]{2}$/.test(l)) early(`lang/${l}${back ? '' : '-start'}.json`);
   } catch { /* A browser without storage: then they come a little later. */ }
+  // Without internet the app opens all the same.
+  if (window.isSecureContext && 'serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {}));
   // Takes the blue start page away as soon as the app is there.
   new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
 } else {

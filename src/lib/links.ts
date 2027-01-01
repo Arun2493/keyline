@@ -32,12 +32,15 @@ export async function shareText(text: string, url: string) {
   useStore.getState().say('Copied. Paste it anywhere to share.');
 }
 
-const STOP = /^(the|a|an|and|or|of|in|on|at|to|for|from|with|its|his|her|their|new|says?|will|most|how|why|what|two|first|as|by|is|are|be|up|out|into|after|over|it|not|no)$/i;
-/** The few words that find a story anywhere else. */
+const STOP = /^(the|a|an|and|or|of|in|on|at|to|for|from|with|its|his|her|their|our|your|new|will|most|how|why|what|when|where|who|which|that|this|these|those|two|first|last|as|by|is|are|was|were|be|been|has|have|had|can|could|may|might|should|would|must|up|out|off|down|into|after|before|over|under|during|while|amid|against|between|through|without|across|around|near|about|least|more|less|than|nearly|almost|all|some|any|other|another|just|now|today|year|years|day|days|week|month|time|people|it|not|no|ready|set|back|says?|said|tells?|told|asks?|calls?|gets?|makes?|takes?|sees?|shows?|puts?|goes|comes|weighs?|faces?|vows?|urges?|warns?|eyes?)$/i;
+/** The few words that find a story anywhere else: first its names, then the words that say most. "Iran war Trump strikes", and not "Iran ready renewed war". */
 export const searchWords = (x: Story | Opinion) => {
-  const names = x.headline.replace(/[’']s\b/g, '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.test(w));
-  const place = isStory(x) && x.countries[0] ? countryName(x.countries[0]).split(' ') : [];
-  return [...new Set([...names.slice(0, 4), ...place])].slice(0, 5).join(' ');
+  const all = x.headline.replace(/[’']s(?!\p{L})/gu, '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).map((w, i) => ({ w, i })).filter(({ w }) => w.length > 2 && !STOP.test(w));
+  const weight = ({ w, i }: { w: string; i: number }) => (/^\p{Lu}/u.test(w) ? (i ? 3 : 2) : /^\d/.test(w) ? 0.1 : Math.min(w.length, 9) / 10 - (/(?:ing|ed|ly)$/.test(w) ? 0.6 : 0));
+  const words = [...all].sort((a, b) => weight(b) - weight(a) || a.i - b.i).slice(0, 4).sort((a, b) => a.i - b.i).map(({ w }) => w);
+  // Every further word leaves fewer results. So the country only helps where no name stands.
+  const place = isStory(x) && x.countries[0] && !words.some((w) => /^\p{Lu}/u.test(w)) ? [countryName(x.countries[0])] : [];
+  return [...new Set([...words.slice(0, 4 - place.length), ...place])].join(' ');
 };
 export const xSearch = (q: string) => `https://x.com/search?q=${encodeURIComponent(q)}&f=live`;
 export const newsSearch = (q: string) => `https://news.google.com/search?q=${encodeURIComponent(q)}`;

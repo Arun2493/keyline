@@ -27,7 +27,7 @@ function Result({ m, last }: { m: Match; last?: boolean }) {
     </View>
   );
   return (
-    <Press href={m.url} hit={0} label={`${m.a} ${both?.[0] ?? ''}, ${m.b} ${both?.[1] ?? ''}${m.how ? `, ${m.how}` : ''}. Read it at ${m.by}`} style={{ minHeight: tallOf(m) * k, justifyContent: 'center', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line, paddingVertical: 5 }}>
+    <Press href={m.url} hit={0} label={`${[m.a, both?.[0]].filter(Boolean).join(' ')}, ${[m.b, both?.[1]].filter(Boolean).join(' ')}${m.how ? `, ${m.how}` : ''}. Read it at ${m.by}`} style={{ minHeight: tallOf(m) * k, justifyContent: 'center', borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line, paddingVertical: 5 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>{side(m.a, both?.[0], 0)}{side(m.b, both?.[1], 1)}</View>
         {!both && m.how ? <Txt size={15} lh={20} font="bold" style={{ maxWidth: '42%', textAlign: 'right' }}>{m.how}</Txt> : null}

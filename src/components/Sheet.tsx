@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useBack } from '../lib/back';
 import { tr } from '../lib/lang';
 import { useTheme } from '../theme';
 import { along, Icon, Press, Txt } from './ui';
@@ -23,6 +24,7 @@ export function Sheet({ open, onClose, title, children, tall, footer }: { open: 
   const y = useRef(new Animated.Value(height)).current;
   const close = useRef(onClose);
   close.current = onClose;
+  useBack(open, onClose);
   useEffect(() => {
     if (open) {
       setShown(true);

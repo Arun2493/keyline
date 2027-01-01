@@ -181,7 +181,9 @@ export function mainPieces(list: Opinion[], most = 18): Opinion[] {
 
 const bareTitle = (t: string) => t.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** Not a view of today, although it stands among them. */
-const NO_VIEW = /^from the past pages\b|\b(crossword|sudoku|horoscopes?)\b/i;
+const NO_VIEW = /^from the past pages\b|^out now\b|\b(crossword|sudoku|horoscopes?|promo codes?|coupons?|discount codes?|gift guides?|cyber monday|black friday|prime day)\b|\b\d+% off\b|^(?:(?:the |our )?\d+ )?best .{3,60} deals\b/i;
+/** "Aeon Video" and "Our World in Data team" name the paper once more, and no person. */
+const itself = (author: string | undefined, outlet: string) => { const bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, ''); return author && bare(author).startsWith(bare(outlet)) ? undefined : author; };
 
 /** Researchers who explain, and institutes that publish a few pieces a week. */
 const SLOW = /\b(brookings\.edu|cfr\.org|cepr\.org|fpri\.org|fpriinsights|imf\.org)\b/, ANALYSIS = new RegExp(`theconversation|${SLOW.source}`);
@@ -202,7 +204,7 @@ export const opinionFrom = careful((d: Doc): Opinion | null => {
     topic: d.topic && d.topic !== 'world' ? (d.topic as Topic) : viewTopic(d.title, summary),
     outlet: d.outlet,
     country: d.country,
-    author,
+    author: itself(author, d.outlet),
     headline: title,
     summary,
     keyline: pickKeyline(summary, w, title),

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -21,6 +21,7 @@ import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
+import { onBack, useQuiet } from './src/lib/back';
 import { flush } from './src/lib/disk';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
@@ -71,7 +72,7 @@ function Shell() {
   const { c, dark } = useTheme();
   const { width } = useWindowDimensions();
   const tab = useStore((s) => s.tab);
-  const reel = useStore((s) => s.reel);
+  const reel = useStore((s) => s.reel), playing = useStore((s) => !!s.playing);
   const wide = width > MAX_WIDTH;
 
   // New edition when the app opens, when it comes back, and while it stays open.
@@ -94,29 +95,29 @@ function Shell() {
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void update(); else if (st === 'background') { void flush(); void plan(); } });
     return () => { clearInterval(timer); sub.remove(); stopTaps(); };
   }, []);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+  // The back button goes one step back: out of the film or the game, to the first page, to the top stories.
+  useEffect(() => onBack({
+    open: () => { const s = useStore.getState(); return !!(s.reel || s.playing || s.tab !== 'today' || s.visit || s.unread); },
+    back: () => {
       const s = useStore.getState();
-      if (s.reel) { s.set({ reel: undefined }); return true; }
-      if (s.playing) { s.set({ playing: false }); return true; }
-      if (s.tab !== 'today') { s.set({ tab: s.tab === 'you' ? s.from ?? 'today' : 'today' }); return true; }
-      if (s.visit || s.unread) { s.set({ visit: undefined, unread: false }); return true; }
-      return false;
-    });
-    return () => sub.remove();
-  }, []);
+      if (s.reel) s.set({ reel: undefined, reelAt: undefined });
+      else if (s.playing) s.set({ playing: false });
+      else if (s.tab !== 'today') s.set({ tab: s.tab === 'you' ? s.from ?? 'today' : 'today' });
+      else s.set({ visit: undefined, unread: false });
+    },
+  }, (tell) => useStore.subscribe(tell)), []);
+  const covered = !!reel || playing, below = useQuiet(covered), bar = useQuiet(covered);
 
   return (
     <View style={{ flex: 1, backgroundColor: wide ? c.surface : c.bg, alignItems: 'center' }}>
       <StatusBar style={dark || reel ? 'light' : 'dark'} />
       <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, backgroundColor: c.bg, overflow: 'hidden' }}>
-        <View role="main" style={{ flex: 1 }}>
+        <View ref={below} role="main" style={{ flex: 1 }} aria-hidden={covered || undefined}>
           {/* Today stays alive so you come back to the same story. */}
           <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
           {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
         </View>
-        <TabBar />
+        <View ref={bar} aria-hidden={covered || undefined}><TabBar /></View>
         <Safe what="extra"><Game /></Safe>
         {reel ? <Safe key={reel} what="extra"><Reel kind={reel} /></Safe> : null}
         <Alert />

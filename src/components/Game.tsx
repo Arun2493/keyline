@@ -89,7 +89,7 @@ function Play({ game }: { game: Day }) {
   const mapW = W, mapH = Math.min(mapW * 0.86, Math.max(mapW * MAP_SHAPE, room - 8));
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: field, paddingTop: inset.top }]} accessibilityViewIsModal>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: field, paddingTop: inset.top }]} accessibilityViewIsModal role="dialog" aria-modal>
       <StatusBar style="dark" />
       <View style={{ height: 54, flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 22, paddingRight: 10 }}>
         <Txt size={14} lh={19} font="bold" color="#000000" style={{ flex: 1 }}>{r ? `Round ${at + 1} of ${game.rounds.length}` : 'The daily map game'}</Txt>
