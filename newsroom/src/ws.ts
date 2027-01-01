@@ -1,14 +1,14 @@
 import nlp from 'compromise';
 import places from '../../src/data/places.json';
 import { Doc, tokens } from '../../src/lib/cluster';
-import { BEFORE, clashes, elsewhere, LEANING, points, sameThing, SIGNPOST, untied, whole } from '../../src/lib/explain';
+import { BEFORE, clashes, elsewhere, LEANING, ofMine, points, sameThing, SIGNPOST, unlabelled, untied, whole } from '../../src/lib/explain';
 import { countryName, placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { noPlace, readable, sentences, tidyTitle, withStops, wordCount } from '../../src/lib/text';
 import { reports } from '../../src/lib/compose';
 import type { Line, Story } from '../../src/types';
 import { Pages, readArticles } from './article';
-import { deeperIn, dropStrangers, fitKey, ofMine, PAGE, pickDeeper, textsOf, withDeeper } from './deeper';
+import { deeperIn, dropStrangers, fitKey, PAGE, pickDeeper, textsOf, withDeeper } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
@@ -30,7 +30,7 @@ export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' 
     let at = 0;
     for (const text of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, '').trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? undefined : /matters|big picture|stake|bottom line|what it means/i.test(post) ? 'why' as const : /catch up|flashback|context|background/i.test(post) ? 'before' as const : /numbers|key fact/i.test(post) ? 'facts' as const : undefined;
-      const s = untied(post ? raw.slice(post.length) : raw), key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
+      const s = untied(unlabelled(post ? raw.slice(post.length) : raw)), key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
       if (!whole(s) || seen.has(key) || PAGE.test(s) || glued(s)) { at++; continue; }
       seen.add(key);
       out.push({ s, outlet: d.outlet, url: d.url, published: d.published, at: at++, ...(sign ? { sign } : {}) });

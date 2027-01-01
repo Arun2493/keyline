@@ -6,7 +6,7 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { refrains } from './refrain';
 import { COUNTRIES, isLarge, placesIn } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
-import { calm, rightly, spelled } from './case';
+import { calm, isWord, rightly, spelled } from './case';
 import { languageOf, otherThan, splitWords } from './language';
 import { paperName } from './names';
 import { lookAt } from './look';
@@ -107,6 +107,8 @@ export function onceOnly(t: string, outlet: string): string {
   const land = placesIn(m[1]);
   return land.length === 1 && (placesIn(m[2]).includes(land[0]) || (land[0] === 'US' && /\b(?:Trump|White House|Pentagon|Congress|Senate|Supreme Court)\b/.test(m[2]))) ? m[2].replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : t;
 }
+/** "By Love Nana Ama Aidoo Oil prices rose by 5%": a name of four words, of which one stayed behind in front of the text. */
+export const noSurname = (t: string, raw: string) => { const at = raw.lastIndexOf(t.slice(0, 50)), last = at > 0 && /\b[Bb]y\b/.test(raw.slice(0, at)) ? /(?<!\p{L})((?:Deputy|Vice|Former|Acting|Prime|Foreign|Defen[cs]e|Interior|Finance|Health|Police|Army|Chief|Senior|Assistant|President|Minister|Governor|Senator|Justice|Judge|Opposition|Education|Energy|Trade|Labou?r|Former|State|National|Central|Supreme|High|World|United|South|North|East|West|New|Saudi|Sri)) $/u.exec(raw.slice(0, at))?.[1] : undefined; if (last) return `${last} ${t}`; const m = /^(\p{Lu}[\p{L}'’-]+) (?=\p{Lu}[\p{L}'’-]*\s+[\p{Ll}\d])/u.exec(t); return m && !isWord(m[1]) && !placesIn(m[1]).length && new RegExp(`\\b[Bb]y:? (?:\\p{Lu}[\\p{L}.'’-]* ){1,4}${m[1]} `, 'u').test(raw) ? t.slice(m[0].length) : t; };
 /** "MANICALAND Province has recorded 14 cases": the headline shows how the word is written. */
 export const sameCase = (text: string, title: string) => text.replace(/^\p{Lu}{4,}(?=\s\p{L})/u, (w) => { const x = w[0] + w.slice(1).toLowerCase(); return new RegExp(`(?<!\\p{L})${x}(?!\\p{L})`, 'u').test(title) ? x : w; });
 
@@ -132,7 +134,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
     try {
       const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error('no articles in it');
-      const own = s.outlet || nameAt(s.url) || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
+      const says = s.outlet || outletName(feed.title, s.url), known = s.outlet ? '' : nameAt(s.url), own = known && letters(known).length > 3 && (letters(says).includes(letters(known)) || letters(known).includes(letters(says)) || !/\s/.test(says)) ? known : says, taken = !s.outlet && owner.get(letters(own));
       const outlet = paperName(taken && taken !== siteOf(s.url) ? siteOf(s.url) : own, feed.items[0].link || s.url);
       const plain = s.kind === 'score' || s.kind === 'market', items = feed.items.slice(0, plain ? 60 : 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
@@ -167,7 +169,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (!late && (old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
-        const whole = end(it.summary), title = lang === 'en' ? rightly(onceOnly(head(it.title), outlet)) : onceOnly(head(it.title), outlet), text = lang === 'en' ? rightly(sameCase(fromPaper(clean(whole), title, outlet), title)) : clean(whole);
+        const whole = end(it.summary), title = lang === 'en' ? rightly(onceOnly(head(it.title), outlet)) : onceOnly(head(it.title), outlet), text = lang === 'en' ? rightly(sameCase(noSurname(fromPaper(clean(whole), title, outlet), clean(whole)), title)) : clean(whole);
         const a: Article = {
           id, title: lang === 'en' && !plain ? calm(spelled(title), text) : title, summary: text, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),

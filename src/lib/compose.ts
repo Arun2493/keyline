@@ -141,6 +141,8 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const docs = (here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best).filter((d) => { const out = far(d); if (out && abroadOut.length < 400) abroadOut.push(`"${d.title}" (${d.outlet}) is not about "${lead.title}"`); return !out; });
   const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
   const summary = closed(shorten(notTwice(tidyText(lead.summary), lead.title), 60));
+  // Only the menu of a page was there, and no text.
+  if (wordCount(summary) < 5) return null;
   // "Pakistan fuel prices, 2026. Official prices (PKR/litre)" stands above a table. Nothing happens in it.
   if (/^[\p{L} ]{5,60}, 20\d\d\. /u.test(summary) && !ACTS.test(summary)) return null;
   const text = `${lead.title}. ${summary}`;

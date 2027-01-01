@@ -1,6 +1,6 @@
 import nlp from 'compromise';
 import { tokens } from '../../src/lib/cluster';
-import { implies, sameThing, whole } from '../../src/lib/explain';
+import { implies, ofMine, sameThing, whole } from '../../src/lib/explain';
 import { placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { claimOf, cleanStart, pointIn, quotable, standsAlone } from '../../src/lib/takeaway';
@@ -8,7 +8,6 @@ import { calmStart, sentences, tidyText, wordCount } from '../../src/lib/text';
 import type { Opinion, Said, Story } from '../../src/types';
 import { readArticles, Pages } from './article';
 import { nearby } from './behind';
-import { ofMine } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';

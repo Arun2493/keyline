@@ -46,6 +46,8 @@ const MAYBE: Record<string, (x: { word: string; last: string; next: string; all:
   jordan: ({ last, next, loud }) => (/^(Love|Clarkson|Thompson|Davis|Walker|Stolz|Ayew|Brown|Smith|Addison|Mailata|Larmour|Cox|Nobbs|Thomas|Neely)\b/.test(next) || /^(Vernon|Barbara|DeAndre|Eddie|Montell|Neil|Kevin|Alexis)$/.test(last) || (!loud && surname(next)) ? undefined : 'JO'),
   georgia: ({ all }) => (/\b(state of georgia|ocmulgee|national parks?|atlanta|savannah|augusta|macon|fulton county|kemp|ossoff|warnock|peach state|bulldogs|alabama|florida|carolina|tennessee|governor|sheriff|counties|state senat\w+|general assembly|republicans?|democrats?|trump|u\.s\.|gop|georgia (tech|state|power|southern|voters?|election board|secretary of state|supreme court|teen|high school|football|runoff))(?![\w])/i.test(all) && !/\b(tbilisi|georgian|turkey|t[uü]rkiye|turkish|erzurum|trabzon|kutaisi|russian?|ukraine|caucasus|abkhazia|ossetia|batumi|armenia|azerbaijan|black sea|european union)\b/i.test(all) ? 'US' : 'GE'),
   guinea: () => 'GN',
+  // In Malay "lima" is the number five, and it stands in the names of many streets.
+  lima: ({ word, last, all }) => (!/^L/.test(word) || /^(?:Jalan|Lorong|Paku|Susur|Tanjung|Taman|Kampung|Kampong|Pulau|Batu|Raya|Dua|Tiga|Empat|Puluh|Belas|Seksyen|Bandar|Balai)$/i.test(last) || /\b(?:Butterworth|Penang|Malaysian?s?|Kuala|Johor|Selangor|Perak|Kedah|ringgit|RM\d+|Jakarta|Indonesian?s?|rupiah|Brunei)\b/i.test(all) ? undefined : 'PE'),
   korea: ({ all }) => (/\b(north korean?|pyongyang|kim jong|dprk)\b/i.test(all) && !/\b(seoul|south korean?)\b/i.test(all) ? 'KP' : 'KR'),
   jersey: ({ word, next, loud }) => (!loud && word === 'Jersey' && !/^(City|Shore|Boys|Turnpike|Number|No|Mike|Devils)\b/.test(next) ? 'JE' : undefined),
   // Only with its accent, or it is a class reunion.
@@ -53,8 +55,8 @@ const MAYBE: Record<string, (x: { word: string; last: string; next: string; all:
   turkey: ({ next }) => (/^(dinner|sandwich|sandwiches|breast|recipes?|trot|farm|farms|farmers?|meat|leg|shoot|bacon)\b/i.test(next) ? undefined : 'TR'),
 };
 /** Nathan Lyon, Tom Holland and Mark Cuban are people. The first name in front of them says so. */
-const FAMILY = new Set('lyon london berlin houston washington holland ireland england france cuban cuba german lima dallas israel paris milan santiago valencia cordoba medina french english irish brazil perth malta'.split(' '));
-export const GIVEN = new Set('aaron adam adriana alan albert alessandra alex alexander amanda amy anatole andrea andrew angela anna anthony ashley barbara ben benjamin bill billy bob booker brandon brenda brian bruce carl carol charles chris christian christina christopher cynthia daniel david dawn deborah denis dennis denzel diane domingo donald donna douglas edward elizabeth emily emma eric ethan eugene evelyn frank fred gary george gerald gina greg gregory harold harry heather helen henry irving isaiah jack jacob james janet jason jeff jennifer jeremy jerry jessica jim joan joe john johnny jon jonathan jose joseph joshua joyce judith julie justin kamasi karen katherine kathleen kathy keith kelly kenneth kerry kevin kimberly kyle larry laura lauren lawrence linda lisa luke maria mark martha mary matt matthew megan melissa michael michelle mike nathan nicholas nicole olivia pamela patricia patrick paul peter philip phil rachel ralph randy raymond rebecca richard robert rod roger ronald roy ryan sam samantha samuel sandra sarah scott sean sharon shirley simon stephanie stephen steve steven susan theo thomas tim timothy todd tom tyler vincent walter whitney william zachary'.split(' '));
+const FAMILY = new Set('butterworth bergen leeds sheffield lyon london berlin houston washington holland ireland england france cuban cuba german lima dallas israel paris milan santiago valencia cordoba medina french english irish brazil perth malta'.split(' '));
+export const GIVEN = new Set('jez candice candace aaron adam adriana alan albert alessandra alex alexander amanda amy anatole andrea andrew angela anna anthony ashley barbara ben benjamin bill billy bob booker brandon brenda brian bruce carl carol charles chris christian christina christopher cynthia daniel david dawn deborah denis dennis denzel diane domingo donald donna douglas edward elizabeth emily emma eric ethan eugene evelyn frank fred gary george gerald gina greg gregory harold harry heather helen henry irving isaiah jack jacob james janet jason jeff jennifer jeremy jerry jessica jim joan joe john johnny jon jonathan jose joseph joshua joyce judith julie justin kamasi karen katherine kathleen kathy keith kelly kenneth kerry kevin kimberly kyle larry laura lauren lawrence linda lisa luke maria mark martha mary matt matthew megan melissa michael michelle mike nathan nicholas nicole olivia pamela patricia patrick paul peter philip phil rachel ralph randy raymond rebecca richard robert rod roger ronald roy ryan sam samantha samuel sandra sarah scott sean sharon shirley simon stephanie stephen steve steven susan theo thomas tim timothy todd tom tyler vincent walter whitney william zachary'.split(' '));
 /** And in "Israel Adesanya" or "Sydney Sweeney" the first name is the place. */
 const FIRST: Record<string, RegExp> = Object.assign(Object.create(null), { israel: /^(Adesanya|Folau|Keyes|Broussard)\b/, sydney: /^(Sweeney|McLaughlin|Pollack|Chandler|Lemmon)/, santiago: /^(Gim[eé]nez|Abascal|Pe[ñn]a|Caputo|Solari|Ca[ñn]izares|Lange|Espinal)\b/, milan: /^(Kundera|Lucic|Momcilovic|[ŠS]kriniar|Baro[sš])\b/, india: /^(Walton|Arie|Royale|Willoughby)\b/, kenya: /^(Moore|Barris)\b/, cairo: /^Santos\b/, ireland: /^Baldwin\b/, dallas: /^(Goedert|Turner|Jenkins)\b/, austin: /^Butler\b/, vienna: /^Teng\b/ });
 /** "Jordan Bardella" is a person. "Jordan Valley" and "Chad President" are not. */
@@ -97,7 +99,8 @@ export function placesIn(title: string, body = ''): string[] {
       let iso: string | undefined, part = 1, n = Math.min(LONGEST.get(w[i]) ?? 1, w.length - i);
       for (; n > 0; n--) {
         const name = w.slice(i, i + n).join(' ');
-        iso = WORDS[name] ?? WORDS[name.replace(/[.,'-]+$/, '')];
+        // "Namibians" and "Israelis" are from there as well.
+        iso = WORDS[name] ?? WORDS[name.replace(/[.,'-]+$/, '')] ?? (n === 1 && /(?:ans|is)[.,'-]*$/.test(name) ? WORDS[name.replace(/s[.,'-]*$/, '')] : undefined);
         if (iso) break;
       }
       // Not a place but somebody with its name. Then the word counts for nothing.
@@ -108,6 +111,7 @@ export function placesIn(title: string, body = ''): string[] {
         const word = w[i].replace(/[.,'-]+$/, '');
         // "US strikes on Cuba" happen in Cuba, so the other country comes first.
         if (word === 'us' && /^US\b/.test(text[i]) && !shout) { iso = 'US'; part = 0.2; }
+        else if (word === 'nz' && /^NZ\b/.test(text[i])) iso = 'NZ';
         else iso = Object.prototype.hasOwnProperty.call(MAYBE, word) ? MAYBE[word]({ word: text[i], last: text[i - 1] ?? '', next: /[.,]$/.test(text[i]) ? '' : text[i + 1] ?? '', all, loud }) : undefined;
       }
       if (iso && iso !== '-') score.set(iso, (score.get(iso) ?? 0) + (weight * part) / (1 + i / 30));

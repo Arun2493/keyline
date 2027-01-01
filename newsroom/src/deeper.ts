@@ -1,4 +1,4 @@
-import { abroad, BEFORE, clashes, implies, LEANING, NO_REASON, numbers, otherToll, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
+import { abroad, BEFORE, clashes, implies, LEANING, NO_REASON, numbers, ofMine, otherToll, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
 import { tokens } from '../../src/lib/cluster';
 import { placesIn } from '../../src/lib/geo';
 import { sentences, wordCount } from '../../src/lib/text';
@@ -18,8 +18,6 @@ type Known = NonNullable<Story['known']>;
 const TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:press|news) (?:conference|release|briefing)|in an? (?:interview|email|e-mail|statement|post)|according to (?:the )?(?:website|page))\b/i;
 /** What the paper does, what the picture shows, and what else there is to read. */
 export const PAGE = /\b(?:never miss|preferred sources?|(?:see|try|read|check out|visit) our|your (?:gift|donation|inbox|support)|make sure you|this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
-/** A writer who tells of himself. What stands between quotation marks is somebody else. */
-export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
 /** Street and house: the address of the paper. */
 const ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
 const room = (s: string, most = 34) => wordCount(s) <= most && wordCount(s) >= 8;

@@ -61,7 +61,7 @@ export const sameThing = (a: string, b: string) => {
   return n >= 3;
 };
 /** A site that speaks about itself, or sends the reader somewhere. */
-const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|see also|also read):|^by \p{Lu}|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|appeared first|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
+const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|see also|also read):|^by \p{Lu}|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|reports for (?:TODAY|NBC|CBS|ABC|CNN|Fox|MSNBC|Sky News|the BBC)|(?:NBC|CBS|ABC|CNN|MSNBC|Fox News|BBC|Sky News)['’]s \p{Lu}[\p{L}'’-]+ \p{Lu}[\p{L}'’-]+ (?:reports|explains|speaks|joins|talks|breaks|has (?:more|the))|the following is|view the (full|whole)|appeared first|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
 /** Somebody's own words are not a fact and do not explain what came before. */
 export const QUOTE = /^["“‘']/;
 /** "Police personnel stand guard on a snow-covered road": the words below a photo, and not what happened. */
@@ -73,9 +73,13 @@ export const untied = (s: string) => { const t = s.replace(/^(?:However|Meanwhil
 /** It only makes sense after the sentence before it, or it compares then with now. */
 export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|In response\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\b|\b(?:than when|today than)\b|^(?:\p{Lu}[\p{L}’'-]+ ){1,3}then \p{Ll}/iu;
 /** What the workshop of a site left in its text, a day in front of a list, and a sentence without its subject: "The comprise 18 flights". */
-const BROKEN = /^(?:…|\.\.\.)|\bconfirm(?:s|ed)? (?:the )?trends? (?:observed|seen)\b|^[\p{Lu}][\p{L}\d -]{2,24}: (?:about |around |more than |nearly )?\d+(?:\.\d+)? ?(?:percent|per cent|%)|\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b|\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\b/u;
+const BROKEN = /^(?:…|\.\.\.)|(?:\b(?:is|are|was|were)n['’]t looking\b)|\blooking (?:so|pretty|rather) \p{Ll}|\bconfirm(?:s|ed)? (?:the )?trends? (?:observed|seen)\b|^[\p{Lu}][\p{L}\d -]{2,24}: (?:about |around |more than |nearly )?\d+(?:\.\d+)? ?(?:percent|per cent|%)|\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b|\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\b/u;
 /** What nobody has decided, and what somebody also said, is no reason why it matters. */
 export const NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
+/** A writer who tells of himself and of his readers. What stands between quotation marks is somebody else. */
+export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
+/** "Economic and unemployment data: Cyberattacks have hit ..." begins with the name of its part of the page. */
+export const unlabelled = (s: string) => s.replace(/^\p{Lu}[\p{Ll}-]+(?: [\p{Ll}-]+){1,5}: (?=\p{Lu}\p{Ll}+ )/u, (m) => (/\b(?:say|says|said|warns?|warned|asks?|asked|tells?|told|adds?|added|writes?|wrote|is|are|was|were|has|have|had|will)\b/.test(m) ? m : ''));
 /** A whole sentence that makes sense on its own. A question is not a fact. */
 export const whole = (s: string) => {
   const n = wordCount(s);
@@ -99,6 +103,16 @@ export function clashes(s: string, shown: string): boolean {
   return pairs(s).some(([n, what]) => mine.some(([k, w]) => w === what && k !== n) && !mine.some(([k, w]) => w === what && k === n));
 }
 
+const HOW_MANY = '(\\d[\\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty)', STATE: [string, string][] = [['missing', 'missing|unaccounted for'], ['hurt', 'injur(?:ed|ing|ies)|wound(?:ed|ing)|hurt'], ['away', 'displac(?:ed|ing)|evacuat(?:ed|ing|ions?)'], ['caught', 'arrest(?:ed|ing|s)|detain(?:ed|ing)'], ['saved', 'rescu(?:ed|ing)'], ['shut in', 'trapped'], ['ill', 'hospitali[sz]ed']];
+const STATES = STATE.map(([key, w]) => [key, new RegExp(`\\b${HOW_MANY}\\s+(?:(?!and\\b|dead\\b|killed\\b)[\\p{L}-]+\\s+){0,3}?(?:${w})\\b|\\b(?:${w})\\s+(?:at least |more than |about |around |nearly |almost |some |another |a further |over )?${HOW_MANY}\\b`, 'giu')] as const);
+const statesIn = (t: string) => { const out = new Map<string, Set<string>>(); for (const [key, re] of STATES) for (const m of t.replace(DATES, ' ').matchAll(re)) { const n = (m[1] ?? m[2]).toLowerCase(); out.set(key, (out.get(key) ?? new Set()).add(COUNT[n] ?? (n === 'one' ? '1' : n === 'twenty' ? '20' : n.replace(/,/g, '')))); } return out; };
+/** "13 missing" beside "14 missing", and "arrested 43" beside "38 were arrested": how many they are changes from hour to hour. What is told about another year may have a number of its own. */
+export function otherCount(a: string, b: string): boolean {
+  if (/\b(?:19|20)\d\d\b|\b(?:last|previous|earlier) (?:year|month|week|attack|strike|accident)|\bago\b/i.test(a) !== /\b(?:19|20)\d\d\b|\b(?:last|previous|earlier) (?:year|month|week|attack|strike|accident)|\bago\b/i.test(b)) return false;
+  const A = statesIn(a), B = statesIn(b);
+  return [...B].some(([k, n]) => A.has(k) && ![...n].some((x) => A.get(k)!.has(x)));
+}
+
 /** "The city, home to 1.7 million people" in a report about Auckland says nothing about Sydney. Without the name only the right place may say it. */
 const NAMELESS = /^(?:The|This) (?:city|town|village|country|nation|kingdom|republic|island|archipelago|state|province|region|capital|district)\b(?! of\b)/;
 export const elsewhere = (s: string, its: string[], here: string[]) => its.length > 0 && NAMELESS.test(s) && !its.some((iso) => here.includes(iso));
@@ -117,8 +131,8 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const known = new Set<string>();
   const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title), here = placesIn(lead.title, lead.summary.slice(0, 300));
   for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
-    const s = untied(noPlace(x).trim().replace(SIGNPOST, '')), key = s.toLowerCase();
-    if (!whole(s) || known.has(key) || again(s) || elsewhere(s, placesIn(d.title), here)) continue;
+    const s = untied(unlabelled(noPlace(x).trim().replace(SIGNPOST, ''))), key = s.toLowerCase();
+    if (!whole(s) || ofMine(s) || known.has(key) || again(s) || otherCount(shown, s) || elsewhere(s, placesIn(d.title), here)) continue;
     known.add(key);
     all.push({ s, d });
   }

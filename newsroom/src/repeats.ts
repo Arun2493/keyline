@@ -1,5 +1,5 @@
 import { tokens } from '../../src/lib/cluster';
-import { sameThing } from '../../src/lib/explain';
+import { otherCount, sameThing } from '../../src/lib/explain';
 import { even, sentences } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
 import { alike, meanings } from './meaning';
@@ -20,6 +20,7 @@ const COVER: Record<Kind, number> = { cover: 9, wiki: 9, why: 0.845, before: 0.8
 /** Whether a sentence only says what the cover says. `near` is how close their meanings are, `part` how much of its words stand there. */
 export function onCover(cover: string[], text: string, kind: Kind, near: number, part: number): boolean {
   if (cover.some((c) => c === text || (text.length > 40 && c.includes(text)) || (c.length > 40 && text.includes(c) && text.length < c.length * 1.3))) return true;
+  if (kind !== 'wiki' && otherCount(cover.join(' '), text)) return true;
   const has = cover.flatMap(figures), mine = figures(text), about = ABOUT.test(text) || cover.some((c) => ABOUT.test(c)), fresh = mine.some((x) => !has.includes(x) && !(about && has.some((h) => close(h, x))));
   if (near * 0.55 + part >= COVER[kind] + (fresh && kind === 'fact' ? 0.12 : 0)) return true;
   // "Fell about 50 metres" and "plunged 50m down a slope": the same number, and no new one.
@@ -28,11 +29,15 @@ export function onCover(cover: string[], text: string, kind: Kind, near: number,
 /** Whether two pages of a card say one thing. Here the words of the cover count little, because everything on the card shares them. */
 export function sameSaid(a: string, b: string, from: Kind, to: Kind, near: number, part: number): boolean {
   if (a === b || (b.length > 40 && a.includes(b)) || (a.length > 40 && b.includes(a))) return true;
+  if (from !== 'wiki' && otherCount(a, b)) return true;
   const total = near * 0.55 + part, A = figures(a), B = figures(b), same = B.filter((x) => A.includes(x));
   if (total >= (from === 'wiki' && to !== 'before' ? 0.64 : 0.615)) return true;
   // "Six people had been killed since Thursday" and "Russia has killed 6 civilians since December 30".
   if (same.length && TOLL.test(a) && TOLL.test(b) && total >= 0.5) return true;
   if (near >= 0.5 && same.some((x) => x.length > 1) && B.every((x) => A.includes(x))) return true;
+  // "Up to 80mph" and "more than 80mph": one storm.
+  const speed = (t: string): string[] => t.match(/\d+(?= ?(?:mph|km\/h|kph|kmh|°C|°F|-?magnitude))/g) ?? [];
+  if (speed(a).some((x) => speed(b).includes(x))) return true;
   return sameThing(a, b) && total >= 0.45;
 }
 

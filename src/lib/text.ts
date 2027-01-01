@@ -149,7 +149,9 @@ const PLACE_FIRST = new RegExp([
   `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   // Washington, D.C. -- The Committee ... and Amsterdam / Addis Ababa -- The Arab League ...
-  `^\\p{Lu}[\\p{L}.]{2,}(?:(?:,? | ?/ ?)\\p{Lu}[\\p{L}.]*){0,4} -{2,3} ?(?=[\"“]?\\p{Lu})`,
+  `^\\p{Lu}[\\p{L}.]{1,}(?:(?:,? | ?/ ?)\\p{Lu}[\\p{L}.]*){0,4} -{2,3} ?(?=[\"“]?\\p{Lu})`,
+  // European Commission Press release Brussels, 01 Jan 2027 Today ...
+  `^(?:The )?(?:European Commission|Council of the EU|European Parliament|European Council) (?:- )?(?:[Pp]ress [Rr]elease|[Ss]tatement|[Dd]aily [Nn]ews|[Ss]peech|[Nn]ews)\\s+\\p{Lu}\\p{L}+, \\d{1,2} \\p{Lu}\\p{Ll}+\\.? \\d{4}\\s+`,
   // Staff and Reuters Since Cuba's ... and BBC Google said ...
   `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
   `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}’'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
@@ -205,7 +207,7 @@ const KICKER = /^(breaking( news)?|exclusive|just in|(?:the )?latest (?:developm
 /** "TRM TOP STORIES | Highlights ..." and "Angola: Angola 2027 ..." */
 const SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/, TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
 export function tidyTitle(title: string, outlet = ''): string {
-  let t = title.replace(/<!\[CDATA\[|\]\]>/g, '').trim().replace(SHOUT, '').replace(KICKER, '').replace(TWICE, '');
+  let t = title.replace(/<!\[CDATA\[|\]\]>/g, '').trim().replace(SHOUT, '').replace(KICKER, '').replace(TWICE, '').replace(/^’(?=\p{L}[^’]{2,}’)/u, '‘').replace(/^”(?=\p{L})/u, '“').replace(/\s+[–—-]\s+MOI Eritrea$/, '');
   // "... Temporarily Suspends Sales | Lovin Malta"
   const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
   if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
@@ -222,6 +224,9 @@ export const withStops = (s: string) => s.replace(/(^|[^\p{L}\p{N}])(\p{Ll}{4,})
 
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
+  // "Today's APOD Archive Submissions Search APOD Calendar RSS Education About Discuss" is the menu of a page.
+  const menu = s.replace(/(?:\p{Lu}[\p{L}\p{M}’'&]*[ |•·]+){9,}/gu, (m) => (/\b(?:Search|Menu|Home|About|Archive|Contact|RSS|Login|Subscribe|Submissions|Newsletter|Skip)\b/.test(m) ? ' ' : m));
+  if (menu !== s) s = sentences(menu).filter((x) => wordCount(x) > 7 && /[.!?]["”’)]*$/.test(x)).join(' ');
   // Two paragraphs that lost the space between them: "... intelligence.Incoming House ..."
   // Some feeds wrap their text twice, so the signs of the page itself are still in it.
   let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, ' ').replace(/\s{2,}/g, ' ').trim().replace(/([\p{Ll}\d]{3}[.!?][”"’)]?)(?=\p{Lu}\p{Ll})/gu, '$1 ')));
