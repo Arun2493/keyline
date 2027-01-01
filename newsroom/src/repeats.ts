@@ -26,6 +26,8 @@ export function onCover(cover: string[], text: string, kind: Kind, near: number,
   // "Fell about 50 metres" and "plunged 50m down a slope": the same number, and no new one.
   return (kind === 'fact' || kind === 'other') && near >= 0.5 && !fresh && mine.some((x) => x.length > 1);
 }
+/** "Brent crude rose more than 4%" and "Oil prices rose by 5%" are two papers on one price. */
+const PRICE = /\b(?:oil|crude|brent|gold|silver|copper|shares?|stocks?|futures|bitcoin|dollar|euro|yen|pound)\b[^.]{0,60}\b(?:r[io]se|rises|rising|risen|jump\w*|climb\w*|surg\w*|soar\w*|gain\w*|f[ae]ll|falls|falling|fallen|dropp?\w*|slid\w*|slump\w*|tumbl\w*|plung\w*|up|down)\b[^.]{0,40}?\d+(?:\.\d+)? ?(?:%|per ?cent)/i;
 /** Whether two pages of a card say one thing. Here the words of the cover count little, because everything on the card shares them. */
 export function sameSaid(a: string, b: string, from: Kind, to: Kind, near: number, part: number): boolean {
   if (a === b || (b.length > 40 && a.includes(b)) || (a.length > 40 && b.includes(a))) return true;
@@ -35,6 +37,9 @@ export function sameSaid(a: string, b: string, from: Kind, to: Kind, near: numbe
   // "Six people had been killed since Thursday" and "Russia has killed 6 civilians since December 30".
   if (same.length && TOLL.test(a) && TOLL.test(b) && total >= 0.5) return true;
   if (near >= 0.5 && same.some((x) => x.length > 1) && B.every((x) => A.includes(x))) return true;
+  if (near >= 0.45 && PRICE.test(a) && PRICE.test(b)) return true;
+  // "Around 7,500 peacekeepers from 45 countries" and "around 7,500 personnel": such a number is read once.
+  if ((to === 'fact' || to === 'other') && near >= 0.4 && same.some((x) => +x >= 1100)) return true;
   // "Up to 80mph" and "more than 80mph": one storm.
   const speed = (t: string): string[] => t.match(/\d+(?= ?(?:mph|km\/h|kph|kmh|°C|°F|-?magnitude))/g) ?? [];
   if (speed(a).some((x) => speed(b).includes(x))) return true;

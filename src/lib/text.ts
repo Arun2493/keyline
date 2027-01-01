@@ -160,7 +160,7 @@ const PLACE_FIRST = new RegExp([
 ].map((x) => `(?:${x})`).join('|') + '', 'u');
 /** "Pretoria – South Africa has confirmed ..." Such a dash also stands in many sentences, so only towns count from which papers write. */
 const TOWNS = "Pretoria|Johannesburg|Cape Town|Durban|Luanda|Monrovia|Nairobi|Kampala|Kigali|Lusaka|Harare|Maputo|Accra|Lagos|Abuja|Dakar|Bamako|Cairo|Tunis|Algiers|Rabat|Tripoli|Khartoum|Juba|Addis Ababa|Mogadishu|Dodoma|Dar es Salaam|Windhoek|Gaborone|Maseru|Mbabane|Antananarivo|Port Louis|Freetown|Conakry|Bissau|Banjul|Nouakchott|Niamey|N['’]Djamena|Yaound[eé]|Libreville|Kinshasa|Brazzaville|Bujumbura|Asmara|Brussels|London|Paris|Berlin|Rome|Madrid|Lisbon|Vienna|Geneva|Zurich|Bern|Amsterdam|The Hague|Copenhagen|Stockholm|Oslo|Helsinki|Reykjavik|Dublin|Edinburgh|Warsaw|Prague|Budapest|Bucharest|Sofia|Athens|Belgrade|Zagreb|Sarajevo|Skopje|Tirana|Pristina|Podgorica|Ljubljana|Bratislava|Kyiv|Minsk|Moscow|Vilnius|Riga|Tallinn|Chisinau|Tbilisi|Yerevan|Baku|Ankara|Istanbul|Nicosia|Valletta|Beirut|Damascus|Amman|Jerusalem|Tel Aviv|Gaza City|Ramallah|Baghdad|Tehran|Riyadh|Jeddah|Doha|Dubai|Abu Dhabi|Muscat|Manama|Sanaa|Aden|Kuwait City|Kabul|Islamabad|Karachi|Lahore|New Delhi|Mumbai|Dhaka|Colombo|Kathmandu|Thimphu|Yangon|Bangkok|Hanoi|Phnom Penh|Vientiane|Kuala Lumpur|Singapore|Jakarta|Manila|Beijing|Shanghai|Hong Kong|Taipei|Seoul|Pyongyang|Tokyo|Ulaanbaatar|Astana|Almaty|Tashkent|Bishkek|Dushanbe|Ashgabat|Sydney|Melbourne|Canberra|Wellington|Auckland|Suva|Port Moresby|Honiara|Washington|New York|Ottawa|Toronto|Mexico City|Guatemala City|San Salvador|Tegucigalpa|Managua|San Jos[eé]|Panama City|Havana|Kingston|Port-au-Prince|Santo Domingo|San Juan|Port of Spain|Bridgetown|Georgetown|Paramaribo|Caracas|Bogot[aá]|Quito|Lima|La Paz|Santiago|Buenos Aires|Montevideo|Asunci[oó]n|Bras[ií]lia|S[aã]o Paulo|Rio de Janeiro";
-const TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[–-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)`, 'u');
+const TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[–-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)|^(?!(?:Moscow|Beijing|Tehran|Kyiv|London|Brussels|Berlin|Paris|Jerusalem|Ankara|Pyongyang|Seoul|Tokyo|New Delhi|Islamabad|Kabul|Cairo|Riyadh|Damascus|Baghdad|Beirut|Taipei|Athens|Rome|Madrid|Minsk|Baku|Yerevan|Belgrade|Budapest|Warsaw)\\b)(?:${TOWNS}): (?=\\p{Lu}\\p{L}* \\p{L})`, 'u');
 /** "WASHINGTON, Dec 31 (Reuters) - " in front of a text says where it was written, not what happened. */
 export function noPlace(s: string): string {
   // Some have several of them: "[Capital FM] Nairobi — ..."
@@ -179,7 +179,9 @@ const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(
 const LATE_NAME = /^.{8,120}?\bBy (?:\p{Lu}[\p{L}.'’-]+ ){2,3}(?=\p{Lu}|\d)/u;
 const BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'’-]+(?:'s|’s)?\\s+[\\p{Ll}\\d]))`, 'u');
 /** "Noriko Watanabe, Chika Mori, and Kanako Mita Modern Tokyo Times At least 34 ..." and "By Felicia J. Persaud News Americas, NEW YORK, NY, Weds. Dec. 30, 2026: Eleven ..." */
-const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{3,20}, [^:!?]{3,40}20\\d\\d: `, 'u');
+const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{1,20}, [^:!?]{3,40}20\\d\\d: `, 'u');
+/** "Sierra Leone Telegraph: 29 December 2026: Four crew members ..." and "Exclusive: Figures obtained by ..." */
+const DAY_FIRST = /^\p{Lu}[\p{L}'’. -]{3,40}: (?:\d{1,2}(?:st|nd|rd|th)? \p{Lu}\p{Ll}{2,8},? 20\d\d|\p{Lu}\p{Ll}{2,8}\.? \d{1,2},? 20\d\d): ?(?=["“‘']?(?:\p{Lu}|\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["“‘']?(?:\p{Lu}|\d))/u;
 const MORE_HEAD = new RegExp(`^(?:…|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, 'u');
 /** What a paper sends in front of its news: where it was written, by whom, its own name, or an advertisement for itself. */
 export function fromPaper(text: string, title: string, outlet: string): string {
@@ -192,7 +194,7 @@ export function fromPaper(text: string, title: string, outlet: string): string {
   // "London, 31 December 2026 — EBM Newsdesk Analysis By Brad Adams On 30 December …": the story begins after the name.
   const after = LATE_NAME.exec(t);
   if (after && t.length - after[0].length > 70) t = t.slice(after[0].length);
-  t = noPlace(t.replace(MORE_HEAD, '').replace(BYLINE, '').replace(WRITERS, ''));
+  t = noPlace(t.replace(MORE_HEAD, '').replace(BYLINE, '').replace(WRITERS, '').replace(DAY_FIRST, ''));
   // "* Plans for 427 homes* Government pledges ..." is a list of points without full stops.
   if (/^[*•]\s?\S/.test(t)) t = t.split(/\s*[*•]\s*/).filter(Boolean).map((x) => (/[.!?…]["”’)]?$/.test(x) ? x : `${x}.`)).join(' ');
   if (ADS.test(t)) t = noPlace(sentences(t).filter((x) => !ADS.test(x)).join(' '));
