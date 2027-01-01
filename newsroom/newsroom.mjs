@@ -71859,13 +71859,16 @@ function tennisIn(wiki, tour, year, at) {
     const t2 = /\{\{davis\|(\w{3})/i.exec(c2)?.[1];
     return t2 ? TEAM[t2.toUpperCase()] : /\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/.exec(c2)?.[1]?.replace(/\s*\([^)]*\)$/, "").trim();
   };
+  let week;
   for (const row of part.split(/\n\|-/)) {
     const cells = row.replace(/^[^\n]*\n/, "\n").replace(/<ref[\s\S]*?(?:<\/ref>|\/>)/g, "").split(/\|\||\n\s*\|(?!\})/).map((c2) => c2.trim()).filter(Boolean), i3 = cells.findIndex((c2) => /\[\[\s*(?:19|20)\d\d [^\]]+\]\][\s\S]*<br/.test(c2));
-    if (i3 < 1 || cells.length < i3 + 3) continue;
-    const week = /(\d{1,2})\s+([A-Z][a-z]{2})/.exec(cells[i3 - 1]), m3 = week ? SHORT.indexOf(week[2].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i3]), won = cells[i3 + 1];
+    if (i3 < 0 || cells.length < i3 + 3) continue;
+    const date = i3 ? /(\d{1,2})\s+([A-Z][a-z]{2})[a-z]*\.?\s*$/.exec(cells[i3 - 1]) ?? /([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2})\s*$/.exec(cells[i3 - 1]) : null;
+    if (date) week = /^\d/.test(date[1]) ? [+date[1], date[2]] : [+date[2], date[1]];
+    const m3 = week ? SHORT.indexOf(week[1].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i3]), won = cells[i3 + 1];
     const sets2 = won.replace(/<sup>[\s\S]*?<\/sup>/g, "").split(/<br\s*\/?>/).slice(1).join(" ").replace(/[–—]/g, "-").match(/\d{1,2}-\d{1,2}|ret\.|w\/o|walkover/g), a = name(won), b3 = name(cells[i3 + 2]);
     if (m3 < 0 || !a || !b3 || !sets2) continue;
-    const start2 = Date.UTC(m3 === 11 && !out3.length ? year - 1 : year, m3, +week[1], 14), close = start2 + (/Grand Slam/i.test(cells[i3]) ? 13 : 6) * DAY7, event = (title[2] ?? title[1].replace(/^\d{4} /, "")).replace(/\s*\([^)]*\)$/, "").trim();
+    const start2 = Date.UTC(m3 === 11 && !out3.length ? year - 1 : year, m3, week[0], 14), close = start2 + (/Grand Slam/i.test(cells[i3]) ? 13 : 6) * DAY7, event = (title[2] ?? title[1].replace(/^\d{4} /, "")).replace(/\s*\([^)]*\)$/, "").trim();
     out3.push({ id: hash(`tennis ${tour} ${title[1]}`), sport: "tennis", league: tour === "WTA" && !/WTA|women/i.test(event) ? `${event}, women` : event, a, b: b3, how: sets2.join(" "), at: new Date(Math.min(close, at)).toISOString(), url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title[1].trim().replace(/ /g, "_"))}`, by: "Wikipedia", n: 1 });
   }
   return out3;

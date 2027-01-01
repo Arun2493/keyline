@@ -60,14 +60,18 @@ const TEAM: Record<string, string> = { ITA: 'Italy', ESP: 'Spain', GER: 'Germany
 export function tennisIn(wiki: string, tour: 'ATP' | 'WTA', year: number, at: number): Match[] {
   const out: Match[] = [], end = wiki.search(/\n==\s*Statistical information/), part = end > 0 ? wiki.slice(0, end) : wiki;
   const name = (c: string) => { const t = /\{\{davis\|(\w{3})/i.exec(c)?.[1]; return t ? TEAM[t.toUpperCase()] : /\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/.exec(c)?.[1]?.replace(/\s*\([^)]*\)$/, '').trim(); };
+  let week: [number, string] | undefined;
   for (const row of part.split(/\n\|-/)) {
     const cells = row.replace(/^[^\n]*\n/, '\n').replace(/<ref[\s\S]*?(?:<\/ref>|\/>)/g, '').split(/\|\||\n\s*\|(?!\})/).map((c) => c.trim()).filter(Boolean), i = cells.findIndex((c) => /\[\[\s*(?:19|20)\d\d [^\]]+\]\][\s\S]*<br/.test(c));
-    if (i < 1 || cells.length < i + 3) continue;
-    const week = /(\d{1,2})\s+([A-Z][a-z]{2})/.exec(cells[i - 1]), m = week ? SHORT.indexOf(week[2].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i])!, won = cells[i + 1];
+    if (i < 0 || cells.length < i + 3) continue;
+    // "2 Nov" on one page and "Nov 2" on the other. Tournaments of the same week stand below each other, with the week beside the first one.
+    const date = i ? /(\d{1,2})\s+([A-Z][a-z]{2})[a-z]*\.?\s*$/.exec(cells[i - 1]) ?? /([A-Z][a-z]{2})[a-z]*\.?\s+(\d{1,2})\s*$/.exec(cells[i - 1]) : null;
+    if (date) week = /^\d/.test(date[1]) ? [+date[1], date[2]] : [+date[2], date[1]];
+    const m = week ? SHORT.indexOf(week[1].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i])!, won = cells[i + 1];
     const sets = won.replace(/<sup>[\s\S]*?<\/sup>/g, '').split(/<br\s*\/?>/).slice(1).join(' ').replace(/[–—]/g, '-').match(/\d{1,2}-\d{1,2}|ret\.|w\/o|walkover/g), a = name(won), b = name(cells[i + 2]);
     if (m < 0 || !a || !b || !sets) continue;
     // A Grand Slam takes two weeks, the others end on the Sunday of their week. The first week of a season can begin in December.
-    const start = Date.UTC(m === 11 && !out.length ? year - 1 : year, m, +week![1], 14), close = start + (/Grand Slam/i.test(cells[i]) ? 13 : 6) * DAY, event = (title[2] ?? title[1].replace(/^\d{4} /, '')).replace(/\s*\([^)]*\)$/, '').trim();
+    const start = Date.UTC(m === 11 && !out.length ? year - 1 : year, m, week![0], 14), close = start + (/Grand Slam/i.test(cells[i]) ? 13 : 6) * DAY, event = (title[2] ?? title[1].replace(/^\d{4} /, '')).replace(/\s*\([^)]*\)$/, '').trim();
     out.push({ id: hash(`tennis ${tour} ${title[1]}`), sport: 'tennis', league: tour === 'WTA' && !/WTA|women/i.test(event) ? `${event}, women` : event, a, b, how: sets.join(' '), at: new Date(Math.min(close, at)).toISOString(), url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title[1].trim().replace(/ /g, '_'))}`, by: 'Wikipedia', n: 1 });
   }
   return out;
