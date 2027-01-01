@@ -241,7 +241,9 @@ const KEEP: Record<string, number> = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, foo
 const worth = (m: Match, at: number) => (WEIGHT[m.league.replace(/, women$/, '')] ?? 2) + Math.min(m.n, 8) * 0.8 - (women(m) ? 1 : 0) - (m.sport === 'cricket' && /^(Test match|T20|One-day match)/.test(m.league) && !(FULL.has(m.a) && FULL.has(m.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m.at)) / DAY) * 1.3;
 export function keepScores(state: State, found: Match[], at: number): Match[] {
   // Two teams can play again the next day, so what was found together stays as it is. Only what we knew before is compared with it.
-  const same = (a: Match, b: Match) => a.id === b.id || (a.sport === b.sport && women(a) === women(b) && pair(a) === pair(b) && apart(a, b) < (a.sport === 'cricket' ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR)), all: Match[] = [...found];
+  // The same two teams with the same score a day apart are one match that two papers date differently, and a tournament has one winner.
+  const once = (a: Match, b: Match) => a.sport === b.sport && ((a.x !== undefined && pair(a) === pair(b) && women(a) === women(b) && (a.a === b.a ? a.x === b.x && a.y === b.y : a.x === b.y && a.y === b.x) && apart(a, b) < 44 * HOUR) || (SEASONS.has(a.sport) && !!a.league && a.league === b.league && a.by === 'Wikipedia' && b.by === 'Wikipedia' && apart(a, b) < 5 * DAY));
+  const same = (a: Match, b: Match) => a.id === b.id || once(a, b) || (a.sport === b.sport && women(a) === women(b) && pair(a) === pair(b) && apart(a, b) < (a.sport === 'cricket' ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR)), all: Match[] = found.filter((x, i) => !found.slice(0, i).some((y) => once(y, x)));
   // What we know now counts more than what we knew an hour ago, unless most of its reports have left the feeds since.
   for (const m of state.scores ?? []) { const i = all.findIndex((x) => same(x, m)); if (i < 0) all.push(m); else if (m.n > all[i].n + 1 && !all[i].xs) all[i] = m; }
   const kept: Match[] = [];
