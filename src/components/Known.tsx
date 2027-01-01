@@ -49,12 +49,12 @@ export function Why({ story: s, width, height }: Panel) {
 }
 
 const MONTH = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?';
-const FIGURE = /(?:US\$|A\$|C\$|[$€£₹¥])\s?\d[\d,.]*(?:\s?(?:million|billion|trillion|crore|lakh|bn|m|k)\b)?|\d[\d,.]*(?:\s?%|[ -](?:per cent|percent|pc|million|billion|trillion|crore|lakh|km|kilomet(?:re|er)s?|miles?|years?|months?|weeks?|days?|hours?|minutes?|people|cases|deaths)\b)|\d{1,3}(?:,\d{3})+/i;
+const FIGURE = /(?:(?:US|CA|AU|NZ|HK|A|C|S|R)\$|[$€£₹¥₦₩])\s?\d[\d,.]*(?:\s?(?:million|billion|trillion|crore|lakh|bn|m|k)\b)?|\d[\d,.]*(?:\s?%|[ -](?:per cent|percent|pc|million|billion|trillion|crore|lakh|km|kilomet(?:re|er)s?|miles?|years?|months?|weeks?|days?|hours?|minutes?|people|cases|deaths)\b)|\d{1,3}(?:,\d{3})+/i;
 const DATE = new RegExp(`\\b\\d{1,2} ${MONTH}(?: \\d{4})?|\\b${MONTH} \\d{1,2}\\b(?:, \\d{4})?|\\b(?:19|20)\\d\\d\\b`, 'g');
 /** The number in a fact is what people remember: how many first, then when. A "1" from "1 January" is neither. */
 export function numberIn(text: string): string | undefined {
   const dates = text.match(DATE) ?? [], rest = text.replace(DATE, (x) => ' '.repeat(x.length));
-  return (FIGURE.exec(rest)?.[0] ?? /(?:^|[^\d.,:/–-])(\d{2,})(?![\d:/–-]|\.\d)/.exec(rest)?.[1] ?? dates[0])?.replace(/[.,]$/, '');
+  return (FIGURE.exec(rest)?.[0] ?? /(?:^|[^\d.,:/–-])(\d{2,})(?![\d:/–-]|\.\d|st\b|nd\b|rd\b|th\b)/.exec(rest)?.[1] ?? dates[0])?.replace(/[.,]$/, '');
 }
 
 const factsOf = (s: Story): { text: string; said?: Said }[] => (s.known?.facts?.length ? s.known.facts.map((f) => ({ text: f.text, said: f })) : s.why ? s.points.map((text) => ({ text })) : []);

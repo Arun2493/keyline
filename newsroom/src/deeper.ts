@@ -1,4 +1,4 @@
-import { BEFORE, clashes, implies, numbers, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
+import { abroad, BEFORE, clashes, implies, LEANING, numbers, otherToll, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
 import { tokens } from '../../src/lib/cluster';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
@@ -19,8 +19,6 @@ const TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:
 export const PAGE = /\b(?:never miss|preferred sources?|(?:see|try|read|check out|visit) our|your (?:gift|donation|inbox|support)|make sure you|this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
 /** A writer who tells of himself. What stands between quotation marks is somebody else. */
 export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
-/** It only makes sense after the sentence before it, or it compares then with now. */
-export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|At that|Both (?:men|women|sides)|Not only)\b|\b(?:than when|today than)\b/i;
 /** Street and house: the address of the paper. */
 const ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
 const room = (s: string, most = 34) => wordCount(s) <= most && wordCount(s) >= 8;
@@ -32,9 +30,9 @@ export function deeperIn(s: Story, list: Piece[]): Deeper {
   const best = (score: (p: Piece) => number, least: number, most: number) => good.map((p) => ({ p, n: score(p) })).filter((x) => x.n >= least).sort((a, b) => b.n - a.n || a.p.at - b.p.at).slice(0, most).map((x) => x.p);
   return {
     // What follows from the news, and not one more fact about it.
-    why: s.known?.why ? [] : best((p) => (implies(p.s) > 1 || p.sign === 'why' ? points(p.s, REASON) + (p.sign === 'why' ? 9 : 0) : 0), 3, 12),
+    why: s.known?.why ? [] : best((p) => ((implies(p.s) > 1 && !abroad(p.s, s.countries)) || p.sign === 'why' ? points(p.s, REASON) + (p.sign === 'why' ? 9 : 0) : 0), 3, 12),
     before: (s.known?.context?.length ?? 0) > 1 ? [] : best((p) => points(p.s, BEFORE) + (p.sign === 'before' ? 9 : 0), 3, 10),
-    facts: (s.known?.facts?.length ?? 0) > 1 ? [] : best((p) => numbers(p.s) + (p.sign === 'facts' ? 9 : 0), 2, 10),
+    facts: (s.known?.facts?.length ?? 0) > 1 ? [] : best((p) => (otherToll(p.s, shown) || abroad(p.s, s.countries) ? 0 : numbers(p.s) + (p.sign === 'facts' ? 9 : 0)), 2, 10),
   };
 }
 export const textsOf = (d: Deeper) => [...d.why, ...d.before, ...d.facts].map((p) => p.s);
@@ -75,12 +73,13 @@ const DAY = 24 * 3.6e6;
  * A report can tell of many things at once, and then one of its facts belongs to another story. What has next to nothing to do with the
  * news, neither in its meaning nor in its words, goes. Each sentence is measured once.
  */
-export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|${x.text.slice(0, 90)}`;
+export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|2|${x.text.slice(0, 90)}`;
 export async function dropStrangers(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
   const fits = (state.fits ??= {}), key = fitKey, said = (s: Story) => [s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].filter((x): x is Said => !!x && x.by !== 'Wikipedia');
   const all = stories.flatMap((s) => said(s).map((x) => ({ s, x, k: key(s, x) }))), need = all.filter((y) => !fits[y.k]);
   const v = need.length ? await meanings(need.flatMap(({ s, x }) => [`${s.headline}. ${s.summary.slice(0, 220)}`, x.text]), log) : undefined;
-  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), words = [...new Set(tokens(x.text))].filter((t) => cover.has(t)).length; fits[k] = { at, ok: near >= 0.17 || words > 1, near }; });
+  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), words = [...new Set(tokens(x.text))].filter((t) => cover.has(t)).length; // What means the same as the cover is no fact beside it.
+    fits[k] = { at, ok: (near >= 0.17 || words > 1) && near < 0.72, near }; });
   for (const s of stories) {
     if (!s.known) continue;
     const ok = (x: Said) => { const f = fits[key(s, x)]; if (f) f.at = at; return f?.ok !== false; };
@@ -88,5 +87,5 @@ export async function dropStrangers(stories: Story[], state: State, at: number, 
     if (why || context.length || facts.length) s.known = { ...(why ? { why } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) }; else delete s.known;
   }
   for (const [k, x] of Object.entries(fits)) if (at - x.at > 3 * DAY) delete fits[k];
-  log(`Facts that belong to another story: ${all.filter((y) => fits[y.k]?.ok === false).length} of ${all.length}, ${need.length} new`);
+  log(`Facts that belong to another story, or say the news once more: ${all.filter((y) => fits[y.k]?.ok === false).length} of ${all.length}, ${need.length} new`);
 }

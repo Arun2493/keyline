@@ -1,7 +1,7 @@
 import data from '../data/near.json';
 import { Platform } from 'react-native';
 import { EDITION_URL, PREVIEW } from '../config';
-import { homeOf, useStore } from '../store';
+import { homeOf, moreOf, useStore } from '../store';
 import type { Edition, Headline, Place, Story } from '../types';
 import { docsFrom } from './docs';
 import { getText } from './edition';
@@ -96,7 +96,7 @@ export function refreshNear(force = false): Promise<void> {
     if (PREVIEW) return st.set({ near: { place: p.id, at: now(), list: fromPreview(st.edition, p) } });
     if (!force && st.near?.place === p.id && st.near.list.length && now() - st.near.at < 30 * 60000) return;
     await openLand(p.country);
-    const enough = (useStore.getState().more[p.country]?.stories.length ?? 0) > 3;
+    const enough = moreOf(useStore.getState(), p.country).length > 3;
     const list = await readNear(p, st.edition?.skip, getText, !enough), after = useStore.getState();
     // Nothing came, for example without internet: what we had stays.
     if (after.home === p.id && (list.length || after.near?.place !== p.id)) after.set({ near: { place: p.id, at: now(), list } });

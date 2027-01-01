@@ -10,7 +10,7 @@ export interface SourceRef { outlet: string; country: string; title: string; url
 export type Scene =
   | 'flood' | 'storm' | 'heat' | 'fire' | 'quake' | 'volcano' | 'snow' | 'weather'
   | 'strike' | 'soldiers' | 'talks' | 'vote' | 'government' | 'court' | 'protest' | 'police' | 'border' | 'people'
-  | 'ship' | 'plane' | 'train' | 'car'
+  | 'ship' | 'plane' | 'train' | 'car' | 'bus'
   | 'oil' | 'power' | 'wind' | 'nuclear' | 'factory' | 'mine' | 'money' | 'market' | 'food' | 'shop' | 'farm'
   | 'chip' | 'phone' | 'robot' | 'lock' | 'space' | 'lab' | 'virus' | 'health' | 'hospital' | 'medicine'
   | 'animal' | 'forest' | 'sea' | 'football' | 'cricket' | 'race' | 'trophy'

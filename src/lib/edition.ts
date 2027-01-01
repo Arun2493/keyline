@@ -14,6 +14,8 @@ import { soundEdition, soundStories } from './guard';
 import { getJson } from './json';
 import { now, setPreviewClock } from './time';
 import { webLink } from './address';
+import { pureEdition } from './pure';
+import { wordsFor } from './tongue';
 
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
 
@@ -106,9 +108,12 @@ async function run(force: boolean) {
   }
   if (e === 'same') st.set({ load: 'ready', checkedAt: at });
   else if (e) {
-    const before = new Set(st.edition?.stories.map((s) => s.id));
-    const fresh = before.size ? e.stories.filter((s) => !before.has(s.id)).map((s) => s.id) : [];
-    st.set({ edition: e, load: 'ready', checkedAt: at, fresh });
+    const words = await wordsFor(e);
+    // The words of the reader's language did not come with it. The news of an hour ago in that language is better than new headlines in English.
+    if (!words && st.full) { await AsyncStorage.removeItem('keyline-etag').catch(() => {}); return st.set({ load: 'ready' }); }
+    const before = new Set((st.full ?? st.edition)?.stories.map((s) => s.id));
+    const fresh = before.size ? pureEdition(e).stories.filter((s) => !before.has(s.id)).map((s) => s.id) : [];
+    st.set({ edition: e, load: 'ready', checkedAt: at, fresh, ...(words || {}) });
     if (e.mode !== 'direct') void remember(e);
   } else st.set({ load: st.edition ? 'offline' : 'empty' });
   void readMine();

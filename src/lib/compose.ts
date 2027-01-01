@@ -3,7 +3,7 @@ import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './
 import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
-import { hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
+import { closed, hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -70,9 +70,14 @@ const notTwice = (text: string, title: string) => {
 };
 
 /** Lists, advice, quizzes, live pages and notices stand among the news, but they do not tell any. */
-export const NO_NEWS = /\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
+export const NO_NEWS = /\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 /** A headline that asks or argues instead of telling what happened. */
 const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
+
+/** "President Xi's New Year Message" names a text. What he says in it is the news. */
+const SPEECH = /\b(?:message|speech|address|full text|transcript|statement|remarks|greetings)["”’)]?$|^[^:]{3,40}: ["“‘']?(?:let us|let[’']s|we (?:must|will|shall|need)|i |my |our )/i;
+/** "Bild: Kim Jong Un ..." only passes on what another paper wrote. */
+const CITES = /^(?:Bild|Reuters|CNN|AP|AFP|NYT|New York Times|WSJ|Wall Street Journal|FT|Financial Times|BBC|Bloomberg|Axios|Politico|Washington Post|NBC|CBS|ABC|Fox News|Al Jazeera|Kyodo|Yonhap|TASS|Xinhua|DPA|Le Monde|El Pa[ií]s|Haaretz|The Guardian|The Times|Media|Reports?|Sources?)\s?: /;
 
 /** The headline without "TRADE POLICY:" in front of it. "NORTH KOREA:" stays, because it says where. */
 const headOf = (d: Doc) => {
@@ -97,15 +102,19 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most + (0.6 * tell.get(d)!) / told1 : 0)
     // "Cameraman Eltayib Hassan, who was killed in a drone strike." stands below a photo and has no end.
     - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0)
-    - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : 0);
+    - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
   const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9) ?? best[0];
   if (wordCount(lead.summary) < 9) return null;
   // The same words about another country are another story: an appeal for blood donors in the Cayman Islands is not the one in South Africa.
-  const where = (d: Doc) => placesIn(d.title, d.summary.slice(0, 400)), here = best.length < 5 ? where(lead) : [];
-  const docs = here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return !w.length || w.some((x) => here.includes(x)); }) : best;
+  const where = (d: Doc) => placesIn(d.title, d.summary.slice(0, 400)), at = where(lead), others = best.length < 5 || isParty(lead.title) ? [] : best.filter((d) => d !== lead).map(where).filter((w) => w.length);
+  // Petrol gets cheaper in five countries on one day, and each of them has its own honours list: one pile of papers, and no story of all of them.
+  const mixed = others.length > 3 && others.filter((w) => w.some((x) => at.includes(x))).length < others.length * 0.5, here = best.length < 5 || mixed ? at : [];
+  const docs = here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best;
   const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
-  const summary = shorten(notTwice(tidyText(lead.summary), lead.title), 60);
+  const summary = closed(shorten(notTwice(tidyText(lead.summary), lead.title), 60));
+  // "Pakistan fuel prices, 2026. Official prices (PKR/litre)" stands above a table. Nothing happens in it.
+  if (/^[\p{L} ]{5,60}, 20\d\d\. /u.test(summary) && !ACTS.test(summary)) return null;
   const text = `${lead.title}. ${summary}`;
   // An article on the edge of a story knows little about it, so what it says is no fact about this one. And a party needs no reason.
   const near = docs.length > 3 ? docs.filter((d) => d === lead || core.get(d)! >= most * 0.42) : docs;
@@ -291,14 +300,16 @@ const AT_HOME = 22;
 /** Up to this many stories from one country, with those of the edition. */
 export const LAND_FULL = 24;
 /** More from every country, for readers who made one a section of their own. It has a file of its own, so nobody else has to load it. */
-export function moreFrom(news: Doc[], e: Pick<Edition, 'stories' | 'lands'>, now: number, older: Doc[] = []): Map<string, Story[]> {
+/** Articles that do not belong to the story their words lead to only come together among themselves. */
+const grouped = (news: Doc[], apart?: Set<string>): Cluster[] => (apart?.size ? [...group(news.filter((d) => !apart.has(d.id))), ...group(news.filter((d) => apart.has(d.id)))] : group(news));
+export function moreFrom(news: Doc[], e: Pick<Edition, 'stories' | 'lands'>, now: number, older: Doc[] = [], apart?: Set<string>): Map<string, Story[]> {
   const out = new Map<string, Story[]>();
-  for (const s of landsFrom(rank(group(news), now), [...e.stories, ...(e.lands ?? [])], now, older, LAND_FULL)) out.set(s.countries[0], [...(out.get(s.countries[0]) ?? []), s]);
+  for (const s of landsFrom(rank(grouped(news, apart), now), [...e.stories, ...(e.lands ?? [])], now, older, LAND_FULL)) out.set(s.countries[0], [...(out.get(s.countries[0]) ?? []), s]);
   return out;
 }
 
-export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = [], older: Doc[] = []): Edition {
-  const ranked = rank(group(news), now);
+export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45, checks: Doc[] = [], older: Doc[] = [], apart?: Set<string>): Edition {
+  const ranked = rank(grouped(news, apart), now);
   const memo = new Map<Cluster, Story | null>();
   const story = (c: Cluster) => {
     if (!memo.has(c)) memo.set(c, storyFrom(c));
@@ -306,7 +317,7 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
   };
   // One paper alone with a title that asks or argues is a comment that stands among the news.
   const tells = (c: Cluster) => !c.docs.every((d) => NO_NEWS.test(d.title) || (c.outlets === 1 && TALKS.test(d.title)));
-  const usable = ranked.slice(0, want * 5).filter((c) => tells(c) && story(c));
+  const usable = ranked.slice(0, want * 5).filter((c) => tells(c) && story(c) && !NO_NEWS.test(story(c)!.headline));
   const chosen = choose(usable, want, (c) => story(c)!.topic, (c) => story(c)!.countries[0]);
   // Quiet parts of the world rarely reach the top on their own, so look further down the list for them.
   const near = new Map<Cluster, ReturnType<typeof regionOf>>();
@@ -336,12 +347,16 @@ export function editionFrom(news: Doc[], opinion: Doc[], now: number, want = 45,
   const mixed = [...spread, ...extra, ...life, ...shows.slice(0, Math.max(0, LEAST_SHOW - spread.filter(isShow).length))].reduce<Cluster[]>((out, x) => (out.some((y) => sameNews(y.docs[0].title, x.docs[0].title)) ? out : [...out, x]), []);
   const isNew = teller();
   const told = new Map<string, number>();
-  const stories = mixed.flatMap((c) => {
+  const made = mixed.flatMap((c) => {
     const s = storyFrom(c, told);
     if (!s || !isNew(s)) return [];
     told.set(s.sources[0].outlet, (told.get(s.sources[0].outlet) ?? 0) + 1);
-    return [s];
+    return [{ s, c, worth: c.score - 2.4 * (Math.log2(1 + c.outlets) - Math.log2(1 + s.outlets)) }];
   });
+  // Every country has its own honours list. Together they looked like one big story, and the one that is left has two papers. It gets the place of a small one.
+  const fell = made.filter((x) => x.s.outlets < x.c.outlets * 0.6), line = made.filter((x) => !fell.includes(x));
+  for (const x of fell.sort((a, b) => b.worth - a.worth)) { const i = line.findIndex((y) => y.worth < x.worth); line.splice(i < 0 ? line.length : i, 0, x); }
+  const stories = line.map((x) => x.s);
   const views = opinion.filter((d) => now - d.published < (d.magazine || SLOW.test(d.url) ? 21 : 7) * 864e5).map(opinionFrom).filter((o): o is Opinion => !!o)
     // One article can stand in two sections, and other papers print it as well. It comes once, from the place where it was written.
     .sort((a, b) => Number(b.outlet === BRIEF) - Number(a.outlet === BRIEF)).filter((o, i, all) => all.findIndex((x) => bareTitle(x.headline) === bareTitle(o.headline)) === i);

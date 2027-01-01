@@ -36,12 +36,15 @@ const unseen = (s: string) => s.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\u
 /** Signs written as code, such as "&iacute;", become letters. */
 export const readable = (s: string) => unseen(decodeEntities(decodeEntities(s))).replace(/\s+/g, ' ').trim();
 /** Turns feed HTML into one clean line of text. */
+/** Letters that went through the wrong table on their way: "â€”" was a dash and "Ã©" an é. */
+const TWISTED: [string, string][] = [['\u00e2\u20ac\u201d', '—'], ['\u00e2\u20ac\u201c', '–'], ['\u00e2\u20ac\u2122', '’'], ['\u00e2\u20ac\u02dc', '‘'], ['\u00e2\u20ac\u0153', '“'], ['\u00e2\u20ac\u009d', '”'], ['\u00e2\u20ac\u00a6', '…'], ['\u00c3\u00a9', 'é'], ['\u00c3\u00a8', 'è'], ['\u00c3\u00a1', 'á'], ['\u00c3\u00b3', 'ó'], ['\u00c3\u00ad', 'í'], ['\u00c3\u00ba', 'ú'], ['\u00c3\u00b1', 'ñ'], ['\u00c3\u00bc', 'ü'], ['\u00c3\u00b6', 'ö'], ['\u00c3\u00a4', 'ä'], ['\u00c3\u00a7', 'ç'], ['\u00c2\u00a3', '£'], ['\u00c2\u00a0', ' ']];
+const untwist = (s: string) => (/\u00e2\u20ac|\u00c3[\u00a1-\u00bc]|\u00c2[\u00a0\u00a3]/.test(s) ? TWISTED.reduce((t, [a, b]) => t.split(a).join(b), s) : s);
 export function plain(html: string | undefined): string {
   if (!html) return '';
   // The real tags go first: a photo caption can hold code of its own, which must not be unpacked before that.
-  let s = untag(String(html));
+  let s = untag(String(html).replace(/<!\[CDATA\[|\]\]>/g, ''));
   if (/&lt;\/?[a-z]/i.test(s)) s = untag(decodeEntities(s));
-  s = unseen(decodeEntities(decodeEntities(s))).replace(/\s+/g, ' ').trim();
+  s = untwist(unseen(decodeEntities(decodeEntities(s)))).replace(/\s+/g, ' ').trim();
   return s
     .replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, '')
     .replace(/\s*(?:La entrada|El post|L['’]article|O post|Il post|Der Beitrag)\s.{3,240}?\s(?:se publicó primero en|aparece primero en|apareció primero en|est apparu en premier sur|apareceu primeiro em|proviene da|erschien zuerst auf)\s.{2,80}?\.?$/iu, '')
@@ -50,6 +53,13 @@ export function plain(html: string | undefined): string {
     .replace(/\s*\[(…|\.\.\.)\]/g, '…')
     .replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, '')
     .replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, '$1')
+    // A small headline in the middle of a report: "... in some countries. - Massive fireworks in Sydney - Rain didn't deter ..."
+    .replace(/([.!?…]["”’)]?\s)- [^.!?–—-]{4,60} - (?=["“‘']?\p{Lu})/gu, '$1')
+    // "... in the Himalayan region ." and "Friday, January 1Mercury reaches ...".
+    .replace(/(\p{L}) +([.,;])(?=\s|$)/gu, '$1$2')
+    .replace(/\b((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2})(?=\p{Lu}\p{Ll}{2,})/gu, '$1: ')
+    // "the USplanned fresh strikes" lost a space.
+    .replace(/\b(US|UK|UAE|NATO)(?!(?:ed|er|ers|es|ing|ual|ually|eful|eless|age|urp\w*)\b)(?=\p{Ll}{4,})/gu, '$1 ')
     .trim();
 }
 
@@ -74,6 +84,13 @@ export function sentences(s: string): string[] {
 
 export const wordCount = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
+/** A speech that was cut in the middle, “Do not threaten us., says nothing with its first words alone. Without them, or with its end, the text is whole. */
+export function closed(t: string): string {
+  const open = (x: string) => /“[^”]*$/.test(x), all = sentences(t);
+  if (!open(t)) return t;
+  for (let n = all.length - 1; n > 0; n--) { const less = all.slice(0, n).join(' '); if (!open(less)) { if (wordCount(less) >= 12) return less; break; } }
+  return /[.!?]$/.test(t) ? `${t}”` : t;
+}
 /** Whole sentences up to `max` words. Cuts mid-sentence only when the first one is too long. */
 export function shorten(s: string, max = 60): string {
   if (wordCount(s) <= max) return s;
@@ -82,10 +99,7 @@ export function shorten(s: string, max = 60): string {
     if (wordCount(out) + wordCount(part) > max) break;
     out = out ? `${out} ${part}` : part;
   }
-  // A speech that was cut in the middle: “Do not threaten us. Its first words alone say nothing.
-  const open = (out.match(/“/g)?.length ?? 0) - (out.match(/”/g)?.length ?? 0), last = sentences(out);
-  if (open > 0 && last.length > 1 && last[last.length - 1].includes('“')) { const less = last.slice(0, -1).join(' '); if (wordCount(less) >= 12) return less; }
-  if (wordCount(out) >= 8) return out;
+  if (wordCount(out) >= 8) return closed(out);
   return `${s.split(/\s+/).slice(0, max).join(' ').replace(/[,;:–—-]+$/, '')}…`;
 }
 
@@ -127,9 +141,22 @@ const PLACE_FIRST = new RegExp([
   `^(?:\\p{Lu}[\\p{L}.'’-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:—–]|-{1,2})\\s+`,
   // BBC A Catholic bishop ...
   `^(?:BBC|AFP|AP|CNN|DW|ANI|PTI|IANS|EFE|dpa|ANSA|Reuters|Xinhua|Bernama)\\s+(?=(?:An?|The)\\s)`,
+  // Sydney, Australia (AFP) — Fireworks ... and Khartoum, (SUNA) - The ... and Maputo, 27 Dec (AIM) – Mozambique ... and (270101) -- BEIJING, ...
+  `^\\p{Lu}[\\p{L}.'’ /-]{2,28}(?:, [\\p{L}., ]{2,30})?,?\\s?\\((?:[A-Z]{2,8}|Reuters|Xinhua|Bernama)\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  `^\\p{Lu}[\\p{L}.'’ -]{2,28}, \\d{1,2} (?:de )?\\p{Lu}\\p{Ll}{2,8}\\.?(?: \\d{4})? \\([A-Z]{2,8}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  `^\\(\\d{6}\\)\\s?-{1,2}\\s?`,
+  // By Steve Holland and Humeyra Pamuk. WASHINGTON, Dec 30 (Reuters) - Donald ... and Dan Johnson, Ukraine correspondent, Kyiv (BBC) – Two ...
+  `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  // Staff and Reuters Since Cuba's ... and BBC Google said ...
+  `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
+  `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}’'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
   // (Photo: Social media) At least 65 ...
   `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`,
 ].map((x) => `(?:${x})`).join('|') + '', 'u');
+/** "Pretoria – South Africa has confirmed ..." Such a dash also stands in many sentences, so only towns count from which papers write. */
+const TOWNS = "Pretoria|Johannesburg|Cape Town|Durban|Luanda|Monrovia|Nairobi|Kampala|Kigali|Lusaka|Harare|Maputo|Accra|Lagos|Abuja|Dakar|Bamako|Cairo|Tunis|Algiers|Rabat|Tripoli|Khartoum|Juba|Addis Ababa|Mogadishu|Dodoma|Dar es Salaam|Windhoek|Gaborone|Maseru|Mbabane|Antananarivo|Port Louis|Freetown|Conakry|Bissau|Banjul|Nouakchott|Niamey|N['’]Djamena|Yaound[eé]|Libreville|Kinshasa|Brazzaville|Bujumbura|Asmara|Brussels|London|Paris|Berlin|Rome|Madrid|Lisbon|Vienna|Geneva|Zurich|Bern|Amsterdam|The Hague|Copenhagen|Stockholm|Oslo|Helsinki|Reykjavik|Dublin|Edinburgh|Warsaw|Prague|Budapest|Bucharest|Sofia|Athens|Belgrade|Zagreb|Sarajevo|Skopje|Tirana|Pristina|Podgorica|Ljubljana|Bratislava|Kyiv|Minsk|Moscow|Vilnius|Riga|Tallinn|Chisinau|Tbilisi|Yerevan|Baku|Ankara|Istanbul|Nicosia|Valletta|Beirut|Damascus|Amman|Jerusalem|Tel Aviv|Gaza City|Ramallah|Baghdad|Tehran|Riyadh|Jeddah|Doha|Dubai|Abu Dhabi|Muscat|Manama|Sanaa|Aden|Kuwait City|Kabul|Islamabad|Karachi|Lahore|New Delhi|Mumbai|Dhaka|Colombo|Kathmandu|Thimphu|Yangon|Bangkok|Hanoi|Phnom Penh|Vientiane|Kuala Lumpur|Singapore|Jakarta|Manila|Beijing|Shanghai|Hong Kong|Taipei|Seoul|Pyongyang|Tokyo|Ulaanbaatar|Astana|Almaty|Tashkent|Bishkek|Dushanbe|Ashgabat|Sydney|Melbourne|Canberra|Wellington|Auckland|Suva|Port Moresby|Honiara|Washington|New York|Ottawa|Toronto|Mexico City|Guatemala City|San Salvador|Tegucigalpa|Managua|San Jos[eé]|Panama City|Havana|Kingston|Port-au-Prince|Santo Domingo|San Juan|Port of Spain|Bridgetown|Georgetown|Paramaribo|Caracas|Bogot[aá]|Quito|Lima|La Paz|Santiago|Buenos Aires|Montevideo|Asunci[oó]n|Bras[ií]lia|S[aã]o Paulo|Rio de Janeiro";
+const TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[–-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)`, 'u');
 /** "WASHINGTON, Dec 31 (Reuters) - " in front of a text says where it was written, not what happened. */
 export function noPlace(s: string): string {
   // Some have several of them: "[Capital FM] Nairobi — ..."
@@ -138,7 +165,7 @@ export function noPlace(s: string): string {
     if (t === s) break;
     s = t;
   }
-  return s;
+  return s.replace(TOWN_FIRST, '');
 }
 
 /** Sentences in which a site speaks about itself. */
@@ -152,7 +179,8 @@ const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ 
 const MORE_HEAD = new RegExp(`^(?:…|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, 'u');
 /** What a paper sends in front of its news: where it was written, by whom, its own name, or an advertisement for itself. */
 export function fromPaper(text: string, title: string, outlet: string): string {
-  let t = noPlace(text).replace(/\b(?:[A-Z][\w’']+ )?live\s?[–—-]\s?latest updates\s*/g, '').replace(/^THE (?=\p{L})/u, 'The ');
+  // "An activist holds up a sign in Seoul on December 29. — ReutersIslamabad is closely following ..." begins with the words below a photo.
+  let t = noPlace(text.replace(/^[^–—]{20,320}\.\s?[–—]\s?(?:Reuters|AFP|AP|APP|Xinhua|[Ff]ile(?: photo)?|Photo|Screengrab|INP|PID|Online)(?:\s?\/\s?\w+)?\s*(?=\p{Lu}\p{Ll}+\s)/u, '')).replace(/\b(?:[A-Z][\w’']+ )?live\s?[–—-]\s?latest updates\s*/g, '').replace(/^THE (?=\p{L})/u, 'The ');
   // "Lee Jay Walker Modern Tokyo Times The Japanese artist ..."
   const at = outlet.length > 7 ? t.slice(0, 120).indexOf(outlet) : -1, rest = at >= 0 ? t.slice(at + outlet.length).replace(/^[\s:|,–—-]+/, '') : '';
   if (at >= 0 && /^["“‘']?(\p{Lu}|\d)/u.test(rest) && wordCount(rest) >= 9 && (at > 3 ? /^(?:[Bb]y )?[\p{Lu}\s,.&'’-][^.!?]*$/u.test(t.slice(0, at)) && !/\b(said|says|told|reports?|according|the)\b/i.test(t.slice(0, at)) : / /.test(outlet) && /^(An?|The|In|On|At|As|After|When|It|\d)\b/.test(rest))) t = rest;
@@ -171,7 +199,7 @@ export function fromPaper(text: string, title: string, outlet: string): string {
 }
 
 /** "BREAKING:" in front of a headline and "(VIDEOS)" behind it are signs of a website, not news. */
-const KICKER = /^(breaking( news)?|exclusive|just in|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
+const KICKER = /^(breaking( news)?|exclusive|just in|(?:the )?latest (?:developments?|updates?|news)|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
 /** "TRM TOP STORIES | Highlights ..." and "Angola: Angola 2027 ..." */
 const SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/, TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
 export function tidyTitle(title: string, outlet = ''): string {
@@ -186,7 +214,9 @@ const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
 /** The line under a photo tells what the photo shows, not what happened. */
 export const CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
 /** Some sites lose the end of a paragraph: "... in a crowded area An army plane ...". There the full stop comes back. */
-export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`)).replace(/(\p{Lu}\p{Ll}{2,})(\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\b)/gu, '$1.$2');
+export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`))
+  // "Riyadh alert Early on Thursday, ..." and "Swiss tragedy recalled In Switzerland people ...": a small headline without an end.
+  .replace(/(^|[.!?]["”’)]?\s)(\p{Lu}[\p{L}'’-]*(?:\s[\p{Ll}][\p{L}'’-]*){1,4})(\s+)(?=(?:In|On|At|Early|Earlier|Late|Last|Since|Before|During|According|Speaking|Asked)\s+[\p{L}\d]+[\s,])/gu, '$1$2.$3').replace(/(\p{Lu}\p{Ll}{2,})(\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\b)/gu, '$1.$2');
 
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {

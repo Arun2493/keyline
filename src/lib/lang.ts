@@ -117,6 +117,15 @@ export function tr(text: string): string {
   return out;
 }
 
+/** True when the text can be shown in the language of the reader. Names, numbers and texts in the letters of that language always can. */
+export function speaks(text?: string | null): boolean {
+  if (!words || !text || !LETTERS.test(text)) return true;
+  // "Luiz Inácio Lula da Silva" and "BBC News" are the same in every language.
+  return tr(text) !== text || known(text.trim()) !== undefined || nameLike(text.trim());
+}
+/** Which words are on the screen right now: the language, and the edition they belong to. */
+export const stamp = () => (words ? `${words.code} ${words.at}` : 'en');
+
 /** A summary with its key line. In another language the whole sentence with the key line gets the highlighter. */
 export function trKey(text: string, key?: string): { text: string; key: string } {
   const out = tr(text), i = key ? text.indexOf(key) : -1;

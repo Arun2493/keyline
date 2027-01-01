@@ -9,9 +9,10 @@ import { ScoresDoor } from '../components/Scores';
 import { Me } from '../components/Me';
 import { Film, useHasFilm } from '../components/Reel';
 import { MAX_WIDTH } from '../components/Sheet';
-import { Drawing, StoryArt } from '../components/StoryArt';
+import { Drawing, kindOf, StoryArt } from '../components/StoryArt';
 import { Photo, StoryThumb } from '../components/StoryPicture';
 import { along, Button, Icon, Line1, Marked, Press, Swatch, tick, TopicTag, Txt } from '../components/ui';
+import { tokens } from '../lib/cluster';
 import { timeText } from '../lib/weather';
 import { fit, textWidth } from '../lib/fit';
 import { countryName, regionName } from '../lib/geo';
@@ -366,20 +367,23 @@ function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (
   const direct = useStore((x) => x.edition?.mode === 'direct');
   const all = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44;
   if (!facts.length) return null;
+  const of = facts.map((f) => stories.find((x) => x.id === f.storyId));
   return (
     <>
       <H>{title}</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 6 }}>
         {facts.map((f, i) => {
-          const s = stories.find((x) => x.id === f.storyId), wide = facts.length % 2 === 1 && i === 0, W = wide ? all : (all - 12) / 2;
+          const s = of[i], wide = facts.length % 2 === 1 && i === 0, W = wide ? all : (all - 12) / 2;
+          // The headline often has these very words. Then it stands there alone, or the card says everything twice.
+          const own = new Set(tokens(s?.headline ?? '')), twice = !!s && direct && tokens(f.label).every((t) => own.has(t)), same = !!s && of.slice(0, i).some((x) => x && kindOf(x) === kindOf(s));
           const size = fit(wide ? [86, 76, 68, 60, 52, 44] : [52, 46, 40, 36, 32, 28], (x) => textWidth(f.value, x * k, 'extra', true), W - 28);
           return (
             <Press key={i} onPress={() => open(f.storyId)} disabled={!s} label={`${f.value} ${f.label}`} style={{ width: W, borderRadius: 12, overflow: 'hidden', backgroundColor: MARKER[s?.topic ?? 'world'], justifyContent: 'space-between' }}>
-              {s ? <StoryArt story={s} width={W} height={wide ? 118 : 84} /> : <View />}
+              {s ? <StoryArt story={s} width={W} height={wide ? 118 : 84} map={same} /> : <View />}
               <View style={{ padding: 14, paddingTop: 10 }}>
                 <Txt size={size} lh={size * 1.2} font="extra" tight color="#000000" numberOfLines={1} style={{ marginVertical: -size * 0.07 }}>{f.value}</Txt>
-                <Txt size={wide ? 18 : 15.5} lh={wide ? 25 : 21} font="medium" color="#000000">{f.label}</Txt>
-                {s && direct && !s.headline.startsWith(f.label) ? <Txt size={wide ? 14.5 : 13.5} lh={wide ? 20 : 18} color="#000000" style={{ opacity: 0.72, paddingTop: 5 }}>{s.headline}</Txt> : null}
+                <Txt size={wide ? 18 : 15.5} lh={wide ? 25 : 21} font="medium" color="#000000">{twice ? s.headline : f.label}</Txt>
+                {s && direct && !twice && !s.headline.startsWith(f.label) ? <Txt size={wide ? 14.5 : 13.5} lh={wide ? 20 : 18} color="#000000" style={{ opacity: 0.72, paddingTop: 5 }}>{s.headline}</Txt> : null}
               </View>
             </Press>
           );

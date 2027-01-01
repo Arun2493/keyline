@@ -169,7 +169,7 @@ function sceneOf(s: Story): Scene {
   if (!x) scenes.set(s, (x = s.scene && DRAWINGS[s.scene] ? s.scene : guessScene(s.headline, s.summary, s.topic)));
   return x;
 }
-const kindOf = (s: Story) => s.show ?? sceneOf(s);
+export const kindOf = (s: Story) => s.show ?? sceneOf(s);
 
 /** One drawing, cut to any size. `n` picks another one of the same kind, or turns it around. `chalk` draws in white on a dark field. */
 export function Drawing({ art, marker, width, height, n = 0, chalk }: { art: Scene | Show | 'stars'; marker: string; width: number; height: number; n?: number; chalk?: boolean }) {
@@ -205,9 +205,10 @@ function turn(edition: Edition | null | undefined, s: Story): number {
 }
 
 /** Stands in when no photo fits a story: a drawing of what the story is about. */
-export function StoryArt({ story: s, width, height }: { story: Story; width: number; height: number }) {
+/** With `map` it shows where it happened, for a place where the same drawing stands already. */
+export function StoryArt({ story: s, width, height, map }: { story: Story; width: number; height: number; map?: boolean }) {
   const edition = useStore((x) => x.edition), kind = kindOf(s), marker = MARKER[s.topic], lit = s.countries.filter((iso) => regionOf(iso)).slice(0, 2);
   // A globe says nothing about a story. The part of the world where it happened does.
-  if (kind === 'world' && lit.length && s.show !== 'people') return <View style={{ width, height, backgroundColor: marker, overflow: 'hidden' }}>{width > 9 && height > 9 ? <PlaceMap lit={lit} width={width} height={height} ink={INK} dim="rgba(0,0,0,0.3)" far="rgba(0,0,0,0.12)" /> : null}</View>;
+  if ((kind === 'world' || map) && lit.length && s.show !== 'people') return <View style={{ width, height, backgroundColor: marker, overflow: 'hidden' }}>{width > 9 && height > 9 ? <PlaceMap lit={lit} width={width} height={height} ink={INK} dim="rgba(0,0,0,0.3)" far="rgba(0,0,0,0.12)" /> : null}</View>;
   return <Drawing art={s.show === 'people' ? 'stars' : kindOf(s)} marker={MARKER[s.topic]} width={width} height={height} n={turn(edition, s)} />;
 }

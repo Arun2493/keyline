@@ -33,7 +33,7 @@ import { ago, dayMonth, now, weekday } from '../lib/time';
 import { dailyOf } from '../lib/daily';
 import { sectionName, sectionsOf } from '../lib/sections';
 import { degrees, skyName, usesFahrenheit } from '../lib/weather';
-import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore, phoneLand } from '../store';
+import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, moreOf, useStore, phoneLand } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Edition, Story } from '../types';
 
@@ -82,7 +82,7 @@ export function Today({ visible }: { visible: boolean }) {
   }, []);
   useEffect(rebuild, [key, s.follows.join(), s.mine.length, rebuild]);
   // A country as a section has more stories in a file of its own. They come after the first ones, so nobody who reads already is thrown back.
-  const land = s.visit?.length === 1 && s.visit[0].startsWith('in:') ? s.visit[0].slice(3) : undefined, extra = land ? s.more[land]?.stories.length ?? 0 : 0;
+  const land = s.visit?.length === 1 && s.visit[0].startsWith('in:') ? s.visit[0].slice(3) : undefined, extra = land ? moreOf(s, land).length : 0;
   useEffect(() => { if (land) void openLand(land); }, [land, edition?.generatedAt]);
   useEffect(() => {
     if (!land || !extra || built.key !== key) return;
@@ -90,7 +90,7 @@ export function Today({ visible }: { visible: boolean }) {
     if (next.length) setBuilt({ ...built, key, list: [...list, ...next] });
   }, [extra, built.key]);
   // Who reads in another language starts with the important news from where it is spoken.
-  const code = tongue(), spoken = code === 'en' ? undefined : homeFor(code, phoneLand()), own = first && spoken ? `${s.more[`~${code}`]?.stories.length ?? 0} ${s.more[spoken]?.stories.length ?? 0}` : '';
+  const code = tongue(), spoken = code === 'en' ? undefined : homeFor(code, phoneLand()), own = first && spoken ? `${moreOf(s, `~${code}`).length} ${moreOf(s, spoken).length}` : '';
   useEffect(() => { if (spoken) { void openOwn(code); void openLand(spoken); } }, [spoken, code, edition?.generatedAt]);
   useEffect(() => { if (!own || own === '0 0' || built.key !== key) return; if (at === 0) rebuild(); else setPending(true); }, [own]);
   const shown = useRef<string | undefined>(undefined);

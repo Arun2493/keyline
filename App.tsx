@@ -24,6 +24,7 @@ import { storyOf } from './src/lib/all';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
+import { hold } from './src/lib/pure';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
 import { bigNews, listenForTaps, plan } from './src/lib/reminders';
@@ -75,9 +76,11 @@ function Shell() {
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
     const update = async () => { await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); }), refreshWeather(), refreshNear()]); await plan(); };
+    const shared = sharedStory();
+    // A story that somebody sent opens in any language.
+    if (shared) hold(shared);
     void speakUp();
     void update();
-    const shared = sharedStory();
     if (sharedGame()) void refresh().then(() => useStore.getState().set({ playing: true }));
     if (shared) void refresh().then(() => {
       const s = useStore.getState();

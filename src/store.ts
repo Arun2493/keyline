@@ -6,6 +6,7 @@ import { allOf, storyOf } from './lib/all';
 import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import type { Played, Streak } from './lib/game';
 import { homeFor, HOMES, tongue, tr } from './lib/lang';
+import { pureEdition, pureList } from './lib/pure';
 import { now } from './lib/time';
 import { isSoft, TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
@@ -44,7 +45,10 @@ export type Tab = 'today' | 'views' | 'world' | 'recap' | 'you';
 export type Load = 'idle' | 'loading' | 'ready' | 'offline' | 'empty';
 
 interface State {
+  /** What the reader sees. In another language than English it holds only what is there in that language. */
   edition?: Edition;
+  /** The same edition as it came. Whoever sets `edition` sets this one, and the first one follows by itself. */
+  full?: Edition;
   mine: Story[];
   /** More stories from a country that the reader opened, with the edition they belong to. They are not kept on the phone. */
   more: Record<string, { at: string; stories: Story[] }>;
@@ -175,7 +179,7 @@ export const useStore = create<State>()(
       kinds: [],
       recap: 'day',
       // Hands nothing back: saving returns a promise, and an effect must never return one.
-      set: (p) => { set(p); },
+      set: (p) => { set('edition' in p ? { ...p, full: p.edition, edition: p.edition && pureEdition(p.edition) } : p); },
       setSettings: (p) => { set({ settings: { ...get().settings, ...p } }); },
       markRead: (id) => {
         const s = get();
@@ -217,12 +221,12 @@ export const useStore = create<State>()(
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
-        edition: s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
+        edition: s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
         picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, been: k.been ?? {}, told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, full: k.edition, edition: k.edition && pureEdition(k.edition), been: k.been ?? {}, told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
@@ -308,6 +312,9 @@ export function phoneLand(): string | undefined {
     return iso && COUNTRIES[iso] ? iso : undefined;
   } catch { return undefined; }
 }
+/** More stories from a country, only what is there in the language of the reader. Under "~hi" stand those that papers wrote in that language. */
+export const moreOf = (s: Partial<Pick<State, 'more'>>, iso: string): Story[] => { const l = s.more?.[iso]?.stories ?? NONE; return iso.startsWith('~') ? l : pureList(l); };
+const NONE: Story[] = [];
 const OWN = 14;
 /** The important news from where the language of the reader is spoken: first in the words of the papers there, then what English reports say, translated. */
 export function ownFirst(e: Edition | undefined, s: Partial<Pick<State, 'more' | 'outletsOff'>>): Story[] {
@@ -315,8 +322,8 @@ export function ownFirst(e: Edition | undefined, s: Partial<Pick<State, 'more' |
   if (!home) return [];
   const off = (x: Story) => x.sources.length === 1 && !!s.outletsOff?.includes(x.sources[0].outlet), lands = [home, ...HOMES[code].filter((x) => x !== home)].slice(0, 5);
   // For a language of many countries the one of the reader counts a little more.
-  const papers = (s.more?.[`~${code}`]?.stories ?? []).map((x, i) => ({ x, at: i - (lands.length > 1 && x.countries[0] === home ? 3.5 : 0) })).sort((a, b) => a.at - b.at).map(({ x }) => x);
-  const told = papers.length >= OWN ? [] : lands.flatMap((iso) => [...allOf(e).filter((x) => x.countries[0] === iso && !isSoft(x.topic)), ...(s.more?.[iso]?.stories ?? [])].slice(0, iso === home ? 8 : 3));
+  const papers = moreOf(s, `~${code}`).map((x, i) => ({ x, at: i - (lands.length > 1 && x.countries[0] === home ? 3.5 : 0) })).sort((a, b) => a.at - b.at).map(({ x }) => x);
+  const told = papers.length >= OWN ? [] : lands.flatMap((iso) => [...allOf(e).filter((x) => x.countries[0] === iso && !isSoft(x.topic)), ...moreOf(s, iso)].slice(0, iso === home ? 8 : 3));
   const seen = new Set<string>();
   return [...papers, ...told].filter((x) => !off(x) && !seen.has(x.id) && !!seen.add(x.id)).slice(0, OWN);
 }
@@ -337,8 +344,8 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   const news = front ? all.filter((x) => !isSoft(x.topic) || matches(x, s.follows)) : all;
   // A country brings what happens there. Where that is little, also what other news says about it.
   const iso = want.length === 1 && want[0].startsWith('in:') ? want[0].slice(3) : undefined, own = iso ? all.filter((x) => !isSoft(x.topic) && x.countries[0] === iso) : [];
-  const spoken = iso && HOMES[tongue()]?.includes(iso) ? (s.more?.[`~${tongue()}`]?.stories ?? []).filter((x) => x.countries[0] === iso) : [];
-  const home = iso ? [...spoken, ...own, ...(s.more?.[iso]?.stories ?? []).filter((x) => !own.some((y) => y.id === x.id) && !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)))] : [];
+  const spoken = iso && HOMES[tongue()]?.includes(iso) ? moreOf(s, `~${tongue()}`).filter((x) => x.countries[0] === iso) : [];
+  const home = iso ? [...spoken, ...own, ...moreOf(s, iso).filter((x) => !own.some((y) => y.id === x.id) && !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)))] : [];
   // In another language the news from there and the big stories of the world take turns.
   const near = front ? ownFirst(e, s) : [], big = news.slice(0, FRONT).filter((x) => !near.some((y) => y.id === x.id));
   const turns = near.flatMap((x, i) => (big[i] ? [x, big[i]] : [x]));

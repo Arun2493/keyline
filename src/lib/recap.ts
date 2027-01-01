@@ -70,15 +70,22 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
     // The headline of the first story stands above the steps, so its step tells more than that.
     const more = (s: Story) => { const line = lineOf(s); return line.replace(/[.!?]$/, '') === s.headline.replace(/[.!?]$/, '') ? sentences(noPlace(s.summary))[0] ?? line : line; };
     for (const s of g) {
-      const text = s === lead ? more(s) : s.headline, on = dayIn(text, Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt));
-      const k = dayKey(on), old = days.get(k);
+      // Half past ten in London is the same day nearly everywhere on earth. So no reader sees one day twice.
+      const text = s === lead ? more(s) : s.headline, k = new Date(dayIn(text, Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k}T10:30:00Z`), old = days.get(k);
       if (!old || weight(s) > weight(old.s)) days.set(k, { s, text, on });
     }
+    // A step that says what the one before it said is no step.
+    const steps = [...days.values()].sort((a, b) => a.on - b.on).reduce<{ s: Story; text: string; on: number }[]>((out, x) => {
+      const mine = new Set(tokens(x.text)), twice = out.findIndex((y) => { const t = [...new Set(tokens(y.text))], n = t.filter((w) => mine.has(w)).length; return n > 2 && n >= Math.min(t.length, mine.size) * 0.5; });
+      if (twice < 0) return [...out, x];
+      if (x.s === lead) out[twice] = x;
+      return out;
+    }, []);
     return {
       title: lead.headline,
       topic: lead.topic,
       countries: [...new Set(g.flatMap((s) => s.countries))].slice(0, 6),
-      steps: [...days.values()].sort((a, b) => a.on - b.on).map(({ text, on }) => ({ date: new Date(on).toISOString(), text })),
+      steps: steps.map(({ text, on }) => ({ date: new Date(on).toISOString(), text })),
       storyIds: g.map((s) => s.id),
     };
   });
@@ -105,7 +112,7 @@ const DATE_BEFORE = new RegExp(`\\b${MONTH}\\.?\\s*$`, 'i'), DATE_AFTER = new Re
 /** A figure that says something by itself: money, a share, or how many. Dates, times, scores, ages and names such as F-35 are none. One in the headline, the first `head` signs, comes before the others. */
 export function figureIn(text: string, head = 0): { value: string; label: string; score: number } | undefined {
   let best: { value: string; label: string; score: number } | undefined;
-  for (const m of text.matchAll(/((?:US|A|C|NZ|HK|S)?[$€£¥₹₦]\s?)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s?(?:million|billion|trillion|crore|lakh|percent|per cent|pc\b|%|bn\b|m\b))?/gi)) {
+  for (const m of text.matchAll(/((?:US|CA|AU|A|C|NZ|HK|S|R)?[$€£¥₹₦₩]\s?)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(\s?(?:million|billion|trillion|crore|lakh|percent|per cent|pc\b|%|bn\b|m\b))?/gi)) {
     const [all, money = '', digits, unit = ''] = m, from = m.index!, before = text.slice(0, from), n = +digits.replace(/,/g, '');
     let after = text.slice(from + all.length);
     // "50m" is a sum of money only behind a sign for money. Else it is how far.

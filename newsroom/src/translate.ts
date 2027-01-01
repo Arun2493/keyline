@@ -109,7 +109,7 @@ async function work() {
 export function linesOf(e: Edition, more: Story[] = []): string[] {
   const out = new Set<string>(), add = (...texts: (string | undefined | null)[]) => { for (const t of texts) if (t && /[A-Za-z]{2}/.test(t) && t.length < 900) for (const s of [t, ...sentences(t)]) if (s === t ? sentences(t).length < 2 : true) out.add(s.trim()); };
   const lead = (s: { headline: string; summary: string }) => add(s.headline, s.summary);
-  const rest = (s: Story) => { const k = s.known, ws = s.ws ?? {}; add(ws.what?.text, ws.who?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
+  const rest = (s: Story) => { const k = s.known, ws = s.ws ?? {}; add(ws.what?.text, ws.who?.text, ws.where?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
   const behind = (o: Opinion) => add(o.means?.text, ...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
   for (const r of e.game?.rounds ?? []) add(r.text, r.headline);
@@ -136,19 +136,26 @@ export const whole = (t: string) => {
 };
 const DIGITS = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹०१२३४५६७८९০১২৩৪৫৬৭৮৯௦௧௨௩௪௫௬௭௮௯౦౧౨౩౪౫౬౭౮౯൦൧൨൩൪൫൬൭൮൯';
 const latin = (t: string) => t.replace(/[^\x00-\x7f]/g, (c) => { const i = DIGITS.indexOf(c); return i < 0 ? c : String(i % 10); });
-const numbers = (t: string) => (latin(t).match(/\d[\d.,\u00a0\u202f' ]*\d|\d/g) ?? []).map((n) => n.replace(/\D/g, ''));
+/** "10,000", "10 000" and "1,00,000" are one number each. "December 31, 2026" holds two. */
+const numbers = (t: string) => (latin(t).match(/\d+(?:[.,'’\u00a0\u202f ]\d{2,3}(?!\d))*(?:[.,:]\d+)?/g) ?? []).map((n) => n.replace(/\D/g, ''));
+/** "The 17th president", "the 1980s", "under-16s", "a 10-year plan", "10 pm" and "G20": many languages write these in words. "(40 miles)" may go. */
+const inWords = (t: string) => t.replace(/\((?:about |around |nearly |roughly )?[\d.,]+ ?(?:miles?|km|kilomet(?:er|re)s?|feet|ft|inches|acres|hectares|pounds|lbs?|kg|°?[CF])\)|\bG(?:7|8|20|77)\b|\b\d{1,2}(?::00)? ?[ap]\.?m\b/gi, ' ').replace(/\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:1[89]|20)\d0[’']?s\b|\b\d{2}[’']?s\b|\b\d{1,2}-(?=(?:year|month|week|day|hour|minute|member|man|woman|nation|point)\b)/g, ' ');
+const THOUSAND = /\b(?:mil|mille|tausend|seribu|тысяч\p{L}*)\b|ألف|हजार|हज़ार|হাজার|వెయ్యి|వేల|ஆயிர|ആയിര/iu;
+/** "14,000" may become "14 thousand", in any language. */
+const shorter = (x: string) => (/^\d+0{6}$/.test(x) ? [x.slice(0, -6), x.slice(0, -3)] : /^\d+000$/.test(x) ? [x.slice(0, -3)] : []);
 const SCRIPT: Record<string, RegExp> = { zh: /[\u4e00-\u9fff]/g, ja: /[\u3040-\u30ff\u4e00-\u9fff]/g, hi: /[\u0900-\u097f]/g, ar: /[\u0600-\u06ff]/g, bn: /[\u0980-\u09ff]/g, ru: /[\u0400-\u04ff]/g, te: /[\u0c00-\u0c7f]/g, ta: /[\u0b80-\u0bff]/g, ml: /[\u0d00-\u0d7f]/g };
 /** A translation that lost a number, half of the sentence or the language is worse than the English original. */
 export function sound(from: string, to: string, code: string): boolean {
   const t = to.trim(), letters = (t.match(/\p{L}/gu) ?? []).length, n = from.split(/\s+/).length;
-  if (!t || (t === from && n > 3) || /(\S+)( \1){3}/.test(t)) return false;
+  // "Luiz Inácio Lula da Silva" is the same in Spanish.
+  if (!t || (t === from && n > 3 && !from.split(/\s+/).every((w) => /^\p{Lu}/u.test(w) || /^(?:da|de|do|dos|das|del|la|von|van|bin|al|el|of|the|and)$/.test(w))) || /(\S+)( \1){3}/.test(t)) return false;
   const own = SCRIPT[code] ? (t.match(SCRIPT[code]) ?? []).length : letters;
   if (letters && own < letters * (n < 4 ? 0.2 : 0.45)) return false;
   const size = code === 'zh' || code === 'ja' ? (t.length - (letters - own) * 0.8) / 1.7 : t.split(/\s+/).length;
   if (n > 5 && (size < n * 0.36 || size > n * 2.8)) return false;
   // Chinese and Japanese count large numbers in ten thousands, so "14,000" may become "1.4万".
-  const have = numbers(t).join(' ');
-  return numbers(from).every((x) => have.includes(x) || ((code === 'zh' || code === 'ja') && x.length > 3 && x !== '' && !/^(19|20)\d\d$/.test(x)) || (x.length === 1 && n > 3));
+  const have = numbers(t).join(' '), some = new Set(numbers(t));
+  return numbers(inWords(from)).every((x) => have.includes(x) || shorter(x).some((y) => some.has(y)) || (x === '1000' && THOUSAND.test(t)) || ((code === 'zh' || code === 'ja') && x.length > 3 && x !== '' && !/^(19|20)\d\d$/.test(x)) || (x.length === 1 && n > 3));
 }
 /** Chinese has its own comma, colon and marks. The model often leaves the English ones. */
 const WIDE: Record<string, string> = { ',': '，', ':': '：', ';': '；', '?': '？', '!': '！' };
@@ -191,7 +198,9 @@ export function namesFor(code: string): Record<string, string> {
 
 // ---- All of it ----
 
-type Kept = Record<string, [string, number]>;
+type Kept = Record<string, [string, number, number?]>;
+/** Goes up when the check of a translation changes. Then every sentence that failed gets another try. */
+const RULE = 2;
 
 export async function translate(minutes: number) {
   const started = Date.now(), until = started + minutes * 60000, out = SITE, keep = join(CACHE, 'lang');
@@ -212,11 +221,12 @@ export async function translate(minutes: number) {
     // What the app itself says and nobody has translated by hand. A text with a name or a number in it needs a hand.
     const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
     // The words of the app come first. A page with half of its buttons in English looks broken.
-    const all = [...new Set([...app, ...lines])], need = all.filter((t) => !kept[hash(t)]);
+    const all = [...new Set([...app, ...lines])], need = all.filter((t) => { const k = kept[hash(t)]; return !k || (!k[0] && k[2] !== RULE); });
     let made = 0, bad = 0;
+    const left: string[] = [];
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {
       const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map(whole) });
-      part.forEach((t, n) => { const x = dress(undot(t, got[n]?.replace(/\s+/g, ' ').trim() ?? ''), code), ok = sound(t, x, code); kept[hash(t)] = [ok ? x : '', hour]; if (ok) made++; else bad++; });
+      part.forEach((t, n) => { const x = dress(undot(t, got[n]?.replace(/\s+/g, ' ').trim() ?? ''), code), ok = sound(t, x, code); kept[hash(t)] = ok ? [x, hour] : ['', hour, RULE]; if (ok) made++; else { bad++; if (left.length < 400) left.push(`${t} => ${x || '(nothing)'}`); } });
     }
     const table: Record<string, string> = {};
     for (const t of all) { const k = kept[hash(t)]; if (k) { k[1] = hour; if (k[0]) table[hash(t)] = k[0]; } }
@@ -224,6 +234,7 @@ export async function translate(minutes: number) {
     writeFileSync(file, JSON.stringify(kept));
     const first = e.stories[0], has = lines.filter((t) => table[hash(t)]).length;
     notes.push(`${code}: ${has} of ${lines.length} sentences, ${made} new and ${bad} left in English, in ${Math.round((Date.now() - t0) / 1000)} seconds. ${first ? table[hash(first.headline)] ?? '(first headline in English)' : ''}`);
+    if (process.env.SHOW_LEFT) left.forEach((x) => notes.push(`${code} left: ${x}`));
     // Half a translation is worse than none.
     if (has < lines.length * 0.5) return;
     writeFileSync(join(out, 'lang', `${code}.json`), JSON.stringify({ code, at: e.generatedAt, ui, lines: table }));

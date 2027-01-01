@@ -11,6 +11,14 @@ export function languageOf(sample: string, hint = 'en'): string {
   return hint;
 }
 
+/** One article in another language among the English ones of its paper: "2 rakyat Malaysia hilang di Nepal ...". Short lines stay as they are. */
+export function otherThan(sample: string): string | undefined {
+  const w = sample.toLowerCase().match(/[\p{L}']+/gu) ?? [];
+  if (w.length < 14) return undefined;
+  const share = w.filter((x) => ENGLISH.has(x)).length / w.length, its = share < 0.08 ? guess(sample) : 'en';
+  return its === 'en' || (its === 'other' && (w.length < 25 || share > 0.03)) ? undefined : its;
+}
+
 function guess(s: string): string {
   const has = (re: RegExp) => (s.match(re)?.length ?? 0) > s.length * 0.15;
   if (has(/[\u3040-\u30ff]/g)) return 'ja';
@@ -26,7 +34,7 @@ function guess(s: string): string {
   const score = (list: string) => { const set = new Set(list.split(' ')); return w.filter((x) => set.has(x)).length; };
   const best = Object.entries({
     es: 'el la los las de del que en y por con para una un su', fr: 'le la les des du et en une un dans pour sur est au', de: 'der die das und den von mit für im ist auf ein eine',
-    pt: 'o a os as de do da que em e para com uma um não', it: 'il la di che e del della per un una con non', nl: 'de het een van en in op voor met is', id: 'yang di dan ini itu dengan untuk dari', tr: 've bir bu için ile da de',
+    pt: 'o a os as de do da que em e para com uma um não', it: 'il la di che e del della per un una con non', nl: 'de het een van en in op voor met is', id: 'yang di dan ini itu dengan untuk dari ke pada akan telah tidak mereka kepada dalam adalah oleh masih lalu karena kerana manakala menerusi', tr: 've bir bu için ile da de',
   }).map(([k, v]) => [k, score(v)] as const).sort((a, b) => b[1] - a[1])[0];
   return best[1] > w.length * 0.08 ? best[0] : 'other';
 }

@@ -2,6 +2,7 @@ import * as Speech from 'expo-speech';
 import { create } from 'zustand';
 import { useStore } from '../store';
 import { tongue, tongueOf, tr } from './lang';
+import { pureStory } from './pure';
 import type { Story } from '../types';
 import { getReady, play, silence } from './play';
 import { recordingOf } from './voices';
@@ -41,9 +42,13 @@ export function listen(list: Story[], start: number, show: (i: number) => void) 
   void Speech.stop();
   // The newsroom records in English. Other languages have the voice of the phone, when it has one.
   if (code !== 'en' && voices.length && !voices.some((v) => speaks(v, code))) return useStore.getState().say(`This phone has no voice for ${tongueOf(code)?.own} yet. You can add one in its settings.`);
-  const say = (i: number) => {
+  // A voice reads one language only. Stories that papers wrote in it are fine as they are. Every other one is left out when it has no translation.
+  const own = new Set(code === 'en' ? [] : (useStore.getState().more[`~${code}`]?.stories ?? []).map((x) => x.id)), there = (x: Story) => (code === 'en' || own.has(x.id) ? x : pureStory(x));
+  const say = (from: number) => {
     if (mine !== turn) return;
-    const s = list[i];
+    let i = from;
+    while (list[i] && !there(list[i])) i++;
+    const s = list[i] && there(list[i]);
     if (!s) return usePlayer.setState({ on: false });
     usePlayer.setState({ on: true, at: i, title: s.headline });
     show(i);

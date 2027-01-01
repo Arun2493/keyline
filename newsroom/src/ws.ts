@@ -1,14 +1,14 @@
 import nlp from 'compromise';
 import places from '../../src/data/places.json';
 import { Doc, tokens } from '../../src/lib/cluster';
-import { BEFORE, clashes, points, SIGNPOST, whole } from '../../src/lib/explain';
+import { BEFORE, clashes, elsewhere, LEANING, points, sameThing, SIGNPOST, untied, whole } from '../../src/lib/explain';
 import { countryName, placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { noPlace, readable, sentences, tidyTitle, withStops, wordCount } from '../../src/lib/text';
 import { reports } from '../../src/lib/compose';
 import type { Line, Story } from '../../src/types';
 import { Pages, readArticles } from './article';
-import { deeperIn, dropStrangers, fitKey, LEANING, ofMine, PAGE, pickDeeper, textsOf, withDeeper } from './deeper';
+import { deeperIn, dropStrangers, fitKey, ofMine, PAGE, pickDeeper, textsOf, withDeeper } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
@@ -20,6 +20,9 @@ import type { State } from './state';
  */
 export interface Piece { s: string; outlet: string; url: string; published: number; at: number; /** It tells what came before. */ old?: boolean; /** The paper itself put a small headline in front of it that says what it is. */ sign?: 'why' | 'before' | 'facts' }
 
+/** "... rise in energy bills Energy price cap expected to fall" are two headlines without a full stop between them: one word stands in it twice, once with a capital. */
+const OFFICE = /^(?:President|Prime|Minister|Party|Government|State|Council|Parliament|Court|Church|Union|City|Police|Army|King|Queen|Prince|Princess|Pope|Chief|Governor|Mayor|Senate|Congress|Ministry|Department|Committee|Commission|Board|Bank|University|School|Federal|North|South|East|West|Northern|Southern|Eastern|Western)$/;
+const glued = (s: string) => [...s.matchAll(/(?<=\p{Ll}{3}) (\p{Lu}\p{Ll}{2,}) (?=\p{Ll})/gu)].some((m) => !OFFICE.test(m[1]) && new RegExp(`(?<![\\p{L}'’-])${m[1].toLowerCase()}(?![\\p{L}'’-])`, 'u').test(s));
 /** All whole sentences of the reports on a story, each one once. */
 export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' | 'published'>[], more: Map<string, string[]> = new Map()): Piece[] {
   const seen = new Set<string>(), out: Piece[] = [];
@@ -27,8 +30,8 @@ export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' 
     let at = 0;
     for (const text of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, '').trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? undefined : /matters|big picture|stake|bottom line|what it means/i.test(post) ? 'why' as const : /catch up|flashback|context|background/i.test(post) ? 'before' as const : /numbers|key fact/i.test(post) ? 'facts' as const : undefined;
-      const s = post ? raw.slice(post.length) : raw, key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
-      if (!whole(s) || seen.has(key) || PAGE.test(s)) { at++; continue; }
+      const s = untied(post ? raw.slice(post.length) : raw), key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
+      if (!whole(s) || seen.has(key) || PAGE.test(s) || glued(s)) { at++; continue; }
       seen.add(key);
       out.push({ s, outlet: d.outlet, url: d.url, published: d.published, at: at++, ...(sign ? { sign } : {}) });
     }
@@ -74,7 +77,7 @@ function namesIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: Set<s
   const by = new Map<string, Name>(), all = docs.map((d) => d.summary.slice(0, 1600)).join(' '), inHead = new Set((headline.match(/\p{Lu}[\p{L}\p{M}-]+/gu) ?? []).map(flat));
   const add = (raw: string, i: number, role?: string) => {
     const full = cleanName(cleanName(raw).replace(POSTS, '')).replace(/\s\p{Lu}\.(?=\s)/u, ''), parts = full.split(/\s+/), key = flat(/^[IVX]+$|^(Jr|Sr)$/.test(parts[parts.length - 1]) && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1]);
-    if (full.length < 4 || key.length < 2 || NO_NAME.test(full) || /^St\.? /.test(full) || media.has(flat(full)) || /-(made|led|based|backed|occupied|administered|controlled|held|ruled|run|born|charged)\b/.test(full) || /['’]s\s/.test(full) || (placesIn(full).length && !LEADER.test(full))) return;
+    if (full.length < 4 || key.length < 2 || NO_NAME.test(full) || /^St\.? /.test(full) || media.has(flat(full)) || /-(made|led|based|backed|occupied|administered|controlled|held|ruled|run|born|charged)\b/i.test(full) || /['’]s\s/.test(full) || (placesIn(full).length && !LEADER.test(full))) return;
     const thing = THING.test(full) || GROUP_END.test(full) || NOBODY.test(full);
     if (thing || !(role || isPerson(full, all) || (inHead.has(key) && full.includes(' ')))) return;
     const x = by.get(key) ?? { full, docs: new Set<number>(), roles: new Map<string, number>(), forms: new Map<string, number>() };
@@ -97,6 +100,8 @@ function namesIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: Set<s
 /** "Leader Chuck Schumer" does not say of what. */
 const VAGUE = /^(leader|chief|executive|director|secretary|founder|star|general|chair(man|woman)?|party leader|former|minister|spokes(man|woman|person))$/i;
 const withRole = (x: Name) => { const role = [...x.roles].filter(([r]) => !VAGUE.test(r)).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0]?.[0]; return role && !flat(x.full).includes(flat(role)) ? `${role.replace(/^\p{Ll}/u, (c) => c.toUpperCase())} ${x.full}` : x.full; };
+/** "President Diaz" beside "Cuban President Miguel Díaz-Canel": all of the name stands in the other one. */
+const sameOne = (long: string, short: string) => { const office = new RegExp(`^(?:${RANK}|${POST}|${LAND})$`, 'u'), names = short.split(/\s+/).filter((w) => !office.test(w) && flat(w).length > 2).map(flat), all = long.split(/\s+/).map(flat); return names.length > 0 && names.every((w) => all.some((x) => x.startsWith(w))); };
 const THE = /^(UN|EU|Kremlin|Pentagon|White House|Supreme Court|Security Council|Fed|Federal Reserve|European Commission|World Bank|Red Cross|Taliban|Senate|Houthis?)$/;
 
 /** "Trump", "Auckland" and "Real Madrid" lead to a country as well, but they are none. */
@@ -114,7 +119,7 @@ export function whoIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: 
   const long = head.match(/[\p{L}]{4,}/gu) ?? [];
   // Where every word has a capital, only those keep it that have one in the middle of a sentence as well.
   if (long.length > 2 && long.filter((x) => /^\p{Lu}/u.test(x)).length > long.length * 0.8) head = head.split(' ').map((w, i) => (!i || w.slice(1) !== w.slice(1).toLowerCase() || has(w.replace(/[^\p{L}\p{M}-]+$|'s?$/gu, '')) || names.has(flat(w.replace(/'s?[,:]?$/, ''))) || placesIn(w).length ? w : w.toLowerCase())).join(' ');
-  const found: { text: string; at: number }[] = [], told = (t: string) => found.some((x) => flat(x.text).includes(flat(t)) || flat(t).includes(flat(x.text)));
+  const found: { text: string; at: number }[] = [], told = (t: string) => found.some((x) => flat(x.text).includes(flat(t)) || flat(t).includes(flat(x.text)) || sameOne(x.text, t) || sameOne(t, x.text));
   const put = (text: string, at: number) => { if (text && !told(text)) found.push({ text, at }); };
   // Whoever acts: the words before the first verb, without "In Yemen," or "Nigeria:" in front.
   const lead = /^(?:(?:In|After|As|Amid|With|Despite|Following|At|On|From)\b[^,:]{2,70},\s+|[\p{L} .&-]{2,24}(?::|\s[-–—])\s+)/u.exec(head)?.[0] ?? '', main = head.slice(lead.length), doc = nlp(main);
@@ -158,7 +163,7 @@ export function whoIn(docs: Pick<Doc, 'title' | 'summary' | 'outlet'>[], media: 
   const front = /^((?:\p{Lu}[\p{L}'.-]+\s?){1,3}?)(?:(?:,\s(\p{Lu}[\p{L}'.-]+))?\s(?:and|&)\s((?:\p{Lu}[\p{L}'.-]+\s?){1,3}?))?\s(?=\p{Ll})/u.exec(`${main} `);
   if (front && !found.length) { const lands = [front[1], front[2], front[3]].filter(Boolean).map((x) => x.trim()); if (lands.every(named1)) lands.forEach((x, i) => put(countryName(placesIn(x)[0]), i)); else if (!front[3] && GROUP_END.test(lands[0]) && lands[0].includes(' ') && !media.has(flat(lands[0]))) put(lands[0], 0); }
   GROUPS.lastIndex = 0;
-  for (const m of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m.index + m[0].length))) put(THE.test(m[1]) ? `the ${m[1]}` : m[1].replace(/^Houthi$/, 'the Houthis'), m.index);
+  for (const m of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m.index + m[0].length))) put(THE.test(m[1]) ? `the ${m[1].replace(/^Houthi$/, 'Houthis')}` : m[1], m.index);
   if (!found.length && folk) put(folk, 0);
   // "'Dune' opens in China despite the row over the Dalai Lama" is not about what he did.
   const aside = head.search(/\s(?:despite|amid)\s/i), list = found.filter((x) => aside < 0 || x.at < aside).sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 3);
@@ -245,7 +250,7 @@ const townsOf = (iso: string) => {
   return TOWNS.get(iso)!;
 };
 /** Capitals that papers use for a government, and towns that are also something else. */
-const NOT_THERE = /^(washington|moscow|beijing|london|paris|brussels|tehran|delhi|new delhi|berlin|tokyo|kyiv|jerusalem|ankara|police|central|victoria|of|santa|san|same|born|male|bath|reading|sale|march|hope|nice|mobile|orange|independence|liberty|union|enterprise|columbia|gary|clinton|kent|lincoln|jackson|hamilton|wellington)$/;
+const NOT_THERE = /^(trinidad|washington|moscow|beijing|london|paris|brussels|tehran|delhi|new delhi|berlin|tokyo|kyiv|jerusalem|ankara|police|central|victoria|of|santa|san|same|born|male|bath|reading|sale|march|hope|nice|mobile|orange|independence|liberty|union|enterprise|columbia|gary|clinton|kent|lincoln|jackson|hamilton|wellington)$/;
 /** Other countries have small towns with these names. */
 const STATES = /^(florida|california|texas|georgia|colorado|montana|nevada|virginia|carolina|maryland|indiana|dakota|oregon|alabama|arizona|delaware|louisiana|kansas|iowa|idaho|utah|maine)$/;
 const bareText = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '');
@@ -309,13 +314,13 @@ const LINKS: { re: RegExp; force: number; turned?: boolean; /** So close to the 
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 },
 ];
 /** "… to protect its embassy" tells what somebody wants with it. After "plans", "agreed" or "asked him" comes only what they do. */
-const NO_AIM = '(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|needs|opportunit(?:y|ies)|works?|worked|working|use|involv(?:es|ed|ing)|backed|sued|moves?|moved|steps?|funds?|money|time|something|nothing|anything|one|enough|too|order|so|as|not|never)';
+const NO_AIM = '(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es?|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|needs|opportunit(?:y|ies)|works?|worked|working|use|involv(?:es|ed|ing)|backed|sued|moves?|moved|steps?|funds?|money|time|something|nothing|anything|one|enough|too|order|so|as|not|never)';
 const AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace)\\b)`, 'i');
 /** Nobody makes an accident happen in order to reach something. */
 const MISHAP = /\b(avalanches?|earthquakes?|quakes?|floods?|flooding|storms?|cyclone|hurricane|typhoon|wildfires?|blaze|fire|crash(?:es|ed)?|collision|collapse[sd]?|explosions?|accident|derail\w*|capsiz\w*|sinks?|sank|drown\w*|outbreak|epidemic|dies|died|death|landslide|eruption|heatwave|cold)\b/i;
 /** That nobody knows why yet is an answer too, as long as a report says it. */
 const UNKNOWN = /\b(?:cause|motive|reasons?|circumstances)\b[^.;]{0,70}\b(?:not (?:yet |immediately |been |publicly |officially )*(?:known|clear|determined|established|identified|disclosed|released|announced|given|made public|confirmed|specified)|unknown|unclear|under (?:investigation|review)|being investigated|remains? (?:unclear|unknown|under investigation|a mystery))\b|\b(?:investigat\w+|probe|inquiry|determin\w+|establish\w*|find out|looking into|working to)\b[^.;]{0,60}\b(?:the (?:exact )?(?:cause|motive|reason)|what caused|what led to|what happened|circumstances)\b|\b(?:gave|given|giving|with|there (?:was|is)|offered) no (?:immediate |official |further )?(?:explanation|reasons?|motive|claim of responsibility)\b|\bno (?:group|one) (?:has |had )?(?:immediately )?claimed responsibility\b|\b(?:not (?:immediately |yet )?clear|unclear) (?:why|what (?:caused|led))\b/i;
-export interface Reason extends Piece { effect: string; cause: string; force: number; /** So close to the news has the first half to be. */ least?: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true; /** The sentence names the reason first: "The storm has closed the schools". */ turned?: true }
+export interface Reason extends Piece { /** From the word that gives the reason to the end. */ clause: string; effect: string; cause: string; force: number; /** So close to the news has the first half to be. */ least?: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true; /** The sentence names the reason first: "The storm has closed the schools". */ turned?: true }
 /** Nobody wanted to comment, or the sentence only goes on from the one before it: that explains nothing. */
 const EMPTY = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
 /** "The move comes after weeks of protests", near the top of a report, speaks of the news itself. */
@@ -331,12 +336,15 @@ const HEARD = /^(?:unconfirmed |multiple |several |media |new |fresh )*(?:report
 const CONTRAST = /\b(?:despite|although|even though|in spite of|regardless of|unlike)\b/i;
 /** "He once backed a bill to cut the money" is about another time. */
 const LONG_AGO = /\b(?:once|previously|formerly|years? ago|last (?:year|month)|in (?:19|20)\d\d)\b/i;
-/** Somebody else did it: the sentence begins with a name that this news does not know, and leaves out everybody whom its headline names. */
+/** What many names have in common. "Caribbean Airlines" is not "American Airlines". */
+const KIND_OF_NAME = /\b(?:Airlines?|Airways|Bank|University|College|Police|Ministry|Department|Party|Court|Minister|President|Prime|Foreign|Council|Committee|Association|Union|Company|Group|Hospital|Airport|Island|Islands|City|State|National|International)\b/g;
+/** Somebody else did it: the sentence begins with a name that this news does not know, and leaves out everybody whom its headline names. When such a stranger only condemns or praises, the rest does not count. */
 export function another(s: Pick<Story, 'headline' | 'summary'>, effect: string): boolean {
   const name = /^(?:The |In [^,]{3,40}, |On \w+, )?((?:\p{Lu}[\p{L}'’.-]+\s+){1,4})(?=\p{Ll})/u.exec(`${effect} `)?.[1].trim();
-  if (!name || name.split(/\s+/).length < 2) return false;
+  // "ASUU" alone is a name as well, "Officials" is none.
+  if (!name || (name.split(/\s+/).length < 2 && !/^\p{Lu}{3,}$/u.test(name))) return false;
   const words = (t: string) => flat(t).split(' ').filter((w) => w.length > 2), known = new Set(words(`${s.headline} ${s.summary}`)), here = new Set(words(effect));
-  return !words(name).some((w) => known.has(w)) && !(s.headline.match(/\p{Lu}[\p{L}'’-]{2,}/gu) ?? []).some((w) => here.has(flat(w)));
+  return !words(name.replace(KIND_OF_NAME, '')).some((w) => known.has(w)) && (REACTS.test(effect) || !(s.headline.replace(KIND_OF_NAME, '').match(/\p{Lu}[\p{L}'’-]{2,}/gu) ?? []).some((w) => here.has(flat(w))));
 }
 /** Nearly all of it stands in the headline already. */
 const repeats = (headline: string, t: string) => { const h = [...new Set(tokens(headline))], x = new Set(tokens(t)); return h.length > 3 && h.filter((w) => x.has(w)).length >= h.length * 0.85 && x.size <= h.length + 5; };
@@ -348,6 +356,9 @@ export function reasonsIn(list: Piece[]): Reason[] {
       const m = re.exec(p.s);
       if (!m) continue;
       let a = p.s.slice(0, m.index), b = p.s.slice(m.index + m[0].length);
+      // "Whether he intended to name somebody" and "Iran is hoping to" tell what somebody wants to do, and not why it was done.
+      const before = a.trim().split(/\s+/).pop() ?? '';
+      if ((/^\s*(?:intended|meant|designed)\b/i.test(m[0]) && /^(?:he|she|they|it|we|I|who|\p{Lu}\S*)$/u.test(before)) || (/^\s*(?:seeking|hoping|vowing)\b/i.test(m[0]) && /^(?:is|are|was|were|been|be|also|now|still)$/i.test(before))) continue;
       const news = !turned && p.at < 9 && POINTS.test(a.trim());
       // "Because of the drought, farmers sell their cows."
       if (wordCount(a) < 3 && !news) { const comma = b.indexOf(', '); if (comma < 0) continue; [a, b] = [b.slice(comma + 2), b.slice(0, comma)]; }
@@ -357,15 +368,21 @@ export function reasonsIn(list: Piece[]): Reason[] {
       if (turned && ITSELF.test(b.trim().replace(/(?:\s+(?:also|has|have|had|already|now|since|then|later|quickly|immediately|which|that))+$/i, ''))) return [];
       const effect = (turned ? a : lastPart(a)).replace(/[.,]+$/, '');
       if (NO_CAUSE.test(b.trim()) || (/\bamid/i.test(m[0]) && HEARD.test(b.trim())) || CONTRAST.test(effect)) return [];
-      return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(least ? { least } : {}), ...(news ? { points: true as const } : {}), ...(turned ? { turned: true as const } : {}) }];
+      return [{ ...p, clause: p.s.slice(m.index), effect, cause: b.replace(/[.,]+$/, ''), force, ...(least ? { least } : {}), ...(news ? { points: true as const } : {}), ...(turned ? { turned: true as const } : {}) }];
     }
     const m = AIM.exec(p.s), a = m ? lastPart(p.s.slice(0, m.index)).replace(/[.,]+$/, '') : '', b = m ? p.s.slice(m.index + m[0].length).replace(/[.,]+$/, '') : '';
-    return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 && !CONTRAST.test(a) && !LONG_AGO.test(a) ? [{ ...p, effect: a, cause: b, force: 2.05, aim: true as const }] : [];
+    return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 && !CONTRAST.test(a) && !LONG_AGO.test(a) ? [{ ...p, clause: p.s.slice(m.index), effect: a, cause: b, force: 2.05, aim: true as const }] : [];
   });
 }
 /** The sentence of a report that says the cause is not known yet. */
 export const openIn = (list: Piece[]): Piece[] => list.filter((p) => UNKNOWN.test(p.s) && !/^(?:Despite|Although|While|Though|Even)\b/.test(p.s) && wordCount(p.s) <= SHORT + 4 && !ofMine(p.s) && !LEANING.test(p.s) && !BIO.test(p.s)).slice(0, 6);
 const line = (p: Piece): Line => ({ text: p.s, by: p.outlet, url: p.url, ...(p.old ? { old: true } : {}) });
+/** When the cover says the whole sentence already, the row "why" only takes the part with the reason: "In a move aimed at reviving domestic production." */
+const reasonOnly = (p: Piece, shown: Set<string>): Line => {
+  const r = p as Partial<Reason>, t = shown.has(p.s) && r.clause && !r.turned ? r.clause.replace(/^[\s,;]+/, '') : '';
+  const bare = t.replace(/, (?:the )?\p{Lu}[\p{L}' .-]{1,28} (?:reports?|reported|said|says)\.?$/u, '.');
+  return wordCount(t) > 3 ? { ...line(p), text: bare.charAt(0).toUpperCase() + bare.slice(1) } : line(p);
+};
 
 /** Everything that has to be compared by meaning, in one list, so that the model starts only once. */
 export function toCompare(s: Story, list: Piece[], reasons: Reason[], hows: Piece[]): string[] {
@@ -383,6 +400,8 @@ const said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 
 /** To deny or reject something is an answer to the news and no reason for it. */
 const DENIES = /\b(?:den(?:y|ies|ied)|reject(?:s|ed)?|dismiss(?:es|ed)?|refut(?:es|ed))\b/i;
+/** What others say to it is an answer as well. The root lies before the news and not behind it. */
+const REACTS = /\b(?:slam(?:s|med)?|condemn(?:s|ed)?|critici[sz]e[sd]?|denounce[sd]?|vow(?:s|ed)?|welcom(?:es|ed)|prais(?:es|ed)|hail(?:s|ed)?|urge[sd]?|call(?:s|ed) (?:on|for|the)|respond(?:s|ed)?|react(?:s|ed)?|expressed|warn(?:s|ed)?)\b/i;
 /** Why it happened, why that, and so on. Each step has to speak of what the step before gave as its reason. */
 export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Array[], shown: Set<string> = new Set(), gone: Set<string> = new Set()): Piece[] {
   const event = v[0], out: { p: Piece; whole: Float32Array; cause: Float32Array }[] = [], vec = reasons.map((_, i) => ({ effect: v[1 + i * 3], cause: v[2 + i * 3], whole: v[3 + i * 3] }));
@@ -397,16 +416,19 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
       // The cover may say the clear reason already. Then the row "why" says it too, instead of "the reports do not say why".
       if (gone.has(r.s) || out.some((x) => x.p === r || x.p.s === r.s) || !(fresh(vec[i].whole) || (!last && r.force > 2))) return;
       const weak = r.force < 2, again = alike(vec[i].cause, event);
+      if (last && REACTS.test(r.effect)) return;
       const link = last ? alike(vec[i].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike(vec[i].effect, event) * 0.85 + alike(vec[i].whole, event) * 0.15);
       // The first step has to be about this very news, and each further one about the reason before it. A reason that only says the news again explains nothing.
       const whole = alike(vec[i].whole, event);
       if (link < (last ? (weak ? 0.6 : 0.52) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole < (last ? 0.34 : r.points ? 0.4 : open ? (weak ? 0.55 : 0.53) : 0.48)) return;
+      // "Soldiers were hurt after a grenade attack during the protests": there the news is the reason, and not the other way round.
+      if (!last && (weak || (r.force < 2.35 && !r.aim && !r.points)) && !mishap && again > link) return;
       if (!last && (link < (r.least ?? 0) || (!r.points && another(s, r.effect)) || repeats(s.headline, r.s))) return;
       // "The killing has led to protests" says why people protest, and not why it happened.
       if (r.turned && !last && again > link + 0.05) return;
       // An aim is the reason of an act, never of an accident, and only for this very act. Nobody's own words lead on to the next step.
       if ((r.aim && (mishap || (!last && (link < 0.62 || whole < 0.69)))) || (last && said.test(r.s))) return;
-      if (out.some((x) => alike(vec[i].cause, x.cause) > 0.76)) return;
+      if (out.some((x) => alike(vec[i].cause, x.cause) > 0.76 || alike(vec[i].whole, x.cause) > 0.76)) return;
       const points = link + r.force * 0.09 - Math.max(0, again - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s.headline} ${s.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 0.002;
       if (points > top) { top = points; best = i; }
     });
@@ -428,35 +450,46 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
 
 const HOW: [RegExp, number][] = [
   [/\bby (?!(the|a|an|his|her|its|their) (end|time|way)\b)(\w+ly )?\w{3,}ing\b|\b(using|with the help of|by means of|armed with)\b/i, 3],
-  [/\b(through|via) (a|an|the|its|their|his|her)\b|\bwith (a |an |the )?(\w+ ){0,2}(missiles?|drones?|explosives?|guns?|knife|knives|decree|order|proclamation|votes?|majority|loan|grant|fine|ceremony|operation|raid|troops|soldiers|bombs?|rockets?)\b/i, 2.4],
-  [/\b(veered|plunged|overturned|derailed|collided|collapsed|ploughed|plowed|skidded|swept (away|through)|spread (to|through|from)|leaked|ignited|caught fire|broke into|stormed|smuggled|hacked|disguised|hid(den)?|lured|dug|tunnel|gunmen|on foot|by (car|boat|sea|air|night|text|phone|email|letter|video)|step by step|in stages|in exchange for|in return for)\b/i, 1.8],
-  [/\b(carried out|took place when|began when|happened when|started when|broke (out|in) when|opened fire|vote of \d|voted \d+|\d+ (votes )?to \d+|signed (a|an|the)|issued (a|an)|launched (a|an)|fired (a|\w+)|rammed|struck when|crashed (into|when|after)|used (a|an|the))\b/i, 1.8],
+  [/\b(?:through|via) (?:a|an|the|its|their|his|her) (?!(?:\w+ )?(?:weekend|week|night|day|month|year|end|evening|morning|season|winter|summer|spring|autumn|fall|holidays?|festive|period|decades?|century|years|months|weeks|days|first|second|streets?|city|town|country|region)\b)|\bwith (a |an |the )?(\w+ ){0,2}(missiles?|drones?|explosives?|guns?|knife|knives|decree|order|proclamation|votes?|majority|loan|grant|fine|ceremony|operation|raid|troops|soldiers|bombs?|rockets?)\b/i, 2.4],
+  [/\b(veered|plunged|overturned|derailed|collided|collapsed|ploughed|plowed|skidded|swept (away|through)|spread (to|through|from)|leaked|ignited|caught fire|broke into|stormed|smuggled|hacked|disguised|hid(den)?|lured|dug|tunnel|gunmen|rammed|opened fire|on foot|by (car|boat|sea|air|night|text|phone|email|letter|video)|step by step|in stages|in exchange for|in return for)\b/i, 1.8],
+  // What was signed and how they voted is how a law came about. "Launched a manhunt" and "carried out an exchange" say nothing about the way.
+  [/\b(vote of \d|voted \d+|(?:in )?an? \d+[- ](?:to[- ])?\d+ vote|\d+ (votes )?to \d+|signed (an?|the) (\w+ ){0,3}(order|proclamation|decree|bill|law|directive|memo\w*|deal|agreement)|crashed (into|when|after)|broke (out|in) when|struck when|happened when|began when|started when)\b/i, 1.8],
 ];
 /** A sentence that leans on the one before it, or that tells who somebody is, does not say how it happened. */
 const LEANS = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
-export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: points(p.s, HOW) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
+/** "Via the Middle East" and "through Europe" tell where, and not how. */
+const way = (s: string) => points(s.replace(/\b(?:via|through) (?:the |a |an )?(?=\p{Lu})/gu, 'in '), HOW);
+export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: way(p.s) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
 
 // ---- All of it ----
 
-/** The shortest way to say what happened: the headline of another paper that has most of the words of all the others. */
-export function whatIn(s: Story, docs: Pick<Doc, 'title' | 'outlet' | 'url' | 'summary'>[]): Line {
+/** "Bills fall in spring" does not say what happened when our headline says that they rise. */
+const UP = /\b(?:ris(?:es?|ing)|rose|higher|increas\w+|soar\w*|surg\w+|jump\w*|climb\w*|gains?|grow(?:s|th)?)\b/i, DOWN = /\b(?:falls?|fell|falling|drop\w*|lower\w*|decreas\w+|plung\w+|slump\w*|declin\w+|shrink\w*|sinks?)\b/i;
+const opposite = (a: string, b: string) => (UP.test(a) && !DOWN.test(a) && DOWN.test(b) && !UP.test(b)) || (DOWN.test(a) && !UP.test(a) && UP.test(b) && !DOWN.test(b));
+/** How close in meaning the sentence "what" has to be to the story or to its headline. Below it, it tells of something else. */
+const WHAT = 0.55;
+/** The shortest ways to say what happened: the headlines of other papers that have most of the words of all the others. The best ones come first, our own words last. */
+export function whatsIn(s: Story, docs: Pick<Doc, 'title' | 'outlet' | 'url' | 'summary'>[]): Line[] {
   const n = new Map<string, number>();
   for (const d of docs) for (const t of new Set(tokens(d.title))) n.set(t, (n.get(t) ?? 0) + 1);
   const mine = new Set(tokens(s.headline));
-  const best = docs.filter((d) => d.url !== s.sources[0]?.url).map((d) => {
+  // Most of its words have to be about the same as ours: a story of a missile that was shot down is not one of mines in the sea.
+  const near = (t: string[]) => t.filter((x) => mine.has(x)).length / Math.max(1, Math.min(t.length, mine.size));
+  const others = docs.filter((d) => d.url !== s.sources[0]?.url).map((d) => {
     const title = tidyTitle(d.title, d.outlet), t = [...new Set(tokens(title))], w = wordCount(title);
-    return { title, d, points: w < 6 || w > 17 || /[?"“”:|]|\b(live|video|watch|opinion|analysis|explained?|what we know)\b/i.test(title) ? -1 : t.reduce((x, y) => x + (n.get(y) ?? 0), 0) / Math.sqrt(t.length || 1) / docs.length - (t.filter((x) => mine.has(x)).length > t.length * 0.8 ? 0.6 : 0) };
-  }).sort((a, b) => b.points - a.points)[0];
-  if (best && best.points > 0 && docs.length > 2) return { text: /[.!]$/.test(best.title) ? best.title : `${best.title}.`, by: best.d.outlet, url: best.d.url };
+    return { title, d, points: w < 6 || w > 17 || /[?"“”:|]|\b(live|video|watch|opinion|analysis|explained?|what we know)\b/i.test(title) ? -1 : t.reduce((x, y) => x + (n.get(y) ?? 0), 0) / Math.sqrt(t.length || 1) / docs.length - (t.filter((x) => mine.has(x)).length > t.length * 0.8 ? 0.6 : 0) - (near(t) < 0.3 ? 0.8 : 0) };
+  }).filter((x) => x.points > 0 && !opposite(x.title, s.headline)).sort((a, b) => b.points - a.points).slice(0, docs.length > 2 ? 6 : 0);
   const first = sentences(s.summary)[0] ?? s.headline;
-  return { text: wordCount(first) <= 30 ? first : `${s.headline}.`, by: s.sources[0]?.outlet, url: s.sources[0]?.url };
+  return [...others.map(({ title, d }) => ({ text: /[.!]$/.test(title) ? title : `${title}.`, by: d.outlet, url: d.url })), { text: wordCount(first) <= 30 ? first : `${s.headline}.`, by: s.sources[0]?.outlet, url: s.sources[0]?.url }];
 }
+/** The first of them that means the same as the story. Without the model the words alone decide. */
+export const pickWhat = (list: Line[], v?: Float32Array[], event?: Float32Array, headline?: Float32Array): Line => list.find((_, i) => i === list.length - 1 || !v || !event || !headline || Math.max(alike(v[i], event), alike(v[i], headline)) >= WHAT)!;
 /** The best answer to "how": it speaks of this very news, and it is not what we already said. */
 export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, used: string[], shown = ''): Piece | undefined {
   // The second look takes one that is less close, when its words say clearly in what way it happened.
   for (const least of [0.52, 0.44]) {
     let best: Piece | undefined, top = least - 0.02;
-    hows.forEach((p, i) => { const way = points(p.s, HOW); if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown) || (least < 0.5 && way < 3)) return; const x = alike(v[i], event); if (x > 0.93 || x < least) return; const n = x + way * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
+    hows.forEach((p, i) => { const clear = way(p.s); if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown) || (least < 0.5 && clear < 3)) return; const x = alike(v[i], event); if (x > 0.93 || x < least) return; const n = x + clear * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
     if (best) return best;
   }
   return undefined;
@@ -480,14 +513,17 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
   const work = need.map(({ s, docs }) => {
     const wiki = s.known?.context?.find((x) => x.by === 'Wikipedia');
     const pieces = piecesOf([...docs, ...(wiki ? [{ title: '', summary: wiki.text, outlet: 'Wikipedia', url: wiki.url, published: at }] : [])], pages.read);
+    // What a report says about "the city" belongs to its own city.
+    const its = new Map(docs.map((d) => [d.url, placesIn(d.title)]));
+    for (let i = pieces.length - 1; i >= 0; i--) if (elsewhere(pieces[i].s, its.get(pieces[i].url) ?? [], s.countries)) pieces.splice(i, 1);
     const reasons = reasonsIn(pieces).sort((a, b) => b.force - a.force || a.at - b.at).slice(0, REASONS), hows = howsIn(pieces);
-    const deeper = deeperIn(s, pieces), open = openIn(pieces), texts = toCompare(s, pieces, reasons, hows);
-    return { s, docs, pieces, reasons, hows, deeper, open, own: texts.length, texts: [...texts, ...open.map((p) => p.s), ...textsOf(deeper)] };
+    const deeper = deeperIn(s, pieces), open = openIn(pieces), whats = whatsIn(s, docs), texts = toCompare(s, pieces, reasons, hows);
+    return { s, docs, pieces, reasons, hows, deeper, open, whats, own: texts.length, texts: [...texts, ...open.map((p) => p.s), ...textsOf(deeper), s.headline, ...whats.map((x) => x.text)] };
   });
   const v = await meanings(work.flatMap((w) => w.texts), log), n = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0, days: 0 };
   let i = 0;
   for (const w of work) {
-    const { s, docs } = w, mine = v?.slice(i, i + w.own), unknown = v?.slice(i + w.own, i + w.own + w.open.length), deep = v?.slice(i + w.own + w.open.length, i + w.texts.length), after = 1 + w.reasons.length * 3;
+    const { s, docs } = w, mine = v?.slice(i, i + w.own), unknown = v?.slice(i + w.own, i + w.own + w.open.length), from = i + w.texts.length - w.whats.length, deep = v?.slice(i + w.own + w.open.length, from - 1), after = 1 + w.reasons.length * 3, head = v?.[from - 1], whatV = v?.slice(from, from + w.whats.length);
     i += w.texts.length;
     // Words of the cover get second place here, and what stands on another page of the card does not come again.
     const shown = new Set(sentences(s.summary)), gone = new Set([...(s.known?.context ?? []), ...(s.known?.facts ?? []), ...(s.known?.why ? [s.known.why] : [])].flatMap((x) => sentences(x.text)));
@@ -501,9 +537,9 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown, gone) : [];
     // Nobody knows why yet, and a report says so.
     if (!whys.length && mine && unknown) { let best = -1, top = 0.36; w.open.forEach((p, k) => { const near = unknown[k] ? alike(unknown[k], mine[0]) : 0; if (near > top && !gone.has(p.s)) { top = near; best = k; } }); if (best >= 0) whys.push(w.open[best]); }
-    const what = whatIn(s, docs), how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s.headline}. ${s.summary}`) : undefined;
+    const said1 = pickWhat(w.whats, whatV, mine?.[0], head), what = whys[0]?.s === said1.text ? { ...said1, text: `${s.headline.replace(/[.!]$/, '')}.` } : said1, how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s.headline}. ${s.summary}`) : undefined;
     const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = day !== undefined ? long(day) : `First reported on ${long(Date.parse(s.publishedAt))}`;
-    kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ...(day !== undefined ? { day } : {}), ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
+    kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ...(day !== undefined ? { day } : {}), ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: reasonOnly(whys[0], shown) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
     const now = kept[s.id], more = mine && deep ? pickDeeper(s, w.deeper, deep, mine[0], [...(relevant(s, now.ws!) ? [...whys.map((x) => x.s), what.text, ...(how ? [how.s] : [])] : []), ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p, k) => deep[k] && otherDay(p.s, p.published, alike(deep[k], mine[0]))).map((p) => p.s)]) : {};
     if (Object.keys(more).length) now.more = more;
     if (how) n.how++; if (whys.length) n.why++; n.steps[whys.length]++; if (more.why) n.matters++; if (more.context) n.before++; if (more.facts) n.facts++;
@@ -523,7 +559,13 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
       if (Object.keys(now).length) s.known = now; else delete s.known;
     }
     if (k.more) s.known = withDeeper(s.known, k.more);
-    if (relevant(s, k.ws)) { s.ws = k.ws; given++; }
+    if (relevant(s, k.ws)) {
+      s.ws = k.ws;
+      given++;
+      // What the page with the five Ws says does not stand under "what others add" as well.
+      const told = [k.ws.why, k.ws.how, ...(k.whys ?? [])].flatMap((x) => (x ? [x.text] : []));
+      s.points = s.points.filter((p) => { const t = p.replace(/^[^:]{2,40}: /, ''); return !told.some((x) => x === t || t.includes(x) || sameThing(x, t)); });
+    }
     if ((k.whys?.filter((x) => !x.old).length ?? 0) > 1) s.whys = k.whys;
   }
   for (const [id, k] of Object.entries(kept)) if (at - k.at > 4 * 24 * 3.6e6) delete kept[id];

@@ -1,14 +1,16 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 import { fit, lines, textWidth } from '../lib/fit';
+import { tokens } from '../lib/cluster';
 import { countryName } from '../lib/geo';
 import { guessOf } from '../lib/guess';
+import { speaks, tongue } from '../lib/lang';
 import { shareItem } from '../lib/links';
 import { ago } from '../lib/time';
 import { showName, topicName } from '../lib/topics';
 import { Mark, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
-import type { Story } from '../types';
+import type { SourceRef, Story } from '../types';
 import { AidPanel } from './AidPanel';
 import { DotMap, MAP_SHAPE } from './DotMap';
 import { Facts, othersFit, Why } from './Known';
@@ -190,6 +192,24 @@ function Points({ points, marker, width, height }: { points: string[]; marker: s
   return <View style={{ flex: 1, padding: 22, gap: 20, justifyContent: 'center' }}><Others points={points} marker={marker} size={size} /></View>;
 }
 
+/** The same news in the words of other papers: first the headlines that differ most from ours and from each other, each from another country. */
+function headlinesOf(s: Story): SourceRef[] {
+  // Translated pages keep to one language. News that a language's own papers write has its headlines in that language anyway.
+  if (tongue() !== 'en' && speaks(s.headline) && /[A-Za-z]{3}/.test(s.headline)) return [];
+  const left = s.sources.slice(1).filter((x) => x.title && !x.lang && x.title.length <= 120 && x.title.split(' ').length > 3), out: SourceRef[] = [], told = [new Set(tokens(s.headline))], lands = new Set([s.sources[0]?.country]);
+  const again = (x: SourceRef) => { const t = [...new Set(tokens(x.title))]; return Math.max(...told.map((y) => t.filter((w) => y.has(w)).length / Math.max(1, Math.min(t.length, y.size)))) + (lands.has(x.country) ? 0.25 : 0); };
+  while (left.length && out.length < 5) {
+    const best = left.map((x, i) => ({ i, n: again(x) })).sort((a, b) => a.n - b.n || a.i - b.i)[0];
+    const [x] = left.splice(best.i, 1);
+    if (best.n > 0.95) break;
+    out.push(x);
+    told.push(new Set(tokens(x.title)));
+    lands.add(x.country);
+  }
+  return out;
+}
+const VOICE = 15.5, voiceTall = (x: SourceRef, width: number, k: number) => 19 + 19 * k + Math.min(3, lines(x.title, VOICE * k, width, 'semi')) * VOICE * 1.36 * k;
+
 function WordsAndWorld({ story, width, height, others }: { story: Story; width: number; height: number; others?: boolean }) {
   const { c } = useTheme();
   const marker = MARKER[story.topic];
@@ -203,6 +223,9 @@ function WordsAndWorld({ story, width, height, others }: { story: Story; width: 
   const left = free - (showMap ? under : under - map);
   const n = [3, 2, 1].find((i) => i <= story.words.length && tall(i, 15) <= left) ?? 1;
   const b = fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => tall(n, x), left);
+  // A page with nothing but the map has room for how others put it.
+  const voices: SourceRef[] = [];
+  if (!story.words.length && !others) { let h = under + 8; for (const x of headlinesOf(story)) { h += voiceTall(x, room, k); if (h > free) break; voices.push(x); } }
   return (
     <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', gap: 14 }}>
       {story.words.length ? (
@@ -222,6 +245,16 @@ function WordsAndWorld({ story, width, height, others }: { story: Story; width: 
         <Txt size={19} lh={24} font="extra" tight>{coverage(story)}</Txt>
         {showMap ? <DotMap lit={nations} width={width - 44} color={c.pen} dim={c.tick} /> : null}
         <Txt size={14} lh={20} color={c.soft} numberOfLines={2}>{nations.map(countryName).filter(Boolean).slice(0, 9).join(', ')}</Txt>
+        {voices.length ? (
+          <View>
+            {voices.map((x) => (
+              <Press key={x.url} href={x.url} label={`Read it at ${x.outlet}`} hit={0} style={{ borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 9 }}>
+                <Txt size={14} lh={19} color={c.soft} numberOfLines={1}><Txt size={14} lh={19} font="bold" color={c.pen}>{x.outlet}</Txt>{countryName(x.country) ? `  ${countryName(x.country)}` : ''}</Txt>
+                <Txt asIs size={VOICE} lh={VOICE * 1.36} font="semi" numberOfLines={3}>{x.title}</Txt>
+              </Press>
+            ))}
+          </View>
+        ) : null}
         <Button kind="quiet" icon="list" onPress={() => useStore.getState().set({ explain: { id: story.id } })}>See their headlines and X posts</Button>
       </View>
     </View>

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { EDITION_URL, PREVIEW } from '../config';
 import { useStore } from '../store';
+import type { Edition } from '../types';
 import { getJson } from './json';
 import { phoneTongue, speak, Table, tongueOf } from './lang';
 
@@ -26,7 +27,24 @@ export function wanted(): string {
 }
 
 let kept: Table | undefined;
-const show = (t?: Table) => { kept = t; speak(t); useStore.getState().set({ tongue: t ? `${t.code} ${t.at}` : 'en' }); };
+/** The words change, and with them what of the news can be shown. */
+const show = (t?: Table) => { kept = t; speak(t); const { set, full } = useStore.getState(); set({ tongue: t ? `${t.code} ${t.at}` : 'en', ...(full ? { edition: full } : {}) }); };
+const wordsOf = async (code: string) => soundTable(await getJson(EDITION_URL.replace(/[^/]*$/, `lang/${code}.json`)), code);
+const keep = (t: Table) => void AsyncStorage.setItem(KEY, JSON.stringify(t)).catch(() => {});
+/**
+ * The words for an edition that has just arrived, so that both come onto the screen together and no page is half in English for a moment.
+ * False when they did not come: then the old edition stays with its old words. In English there is nothing to get.
+ */
+export async function wordsFor(e: Edition): Promise<{ tongue?: string } | false> {
+  const code = wanted();
+  if (code === 'en' || PREVIEW || !EDITION_URL || !e.tongues?.includes(code) || (kept?.code === code && kept.at === e.generatedAt)) return {};
+  const t = await wordsOf(code).catch(() => undefined);
+  if (!t || wanted() !== code) return kept?.code === code ? false : {};
+  kept = t;
+  speak(t);
+  keep(t);
+  return { tongue: `${t.code} ${t.at}` };
+}
 
 let busy: { code: string; job: Promise<boolean> } | undefined;
 /** Brings the app into the language of the reader. True when its words are there. */
@@ -43,15 +61,15 @@ async function go(code: string): Promise<boolean> {
     const old = soundTable(JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) ?? 'null'), code);
     if (old && wanted() === code) show(old);
   }
-  const { edition: e } = useStore.getState(), edition = e?.generatedAt;
+  const { full: e } = useStore.getState(), edition = e?.generatedAt;
   // This edition does not speak it.
   if (e && !e.tongues?.includes(code)) return kept?.code === code;
   if (kept?.code === code && kept.at === edition) return true;
-  const fresh = soundTable(await getJson(EDITION_URL.replace(/[^/]*$/, `lang/${code}.json`)), code);
+  const fresh = await wordsOf(code);
   if (!fresh || wanted() !== code) return kept?.code === code;
   if (kept?.code !== code || fresh.at !== kept.at) {
     show(fresh);
-    void AsyncStorage.setItem(KEY, JSON.stringify(fresh)).catch(() => {});
+    keep(fresh);
   }
   return true;
 }

@@ -1,4 +1,4 @@
-import { tokens } from '../../src/lib/cluster';
+import { isParty, tokens } from '../../src/lib/cluster';
 import { COUNTRIES } from '../../src/lib/geo';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
@@ -12,9 +12,9 @@ export interface Page { title: string; /** Under which other names it was asked 
 /** Calendars, seasons and lists explain nothing, and a film with the same name is about something else. */
 const DULL = /^(\d{4}$|\d{4} in\b|\d{4}[–-]\d{2,4} |lists? of\b|timeline of\b|index of\b|outline of\b|deaths in\b|(january|february|march|april|may|june|july|august|september|october|november|december)\b|(criticism|reforms?|members|leaders|effects|impact|causes|aftermath) of\b|(economy|politics|history|geography|demographics|culture|education|religion|sport|women|human rights|health ?care|government|president|prime minister|parliament|flag|law) (of|in) |new year|christmas|easter$)|\b(controversies|in popular culture|filmography|discography|awards and nominations|named in|season)\b|\bF\.?C\.?$|\bC\.?F\.?$|\((film|\d{4} film|album|song|tv series|novel|video game|band|given name|surname|name|magazine|newspaper)\)/i;
 /** Everybody knows these, or they say nothing about the news. */
-const KNOWN = new Set('donald trump,joe biden,barack obama,vladimir putin,xi jinping,elon musk,benjamin netanyahu,narendra modi,volodymyr zelenskyy,volodymyr zelensky,king charles iii,white house,washington,washington d.c.,new york,new york city,london,paris,tokyo,beijing,moscow,berlin,rome,madrid,delhi,new delhi,mumbai,cairo,istanbul,dubai,sydney,toronto,los angeles,chicago,united nations,european union,african union,nato,middle east,africa,europe,asia,west asia,south asia,southeast asia,north america,south america,latin america,west africa,east africa,gulf,the gulf,earth,world,west,the west,reuters,associated press,agence france presse,bbc,bbc news,cnn,al jazeera,fox news,the new york times,the guardian,x,twitter,facebook,instagram,whatsapp,telegram,youtube,tiktok,google,apple,microsoft,amazon,supreme court,high court,court of appeal,parliament,congress,senate,national assembly,house of representatives,president,prime minister,foreign minister,ministry of foreign affairs,democrats,republicans,democratic party,republican party,premier league,champions league,world cup,god,islam,christianity,christian,muslim,muslims,christians,english,state,government,police,army,air force,navy,internet,covid 19,artificial intelligence,ai,ceo,gdp,the hague'.split(','));
+const KNOWN = new Set('olympic games,summer olympic games,winter olympic games,olympics,grammy awards,academy awards,harry potter,super bowl,premier league,fifa world cup,happy new year,donald trump,joe biden,barack obama,vladimir putin,xi jinping,elon musk,benjamin netanyahu,narendra modi,volodymyr zelenskyy,volodymyr zelensky,king charles iii,white house,washington,washington d.c.,new york,new york city,london,paris,tokyo,beijing,moscow,berlin,rome,madrid,delhi,new delhi,mumbai,cairo,istanbul,dubai,sydney,toronto,los angeles,chicago,united nations,european union,african union,nato,middle east,africa,europe,asia,west asia,south asia,southeast asia,north america,south america,latin america,west africa,east africa,gulf,the gulf,earth,world,west,the west,reuters,associated press,agence france presse,bbc,bbc news,cnn,al jazeera,fox news,the new york times,the guardian,x,twitter,facebook,instagram,whatsapp,telegram,youtube,tiktok,google,apple,microsoft,amazon,supreme court,high court,court of appeal,parliament,congress,senate,national assembly,house of representatives,president,prime minister,foreign minister,ministry of foreign affairs,democrats,republicans,democratic party,republican party,premier league,champions league,world cup,god,islam,christianity,christian,muslim,muslims,christians,english,state,government,police,army,air force,navy,internet,covid 19,artificial intelligence,ai,ceo,gdp,the hague'.split(','));
 /** What everybody knows, or what a dictionary says. It explains no news. */
-const PLAIN = /\bis (an?|the) ([\w-]+ ){0,6}(country|sovereign state|U\.S\. state|state in the|chemical element|continent|ocean|month|year|day of the week|language|ethnic group|airline|football club|football stadium|stadium|basketball team|hockey team|supermarket|newspaper|news agency|television (channel|network|station))\b|\bare an? (\w+ )?(ethnic group|people)\b|\bis the (capital|largest|most populous|second[- ]largest|third[- ]largest) (and |city|municipality)/i;
+const PLAIN = /\bis (an?|the) ([\w-]+ ){0,6}(country|sovereign state|U\.S\. state|state in the|chemical element|continent|ocean|month|year|day of the week|language|ethnic group|airline|football club|football stadium|stadium|basketball team|hockey team|supermarket|newspaper|news agency|television (channel|network|station))\b|\bare an? (\w+ )?(ethnic group|people)\b|\bare (?:the )?(?:native |indigenous |local )?(?:inhabitants|people|citizens|peoples) (?:of|from|in)\b|\bis the (capital|largest|most populous|second[- ]largest|third[- ]largest) (and |city|municipality)/i;
 /** Words that tell what kind of event it was. "Attack" in the story and "strikes" in the article are the same kind. */
 const KINDS = ['attack war conflict crisis strike siege blockade invasion offensive campaign violence battle insurgency uprising unrest clash raid bombing massacre', 'election referendum vote runoff', 'outbreak epidemic pandemic virus infection', 'protest demonstration unrest riot', 'trial case lawsuit', 'earthquake quake tremor', 'crash accident disaster', 'flood storm cyclone hurricane typhoon rain', 'fire wildfire blaze', 'accord treaty agreement deal pact plan negotiation talk truce ceasefire', 'summit meeting conference'].map((l) => new Set(l.split(' ').flatMap((w) => tokens(w))));
 /** The word to look for, one for each kind above. */
@@ -179,7 +179,8 @@ async function onSubject(stories: Story[], pages: Map<string, About[]>): Promise
   const v = await meanings([...rows.map(({ s }) => `${s.headline}. ${s.summary.slice(0, 260)}`), ...rows.map(({ p }) => p.text)], () => {});
   if (!v) return pages;
   const out = new Map<string, About[]>([...pages.keys()].map((id) => [id, []]));
-  rows.forEach(({ s, p }, i) => { if (alike(v[i], v[rows.length + i]) >= 0.3) out.get(s.id)!.push(p); });
+  // A war explains the news from it, also when its article has other words. A town, a sea or a ministry has to be close to the story itself.
+  rows.forEach(({ s, p }, i) => { const near = alike(v[i], v[rows.length + i]); if (near >= 0.37 || (near >= 0.3 && EVENT.test(p.title))) out.get(s.id)!.push(p); });
   return out;
 }
 
@@ -189,7 +190,8 @@ export async function addBackground(stories: Story[], state: State, at: number, 
   let found = 0;
   for (const s of stories) {
     const mine = pages.get(s.id);
-    if (!mine) continue;
+    // How long the bridge is from which the fireworks rise explains nothing about a party.
+    if (!mine || isParty(s.headline)) continue;
     // The same lines under two stories would be one of them too many.
     const p = mine.find((x) => !told.has(x.title)), rest = (s.known?.context ?? []).filter((x) => x.by !== 'Wikipedia');
     if (!p) { if (s.known?.context) s.known = { ...s.known, context: rest }; s.more = undefined; continue; }

@@ -3,9 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Doc } from '../../src/lib/cluster';
 import { decodeBody, parseFeed } from '../../src/lib/rss';
+import { refrains } from './refrain';
 import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
-import { languageOf, splitWords } from './language';
+import { languageOf, otherThan, splitWords } from './language';
 import { paperName } from './names';
 import { lookAt } from './look';
 import { bodyOf, getPublic } from './net';
@@ -75,6 +76,8 @@ const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').jo
 export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[]; /** English news of the last three weeks that is too old for the edition. It stands in for a country without any news. */ older: Article[]; /** Reports of matches and of the markets, for the results. Most of them do not stand among the news. */ results: Article[]; markets: Article[] }
 const THREE_WEEKS = 21 * 24;
 /** What the BBC plays in Britain alone: its programmes, and the videos of its sports pages. Everybody else only sees an error there. */
+/** The services that send out what companies write about themselves. */
+const PAID = /\/?\bPR ?Newswire\b|\bMedia ?OutReach\b|\bGLOBE ?NEWSWIRE\b|\bBusiness ?Wire\)? ?[–—-]|\bEIN ?Presswire\b|\bACCESS ?WIRE\b|\bACN Newswire\b|\bNewsfile Corp\b|^\(?(?:SPONSORED|ADVERTORIAL|PAID CONTENT|PARTNER CONTENT)\b/i;
 export const HOME_ONLY = /\bbbc\.(?:co\.uk|com)\/(?:iplayer|sounds|sport\/(?:[^?#]*\/)?(?:videos?|av))\//i;
 
 /** Reads every feed: many at once, but never more than two at a time from the same site. */
@@ -104,9 +107,13 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       // In a small country few papers write in English, and not every day.
       const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
+      const feedLang = lang, clean = plain ? (t: string) => t : refrains(feed.items.map((i) => i.summary));
       items.forEach((it, i) => {
+        const lang = (feedLang === 'en' && otherThan(`${it.title}. ${it.summary.slice(0, 400)}`)) || feedLang;
         // Of a match it still tells the result, and the link then goes to somebody else.
         if (s.kind !== 'score' && HOME_ONLY.test(it.link)) return;
+        // A company wrote it and paid for it. That is no news.
+        if (PAID.test(`${it.title} ${it.summary.slice(0, 300)}`)) return;
         const id = hash(it.link);
         let published = it.published;
         if (!published) {
@@ -128,7 +135,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {
-          id, title: it.title, summary: lang === 'en' ? fromPaper(it.summary, it.title, outlet) : it.summary, outlet, country: s.country, url: it.link, published,
+          id, title: it.title, summary: lang === 'en' ? fromPaper(clean(it.summary), it.title, outlet) : clean(it.summary), outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];

@@ -3,7 +3,8 @@ import { View, useWindowDimensions } from 'react-native';
 import { MAX_WIDTH } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { Drawing } from '../components/StoryArt';
-import { Button, Icon, Line1, Marked, Press, tick, Txt } from '../components/ui';
+import { Button, Icon, Line1, Marked, Option, Options, Press, tick, Txt } from '../components/ui';
+import { useSuggestions } from '../components/Cities';
 import { useFindMe, Where } from '../components/Where';
 import { PREVIEW } from '../config';
 import { allOf } from '../lib/all';
@@ -14,7 +15,7 @@ import { guessScene } from '../lib/scenes';
 import { ago } from '../lib/time';
 import { degrees, outlook, skyName, usesFahrenheit, useWeather } from '../lib/weather';
 import { isSoft } from '../lib/topics';
-import { homeOf, useStore } from '../store';
+import { homeOf, moreOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { EarthEvent, Headline, Scene, Story, Topic } from '../types';
 import { EventRow } from './Earth';
@@ -23,7 +24,7 @@ import { StoryRow } from './Today';
 /** The colour that goes with a drawing. */
 const TOPIC: [Topic, Scene[]][] = [
   ['climate', ['flood', 'storm', 'heat', 'fire', 'quake', 'volcano', 'snow', 'weather', 'forest', 'sea', 'animal', 'wind', 'farm']], ['business', ['ship', 'oil', 'power', 'factory', 'mine', 'money', 'market', 'food', 'shop', 'house']],
-  ['tech', ['chip', 'phone', 'robot', 'lock', 'car', 'plane', 'train', 'nuclear']], ['science', ['space', 'lab', 'school', 'book']], ['health', ['virus', 'health', 'hospital', 'medicine']], ['sport', ['football', 'cricket', 'race', 'trophy']], ['culture', ['paper', 'museum', 'faith', 'people', 'protest']],
+  ['tech', ['chip', 'phone', 'robot', 'lock', 'car', 'bus', 'plane', 'train', 'nuclear']], ['science', ['space', 'lab', 'school', 'book']], ['health', ['virus', 'health', 'hospital', 'medicine']], ['sport', ['football', 'cricket', 'race', 'trophy']], ['culture', ['paper', 'museum', 'faith', 'people', 'protest']],
 ];
 const colorOf = (s: Scene) => MARKER[TOPIC.find(([, l]) => l.includes(s))?.[0] ?? 'world'];
 
@@ -72,6 +73,17 @@ export function NearTop() {
 
 const Head = ({ children }: { children: string }) => <Txt size={27} lh={31} font="extra" tight accessibilityRole="header" style={{ paddingTop: 30, paddingBottom: 10 }}>{children}</Txt>;
 
+/** Some large cities to tap, so nobody has to type. */
+function Start() {
+  const { start } = useSuggestions(true);
+  return start.length ? (
+    <View style={{ paddingHorizontal: 22, paddingBottom: 34 }}>
+      <Head>Large cities</Head>
+      <Options>{start.slice(0, 12).map((p) => <Option key={p.id} on={false} onPress={() => useStore.getState().setHome(p)}>{p.name}</Option>)}</Options>
+    </View>
+  ) : null;
+}
+
 /** News sites of the city, stories about the country, and nature within reach. */
 export function NearYou({ events }: { events: EarthEvent[] | 'busy' | 'offline' }) {
   const { c } = useTheme();
@@ -80,12 +92,12 @@ export function NearYou({ events }: { events: EarthEvent[] | 'busy' | 'offline' 
   const [all, setAll] = useState(false);
   const [tried, setTried] = useState(false);
   useEffect(() => { setTried(false); setAll(false); void refreshNear().finally(() => setTried(true)); }, [home?.id, edition?.generatedAt]);
-  if (!home) return null;
+  if (!home) return <Start />;
   const land = inCountry(home.country), list = near?.place === home.id ? near.list : [];
   const town = list.filter((h) => h.local), wide = list.filter((h) => !h.local);
   const stories = allOf(edition).filter((x) => !isSoft(x.topic) && x.countries.includes(home.country));
   // What the papers of the country write, collected by the newsroom. Every paper has its turn.
-  const more = (s.more[home.country]?.stories ?? []).filter((x) => !isSoft(x.topic) && x.sources[0] && !stories.some((y) => y.id === x.id)), papers = more.filter((x) => x.sources[0].country === home.country);
+  const more = moreOf(s, home.country).filter((x) => !isSoft(x.topic) && x.sources[0] && !stories.some((y) => y.id === x.id)), papers = more.filter((x) => x.sources[0].country === home.country);
   const own = oneByOne(papers.length > 4 ? papers : more, (x) => x.sources[0].outlet);
   const close = (Array.isArray(events) ? events : []).map((e) => ({ e, km: kmBetween(home, e) })).filter((x) => x.km < 1500).sort((a, b) => a.km - b.km).slice(0, 5);
   const open = (id?: string) => { tick(); set({ tab: 'today', visit: [`in:${home.country}`], unread: false, ...(id ? { jump: id } : {}) }); };

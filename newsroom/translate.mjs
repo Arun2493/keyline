@@ -24,7 +24,7 @@ var inCountry = (iso) => {
 var countryName = (iso) => iso === "UN" ? "United Nations" : COUNTRIES[iso]?.name ?? iso;
 var PLACES = new Set("AW AI AX AS BL SH BM BQ CC CK CW CX KY EH FK FO GG GI GP GL GF GU HK IM IO JE XK MO MF MP MS MQ YT NC NF NU PN PR PF RE SJ PM SX TC TK TW UM VG VI WF".split(" "));
 var EVERYWHERE = Object.keys(COUNTRIES);
-var WORDS = table(gazetteer_default);
+var WORDS = table({ ...gazetteer_default, korea: "KR" });
 var LONGEST = /* @__PURE__ */ new Map();
 for (const w of Object.keys(WORDS)) {
   const parts = w.split(" ");
@@ -150,9 +150,21 @@ var PLACE_FIRST = new RegExp([
   `^(?:\\p{Lu}[\\p{L}.'\u2019-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
   // BBC A Catholic bishop ...
   `^(?:BBC|AFP|AP|CNN|DW|ANI|PTI|IANS|EFE|dpa|ANSA|Reuters|Xinhua|Bernama)\\s+(?=(?:An?|The)\\s)`,
+  // Sydney, Australia (AFP) — Fireworks ... and Khartoum, (SUNA) - The ... and Maputo, 27 Dec (AIM) – Mozambique ... and (270101) -- BEIJING, ...
+  `^\\p{Lu}[\\p{L}.'\u2019 /-]{2,28}(?:, [\\p{L}., ]{2,30})?,?\\s?\\((?:[A-Z]{2,8}|Reuters|Xinhua|Bernama)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\d{1,2} (?:de )?\\p{Lu}\\p{Ll}{2,8}\\.?(?: \\d{4})? \\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\(\\d{6}\\)\\s?-{1,2}\\s?`,
+  // By Steve Holland and Humeyra Pamuk. WASHINGTON, Dec 30 (Reuters) - Donald ... and Dan Johnson, Ukraine correspondent, Kyiv (BBC) – Two ...
+  `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // Staff and Reuters Since Cuba's ... and BBC Google said ...
+  `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
+  `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}\u2019'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
   // (Photo: Social media) At least 65 ...
   `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`
 ].map((x) => `(?:${x})`).join("|") + "", "u");
+var TOWNS = "Pretoria|Johannesburg|Cape Town|Durban|Luanda|Monrovia|Nairobi|Kampala|Kigali|Lusaka|Harare|Maputo|Accra|Lagos|Abuja|Dakar|Bamako|Cairo|Tunis|Algiers|Rabat|Tripoli|Khartoum|Juba|Addis Ababa|Mogadishu|Dodoma|Dar es Salaam|Windhoek|Gaborone|Maseru|Mbabane|Antananarivo|Port Louis|Freetown|Conakry|Bissau|Banjul|Nouakchott|Niamey|N['\u2019]Djamena|Yaound[e\xE9]|Libreville|Kinshasa|Brazzaville|Bujumbura|Asmara|Brussels|London|Paris|Berlin|Rome|Madrid|Lisbon|Vienna|Geneva|Zurich|Bern|Amsterdam|The Hague|Copenhagen|Stockholm|Oslo|Helsinki|Reykjavik|Dublin|Edinburgh|Warsaw|Prague|Budapest|Bucharest|Sofia|Athens|Belgrade|Zagreb|Sarajevo|Skopje|Tirana|Pristina|Podgorica|Ljubljana|Bratislava|Kyiv|Minsk|Moscow|Vilnius|Riga|Tallinn|Chisinau|Tbilisi|Yerevan|Baku|Ankara|Istanbul|Nicosia|Valletta|Beirut|Damascus|Amman|Jerusalem|Tel Aviv|Gaza City|Ramallah|Baghdad|Tehran|Riyadh|Jeddah|Doha|Dubai|Abu Dhabi|Muscat|Manama|Sanaa|Aden|Kuwait City|Kabul|Islamabad|Karachi|Lahore|New Delhi|Mumbai|Dhaka|Colombo|Kathmandu|Thimphu|Yangon|Bangkok|Hanoi|Phnom Penh|Vientiane|Kuala Lumpur|Singapore|Jakarta|Manila|Beijing|Shanghai|Hong Kong|Taipei|Seoul|Pyongyang|Tokyo|Ulaanbaatar|Astana|Almaty|Tashkent|Bishkek|Dushanbe|Ashgabat|Sydney|Melbourne|Canberra|Wellington|Auckland|Suva|Port Moresby|Honiara|Washington|New York|Ottawa|Toronto|Mexico City|Guatemala City|San Salvador|Tegucigalpa|Managua|San Jos[e\xE9]|Panama City|Havana|Kingston|Port-au-Prince|Santo Domingo|San Juan|Port of Spain|Bridgetown|Georgetown|Paramaribo|Caracas|Bogot[a\xE1]|Quito|Lima|La Paz|Santiago|Buenos Aires|Montevideo|Asunci[o\xF3]n|Bras[i\xED]lia|S[a\xE3]o Paulo|Rio de Janeiro";
+var TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[\u2013-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)`, "u");
 var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
 var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
 var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
@@ -321,7 +333,7 @@ function linesOf(e, more = []) {
   const lead = (s) => add(s.headline, s.summary);
   const rest = (s) => {
     const k = s.known, ws = s.ws ?? {};
-    add(ws.what?.text, ws.who?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(": ").slice(1).join(": ") || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => "text" in x ? [x.text] : [x.label]));
+    add(ws.what?.text, ws.who?.text, ws.where?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(": ").slice(1).join(": ") || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => "text" in x ? [x.text] : [x.label]));
   };
   const behind = (o) => add(o.means?.text, ...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
@@ -352,17 +364,20 @@ var latin = (t) => t.replace(/[^\x00-\x7f]/g, (c) => {
   const i = DIGITS.indexOf(c);
   return i < 0 ? c : String(i % 10);
 });
-var numbers = (t) => (latin(t).match(/\d[\d.,\u00a0\u202f' ]*\d|\d/g) ?? []).map((n) => n.replace(/\D/g, ""));
+var numbers = (t) => (latin(t).match(/\d+(?:[.,'’\u00a0\u202f ]\d{2,3}(?!\d))*(?:[.,:]\d+)?/g) ?? []).map((n) => n.replace(/\D/g, ""));
+var inWords = (t) => t.replace(/\((?:about |around |nearly |roughly )?[\d.,]+ ?(?:miles?|km|kilomet(?:er|re)s?|feet|ft|inches|acres|hectares|pounds|lbs?|kg|°?[CF])\)|\bG(?:7|8|20|77)\b|\b\d{1,2}(?::00)? ?[ap]\.?m\b/gi, " ").replace(/\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:1[89]|20)\d0[’']?s\b|\b\d{2}[’']?s\b|\b\d{1,2}-(?=(?:year|month|week|day|hour|minute|member|man|woman|nation|point)\b)/g, " ");
+var THOUSAND = new RegExp("\\b(?:mil|mille|tausend|seribu|\u0442\u044B\u0441\u044F\u0447\\p{L}*)\\b|\u0623\u0644\u0641|\u0939\u091C\u093E\u0930|\u0939\u091C\u093C\u093E\u0930|\u09B9\u09BE\u099C\u09BE\u09B0|\u0C35\u0C46\u0C2F\u0C4D\u0C2F\u0C3F|\u0C35\u0C47\u0C32|\u0B86\u0BAF\u0BBF\u0BB0|\u0D06\u0D2F\u0D3F\u0D30", "iu");
+var shorter = (x) => /^\d+0{6}$/.test(x) ? [x.slice(0, -6), x.slice(0, -3)] : /^\d+000$/.test(x) ? [x.slice(0, -3)] : [];
 var SCRIPT = { zh: /[\u4e00-\u9fff]/g, ja: /[\u3040-\u30ff\u4e00-\u9fff]/g, hi: /[\u0900-\u097f]/g, ar: /[\u0600-\u06ff]/g, bn: /[\u0980-\u09ff]/g, ru: /[\u0400-\u04ff]/g, te: /[\u0c00-\u0c7f]/g, ta: /[\u0b80-\u0bff]/g, ml: /[\u0d00-\u0d7f]/g };
 function sound(from, to, code) {
   const t = to.trim(), letters = (t.match(new RegExp("\\p{L}", "gu")) ?? []).length, n = from.split(/\s+/).length;
-  if (!t || t === from && n > 3 || /(\S+)( \1){3}/.test(t)) return false;
+  if (!t || t === from && n > 3 && !from.split(/\s+/).every((w) => new RegExp("^\\p{Lu}", "u").test(w) || /^(?:da|de|do|dos|das|del|la|von|van|bin|al|el|of|the|and)$/.test(w)) || /(\S+)( \1){3}/.test(t)) return false;
   const own = SCRIPT[code] ? (t.match(SCRIPT[code]) ?? []).length : letters;
   if (letters && own < letters * (n < 4 ? 0.2 : 0.45)) return false;
   const size = code === "zh" || code === "ja" ? (t.length - (letters - own) * 0.8) / 1.7 : t.split(/\s+/).length;
   if (n > 5 && (size < n * 0.36 || size > n * 2.8)) return false;
-  const have = numbers(t).join(" ");
-  return numbers(from).every((x) => have.includes(x) || (code === "zh" || code === "ja") && x.length > 3 && x !== "" && !/^(19|20)\d\d$/.test(x) || x.length === 1 && n > 3);
+  const have = numbers(t).join(" "), some = new Set(numbers(t));
+  return numbers(inWords(from)).every((x) => have.includes(x) || shorter(x).some((y) => some.has(y)) || x === "1000" && THOUSAND.test(t) || (code === "zh" || code === "ja") && x.length > 3 && x !== "" && !/^(19|20)\d\d$/.test(x) || x.length === 1 && n > 3);
 }
 var WIDE = { ",": "\uFF0C", ":": "\uFF1A", ";": "\uFF1B", "?": "\uFF1F", "!": "\uFF01" };
 var dress = (t, code) => code === "zh" ? t.replace(/(?<=[\u4e00-\u9fff”’》）])\s*([,:;?!])\s*|\s*([,:;?!])\s*(?=[\u4e00-\u9fff“‘《（])/g, (m, a, b) => WIDE[a ?? b] ?? m) : t;
@@ -398,6 +413,7 @@ function namesFor(code) {
   });
   return out;
 }
+var RULE = 2;
 async function translate(minutes) {
   const started = Date.now(), until = started + minutes * 6e4, out = SITE, keep = join(CACHE, "lang");
   const e = JSON.parse(readFileSync(join(out, "edition.json"), "utf8")), hour = Math.floor(Date.now() / 36e5);
@@ -423,15 +439,22 @@ async function translate(minutes) {
     const file = join(keep, `${code}.json`), kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, "utf8")), ui = { ...namesFor(code), ...own };
     const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
-    const all = [.../* @__PURE__ */ new Set([...app, ...lines])], need = all.filter((t) => !kept[hash(t)]);
+    const all = [.../* @__PURE__ */ new Set([...app, ...lines])], need = all.filter((t) => {
+      const k = kept[hash(t)];
+      return !k || !k[0] && k[2] !== RULE;
+    });
     let made = 0, bad = 0;
+    const left = [];
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {
       const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map(whole) });
       part.forEach((t, n) => {
         const x = dress(undot(t, got[n]?.replace(/\s+/g, " ").trim() ?? ""), code), ok = sound(t, x, code);
-        kept[hash(t)] = [ok ? x : "", hour];
+        kept[hash(t)] = ok ? [x, hour] : ["", hour, RULE];
         if (ok) made++;
-        else bad++;
+        else {
+          bad++;
+          if (left.length < 400) left.push(`${t} => ${x || "(nothing)"}`);
+        }
       });
     }
     const table2 = {};
@@ -446,6 +469,7 @@ async function translate(minutes) {
     writeFileSync(file, JSON.stringify(kept));
     const first = e.stories[0], has = lines.filter((t) => table2[hash(t)]).length;
     notes.push(`${code}: ${has} of ${lines.length} sentences, ${made} new and ${bad} left in English, in ${Math.round((Date.now() - t0) / 1e3)} seconds. ${first ? table2[hash(first.headline)] ?? "(first headline in English)" : ""}`);
+    if (process.env.SHOW_LEFT) left.forEach((x) => notes.push(`${code} left: ${x}`));
     if (has < lines.length * 0.5) return;
     writeFileSync(join(out, "lang", `${code}.json`), JSON.stringify({ code, at: e.generatedAt, ui, lines: table2 }));
     done.push(code);

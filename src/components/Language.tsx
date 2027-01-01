@@ -28,7 +28,7 @@ export function Language({ open, onClose }: { open: boolean; onClose: () => void
   };
   return (
     <Sheet open={open} onClose={onClose} title="Language">
-      <Txt size={16} lh={23} color={c.soft} style={{ paddingBottom: 14 }}>A computer translates the news from English, so mistakes are possible. The list button on a story shows the original.</Txt>
+      <Txt size={16} lh={23} color={c.soft} style={{ paddingBottom: 14 }}>A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {list.map((t) => {
           const on = t.code === now;

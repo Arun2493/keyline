@@ -6,7 +6,8 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, wr
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
-import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd } from '../../src/lib/compose';
+import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd, reports } from '../../src/lib/compose';
+import { strangers } from './apart';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { TONGUES } from '../../src/lib/lang';
@@ -80,7 +81,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const claude = new Claude(state, at);
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
-  let edition: Edition;
+  let edition: Edition, apart: Set<string> | undefined;
   if (claude.client) {
     const events = await findEvents(reading.news, claude, state, at, log);
     const news = await pickEvents(events, claude, at, log);
@@ -105,7 +106,10 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   } else {
     // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
-    edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older), counts };
+    const make = (apart?: Set<string>) => { reports.clear(); return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart); };
+    edition = { ...make(), counts };
+    apart = await strangers([...edition.stories, ...(edition.lands ?? [])], log);
+    if (apart.size) edition = { ...make(apart), counts };
     Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log));
     log(`Stories that got their old name back: ${keepNames([...edition.stories, ...(edition.lands ?? [])], state, at)}`);
     edition.stories = edition.stories.filter((s) => !gone.has(s.id));
@@ -141,7 +145,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   // Phones read a few sites by themselves, so they need to know this too.
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
-  const lands = moreFrom(english(reading.news), edition, at, reading.older);
+  const lands = moreFrom(english(reading.news), edition, at, reading.older, apart);
   const taken = new Set([...edition.stories, ...(edition.lands ?? [])].map((s) => s.id));
   keepNames([...lands.values()].flat(), state, at, taken);
   log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);

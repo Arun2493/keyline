@@ -150,6 +150,10 @@ export const DRAWINGS: Record<Scene, Shape[]> = {
     ['p', 'M132 74H174V104H108L126 78C128 75 130 74 132 74ZM188 74H224C230 74 234 75 238 79L262 104H188Z'],
     ...cut(c(116, 168, 28), 'k', 8), ...cut(c(286, 168, 28), 'k', 8), ['p', c(116, 168, 11) + c(286, 168, 11)], ['k', land(194)], ['m', many(8, (i) => b(-120 + i * 84, 206, 44, 5)),],
   ],
+  bus: [
+    ['k', b(58, 46, 284, 126, 18)], ['p', many(4, (i) => b(78 + i * 49, 66, 40, 38, 5)) + b(276, 66, 50, 62, 6)], ['m', b(58, 120, 206, 9)], ['m', b(330, 142, 12, 14, 3)],
+    ...cut(c(118, 170, 26), 'k', 8), ...cut(c(282, 170, 26), 'k', 8), ['p', c(118, 170, 10) + c(282, 170, 10)], ['k', land(194)], ['m', many(8, (i) => b(-120 + i * 84, 206, 44, 5))],
+  ],
   // ---- Money and work ----
   oil: [
     ['p', b(212, 74, 100, 132, 6)], ['k', 'M212 74H312M206 116H318M206 160H318M212 204H312', 8],
@@ -323,7 +327,8 @@ const RULES: [Scene, RegExp][] = [
   ['power', /\b(electricity|power (cut|grid|plant|line)s?|blackouts?|energy)\b/i],
   ['plane', /\b(planes?|aircraft|airlines?|airports?|flights?|boeing|airbus|jets?|helicopters?|pilots?)\b/i],
   ['train', /\b(trains?|rail\w*|metro|subway|tram\w*|station)\b/i],
-  ['car', /\b(cars?|autos|automotive|automakers?|carmakers?|vehicles?|electric vehicles?|evs?|tesla|toyota|road|highway|bus(es)?|driverless|robotaxis?)\b/i],
+  ['bus', /\b((?:mini|tour |school )?bus(es)?|coach (carrying|crash\w*|trip))\b/i],
+  ['car', /\b(cars?|autos|automotive|automakers?|carmakers?|vehicles?|electric vehicles?|evs?|tesla|toyota|road|highway|driverless|robotaxis?)\b/i],
   ['ship', /\b(ships?|shipping|vessels?|tankers?|ports?|ferr(y|ies)|boats?|navy|naval|cargo|strait|canal|trade|tariffs?|exports?|imports?)\b/i],
   ['mine', /\b(min(es?|ers?|ing)|gold|copper|lithium|cobalt|coal|rare earths?|diamonds?)\b/i],
   ['farm', /\b(farm\w*|cattle|cows?|soils?|fertili[sz]ers?|crops?|harvests?|wheat|rice|grain|cocoa|coffee|livestock|agricultur\w*)\b/i],

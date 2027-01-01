@@ -120,7 +120,7 @@ export function You() {
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 8 }}>
         <View style={{ flex: 1 }}>
           <Txt size={17} lh={23} font="bold">Big news</Txt>
-          <Txt size={14.5} lh={20} color={c.soft}>Only when most of the world covers a story. Two a day at most.</Txt>
+          <Txt size={14.5} lh={20} color={c.soft}>Only when most of the world covers a story. Three a day at most.</Txt>
         </View>
         <Toggle on={settings.big && s.mayRemind !== false} onPress={async () => { if (!(settings.big && s.mayRemind !== false) && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.'); setSettings({ big: !(settings.big && s.mayRemind !== false) }); }} label="Big news" />
       </View>
