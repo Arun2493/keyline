@@ -3,7 +3,7 @@ import { Doc, tokens } from './cluster';
 import { CAPTION, noPlace, sentences, withStops, wordCount } from './text';
 
 /** Words that give a reason away: what may come of it, what changes, how rare it is. */
-const REASON: [RegExp, number][] = [
+export const REASON: [RegExp, number][] = [
   [/\b(could|may|might|would) (also |now |soon |further )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face)\b/i, 3],
   [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
   [/\b(first (time|such|\w+) (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
@@ -22,7 +22,7 @@ export const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [
 /** Numbers are facts: how many, how much, when. */
 /** Years, dates and times are in every report. They are no facts by themselves. */
 const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b/g;
-const numbers = (s: string) => Math.min(3, s.replace(DATES, '').match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
+export const numbers = (s: string) => Math.min(3, s.replace(DATES, '').match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
 
 const COUNT: Record<string, string> = { two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
 /** The numbers of a sentence, also those in words, without years and dates. */
@@ -33,10 +33,18 @@ const shared = (a: string, b: string) => {
   for (const t of A) if (B.has(t)) n++;
   return n / Math.max(1, Math.min(A.size, B.size));
 };
+/** Two sentences that share many words, or begin alike, speak of the same thing: "Brent crude futures rose ..." and "Brent crude rose ...". */
+export const sameThing = (a: string, b: string) => {
+  if (shared(a, b) > 0.4) return true;
+  const A = new Set(tokens(a).slice(0, 5));
+  let n = 0;
+  for (const t of new Set(tokens(b).slice(0, 5))) if (A.has(t)) n++;
+  return n >= 3;
+};
 /** A site that speaks about itself, or sends the reader somewhere. */
 const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|see also|also read):|^by \p{Lu}|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|appeared first|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
 /** Somebody's own words are not a fact and do not explain what came before. */
-const QUOTE = /^["“‘']/;
+export const QUOTE = /^["“‘']/;
 /** "Police personnel stand guard on a snow-covered road": the words below a photo, and not what happened. */
 const PHOTO = /^(?:(?:An?|The|Two|Three|Some|Several|Local|Young|Indian|Ukrainian|Russian|Israeli|Palestinian) )?(?:[\w-]+ )?(?:people|police(?: personnel| officers?)?|residents?|rescuers?|rescue workers?|emergency (?:workers?|services)|soldiers?|troops|workers?|m[ae]n|wom[ae]n|child(?:ren)?|boys?|girls?|protesters?|demonstrators?|supporters?|fans|revellers?|pedestrians?|commuters?|visitors?|tourists?|worshippers?|mourners?|relatives|firefighters?|volunteers?|villagers?|shoppers?|customers?|smoke|flames|fireworks|vehicles?|cars?|view|person|boats?|ships?) (?:[\w-]+ )?(?:stands?|walks?|sits?|looks?|poses?|gathers?|holds?|carry|carries|waves?|watch(?:es)?|rides?|rises?|clears?|inspects?|shovels?|waits?|pass(?:es)?|drives?|light(?:s)? up|explodes?|illuminate|embrace|cheer|dance|pray|queue|line up)\b/i;
 /** Kind words of a ministry tell nothing about what happened. */
@@ -47,6 +55,23 @@ export const whole = (s: string) => {
   return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
 };
 
+/** Says whether a sentence only tells once more what the cover says: most of the headline in other words, or nothing new. */
+export function saidBy(shown: string, headline: string): (s: string) => boolean {
+  const shownNumbers = new Set(figuresIn(shown)), cover = new Set(tokens(shown)), title = new Set(tokens(headline)), dead = TOLL.test(shown);
+  return (s) => {
+    const t = [...new Set(tokens(s))], old = t.filter((x) => cover.has(x)).length, head = t.filter((x) => title.has(x)).length;
+    // "… killing 23 people and injuring 25" brings no new number, and half of its words are known.
+    const n = figuresIn(s);
+    return old >= t.length * 0.55 || (n.length > 0 && old >= t.length * 0.36 && n.every((x) => shownNumbers.has(x))) || (title.size > 2 && head >= title.size * 0.6) || t.length - old < 4 || (dead && TOLL.test(s));
+  };
+}
+/** "43 Palestinians" next to "38 Palestinians": another number for the same thing, from an older or another report. */
+export function clashes(s: string, shown: string): boolean {
+  const pairs = (x: string) => [...x.replace(DATES, '').matchAll(/(\d[\d,.]*\d|\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)\s+(?:(?:more|other|people|new|young|elderly|suspected|alleged|[a-z]+(?:an|ish|ese|ian)) )?([\p{L}-]{4,})/giu)].map((m) => [(COUNT[m[1].toLowerCase()] ?? m[1]).replace(/,/g, ''), m[2].toLowerCase().replace(/s$/, '')]);
+  const mine = pairs(shown);
+  return pairs(s).some(([n, what]) => mine.some(([k, w]) => w === what && k !== n) && !mine.some(([k, w]) => w === what && k === n));
+}
+
 export interface Told { why?: Said; before?: Said; facts: Said[]; points: string[] }
 /**
  * Sorts what the outlets write about a story into the reason, what came before, the facts, and what others add.
@@ -55,14 +80,7 @@ export interface Told { why?: Said; before?: Said; facts: Said[]; points: string
 export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const all: { s: string; d: Doc }[] = [];
   const known = new Set<string>();
-  const shownNumbers = new Set(figuresIn(shown)), cover = new Set(tokens(shown)), title = new Set(tokens(lead.title)), dead = TOLL.test(shown);
-  // Most of the headline in other words, or nothing that the cover does not say: that is the same news once more.
-  const again = (s: string) => {
-    const t = [...new Set(tokens(s))], old = t.filter((x) => cover.has(x)).length, head = t.filter((x) => title.has(x)).length;
-    // "… killing 23 people and injuring 25" brings no new number, and half of its words are known.
-    const n = figuresIn(s);
-    return old >= t.length * 0.55 || (n.length > 0 && old >= t.length * 0.36 && n.every((x) => shownNumbers.has(x))) || (title.size > 2 && head >= title.size * 0.6) || t.length - old < 4 || (dead && TOLL.test(s));
-  };
+  const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title);
   for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
     const s = noPlace(x).trim(), key = s.toLowerCase();
     if (!whole(s) || known.has(key) || again(s)) continue;
@@ -70,10 +88,7 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
     all.push({ s, d });
   }
   const used: string[] = [];
-  // Two sentences that begin alike speak of the same thing: "Brent crude futures rose ..." and "Brent crude rose ...".
-  const start = (s: string) => new Set(tokens(s).slice(0, 5));
-  const alike = (a: string, b: string) => { const A = start(a); let n = 0; for (const t of start(b)) if (A.has(t)) n++; return n >= 3; };
-  const fresh = (s: string) => used.every((u) => shared(s, u) <= 0.4 && !alike(s, u));
+  const fresh = (s: string) => used.every((u) => !sameThing(s, u));
   const take = (score: (s: string) => number, least: number, ok: (d: Doc) => boolean = () => true): { s: string; d: Doc } | undefined => {
     let best: { s: string; d: Doc } | undefined, top = least - 0.001;
     for (const x of all) {

@@ -37,6 +37,7 @@ famine = So little food that many people starve. Experts declare it using set li
 genocide = Trying to destroy a whole people. It is a crime under international law.
 war crimes|war crime = Acts that break the rules of war, such as attacking civilians on purpose.
 International Criminal Court|ICC = The court in The Hague that tries people for war crimes.
+International Cricket Council|ICC = The body that runs cricket in the world.
 prisoners of war|POWs|prisoner of war = Soldiers captured by the other side.
 NATO = A group of North American and European countries that promise to defend each other.
 European Union|EU = 27 European countries that share many laws and one market.
@@ -142,10 +143,13 @@ const ENTRIES: Entry[] = RAW.trim().split('\n').map((line) => {
   return { term: all[0], meaning, re: [...find(esc.filter(short), 'u'), ...find(esc.filter((n) => !short(n)), short(all[0]) ? 'u' : 'iu')] };
 });
 
+/** Two bodies share three letters, and the rest of the text says which one is meant. */
+const CRICKET = /\b(?:cricket\w*|T20\w*|ODIs?|wickets?|batters?|bowlers?)\b/i;
 /** Up to `max` hard words found in the text, with their easy meaning. */
 export function hardWords(text: string, max = 3): Word[] {
-  const out: (Word & { at: number })[] = [];
+  const out: (Word & { at: number })[] = [], cricket = CRICKET.test(text) && !/\bCriminal Court\b/.test(text);
   for (const e of ENTRIES) {
+    if (e.term === (cricket ? 'International Criminal Court' : 'International Cricket Council')) continue;
     const m = e.re.map((re) => re.exec(text)).filter((x) => !!x).sort((a, b) => a.index - b.index)[0];
     if (m) out.push({ term: m[2].length > 2 ? m[2].replace(/^./, (c) => c.toUpperCase()) : m[2], meaning: e.meaning, at: m.index });
   }
