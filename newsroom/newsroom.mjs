@@ -74511,6 +74511,7 @@ async function work(state, at, started) {
     applyCorrections(state, by);
     const stories = editionStories(briefs, state, at).filter((s2) => !gone.has(s2.id));
     if (stories.length < 5) throw new Error(`Only ${stories.length} stories could be written. ${claude.reasonStopped ?? ""} The old edition stays online.`);
+    if (briefs.length < Math.min(20, picks.length * 0.3) || opinions.length < 20 && english(reading.opinion).length > 60) throw new Error(`only ${briefs.length} stories and ${opinions.length} editorials could be written`);
     await addPictures(stories, claude, at, log2);
     await addPosts(stories, claude, state, at, log2);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: "newsroom", counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f2) => !gone.has(f2.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log2), week: await makeWeek(state, claude, at, log2, gone) };

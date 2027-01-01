@@ -102,6 +102,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     applyCorrections(state, by);
     const stories = editionStories(briefs, state, at).filter((s) => !gone.has(s.id));
     if (stories.length < 5) throw new Error(`Only ${stories.length} stories could be written. ${claude.reasonStopped ?? ''} The old edition stays online.`);
+    // Half an edition is none: credit that ends in the middle, or texts that do not pass the checks. Then this hour comes in the papers' own words, and what is written already waits for the next one.
+    if (briefs.length < Math.min(20, picks.length * 0.3) || (opinions.length < 20 && english(reading.opinion).length > 60)) throw new Error(`only ${briefs.length} stories and ${opinions.length} editorials could be written`);
     await addPictures(stories, claude, at, log);
     await addPosts(stories, claude, state, at, log);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
