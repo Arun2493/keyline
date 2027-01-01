@@ -1,0 +1,63 @@
+# Tries small free models that could tell the news in our own words. It only writes into its log. Nothing goes online.
+# Start it by hand: Actions, Try a writer, Run workflow.
+name: Try a writer
+
+on:
+  workflow_dispatch:
+    inputs:
+      stories:
+        description: How many stories each model writes
+        default: '12'
+      models:
+        description: Which models, as a list
+        default: '["granite-4.2-3b|ibm-granite/|Q4_K_M","Qwen3.5-4B|unsloth/,bartowski/|Q4_K_M","Qwen3.5-2B|unsloth/,bartowski/|Q4_K_M","gemma-4-E4B-it|ggml-org/,google/,unsloth/|Q4_0|Q4_K_M"]'
+
+permissions: {}
+
+jobs:
+  try:
+    name: ${{ matrix.model }}
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24
+
+      - name: Get the program that runs the model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/writer && cd ~/writer
+          gh release view --repo ggml-org/llama.cpp --json tagName,publishedAt,assets --jq '.tagName, .publishedAt, (.assets[] | select(.name | test("ubuntu-x64\\.(zip|tar\\.gz)$")) | .name + " " + (.digest // ""))'
+          gh release download --repo ggml-org/llama.cpp --pattern '*bin-ubuntu-x64.tar.gz' --pattern '*bin-ubuntu-x64.zip'
+          ls -la; for f in *.tar.gz; do [ -f "$f" ] && tar -xzf "$f"; done; for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done
+          find . -name llama-server -type f | head -2
+
+      - name: Get the model
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          IFS='|' read -r name owner quant <<< "$MODEL"
+          python3 tools/try-writer.py "$name" "$owner" "$quant" ~/writer
+
+      - name: Write
+        env:
+          STORIES: ${{ inputs.stories }}
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)|avx512_vnni' | cut -c1-90; free -g | head -2
+          server=$(find ~/writer -name llama-server -type f | head -1); chmod +x "$server"
+          LD_LIBRARY_PATH=$(dirname "$server") "$server" --model ~/writer/model.gguf --threads 4 --ctx-size 6144 --parallel 1 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1 && break; sleep 2; done
+          node newsroom/pen.mjs --try http://127.0.0.1:8080 "https://arun2493.github.io/keyline/edition.json" "$STORIES" || { tail -30 ~/writer/server.log; exit 1; }
+          grep -i -E "error|warn|failed" ~/writer/server.log | head -5 || true
