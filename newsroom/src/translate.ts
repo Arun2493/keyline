@@ -168,6 +168,8 @@ const EASY: [RegExp, string | ((...m: string[]) => string)][] = [
   [/(?<=\b(?:peak|hits?|arrives?|opens?|begins?|starts?|ends?|votes?|meets?|returns?|launches|due|expected|held|released|killed|died|dies|closed|closes|reopens?|resumes?|airs?|premieres?|lands?|plays?|faces?) )((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\b(?! (?:night|morning|evening|afternoon|Times|Mail|Mirror|Express|Telegraph|World))/g, 'on $1'],
   // "says US working to get them out": the US is working.
   [/\b(says?|said|claims?|insists?|believes?) ((?:the )?(?:US|UK|EU|UN|NATO|[A-Z][a-z]+(?:n|l|a|e|y|o|i|t|d)?)) (working|planning|considering|preparing|looking|trying|seeking|ready|willing|prepared|open) (?=to\b|for\b)/g, '$1 $2 is $3 '],
+  // An outbreak that "surpasses 14,000 cases" has, in some languages, overcome them.
+  [/\b(?:surpasses|tops|exceeds|surges past|passes) (?=(?:US)?[$£€₹]?\d)/g, 'reaches more than '], [/\b(?:surpassed|topped|exceeded) (?=(?:US)?[$£€₹]?\d)/g, 'reached more than '],
   // "says 'nothing imminent' on attacks on Iran"
   [/\b(says?|said) (['‘“"][^'’”"]{3,60}['’”"]) on (?=(?:[\p{L}’'-]+ ){0,2}(?:attacks?|strikes?|talks?|deals?|tariffs?|plans?)\b)/gu, '$1 $2 about '],
   // The House is a part of the parliament of the United States, and no building.
@@ -339,7 +341,8 @@ function onlyNew(dir: string, code: string, e: Edition, table: Record<string, st
   const big = e.stories.flatMap((s) => { const h = table[hash(s.headline)]; return h ? [{ at: s.countries, name: s.headline, t: told(h, [...sentences(s.summary), ...s.points].map((x) => table[hash(x)] ?? '').join(' ')) }] : []; });
   const left: { at: string[]; name: string; t: Told; s: Story }[] = [], gone: string[] = [];
   for (const s of own.stories) {
-    const t = told(s.headline, toldBy(s)), twin = [...big, ...left].find((x) => same(x.t, t, where(x.at, s.countries)));
+    // Two accidents in one town are two stories. Only for the big news of a country less is enough.
+    const t = told(s.headline, toldBy(s)), twin = big.find((x) => same(x.t, t, where(x.at, s.countries))) ?? left.find((x) => same(x.t, t, where(x.at, s.countries) === 'far' ? 'far' : ''));
     if (twin) gone.push(`"${s.headline.slice(0, 70)}" = "${twin.name.slice(0, 70)}"`); else left.push({ at: s.countries, name: s.headline, t, s });
   }
   writeFileSync(file, JSON.stringify({ ...own, stories: left.slice(0, HOME_MOST).map((x) => x.s) }));

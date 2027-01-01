@@ -211,7 +211,7 @@ export function ownNews(articles: Article[], code: string, at: number): Story[] 
     if (c.outlets < 2 && (light.get(s.topic) ?? 0) >= (LIGHT[s.topic] ?? MOST)) continue;
     // The same event under another headline stays away, or the page tells it twice.
     const t = told(s.headline, toldBy(s));
-    if (had.some((x) => same(x.t, t, where(x.at, s.countries)))) { taken.add(c); continue; }
+    if (had.some((x) => same(x.t, t, where(x.at, s.countries) === 'far' ? 'far' : ''))) { taken.add(c); continue; }
     if (c.outlets < 2 && ((papers.get(paper) ?? 0) >= room || (homes.length > 1 && (lands.get(land) ?? 0) >= 6))) continue;
     papers.set(paper, (papers.get(paper) ?? 0) + 1);
     lands.set(land, (lands.get(land) ?? 0) + 1);

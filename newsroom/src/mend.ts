@@ -22,6 +22,8 @@ function malayalam(raw: string): string {
   const old = !/[ൻർൽൾൺ]/.test(raw) && (/[നരലളണ]് +,/.test(raw) || new RegExp(BROKEN.source).test(raw) || new RegExp(`(?<!ള്)ള്${END}|(?<!ല്)(?<!(?:^|\\s)നാ)ല്${END}`).test(raw));
   let t = raw.replace(BROKEN, (_, c: string) => CLOSED[c]).replace(SPLIT, '$1$2ർ').replace(/ +,/g, ',').replace(/താഴ് +വര/g, 'താഴ്‌വര').replace(/തായ് +വാ/g, 'തായ്‌വാ');
   t = t.replace(new RegExp(`(?<!ള്)ള്${END}`, 'g'), 'ൾ').replace(new RegExp(`(?<!ല്)(?<!(?:^|\\s)നാ)ല്${END}`, 'g'), 'ൽ');
+  // "സിക്സേഴ് സ്" and "തോൽ വിയിൽ" are one word each, and "വുമണ്" ends with the closed letter also in a text that is written in the new way.
+  t = t.replace(/(?<=[\u0d15-\u0d39]\u0d4d?) ([\u0d15-\u0d39]\u0d4d)(?=[\s.,;:!?)”’"']|$)/g, '$1').replace(/(?<=(?:^|\s)തോൽ) (?=വി(?:യ|ക|$|[\s.,]))/g, '').replace(/(?<=(?:^|\s)(?:റ|[\u0d00-\u0d7f]{0,12}(?:വുമ|ഫോ|സീസ|മില്യ|ബില്യ|ട്രില്യ)))ണ്(?=[\s.,;:!?)”’"']|$)/g, 'ൺ');
   if (!old) return t;
   const words = t.split(' ');
   return words.map((w, i) => {

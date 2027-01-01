@@ -49487,7 +49487,7 @@ function ownNews(articles2, code, at) {
     const paper = s2.sources[0].outlet, land2 = s2.sources[0].country;
     if (c2.outlets < 2 && (light2.get(s2.topic) ?? 0) >= (LIGHT[s2.topic] ?? MOST4)) continue;
     const t2 = told(s2.headline, toldBy(s2));
-    if (had.some((x) => same4(x.t, t2, where(x.at, s2.countries)))) {
+    if (had.some((x) => same4(x.t, t2, where(x.at, s2.countries) === "far" ? "far" : ""))) {
       taken.add(c2);
       continue;
     }

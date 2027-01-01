@@ -466,6 +466,7 @@ function malayalam(raw) {
   const old = !/[ൻർൽൾൺ]/.test(raw) && (/[നരലളണ]് +,/.test(raw) || new RegExp(BROKEN.source).test(raw) || new RegExp(`(?<!\u0D33\u0D4D)\u0D33\u0D4D${END}|(?<!\u0D32\u0D4D)(?<!(?:^|\\s)\u0D28\u0D3E)\u0D32\u0D4D${END}`).test(raw));
   let t = raw.replace(BROKEN, (_, c) => CLOSED[c]).replace(SPLIT, "$1$2\u0D7C").replace(/ +,/g, ",").replace(/താഴ് +വര/g, "\u0D24\u0D3E\u0D34\u0D4D\u200C\u0D35\u0D30").replace(/തായ് +വാ/g, "\u0D24\u0D3E\u0D2F\u0D4D\u200C\u0D35\u0D3E");
   t = t.replace(new RegExp(`(?<!\u0D33\u0D4D)\u0D33\u0D4D${END}`, "g"), "\u0D7E").replace(new RegExp(`(?<!\u0D32\u0D4D)(?<!(?:^|\\s)\u0D28\u0D3E)\u0D32\u0D4D${END}`, "g"), "\u0D7D");
+  t = t.replace(/(?<=[\u0d15-\u0d39]\u0d4d?) ([\u0d15-\u0d39]\u0d4d)(?=[\s.,;:!?)”’"']|$)/g, "$1").replace(/(?<=(?:^|\s)തോൽ) (?=വി(?:യ|ക|$|[\s.,]))/g, "").replace(/(?<=(?:^|\s)(?:റ|[\u0d00-\u0d7f]{0,12}(?:വുമ|ഫോ|സീസ|മില്യ|ബില്യ|ട്രില്യ)))ണ്(?=[\s.,;:!?)”’"']|$)/g, "\u0D7A");
   if (!old) return t;
   const words = t.split(" ");
   return words.map((w, i) => {
@@ -704,6 +705,9 @@ var EASY = [
   [/(?<=\b(?:peak|hits?|arrives?|opens?|begins?|starts?|ends?|votes?|meets?|returns?|launches|due|expected|held|released|killed|died|dies|closed|closes|reopens?|resumes?|airs?|premieres?|lands?|plays?|faces?) )((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\b(?! (?:night|morning|evening|afternoon|Times|Mail|Mirror|Express|Telegraph|World))/g, "on $1"],
   // "says US working to get them out": the US is working.
   [/\b(says?|said|claims?|insists?|believes?) ((?:the )?(?:US|UK|EU|UN|NATO|[A-Z][a-z]+(?:n|l|a|e|y|o|i|t|d)?)) (working|planning|considering|preparing|looking|trying|seeking|ready|willing|prepared|open) (?=to\b|for\b)/g, "$1 $2 is $3 "],
+  // An outbreak that "surpasses 14,000 cases" has, in some languages, overcome them.
+  [/\b(?:surpasses|tops|exceeds|surges past|passes) (?=(?:US)?[$£€₹]?\d)/g, "reaches more than "],
+  [/\b(?:surpassed|topped|exceeded) (?=(?:US)?[$£€₹]?\d)/g, "reached more than "],
   // "says 'nothing imminent' on attacks on Iran"
   [/\b(says?|said) (['‘“"][^'’”"]{3,60}['’”"]) on (?=(?:[\p{L}’'-]+ ){0,2}(?:attacks?|strikes?|talks?|deals?|tariffs?|plans?)\b)/gu, "$1 $2 about "],
   // The House is a part of the parliament of the United States, and no building.
@@ -848,7 +852,7 @@ function onlyNew(dir, code, e, table2, pool) {
   });
   const left = [], gone = [];
   for (const s of own.stories) {
-    const t = told(s.headline, toldBy(s)), twin = [...big, ...left].find((x) => same(x.t, t, where(x.at, s.countries)));
+    const t = told(s.headline, toldBy(s)), twin = big.find((x) => same(x.t, t, where(x.at, s.countries))) ?? left.find((x) => same(x.t, t, where(x.at, s.countries) === "far" ? "far" : ""));
     if (twin) gone.push(`"${s.headline.slice(0, 70)}" = "${twin.name.slice(0, 70)}"`);
     else left.push({ at: s.countries, name: s.headline, t, s });
   }

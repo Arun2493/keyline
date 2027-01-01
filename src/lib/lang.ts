@@ -63,8 +63,9 @@ const known = (text: string): string | undefined => words!.ui.get(text) ?? words
 /** "San Francisco", "BBC News" and "1 January" look like names. "the archives of a museum" does not. */
 const nameLike = (t: string) => t.length < 60 && t.split(/\s+/).every((w) => /^[^a-z]/.test(w) || /^(of|the|and|de|la|le|el|al|du|da|do|von|van|in|on|for|to|at)$/.test(w) || /^(am|pm|mph|km|mm|h)[/.]?/.test(w));
 /** A text with a name or a number in it: "{#} h ago". */
-function fill(text: string): string | undefined {
+function fill(text: string, whole = false): string | undefined {
   if (text.length < 260) for (const s of words!.slots) {
+    if (whole && !/[.!?] |, /.test(s.keys)) continue;
     const m = s.re.exec(text);
     // "From {}" would also fit a whole English sentence. Half of it in another language is worse than none.
     if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || nameLike(x) || tr(x) !== x))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
@@ -82,12 +83,19 @@ function look(text: string): string | undefined {
   // "The words of somebody" in quotation marks
   const quote = /^([“"‘])([^“”]{12,})([”"’])$/.exec(text), inside = quote && look(quote[2]);
   if (inside) return `${quote![1]}${inside}${quote![3]}`;
+  // "Photo: Reuters. Opens its page." is one text with a name in it, and not two.
+  const form = fill(text, true);
+  if (form) return form;
   const list = sentences(text);
   if (list.length > 1) {
     // "Man Utd 2, Sunderland 0." is the same in every language.
     const out = list.map((x) => (LETTERS.test(x) ? look(x) ?? (nameLike(x) ? x : undefined) : x));
     if (out.every(Boolean)) return out.join(gap());
   }
+  // "Nairobi, Kenya", "Australia and the Pacific, 24 stories" and "Opinion, Kenya, 2 h ago"
+  const parts = text.split(', '), comma = w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ';
+  const bits = parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40) ? parts.map((p) => w.ui.get(p) ?? fill(p)) : [];
+  if (bits.length && bits.every(Boolean)) return bits.join(comma);
   const slot = fill(text);
   if (slot) return slot;
   // "Ukraine and Russia" and "Africa, Asia or the Middle East", when all of them are known.
@@ -101,12 +109,7 @@ function look(text: string): string | undefined {
   if (after) return `${before}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${after}`;
   const sum = /^(\D?[\d.,]+[%°]?) (.{12,})$/.exec(text), rest = sum && known(sum[2]);
   if (rest) return `${sum![1]} ${rest}`;
-  // "Nairobi, Kenya" and "Opinion, Kenya, 2 h ago"
-  const parts = text.split(', ');
-  if (parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40)) {
-    const out = parts.map((p) => w.ui.get(p) ?? fill(p));
-    if (out.some(Boolean)) return parts.map((p, i) => out[i] ?? p).join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ');
-  }
+  if (bits.some(Boolean)) return parts.map((p, i) => bits[i] ?? p).join(comma);
   return undefined;
 }
 

@@ -36,7 +36,9 @@ export function Txt({ size = 16, lh, font = 'regular', color, center, tight, asI
     fontSize: sz(size), lineHeight: sz((lh ?? Math.round(size * 1.42)) * roomFor(text)), color: color ?? c.ink,
     textAlign: center ? 'center' : left || tongue() === 'ar' ? 'right' : undefined, writingDirection: left ? 'rtl' : undefined, letterSpacing: tight && !foreign ? -size * 0.018 : undefined,
   };
-  return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} accessibilityLabel={rest.accessibilityLabel ? tr(rest.accessibilityLabel) : undefined} style={[base, style]}>{shown}</Text>;
+  // The headline of a story is the main heading. "The facts" and "Why it matters" stand one step below it, so a screen reader can jump from story to story.
+  const level = Platform.OS === 'web' && rest.accessibilityRole === 'header' ? { 'aria-level': size >= 23 ? 1 : 2 } : undefined;
+  return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} {...level} accessibilityLabel={rest.accessibilityLabel ? tr(rest.accessibilityLabel) : undefined} style={[base, style]}>{shown}</Text>;
 }
 
 /** The letters of a field to write in. Ours has no Russian, Hindi or Chinese ones, so there they come from the phone. */
