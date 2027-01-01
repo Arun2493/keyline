@@ -497,7 +497,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 10;
+const REASONS = 40, RULE = 11;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; /** The day on which it happened. */ day?: number; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }

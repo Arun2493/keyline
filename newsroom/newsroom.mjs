@@ -73552,7 +73552,7 @@ function pickHow(hows, v2, event, used, shown = "") {
   return void 0;
 }
 var REASONS = 40;
-var RULE4 = 10;
+var RULE4 = 11;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);
