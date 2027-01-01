@@ -13,7 +13,7 @@ import { MarketsCard } from '../components/Markets';
 import { ScoresCard } from '../components/Scores';
 import { Search } from '../components/Search';
 import { EditSections, Tabs } from '../components/Sections';
-import { MAX_WIDTH, Sheet } from '../components/Sheet';
+import { MAX_WIDTH, Sheet, useLow } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { StoryThumb } from '../components/StoryPicture';
 import { Safe } from '../components/Safe';
@@ -26,7 +26,7 @@ import { refresh } from '../lib/edition';
 import { finished } from '../lib/game';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
-import { homeFor, tongue } from '../lib/lang';
+import { homeFor, said, tongue } from '../lib/lang';
 import { openLand, openOwn } from '../lib/land';
 import { listen, stopListening, usePlayer } from '../lib/listen';
 import { ago, dayMonth, now, weekday } from '../lib/time';
@@ -119,6 +119,7 @@ export function Today({ visible }: { visible: boolean }) {
   useEffect(() => { if (!visible && player.on) stopListening(); }, [visible]);
 
   const done = list.filter((x) => markOf(x, read, edition?.mode) === 'read').length;
+  const low = useLow();
   const pull = useCallback(async () => { setPulling(true); await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); setPulling(false); }, []);
   const goTo = (i: number) => deck.current?.goTo(cardOf(i)), here = cards[at]?.story?.id, now1 = Math.max(0, here ? list.findIndex((x) => x.id === here) : 0);
   // How old the news is, in the longest words that fit next to the count.
@@ -163,7 +164,7 @@ export function Today({ visible }: { visible: boolean }) {
         <Shade />
         <Me />
       </View>
-      <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} news={hasNews(edition?.big, s.bellAt)} />
+      {low ? null : <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} news={hasNews(edition?.big, s.bellAt)} />}
       <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, paddingTop: 4, height: 13 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {list.map((x, i) => (
           <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: x.id === here ? c.pen : read[x.id] ? c.ink : c.tick }} />
@@ -248,7 +249,7 @@ export function StoryRow({ story, onPress, faded }: { story: Story; onPress: () 
   const { c } = useTheme();
   return (
     <>
-      <Press onPress={onPress} label={`${story.headline.replace(/\.$/, '')}. ${faded ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Press onPress={onPress} label={said(story.headline, faded ? 'Read' : 'To read')} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <StoryTag story={story} size={12.5} />

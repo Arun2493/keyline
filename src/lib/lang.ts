@@ -75,7 +75,10 @@ function look(text: string): string | undefined {
   const w = words!, whole = known(text);
   if (whole) return whole;
   // "The headline." when only "The headline" is known.
-  if (/[^.]\.$/.test(text)) { const bare = known(text.slice(0, -1)) ?? fill(text.slice(0, -1)); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
+  if (/\.$/.test(text)) { const bare = known(text.slice(0, -1)) ?? (/[^.]\.$/.test(text) ? fill(text.slice(0, -1)) : undefined); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
+  // "Trump bans money transfers from U.S", when a page cut off the stop
+  const closed = /[A-Za-z]$/.test(text) ? known(`${text}.`) : undefined;
+  if (closed) return closed.replace(/[.。।]$/, '');
   // "The words of somebody" in quotation marks
   const quote = /^([“"‘])([^“”]{12,})([”"’])$/.exec(text), inside = quote && look(quote[2]);
   if (inside) return `${quote![1]}${inside}${quote![3]}`;
@@ -119,6 +122,12 @@ export function tr(text: string): string {
     memo.set(text, out);
   }
   return out;
+}
+
+/** Parts that are read aloud one after the other, each with a stop behind it: a headline, and then "To read". */
+export function said(...parts: (string | undefined | false)[]): string {
+  const stop = words?.code === 'zh' || words?.code === 'ja' ? '。' : words && /^(hi|bn)$/.test(words.code) ? '।' : '.';
+  return parts.flatMap((p) => { const t = p ? tr(p).trim() : ''; return t ? [/[.!?।॥。！？؟…]["”’»」』)]*$/.test(t) ? t : `${t}${stop}`] : []; }).join(' ');
 }
 
 /** True when the text can be shown in the language of the reader. Names, numbers and texts in the letters of that language always can. */

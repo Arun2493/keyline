@@ -368,14 +368,16 @@ function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (
   const all = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44;
   if (!facts.length) return null;
   const of = facts.map((f) => stories.find((x) => x.id === f.storyId));
+  // Two beside each other need room. With very large letters on a small phone each of them has the whole width.
+  const pairs = all / k >= 262;
   return (
     <>
       <H>{title}</H>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 6 }}>
         {facts.map((f, i) => {
-          const s = of[i], wide = facts.length % 2 === 1 && i === 0, W = wide ? all : (all - 12) / 2;
+          const s = of[i], wide = !pairs || (facts.length % 2 === 1 && i === 0), W = wide ? all : (all - 12) / 2;
           // The headline often has these very words. Then it stands there alone, or the card says everything twice.
-          const own = new Set(tokens(s?.headline ?? '')), twice = !!s && direct && tokens(f.label).every((t) => own.has(t)), same = !!s && of.slice(0, i).some((x) => x && kindOf(x) === kindOf(s));
+          const own = new Set(tokens(s?.headline ?? '')), said = tokens(f.label), both = said.filter((t) => own.has(t)).length, twice = !!s && direct && both === said.length, near = both >= Math.min(said.length, own.size) * 0.5, same = !!s && of.slice(0, i).some((x) => x && kindOf(x) === kindOf(s));
           const size = fit(wide ? [86, 76, 68, 60, 52, 44] : [52, 46, 40, 36, 32, 28], (x) => textWidth(f.value, x * k, 'extra', true), W - 28);
           return (
             <Press key={i} onPress={() => open(f.storyId)} disabled={!s} label={`${f.value} ${f.label}`} style={{ width: W, borderRadius: 12, overflow: 'hidden', backgroundColor: MARKER[s?.topic ?? 'world'], justifyContent: 'space-between' }}>
@@ -383,7 +385,7 @@ function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (
               <View style={{ padding: 14, paddingTop: 10 }}>
                 <Txt size={size} lh={size * 1.2} font="extra" tight color="#000000" numberOfLines={1} style={{ marginVertical: -size * 0.07 }}>{f.value}</Txt>
                 <Txt size={wide ? 18 : 15.5} lh={wide ? 25 : 21} font="medium" color="#000000">{twice ? s.headline : f.label}</Txt>
-                {s && direct && !twice && !s.headline.startsWith(f.label) ? <Txt size={wide ? 14.5 : 13.5} lh={wide ? 20 : 18} color="#000000" style={{ opacity: 0.72, paddingTop: 5 }}>{s.headline}</Txt> : null}
+                {s && direct && !near && !s.headline.startsWith(f.label) ? <Txt size={wide ? 14.5 : 13.5} lh={wide ? 20 : 18} color="#000000" style={{ opacity: 0.72, paddingTop: 5 }}>{s.headline}</Txt> : null}
               </View>
             </Press>
           );

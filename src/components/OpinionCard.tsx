@@ -14,6 +14,7 @@ import { MARKER, useTheme } from '../theme';
 import type { Opinion } from '../types';
 import { Behind, hasBehind } from './Behind';
 import { Rise } from './Rise';
+import { Shrink } from './Shrink';
 import { MAX_WIDTH } from './Sheet';
 import { paler } from './StoryArt';
 import { ReadMark } from './StoryCard';
@@ -73,12 +74,12 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
     { art: shape.good, notes: 0, body: whole, least: 15.5 }, { art: 0, notes: one, body: brief, least: 15 }, { art: 0, notes: 0, body: whole, least: 15 }, { art: 0, notes: 0, body: brief, least: 13 }, { art: 0, notes: 0, body: '', least: 11.8 },
   ];
   // The drawing gives way first. On very short screens the notes below go too, so the view itself always fits.
-  let size = 11.8, shown = 0, body = '', top = 0;
+  let size = 11.8, shown = 0, body = '', top = 0, fits = false;
   for (const p of plans) {
     const rest = (s: number) => p.art + under(small(s), p.notes) + (other && !p.notes ? 38 : 0), x = fit(sizes, (s) => text(s, p.body) + rest(s), room);
     if (text(x, p.body) + rest(x) > room || x < p.least) continue;
     // What is left goes to the picture, as far as that helps it.
-    size = x; shown = p.notes; body = p.body; top = p.art ? Math.min(Math.max(p.art, shape.most), p.art + room - text(x, p.body) - rest(x)) : 0;
+    size = x; fits = true; shown = p.notes; body = p.body; top = p.art ? Math.min(Math.max(p.art, shape.most), p.art + room - text(x, p.body) - rest(x)) : 0;
     break;
   }
   const b = size, n = small(b), answer = !!other && shown > 0, below = notes.slice(0, Math.max(0, other ? shown - 1 : shown));
@@ -88,8 +89,8 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
     if (Platform.OS === 'web') setPanel(i);
     if (i) markRead(item.id);
   };
-  const view = (
-    <View style={[{ width: full, height: height - FOOT }, along()]}>
+  const inside = (
+    <>
       <View style={{ height: HEAD, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: SIDE, paddingTop: 6 }}>
         <View style={{ flex: 1 }}>
           <Txt size={fit([18, 17, 16, 15, 14, 13], (x) => textWidth(item.outlet, x * k, 'extra', true), width - 96 * k)} lh={24} font="extra" tight color={fg} numberOfLines={1}>{item.outlet}</Txt>
@@ -106,7 +107,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         <Txt size={b * 1.72} lh={b * 1.88} font="serifMedium" tight color={fg} accessibilityRole="header">{item.headline}</Txt>
         {main ? (
           <View style={{ backgroundColor: mag ? '#FFFFFF' : MARKER.world, borderRadius: 14, marginHorizontal: 6 - SIDE, paddingHorizontal: SIDE - 5, paddingTop: 10, paddingBottom: 13, marginVertical: 2 }}>
-            <Txt size={b * 0.86} lh={b * 1.36} font="extra" color="#000000">{!argues(main) ? 'In one line' : mag ? 'The big idea' : 'The argument'}</Txt>
+            <Txt size={Math.max(12, b * 0.86)} lh={Math.max(16.5, b * 1.36)} font="extra" color="#000000">{!argues(main) ? 'In one line' : mag ? 'The big idea' : 'The argument'}</Txt>
             <Txt size={b * 1.04} lh={b * 1.42} font="semi" color="#000000" asIs={item.quoted}>{say}</Txt>
           </View>
         ) : null}
@@ -138,11 +139,12 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
           {x.by ? <Press href={x.by.url} hit={12} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Icon name="external-link" size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
         </View>
       ))}
-    </View>
+    </>
   );
+  const view = <View style={[{ width: full, height: height - FOOT }, along()]}>{fits ? inside : <Shrink height={height - FOOT}>{inside}</Shrink>}</View>;
   const paid = isPaid(item.outlet), btn = { width: full < 350 ? 36 : 42, height: 46, alignItems: 'center', justifyContent: 'center' } as const, go1 = panel ? 'Next' : 'Context';
   // The word on the button is as large as the row allows, also on the narrowest phones and in languages with long words.
-  const go1Size = fit([15, 14, 13, 12, 11], (x) => textWidth(go1, x * k, 'bold'), full - 2 * SIDE - 3 * btn.width - 39 - 54);
+  const go1Size = fit([15, 14, 13, 12, 11], (x) => textWidth(go1, x * k, 'bold'), full - 2 * SIDE - 3 * btn.width - 47 - 54);
   return (
     <View style={{ height, backgroundColor: bg }}>
       {more ? (

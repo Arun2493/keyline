@@ -14,7 +14,7 @@ import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { Reel } from './src/components/Reel';
 import { Root } from './src/components/Root';
 import { Safe } from './src/components/Safe';
-import { MAX_WIDTH } from './src/components/Sheet';
+import { MAX_WIDTH, useLow } from './src/components/Sheet';
 import { Mark, Word } from './src/components/Mark';
 import { StorySheet } from './src/components/StorySheet';
 import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
@@ -73,7 +73,7 @@ function Shell() {
   const { width } = useWindowDimensions();
   const tab = useStore((s) => s.tab);
   const reel = useStore((s) => s.reel), playing = useStore((s) => !!s.playing);
-  const wide = width > MAX_WIDTH;
+  const wide = width > MAX_WIDTH, low = useLow();
 
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
@@ -111,17 +111,20 @@ function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: wide ? c.surface : c.bg, alignItems: 'center' }}>
       <StatusBar style={dark || reel ? 'light' : 'dark'} />
-      <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, backgroundColor: c.bg, overflow: 'hidden' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH + (low ? RAIL : 0), flexDirection: low ? 'row-reverse' : 'column' }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, overflow: 'hidden' }}>
         <View ref={below} role="main" style={{ flex: 1 }} aria-hidden={covered || undefined}>
           {/* Today stays alive so you come back to the same story. */}
           <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
           {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
         </View>
-        <View ref={bar} aria-hidden={covered || undefined}><TabBar /></View>
+        {low ? null : <View ref={bar} role="navigation" aria-hidden={covered || undefined}><TabBar /></View>}
         <Safe what="extra"><Game /></Safe>
         {reel ? <Safe key={reel} what="extra"><Reel kind={reel} /></Safe> : null}
         <Alert />
         <Toast />
+      </View>
+        {low ? <View ref={bar} role="navigation" aria-hidden={covered || undefined} style={{ width: RAIL }}><TabBar side /></View> : null}
       </View>
       <Safe what="extra"><StorySheet /></Safe>
       <Start />
@@ -148,19 +151,21 @@ function Start() {
   );
 }
 
-function TabBar() {
+/** How wide the list of the pages is when it stands at the side. */
+const RAIL = 86;
+function TabBar({ side }: { side?: boolean }) {
   const { c } = useTheme();
   const inset = useSafeAreaInsets();
-  const width = Math.min(useWindowDimensions().width, MAX_WIDTH), size = width < 390 ? 11.5 : 12;
+  const width = side ? RAIL * 4 : Math.min(useWindowDimensions().width, MAX_WIDTH), size = width < 390 ? 11.5 : 12;
   const { tab, set, visit } = useStore();
   // Tamil and Malayalam have a long word for editorials, so a shorter one stands below the picture.
   const named = (name: string) => (name === 'Editorials' && textWidth(name, size, 'bold') > width / 4 - 6 ? 'Opinion' : name);
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(inset.bottom - 6, 4), paddingTop: 5 }}>
+    <View accessibilityRole="tablist" style={side ? { flex: 1, backgroundColor: c.bg, borderEndWidth: 1, borderEndColor: c.line, paddingTop: inset.top, paddingBottom: inset.bottom } : { flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(inset.bottom - 6, 4), paddingTop: 5 }}>
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 48, gap: 2 }}>
+          <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: side ? undefined : 48, gap: 2 }}>
             {/* The first tab carries the logo, so the name of the app is in sight on every page. */}
             {t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={23} radius={6} /></View> : <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />}
             <Txt size={size} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{named(t.name)}</Txt>

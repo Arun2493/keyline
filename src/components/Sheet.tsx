@@ -7,6 +7,8 @@ import { useTheme } from '../theme';
 import { along, Icon, Press, Txt } from './ui';
 
 export const MAX_WIDTH = 460;
+/** A phone that lies on its side, or a very low window. Then the pages stand in a list at the side, and the news gets their room. */
+export function useLow() { const { width, height } = useWindowDimensions(); return height < 480 && width > height + 120; }
 
 /** The width inside a sheet. The scroll bar of a computer takes some of it, so the real width is measured. */
 export function useRoom(): [number, (e: LayoutChangeEvent) => void] {

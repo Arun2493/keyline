@@ -18,10 +18,12 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
   const [pull, setPull] = useState<'idle' | 'pull' | 'go'>('idle');
   const last = items.length - 1;
   // Everything that changes during a swipe lives here and never waits for React.
-  const m = useRef({ pos: 0, at: 0, step: 1, last, anim: null as Animation | null, drag: null as null | { id: number; x: number; y: number; from: number; going: boolean; track: { t: number; y: number }[] }, eatClick: 0, wheel: { sum: 0, t: 0, lock: 0 } }).current;
+  const m = useRef({ pos: 0, at: 0, step: 1, more: 0, last, anim: null as Animation | null, drag: null as null | { id: number; x: number; y: number; from: number; going: boolean; track: { t: number; y: number }[] }, eatClick: 0, wheel: { sum: 0, t: 0, lock: 0 } }).current;
   m.last = last;
 
   const place = (pos: number) => { m.pos = pos; if (strip.current) strip.current.style.transform = `translate3d(0,${-pos * m.step}px,0)`; };
+  /** Where the page may rest. On a phone that lies on its side a story is taller than the screen, so it may rest anywhere between its top and its end. */
+  const home = () => Math.max(m.at, Math.min(m.at + m.more, m.pos));
   /** Stops a running move where it is right now. */
   const hold = () => {
     if (!m.anim || !strip.current) return;
@@ -41,7 +43,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
     hold();
     const from = m.pos, left = to - from;
     place(to);
-    tell(to);
+    tell(Math.floor(to + 0.001));
     if (quiet || Math.abs(left) * m.step < 1 || !strip.current?.animate) return;
     const frames: Keyframe[] = [];
     let t = 0;
@@ -69,9 +71,12 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
     const size = () => {
       const n = Math.round(el.clientHeight);
       if (!n) return; // Hidden behind another tab.
-      m.step = n + GAP;
+      // Too low for a whole story: the story keeps a good size, and the finger moves through it.
+      const tall = n < 340 ? 460 : n;
+      m.step = tall + GAP;
+      m.more = (tall - n) / m.step;
       hold();
-      setH(n);
+      setH(tall);
       place(m.at);
     };
     size();
@@ -104,7 +109,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (!d.going) {
         // Sideways belongs to the panels of the story.
-        if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { m.drag = null; if (Math.abs(m.pos - m.at) > 0.001) settle(m.at); return; }
+        if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { m.drag = null; if (Math.abs(m.pos - home()) > 0.001) settle(home()); return; }
         if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(dx)) return;
         d.going = true;
         d.y = e.clientY;
@@ -112,7 +117,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       }
       d.track.push({ t: e.timeStamp, y: e.clientY });
       if (d.track.length > 12) d.track.shift();
-      const pos = stretch(d.from - (e.clientY - d.y) / m.step, m.last);
+      const pos = stretch(d.from - (e.clientY - d.y) / m.step, m.last + m.more);
       place(pos);
       if (onRefresh) { const far = -pos * m.step; const s = far > PULL ? 'go' : far > 8 ? 'pull' : 'idle'; setPull((p) => (p === s ? p : s)); }
     };
@@ -120,7 +125,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       const d = m.drag;
       if (!d || e.pointerId !== d.id) return;
       m.drag = null;
-      if (!d.going) { if (Math.abs(m.pos - m.at) > 0.001) settle(m.at); return; }
+      if (!d.going) { if (Math.abs(m.pos - home()) > 0.001) settle(home()); return; }
       m.eatClick = e.timeStamp;
       // Speed over the last tenth of a second. Holding still first means no speed.
       const recent = d.track.filter((p) => e.timeStamp - p.t < 100);
@@ -128,6 +133,13 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       const speed = a && b && b.t > a.t ? -((b.y - a.y) / (b.t - a.t)) * (1000 / m.step) : 0;
       if (onRefresh && -m.pos * m.step > PULL) onRefresh();
       setPull('idle');
+      if (m.more) {
+        const top = m.at, end = top + m.more, free = m.pos + speed * 0.16;
+        if (e.type === 'pointercancel' || (m.pos >= top && m.pos <= end)) settle(Math.max(top, Math.min(end, free)), speed);
+        else if (m.pos > end) settle(top < m.last && (m.pos - end > 0.1 || speed > 0.8) ? top + 1 : end, speed);
+        else settle(top > 0 && (top - m.pos > 0.1 || speed < -0.8) ? top - 1 : top, speed);
+        return;
+      }
       settle(e.type === 'pointercancel' ? m.at : landing(m.pos, d.from, m.at, speed, m.last), speed);
     };
     // Letting go after a swipe is not a tap.
@@ -141,6 +153,8 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       if (e.timeStamp < w.lock && !quiet) return;
       w.sum += e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
       if (Math.abs(w.sum) < 40) return;
+      // First to the end of this story, then to the next one.
+      if (m.more && (w.sum > 0 ? m.pos < m.at + m.more - 0.01 : m.pos > m.at + 0.01)) { settle(Math.max(m.at, Math.min(m.at + m.more, m.pos + (Math.sign(w.sum) * 120) / m.step))); w.sum = 0; w.lock = e.timeStamp + 60; return; }
       settle(Math.max(0, Math.min(m.last, m.at + Math.sign(w.sum))), Math.sign(w.sum) * 2);
       w.sum = 0;
       w.lock = e.timeStamp + 700;
@@ -151,6 +165,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
       const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key];
       if (!by) return;
       e.preventDefault();
+      if (m.more && (by > 0 ? m.pos < m.at + m.more - 0.01 : m.pos > m.at + 0.01)) { settle(Math.max(m.at, Math.min(m.at + m.more, m.pos + (by * 120) / m.step))); return; }
       settle(Math.max(0, Math.min(m.last, m.at + by)));
     };
     el.addEventListener('pointerdown', down);

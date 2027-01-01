@@ -1,7 +1,7 @@
 import * as Speech from 'expo-speech';
 import { create } from 'zustand';
 import { useStore } from '../store';
-import { tongue, tongueOf, tr } from './lang';
+import { said, tongue, tongueOf } from './lang';
 import { pureStory } from './pure';
 import type { Story } from '../types';
 import { getReady, play, silence } from './play';
@@ -57,7 +57,7 @@ export function listen(list: Story[], start: number, show: (i: number) => void) 
     const byPhone = () => {
       if (mine !== turn) return;
       const why = s.why || s.known?.why?.text;
-      const text = [`${s.headline}.`, s.summary, ...(why ? ['Why it matters.', why] : []), ...(s.next ? ['What to watch.', s.next] : [])].map(tr).join(' '), best = bestVoice(voices, code);
+      const text = said(s.headline, s.summary, why && 'Why it matters', why, s.next && 'What to watch', s.next), best = bestVoice(voices, code);
       Speech.speak(text, { language: LAND[code] ?? code, ...(best ? { voice: best } : {}), rate, onDone: done, onError: () => { if (mine === turn) usePlayer.setState({ on: false }); } });
     };
     const url = code === 'en' ? recordingOf(s, voice, i) : undefined;

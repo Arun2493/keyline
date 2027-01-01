@@ -186,7 +186,7 @@ function Scene({ slide: s, width, height, bottom, ms, still, side = 22 }: { slid
   // One day alone has the whole width for its words. Several days stand beside their dates.
   const room = width - 2 * side, steps = s.steps ?? [], tall = steps.length > 0, one = steps.length === 1, wide = one ? room : room - 86, high = (x: number) => steps.reduce((n, t) => n + lines(t.text, x * k, wide, 'medium') * x * 1.38 * k + 12, one ? 32 : 0);
   // A picture is wide and a phone is high, so the picture keeps the upper part and the words get the rest.
-  const size = fit([31, 29, 27, 25, 23, 21, 19], (x) => lines(s.text || ' ', x * k, room, 'bold', true) * x * 1.24 * k, height * (s.title ? 0.27 : 0.32));
+  const size = fit([31, 29, 27, 25, 23, 21, 19, 17, 15, 13.5], (x) => lines(s.text || ' ', x * k, room, 'bold', true) * x * 1.24 * k, height * (s.title ? 0.27 : 0.32));
   const small = fit([18, 17, 16, 15, 14, 13], high, height * (one ? 0.36 : 0.44));
   // A long headline gets smaller letters, so that it never runs over the top.
   const big = tall ? fit([33, 30, 27, 24, 22, 20, 18], (x) => lines(s.title ?? '', x * k, room, 'extra', true) * x * 1.12 * k, height * 0.27) : 40;

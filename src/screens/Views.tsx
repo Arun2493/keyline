@@ -8,9 +8,10 @@ import { DotMap, QUIET } from '../components/DotMap';
 import { Me } from '../components/Me';
 import { Safe } from '../components/Safe';
 import { OpinionCard } from '../components/OpinionCard';
-import { MAX_WIDTH, Sheet } from '../components/Sheet';
+import { MAX_WIDTH, Sheet, useLow } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
 import { Button, Icon, IconName, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
+import { said, tr } from '../lib/lang';
 import { fit, textWidth } from '../lib/fit';
 import { countryName } from '../lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
@@ -49,7 +50,7 @@ export function Views({ visible }: { visible: boolean }) {
   const [at, setAt] = useState(0);
   const [sheet, setSheet] = useState<'choose' | 'list' | null>(null);
   const deck = useRef<DeckHandle>(null);
-  const mag = part === 'magazines';
+  const mag = part === 'magazines', low = useLow();
   const facts = part === 'facts';
   const kind: ViewPart = mag ? 'magazines' : 'editorials', picks = viewPicks[kind];
   const list = useMemo(() => viewsFor(kind, picks, edition, off), [edition?.generatedAt, kind, picks, off]);
@@ -83,7 +84,7 @@ export function Views({ visible }: { visible: boolean }) {
         <Me color={fg} />
       </View>
       {facts ? <Facts /> : null}
-      {facts ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
+      {facts || low ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
         <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : c.onView }}>
           <Txt size={16} lh={21} font="bold" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1 }}>{name}</Txt>
           <Icon name="chevron-down" size={18} weight={2.6} color={fg} />
@@ -119,7 +120,7 @@ function PieceRow({ x, read, onPress }: { x: Opinion; read: boolean; onPress: ()
   const { c } = useTheme();
   return (
     <>
-      <Press onPress={onPress} label={`${x.outlet}: ${x.headline.replace(/\.$/, '')}. ${read ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Press onPress={onPress} label={said(`${x.outlet}: ${tr(x.headline)}`, read ? 'Read' : 'To read')} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TopicTag topic={x.topic} size={12.5} />
