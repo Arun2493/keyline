@@ -53,3 +53,8 @@ export function useQuiet(covered: boolean) {
   useEffect(() => { const el = box.current; if (el) el.inert = covered; }, [covered]);
   return box as never;
 }
+/** The browser says that the internet is back. */
+export function onceOnline(tell: () => void): () => void {
+  window.addEventListener('online', tell);
+  return () => window.removeEventListener('online', tell);
+}

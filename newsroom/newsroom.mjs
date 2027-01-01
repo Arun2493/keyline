@@ -9511,13 +9511,13 @@ var init_node3 = __esm({
     };
     SecureFSError = /* @__PURE__ */ (() => {
       class SecureFSError2 extends Error {
-        constructor(code, path3, more = {}) {
+        constructor(code, path3, more2 = {}) {
           path3 = path3.replace(UNPRINTABLE, "\uFFFD");
-          super(MESSAGES[code] + (more.errno ? " (" + more.errno + ")" : "") + ": " + JSON.stringify(path3) + (more.detail ? ". " + more.detail : ""));
+          super(MESSAGES[code] + (more2.errno ? " (" + more2.errno + ")" : "") + ": " + JSON.stringify(path3) + (more2.detail ? ". " + more2.detail : ""));
           this.name = "SecureFSError";
           this.code = code;
           this.path = path3;
-          this.errno = more.errno;
+          this.errno = more2.errno;
         }
       }
       return SecureFSError2;
@@ -10013,10 +10013,10 @@ async function run(program, args2, options) {
 }
 function sweep(children, list7) {
   const end2 = performance.now() + REAP_MS;
-  let more = true;
-  while (more) {
+  let more2 = true;
+  while (more2) {
     const table2 = list7();
-    more = children.map((child) => child.sweep(table2)).includes(true) && LINUX && performance.now() < end2;
+    more2 = children.map((child) => child.sweep(table2)).includes(true) && LINUX && performance.now() < end2;
   }
 }
 function readProc(pid) {
@@ -11010,16 +11010,16 @@ var init_memories = __esm({
                 cleanup();
             });
           }
-          const fresh2 = unsaved.filter((file2) => !__classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").get(JSON.stringify(file2))).sort((a, b3) => a.file < b3.file ? -1 : 1);
-          const later = fresh2.splice(MAX_FILES_IN_NOTE);
+          const fresh3 = unsaved.filter((file2) => !__classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").get(JSON.stringify(file2))).sort((a, b3) => a.file < b3.file ? -1 : 1);
+          const later = fresh3.splice(MAX_FILES_IN_NOTE);
           if (!opts2.signal?.aborted) {
             __classPrivateFieldSet(this, _SessionMemoryStores_unsaved, new Map(unsaved.map((file2) => [JSON.stringify(file2), true])), "f");
             for (const file2 of later)
               __classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").set(JSON.stringify(file2), false);
           }
-          if (fresh2.length === 0)
+          if (fresh3.length === 0)
             return void 0;
-          const lines = fresh2.map(({ file: file2, why }) => `${file2}: ${why ?? "not uploaded yet, and the upload will be tried again"}`);
+          const lines = fresh3.map(({ file: file2, why }) => `${file2}: ${why ?? "not uploaded yet, and the upload will be tried again"}`);
           if (later.length > 0)
             lines.push(`and ${later.length} more files, which the next bash results list`);
           return "[These memory files are not saved, so each one is the only copy of its current content, including anything you merged into it from files you deleted. That content is lost if the session ends first. Each line says why. Fix what you can, for example by splitting a file that is too large. A file is listed again only if it or its reason changes.\n" + lines.join("\n") + "]";
@@ -11349,12 +11349,12 @@ ${store.memoryStoreId}`;
           }
           if (baseSha !== void 0) {
             if (localSha === baseSha) {
-              const fresh2 = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_removeLocal).call(this, store, rel, baseSha);
-              if (fresh2 === void 0)
+              const fresh3 = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_removeLocal).call(this, store, rel, baseSha);
+              if (fresh3 === void 0)
                 return void 0;
-              if (fresh2 === baseSha)
+              if (fresh3 === baseSha)
                 return baseSha;
-              localSha = fresh2;
+              localSha = fresh3;
             }
             if (store.readOnly) {
               __classPrivateFieldGet(this, _SessionMemoryStores_log, "f").warn("memory deleted remotely but edited locally; keeping the file, which a read-only store cannot push", { path: rel, memory_store_id: store.memoryStoreId });
@@ -11801,8 +11801,8 @@ function bashReport(marker, status) {
 }
 async function bashOutput(opts2) {
   const { stdout, stderr, exitCode, savedOutput } = opts2;
-  const [first, second] = exitCode === 0 ? [stdout, stderr] : [stderr, stdout];
-  const whole2 = first + (stderr && "\n") + second;
+  const [first2, second] = exitCode === 0 ? [stdout, stderr] : [stderr, stdout];
+  const whole2 = first2 + (stderr && "\n") + second;
   const cut3 = opts2.cut || Buffer.byteLength(whole2) >= BASH_SAVED_OUTPUT_BYTES;
   if (!cut3 && whole2.length <= BASH_OUTPUT_LIMIT)
     return whole2.replace(/\n+$/, "");
@@ -12139,12 +12139,12 @@ function parseGlob(pattern) {
 }
 function nameRegExp(glob) {
   const escape2 = (text4) => text4.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-  const [first, ...rest] = glob.split(/\*+/).map((text4) => text4.replace(/\[([!^]?)([^\]]+)\]|./gsu, (char, not, set2) => set2 ? `[${not && "^"}${escape2(set2)}]` : char === "?" ? "." : escape2(char)));
+  const [first2, ...rest] = glob.split(/\*+/).map((text4) => text4.replace(/\[([!^]?)([^\]]+)\]|./gsu, (char, not, set2) => set2 ? `[${not && "^"}${escape2(set2)}]` : char === "?" ? "." : escape2(char)));
   const stars = rest.map((text4, i3) => i3 < rest.length - 1 ? `(?=(.*?${text4}))\\${i3 + 1}` : `.*${text4}`);
   const start2 = /^[*?[]/.test(glob) ? "^(?!\\.)" : "^";
   const flags2 = ["darwin", "win32"].includes(process.platform) ? "isu" : "su";
   try {
-    return new RegExp(start2 + first + stars.join("") + "$", flags2);
+    return new RegExp(start2 + first2 + stars.join("") + "$", flags2);
   } catch {
     throw new ToolError(GLOB_UNSUPPORTED);
   }
@@ -16028,18 +16028,18 @@ var init_resumption = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/lib/internal/auto-resume/join-responses.mjs
-async function joinMessages(turn, first, resume) {
-  let last = first;
-  turn.join(first.data);
+async function joinMessages(turn, first2, resume) {
+  let last = first2;
+  turn.join(first2.data);
   while (await turn.startResume(last.response)) {
     last = await resume();
     turn.join(last.data);
   }
-  return last === first ? first : { ...last, data: turn.message };
+  return last === first2 ? first2 : { ...last, data: turn.message };
 }
-async function* joinStreams(turn, first, resume) {
+async function* joinStreams(turn, first2, resume) {
   let part = new StreamPart(turn, void 0);
-  let streamed = first;
+  let streamed = first2;
   for (; ; ) {
     let resuming = false;
     try {
@@ -29866,8 +29866,8 @@ function malformedActions(input) {
       return `: action ${i3} must be an object with a string 'action' field`;
     names2.push(`'${quotedName(action)}'`);
   }
-  const more = names2.length > 10 ? `, and ${names2.length - 10} more` : "";
-  return `: its actions could not be run as sent (actions: ${names2.slice(0, 10).join(", ")}${more})`;
+  const more2 = names2.length > 10 ? `, and ${names2.length - 10} more` : "";
+  return `: its actions could not be run as sent (actions: ${names2.slice(0, 10).join(", ")}${more2})`;
 }
 function applyToolChange(block, available) {
   switch (block.type) {
@@ -30711,11 +30711,11 @@ var init_BetaMessageThread = __esm({
           const data = await request;
           return { ...props, data };
         };
-        const first = await send2();
-        const resumed = this._startResumedTurn(first);
+        const first2 = await send2();
+        const resumed = this._startResumedTurn(first2);
         if (!resumed)
-          return first;
-        return joinMessages(resumed, first, () => {
+          return first2;
+        return joinMessages(resumed, first2, () => {
           this._state.recordStop(turn, resumed.message);
           return send2();
         });
@@ -40992,8 +40992,8 @@ function viewTitle(title, author, loudNames = false) {
     t2 = t2.slice(0, end2.index);
     by ??= end2[1];
   }
-  const first = /^([^:]{4,40}):\s+(?=\S)/.exec(t2);
-  if (first && by && same(first[1], by)) t2 = t2.slice(first[0].length);
+  const first2 = /^([^:]{4,40}):\s+(?=\S)/.exec(t2);
+  if (first2 && by && same(first2[1], by)) t2 = t2.slice(first2[0].length);
   return wordCount(t2) >= 2 ? { title: t2.trim(), author: by } : { title: title.trim(), author };
 }
 var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web|administrator|video|magazine))$/i;
@@ -41098,11 +41098,11 @@ function explain(docs, lead, shown) {
     all4.push({ s: s2, d });
   }
   const used = [];
-  const fresh2 = (s2) => used.every((u) => !sameThing(s2, u));
+  const fresh3 = (s2) => used.every((u) => !sameThing(s2, u));
   const take = (score, least, ok = () => true) => {
     let best, top2 = least - 1e-3;
     for (const x of all4) {
-      if (!ok(x.d) || !fresh2(x.s)) continue;
+      if (!ok(x.d) || !fresh3(x.s)) continue;
       const v2 = score(x.s);
       if (v2 > top2 + (best ? 0.2 : 0)) {
         top2 = v2;
@@ -41121,14 +41121,14 @@ function explain(docs, lead, shown) {
     const f2 = said2(take((s2) => QUOTE.test(s2) || otherToll(s2, shown) || abroad(s2, here) ? 0 : numbers(s2) + rare(s2), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2));
     if (f2) facts.push(f2);
   }
-  const heard = /* @__PURE__ */ new Set([lead.outlet, why?.by, before3?.by, ...facts.map((f2) => f2.by)]), more = [];
+  const heard = /* @__PURE__ */ new Set([lead.outlet, why?.by, before3?.by, ...facts.map((f2) => f2.by)]), more2 = [];
   for (let i3 = 0; i3 < 3; i3++) {
     const x = take(() => 1, 1, (d) => !heard.has(d.outlet));
     if (!x) break;
     heard.add(x.d.outlet);
-    more.push(`${x.d.outlet}: ${x.s}`);
+    more2.push(`${x.d.outlet}: ${x.s}`);
   }
-  return { why, before: before3, facts, points: more };
+  return { why, before: before3, facts, points: more2 };
 }
 
 // src/lib/world.ts
@@ -41347,17 +41347,17 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
   };
 });
 function storyId(c2) {
-  const first = [...c2.docs].sort((a, b3) => a.published - b3.published || (a.url < b3.url ? -1 : 1))[0];
-  return hash(first.url);
+  const first2 = [...c2.docs].sort((a, b3) => a.published - b3.published || (a.url < b3.url ? -1 : 1))[0];
+  return hash(first2.url);
 }
 var MOST_VIEWS = { editorials: 60, magazines: 64 };
 var BRIEF = "The Economist";
 function mainPieces(list7, most = 18) {
   const by = /* @__PURE__ */ new Map(), part = (o) => /economist\.com\/([\w-]+)\//.exec(o.url)?.[1] ?? "";
   for (const o of [...list7].sort((a, b3) => Date.parse(b3.publishedAt) - Date.parse(a.publishedAt))) by.set(part(o), [...by.get(part(o)) ?? [], o]);
-  const first = [...(by.get("leaders") ?? []).slice(0, 5), ...(by.get("briefing") ?? []).slice(0, 2)], others = [...by].filter(([k2]) => k2 !== "leaders" && k2 !== "briefing").map(([, l]) => l);
+  const first2 = [...(by.get("leaders") ?? []).slice(0, 5), ...(by.get("briefing") ?? []).slice(0, 2)], others = [...by].filter(([k2]) => k2 !== "leaders" && k2 !== "briefing").map(([, l]) => l);
   const turns = Array.from({ length: Math.max(0, ...others.map((l) => l.length)) }, (_, n2) => others.flatMap((l) => l[n2] ?? [])).flat();
-  return [...first, ...turns].slice(0, most);
+  return [...first2, ...turns].slice(0, most);
 }
 var bareTitle = (t2) => t2.toLowerCase().replace(/[^\p{L}\d]/gu, "");
 var NO_VIEW = /^from the past pages\b|^out now\b|\b(crossword|sudoku|horoscopes?|promo codes?|coupons?|discount codes?|gift guides?|cyber monday|black friday|prime day)\b|\b\d+% off\b|^(?:(?:the |our )?\d+ )?best .{3,60} deals\b/i;
@@ -41372,8 +41372,8 @@ var opinionFrom = careful((d) => {
   if (!enough || NO_VIEW.test(d.title)) return null;
   const { title, author } = viewTitle(d.title, d.author && !/http|@/.test(d.author) && d.author.length < 60 ? d.author.replace(/,.*$/, "") : void 0, d.outlet === "Fox News");
   const summary2 = shorten(notTwice(viewText(tidyText(d.summary)), title), 60);
-  const head = new Set(tokens(title)), more = tokens(summary2).filter((t2) => !head.has(t2)).length;
-  if (more < 3 && more < tokens(summary2).length * 0.34) return null;
+  const head = new Set(tokens(title)), more2 = tokens(summary2).filter((t2) => !head.has(t2)).length;
+  if (more2 < 3 && more2 < tokens(summary2).length * 0.34) return null;
   const w = new Map(tokens(`${d.title} ${summary2}`).map((t2) => [t2, 1]));
   return {
     id: hash(d.url),
@@ -41455,14 +41455,14 @@ function landsFrom(ranked, stories, now2, older2 = [], most) {
 }
 var AT_HOME2 = 22;
 var LAND_FULL = 24;
-var grouped = (news, apart2) => apart2?.size ? [...group(news.filter((d) => !apart2.has(d.id))), ...group(news.filter((d) => apart2.has(d.id)))] : group(news);
-function moreFrom(news, e, now2, older2 = [], apart2) {
+var grouped = (news, apart3) => apart3?.size ? [...group(news.filter((d) => !apart3.has(d.id))), ...group(news.filter((d) => apart3.has(d.id)))] : group(news);
+function moreFrom(news, e, now2, older2 = [], apart3) {
   const out3 = /* @__PURE__ */ new Map();
-  for (const s2 of landsFrom(rank(grouped(news, apart2), now2), [...e.stories, ...e.lands ?? []], now2, older2, LAND_FULL)) out3.set(s2.countries[0], [...out3.get(s2.countries[0]) ?? [], s2]);
+  for (const s2 of landsFrom(rank(grouped(news, apart3), now2), [...e.stories, ...e.lands ?? []], now2, older2, LAND_FULL)) out3.set(s2.countries[0], [...out3.get(s2.countries[0]) ?? [], s2]);
   return out3;
 }
-function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = [], apart2) {
-  const ranked = rank(grouped(news, apart2), now2);
+function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = [], apart3) {
+  const ranked = rank(grouped(news, apart3), now2);
   const memo = /* @__PURE__ */ new Map();
   const story = (c2) => {
     if (!memo.has(c2)) memo.set(c2, storyFrom(c2));
@@ -41861,12 +41861,12 @@ function weekRecap(stories, now2) {
   const threads = groups2.slice(0, 5).map((g3) => {
     const lead = [...g3].sort((a, b3) => weight(b3) - weight(a))[0];
     const days = /* @__PURE__ */ new Map();
-    const more2 = (s2) => {
+    const more3 = (s2) => {
       const line2 = lineOf(s2);
       return line2.replace(/[.!?]$/, "") === s2.headline.replace(/[.!?]$/, "") ? sentences(noPlace(s2.summary))[0] ?? line2 : line2;
     };
     for (const s2 of g3) {
-      const text4 = s2 === lead ? more2(s2) : s2.headline, k2 = new Date(dayIn(text4, Date.parse(s2.toldAt ?? s2.updatedAt ?? s2.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k2}T10:30:00Z`), old = days.get(k2);
+      const text4 = s2 === lead ? more3(s2) : s2.headline, k2 = new Date(dayIn(text4, Date.parse(s2.toldAt ?? s2.updatedAt ?? s2.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k2}T10:30:00Z`), old = days.get(k2);
       if (!old || weight(s2) > weight(old.s)) days.set(k2, { s: s2, text: text4, on });
     }
     const steps = [...days.values()].sort((a, b3) => a.on - b3.on).reduce((out3, x) => {
@@ -41887,10 +41887,10 @@ function weekRecap(stories, now2) {
     };
   });
   const inThreads = new Set(threads.flatMap((t2) => t2.storyIds));
-  const more = [];
+  const more2 = [];
   for (const topic2 of ["politics", "business", "tech", "science", "health", "climate", "entertainment", "sport", "culture", "world"]) {
     const s2 = pool.filter((x) => x.topic === topic2 && !inThreads.has(x.id)).sort((a, b3) => weight(b3) - weight(a))[0];
-    if (s2) more.push({ topic: topic2, text: lineOf(s2), storyId: s2.id });
+    if (s2) more2.push({ topic: topic2, text: lineOf(s2), storyId: s2.id });
   }
   return {
     from: new Date(now2 - 6 * DAY2).toISOString(),
@@ -41899,8 +41899,8 @@ function weekRecap(stories, now2) {
     lead: "",
     keyline: "",
     threads,
-    more,
-    numbers: numbersIn([...pool].sort((a, b3) => weight(b3) - weight(a)), /* @__PURE__ */ new Set([...threads.flatMap((t2) => t2.storyIds), ...more.flatMap((m3) => m3.storyId ?? [])]))
+    more: more2,
+    numbers: numbersIn([...pool].sort((a, b3) => weight(b3) - weight(a)), /* @__PURE__ */ new Set([...threads.flatMap((t2) => t2.storyIds), ...more2.flatMap((m3) => m3.storyId ?? [])]))
   };
 }
 var MONTH = "(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)";
@@ -41942,11 +41942,11 @@ function sayingOf(text4, digits) {
 function numbersIn(stories, shown) {
   const out3 = [];
   const told = stories.filter((x) => shown.has(x.id)).map((x) => new Set(tokens(`${x.headline} ${x.summary}`)));
-  const fresh2 = (x) => {
+  const fresh3 = (x) => {
     const words2 = [...new Set(tokens(x.headline))];
     return !shown.has(x.id) && !told.some((t2) => words2.filter((w) => t2.has(w)).length >= Math.max(3, words2.length * 0.6));
   };
-  for (const s2 of stories.filter(fresh2)) {
+  for (const s2 of stories.filter(fresh3)) {
     if (out3.length === 3) break;
     const f2 = figureIn(`${s2.headline}. ${s2.summary}`, s2.headline.length);
     const again = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
@@ -42449,8 +42449,8 @@ function near(o, shelf, mine, theirs) {
 }
 function firstLines2(d) {
   const head = new Set(tokens(d.title)), list7 = sentences(tidyText(d.summary.replace(new RegExp("^By:? \\p{Lu}[\\p{L}.\u2019' -]{3,40}\\.\\s+", "u"), ""))).filter((x) => !CAPTION.test(x) && !/\b(newsdesk|staff (writer|reporter))\b/i.test(x)), text4 = shorten(list7.join(" "), 44);
-  const more = tokens(text4).filter((t2) => !head.has(t2)).length;
-  return wordCount(text4) >= 9 && more >= 5 && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text4) ? text4 : void 0;
+  const more2 = tokens(text4).filter((t2) => !head.has(t2)).length;
+  return wordCount(text4) >= 9 && more2 >= 5 && !/https?:|\b(subscribe|sign up|newsletter|click here)\b/i.test(text4) ? text4 : void 0;
 }
 var WALL = /^(the )?(economist|financial times|wall street journal|new york times|washington post|times|telegraph|bloomberg|athletic)$/i;
 var text = (x) => `${x.headline ?? x.title}. ${x.summary.slice(0, 260)}`;
@@ -43594,9 +43594,9 @@ var about = (html2, base) => {
 };
 function wordIn(html2) {
   const title = calm(/id="WOTD-rss-title"[^>]*>([\s\S]*?)<\/span>/.exec(html2)?.[1] ?? ""), body = html2.split('id="WOTD-rss-description"')[1] ?? "";
-  const first = calm((body.split(/<li\b[^>]*>/)[1] ?? "").split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
-  const meaning = first.replace(/^(?:\([^()]{2,60}\)\s*)+/, "").trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html2.split('id="WOTD-rss-title"')[1] ?? "")?.[1] ?? "").replace(/\.$/, "").toLowerCase();
-  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return void 0;
+  const first2 = calm((body.split(/<li\b[^>]*>/)[1] ?? "").split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
+  const meaning = first2.replace(/^(?:\([^()]{2,60}\)\s*)+/, "").trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html2.split('id="WOTD-rss-title"')[1] ?? "")?.[1] ?? "").replace(/\.$/, "").toLowerCase();
+  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first2}`)) return void 0;
   return { term: title, kind: KIND[kind] ?? (/^[a-z ]{3,14}$/.test(kind) ? kind : ""), meaning: /[.!?]$/.test(meaning) ? meaning : `${meaning}.`, url: `https://en.wiktionary.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}#English` };
 }
 function daysIn(html2) {
@@ -43949,11 +43949,11 @@ async function writeStories(events2, claude, state, at, log3) {
     const old = found && !claimed.has(found) ? found : void 0;
     if (old) {
       claimed.add(old);
-      const more = e.all.filter((a) => !old.articles.includes(a.id)).length;
+      const more2 = e.all.filter((a) => !old.articles.includes(a.id)).length;
       const hours = (at - old.wroteAt) / HOUR2;
       refreshBrief(old, e, state);
       result[i3] = old;
-      if (hours >= 2 && more >= Math.max(3, old.wroteFrom * 0.35) || hours >= 6 && more >= 2) todo.push({ e, i: i3, old });
+      if (hours >= 2 && more2 >= Math.max(3, old.wroteFrom * 0.35) || hours >= 6 && more2 >= 2) todo.push({ e, i: i3, old });
     } else if (!found) todo.push({ e, i: i3 });
   });
   let made = 0, updated2 = 0, dropped = 0;
@@ -48635,8 +48635,8 @@ function parseFeed(xml) {
   const rdf = doc["rdf:RDF"] ?? doc.RDF;
   const channel = doc.rss?.channel ?? rdf?.channel ?? doc.feed ?? doc.channel;
   if (!channel) throw new Error("Not a news feed");
-  const first = Array.isArray(channel) ? channel[0] : channel;
-  const raw = list2(first.item ?? rdf?.item ?? first.entry).slice(0, LONG.items);
+  const first2 = Array.isArray(channel) ? channel[0] : channel;
+  const raw = list2(first2.item ?? rdf?.item ?? first2.entry).slice(0, LONG.items);
   const items2 = [];
   for (const it of raw) {
     if (!it || typeof it !== "object") continue;
@@ -48658,7 +48658,7 @@ function parseFeed(xml) {
       categories: list2(it.category).slice(0, 8).map((c2) => plain(upTo(text3(c2) || text3(c2?.["@term"]), LONG.title)).slice(0, 100)).filter(Boolean)
     });
   }
-  return { title: plain(upTo(text3(first.title), LONG.title)).slice(0, 300), items: items2, rights: plain(upTo(text3(first.copyright) || text3(first.rights) || text3(first["dc:rights"]), LONG.title)) || void 0 };
+  return { title: plain(upTo(text3(first2.title), LONG.title)).slice(0, 300), items: items2, rights: plain(upTo(text3(first2.copyright) || text3(first2.rights) || text3(first2["dc:rights"]), LONG.title)) || void 0 };
 }
 var CP1252 = "\u20AC\x81\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\x8D\u017D\x8F\x90\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\x9D\u017E\u0178";
 function decodeBody(buf, contentType = "") {
@@ -48689,11 +48689,11 @@ var flat2 = (s2) => s2.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s
 var same3 = (a, b3) => a === b3 || Math.min(a.length, b3.length) >= 40 && (a.startsWith(b3) || b3.startsWith(a));
 var SAID = /\b(?:said|says|stated|told|announced|reported|according to|wrote|added)\b/i;
 function refrains(texts) {
-  const lists = [...new Set(texts)].map((t2) => sentences(t2)), first = /* @__PURE__ */ new Map();
+  const lists = [...new Set(texts)].map((t2) => sentences(t2)), first2 = /* @__PURE__ */ new Map();
   const later = lists.map((l) => [...new Set(l.slice(1).filter((x) => !SAID.test(x)).map(flat2))].filter((x) => x.length >= 14));
   const often = new Set(later.flatMap((l, i3) => l.filter((x) => later.filter((o, k2) => k2 !== i3 && o.some((y) => same3(x, y))).length >= 2)));
-  for (const [a] of lists) if (a && a.length < 90 && /[^.][.!]$/.test(a)) first.set(a, (first.get(a) ?? 0) + 1);
-  const starts = new Set([...first].filter(([, n2]) => n2 >= 4).map(([k2]) => k2));
+  for (const [a] of lists) if (a && a.length < 90 && /[^.][.!]$/.test(a)) first2.set(a, (first2.get(a) ?? 0) + 1);
+  const starts = new Set([...first2].filter(([, n2]) => n2 >= 4).map(([k2]) => k2));
   if (!often.size && !starts.size) return (t2) => t2;
   return (t2) => sentences(t2).filter((s2, i3) => !(i3 ? often.has(flat2(s2)) : starts.has(s2))).join(" ");
 }
@@ -48762,10 +48762,10 @@ function calm2(raw, text4 = "") {
       pairs3.add(i3 + 2);
     }
   });
-  const first = parts4.map(({ at }) => new RegExp(`(?:^["\u201C\u2018'(]*|(?:[:!?|]|(?<!\\b(?:\\p{Lu}|Jr|Sr|Dr|Mr|Mrs|Ms|St|Gen|Gov|Sen|Rep|Lt|Col|No|vs))\\.)["\u201D\u2019']?\\s*["\u201C\u2018']?|\\s[\u2013\u2014-]\\s*["\u201C\u2018']?)$`, "u").test(title.slice(0, at)));
+  const first2 = parts4.map(({ at }) => new RegExp(`(?:^["\u201C\u2018'(]*|(?:[:!?|]|(?<!\\b(?:\\p{Lu}|Jr|Sr|Dr|Mr|Mrs|Ms|St|Gen|Gov|Sen|Rep|Lt|Col|No|vs))\\.)["\u201D\u2019']?\\s*["\u201C\u2018']?|\\s[\u2013\u2014-]\\s*["\u201C\u2018']?)$`, "u").test(title.slice(0, at)));
   const quoted = (i3) => {
     const open = /\s(["“‘'])$/.exec(title.slice(0, parts4[i3].at));
-    if (!open || first[i3]) return 0;
+    if (!open || first2[i3]) return 0;
     const end2 = title.slice(parts4[i3].at).search(open[1] === "\u201C" ? /”/ : open[1] === '"' ? /"/ : new RegExp("['\u2019](?!\\p{L})", "u"));
     return end2 < 0 ? 0 : parts4[i3].at + end2;
   };
@@ -48800,8 +48800,8 @@ function calm2(raw, text4 = "") {
   parts4.forEach(({ at, w }, i3) => {
     out3 += title.slice(last, at);
     last = at + w.length;
-    if (first[i3] || !parts4[i3].cap) {
-      out3 += first[i3] && w.includes("-") && !pairs3.has(i3) ? w.split("-").map((b3, n2) => n2 && b3.length > 1 && /^(?:small|rare)$/.test(kindOf2(plain3(b3))) && !new RegExp(".\\p{Lu}", "u").test(b3) ? b3.toLowerCase() : b3).join("-") : w;
+    if (first2[i3] || !parts4[i3].cap) {
+      out3 += first2[i3] && w.includes("-") && !pairs3.has(i3) ? w.split("-").map((b3, n2) => n2 && b3.length > 1 && /^(?:small|rare)$/.test(kindOf2(plain3(b3))) && !new RegExp(".\\p{Lu}", "u").test(b3) ? b3.toLowerCase() : b3).join("-") : w;
       return;
     }
     const end2 = quoted(i3), inside = end2 ? parts4.filter((p4, n2) => n2 > i3 && p4.at < end2) : [];
@@ -48972,14 +48972,14 @@ async function read(url) {
 var MOST2 = 9;
 async function lookAt(s2, state, at, download3 = read) {
   const page3 = await download3(s2.url), fits = new RegExp(s2.links, "i"), known3 = state.looked ??= {}, items2 = [];
-  const found = /* @__PURE__ */ new Map(), add2 = (raw, more = {}) => {
+  const found = /* @__PURE__ */ new Map(), add2 = (raw, more2 = {}) => {
     let url;
     try {
       url = new URL(raw.replace(/&amp;/g, "&"), s2.url).href.replace(/[?#].*$/, "");
     } catch {
       return;
     }
-    if (webLink(url) && fits.test(url) && !found.has(url)) found.set(url, more);
+    if (webLink(url) && fits.test(url) && !found.has(url)) found.set(url, more2);
   };
   for (const m3 of page3.matchAll(/^\s*[-*] \[([^\]\n]{5,300})\]\((https?:[^)\s]+)\)((?:\n(?!\s*[-*] \[|#)[^\n]*){0,6})/gm)) add2(m3[2], { title: plain4(m3[1]), summary: plain4(/Summary:\s*([^\n]+)/i.exec(m3[3])?.[1] ?? "") });
   for (const m3 of page3.matchAll(/\bhref\s*=\s*["']([^"'\s]{8,400})["']/gi)) add2(m3[1]);
@@ -49214,10 +49214,51 @@ async function readTowns(state, at, log3, reader = readAll) {
   return { gone: state.local?.gone ?? [], files, news };
 }
 
+// newsroom/src/alike.ts
+var CUT2 = { ar: 4 };
+function roots2(text4, code) {
+  const low = text4.normalize("NFD").replace(/[\u093c\u09bc\u200c\u200d]/g, "").normalize("NFC").toLowerCase(), out3 = [];
+  if (code === "zh" || code === "ja") {
+    for (const run3 of low.match(/[\u3040-\u30ff\u3400-\u9fff]+|\d+|[a-z]+/g) ?? []) if (/^[\da-z]/.test(run3)) out3.push(run3);
+    else for (let i3 = 0; i3 + 1 < run3.length; i3++) out3.push(run3.slice(i3, i3 + 2));
+    return [...new Set(out3)];
+  }
+  for (const w of low.match(/\d+|[\p{L}\p{M}]+/gu) ?? []) {
+    if (/^\d+$/.test(w)) {
+      if (w.length > 1 && !/^20[12]\d$/.test(w)) out3.push(w);
+      continue;
+    }
+    if (w.length < 3) continue;
+    const bare4 = code === "ar" ? w.replace(/^(?:وال|بال|كال|فال|لل|ال|[وبلف](?=.{4}))/, "") : w;
+    out3.push(bare4.slice(0, CUT2[code] ?? (/[\u0900-\u0dff]/.test(w) ? 5 : 6)));
+  }
+  return [...new Set(out3)];
+}
+var first = (t2) => (/^.{20,}?(?:[.!?](?=\s|$)|[।॥。！？؟])/su.exec(t2)?.[0] ?? t2).slice(0, 260);
+var toldBy = (s2) => [s2.summary, ...s2.sources.map((x) => x.title), ...s2.points].join(" ");
+var apart = (a, b3) => a.length > 0 && b3.length > 0 && !a.some((x) => b3.includes(x));
+function comparer(code, pool) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const t2 of pool) for (const w of roots2(t2, code)) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const rare2 = (w) => Math.max(0, Math.log(Math.max(60, pool.length) / (seen.get(w) ?? 1)) - 1.3), sum = (l, up) => l.reduce((n2, w) => n2 + rare2(w) ** up, 0);
+  const told = (headline, text4) => ({ head: roots2(headline, code), all: new Set(roots2(`${headline} ${text4}`, code)), lead: roots2(`${headline} ${first(text4)}`, code) });
+  const inside = (l, t2) => sum(l.filter((w) => t2.has(w)), 1.5) / (sum(l, 1.5) || 1);
+  const marks = (a, b3) => {
+    const has3 = new Set(b3.lead), both2 = a.lead.filter((w) => has3.has(w));
+    return [sum(both2, 2) / (Math.sqrt(sum(a.lead, 2) * sum(b3.lead, 2)) || 1), Math.sqrt(inside(a.head, b3.all) * inside(b3.head, a.all)), both2.some((w) => /^\d{2,}$/.test(w))];
+  };
+  const same4 = (a, b3, far = false) => {
+    const [near4, heads, number] = marks(a, b3);
+    if (far) return heads >= 0.62;
+    return near4 >= 0.2 && heads >= 0.15 || heads >= 0.46 || near4 >= 0.12 && heads >= 0.31 || near4 >= 0.15 && heads >= 0.25 || number && heads >= 0.33;
+  };
+  return { told, marks, same: same4 };
+}
+
 // newsroom/src/own.ts
-var MOST4 = 18;
+var MOST4 = 26;
 var FITS = (code, lang) => code === "zh" ? /^zh(-Hans|-CN|-SG)?$/.test(lang) : code === "ar" ? /^(ar|arq)$/.test(lang) : lang.split("-")[0] === code;
-var NO_NEWS2 = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ|第\d+話|連載小説|宝くじ|当選番号|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
+var NO_NEWS2 = /\btarot\b|\bsignos\b|таро\b|ट्रैट|टैरो|タロット|塔罗|wife.?swap|पत्नियों की अदला|sex racket|सेक्स रैकेट|फीचर्स तक|पोर्न|\bporn|horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ|第\d+話|連載小説|宝くじ|当選番号|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
 var NO_PAGE = /[/-](?:astro\w*|zodiac\w*|horosc?k?op\w*|jyotish\w*|rash?i\w*phal\w*|rasi\w*|religio(?:n|us)|spiritual\w*|devotional|bhakt?h?i|dharma?|margazhi[\w-]*|aanmeegam|opini(?:on|ones|ao|e|oes)|editorials?|thalayangam|column(?:s|a|as|ists?|istas?)?|kolumnen?|blogs?|videos?|watch|photo-?(?:galler(?:y|ies)|story|stories|s)?|photos|galler(?:y|ies)|web-?stor(?:y|ies)|visual-?stor(?:y|ies)|shorts|reels?|podcasts?|programas?|programs|multimedia|replay[\w-]*|quiz\w*|avisos|offers?|deals|coupons?|gutscheine?|jobs?|careers?|portal-de-emprego|recipes?|food|recetas?|feuilleton|off-the-record|varieties|red-de-expertos|la-playlist[\w-]*|sponsored|advertorial|brand[\w-]*|promo\w*|partner\w*|baba-vanga[\w-]*|teaser[\w-]*|trailer[\w-]*|glimpse[\w-]*)(?=[/-]|$)|janayugo?a?m-(?:editorial|article)/i;
 var PART = [
   ["sport", /\/(?:[\w-]*sports?(?:-news)?|deportes?|esportes?|futbol[\w-]*|futebol[\w-]*|fussball|football|cricket[\w-]*|tennis|hockey|eishockey|wintersport|basquetbol|gimnasia|puro-deporte|kayikam|khel|olahraga|bola)\//i],
@@ -49236,9 +49277,25 @@ var partOf3 = (url) => {
   return PART.find(([, re2]) => re2.test(way2))?.[0];
 };
 var TAIL = /\s*(?:(?:The post|El post|L['’]article|O post|Der Beitrag)\b.{0,240}|(?:Read more|Continue reading|Leer más|Lire la suite|Leia mais|Mehr lesen|Weiterlesen|Baca (?:juga|selengkapnya)|Читать (?:далее|полностью)|और पढ़ें|पूरी खबर|আরও পড়ুন|మరింత చదవండి|மேலும் படிக்க|കൂടുതൽ വായിക്കുക|اقرأ (?:أيضا|المزيد)|続きを読む|阅读(?:更多|全文)|繼續閱讀).{0,120})\s*$/iu;
-var clean = (t2) => t2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
+var tidyEnd = (t2) => t2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
+var PLACED = [
+  /^(?:\([^()]{5,90}\)\s*)?[^()।.:]{3,44}\((?:भाषा|वार्ता|एजेंसी|एजेंसियां|आईएएनएस|एएनआई|द कन्वरसेशन|PTI|ANI|IANS)\)\s*[:–—-]?\s*/u,
+  new RegExp("^[\\p{Lu}][\\p{Lu} .,'\u2019-]{2,28}(?:\\([^()]{2,24}\\))?\\s*[.\u2013\u2014-]{1,3}\\s+(?=\\p{Lu})", "u"),
+  /^[^\s:|.]{3,20}(?:\s?\([^()]{3,24}\))?\s?[:|]\s*(?=\S.{40})/u,
+  /^(?:नई दिल्ली|नयी दिल्ली|ന്യൂ ?ഡൽഹി|ന്യൂ ?ഡല്‍ഹി|புது ?டெல்லி|புதுதில்லி|న్యూ ?ఢిల్లీ|নয়া ?দিল্লি|নতুন দিল্লি|القدس المحتلة|La Habana, Cuba|Ciudad de México)\s?[.:|–—-]{1,2}\s*/u,
+  /^[\x20-\x7e’‘–]{3,70}?:\s*(?=[₹\d\s.,]{0,12}[^\x00-\u024f\u2000-\u20cf])/u
+];
+var clean = (t2) => {
+  let out3 = tidyEnd(t2).replace(/\s*\.{3,}$/, "\u2026");
+  if (/[^\u0000-\u024f\u2000-\u206f]{3}/.test(out3)) out3 = out3.replace(/\s*\((?=[^()]*[a-z]{3})[\x20-\x7e’‘“”]{4,60}\)/g, "");
+  for (const re2 of PLACED) {
+    const rest = out3.replace(re2, "");
+    if (rest.length >= 40) out3 = rest;
+  }
+  return out3.trim();
+};
 var headOf3 = (d) => {
-  const t2 = clean(d.title).replace(/^[\x20-\x7e’‘–]{3,60}?\s?[:|]\s*(?=.*[\u0900-\u0dff])(?=.{24,})/u, ""), m3 = /^(.{12,}?)\s+[|–—-]\s+([^|–—]{2,40})$/u.exec(t2), flat4 = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu, "");
+  const t2 = tidyEnd(d.title).replace(/^[\x20-\x7e’‘–]{3,60}?\s?[:|]\s*(?=.*[\u0900-\u0dff])(?=.{24,})/u, ""), m3 = /^(.{12,}?)\s+[|–—-]\s+([^|–—]{2,40})$/u.exec(t2), flat4 = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu, "");
   const one = m3 && (flat4(d.outlet).includes(flat4(m3[2])) || flat4(m3[2]).includes(flat4(d.outlet)) || /\|/.test(t2.slice(m3[1].length, m3[1].length + 3))) ? m3[1].trim() : t2;
   return one === t2 ? t2 : one.replace(/^(.{12,}?)\s+[|｜]\s+[^|｜]{2,24}$/u, "$1");
 };
@@ -49274,9 +49331,28 @@ AF|talib\xE1n/talibanes/Kabul|talibans/Kaboul|Talib\xE3/talib\xE3s/Cabul|Taliban
 LB|Hezbol\xE1/Hezbollah/Beirut|Hezbollah/Beyrouth|Hezbollah/Beirute|Hisbollah/Beirut|Hizbullah/Beirut|\u0425\u0435\u0437\u0431\u043E\u043B\u043B/\u0411\u0435\u0439\u0440\u0443\u0442|\u771F\u4E3B\u515A/\u8D1D\u9C81\u7279|\u30D2\u30BA\u30DC\u30E9/\u30D9\u30A4\u30EB\u30FC\u30C8|\u0939\u093F\u091C\u094D\u092C\u0941\u0932\u094D\u0932\u093E\u0939/\u0939\u093F\u091C\u093C\u094D\u092C\u0941\u0932\u094D\u0932\u093E\u0939/\u092C\u0947\u0930\u0942\u0924|\u062D\u0632\u0628 \u0627\u0644\u0644\u0647/\u0628\u064A\u0631\u0648\u062A|\u09B9\u09BF\u099C\u09AC\u09C1\u09B2\u09CD\u09B2\u09BE\u09B9/\u09AC\u09C8\u09B0\u09C1\u09A4|\u0C39\u0C3F\u0C1C\u0C4D\u0C2C\u0C41\u0C32\u0C4D\u0C32\u0C3E/\u0C2C\u0C40\u0C30\u0C41\u0C1F\u0C4D|\u0BB9\u0BC6\u0BB8\u0BCD\u0BAA\u0BCA\u0BB2\u0BCD\u0BB2\u0BBE/\u0BB9\u0BBF\u0BB8\u0BCD\u0BAA\u0BC1\u0BB2\u0BCD\u0BB2\u0BBE/\u0BAA\u0BC6\u0BAF\u0BCD\u0BB0\u0BC2\u0B9F\u0BCD|\u0D39\u0D3F\u0D38\u0D4D\u0D2C\u0D41\u0D32\u0D4D\u0D32/\u0D39\u0D3F\u0D38\u0D4D\u0D2C\u0D41\u0D33\u0D4D\u0D33/\u0D2C\u0D46\u0D2F\u0D4D\u0D31\u0D42
 YE|hut\xED/hut\xEDes|Houthis/houthis|houthis|Huthi/Huthis|Houthi|\u0445\u0443\u0441\u0438\u0442|\u80E1\u585E|\u30D5\u30FC\u30B7|\u0939\u0942\u0924\u0940/\u0939\u0942\u0925\u0940|\u0627\u0644\u062D\u0648\u062B\u064A|\u09B9\u09C1\u09A5\u09BF|\u0C39\u0C4C\u0C24\u0C40|\u0BB9\u0BC2\u0BA4\u0BBF/\u0BB9\u0BB5\u0BC1\u0BA4\u0BBF|\u0D39\u0D42\u0D24\u0D3F
 KP|Kim Jong|Kim Jong|Kim Jong|Kim Jong|Kim Jong|\u041A\u0438\u043C \u0427\u0435\u043D|\u91D1\u6B63\u6069|\u91D1\u6B63\u6069|\u0915\u093F\u092E \u091C\u094B\u0902\u0917|\u0643\u064A\u0645 \u062C\u0648\u0646\u063A|\u0995\u09BF\u09AE \u099C\u0982|\u0C15\u0C3F\u0C2E\u0C4D \u0C1C\u0C4B\u0C02\u0C17\u0C4D|\u0B95\u0BBF\u0BAE\u0BCD \u0B9C\u0BBE\u0B99\u0BCD/\u0B95\u0BBF\u0BAE\u0BCD \u0B9C\u0BCB\u0B99\u0BCD|\u0D15\u0D3F\u0D02 \u0D1C\u0D4B\u0D19
+IN|Cachemira|Cachemire|Caxemira|Kaschmir|Kashmir|\u041A\u0430\u0448\u043C\u0438\u0440|\u514B\u4EC0\u7C73\u5C14|\u30AB\u30B7\u30DF\u30FC\u30EB|\u0915\u0936\u094D\u092E\u0940\u0930|\u0643\u0634\u0645\u064A\u0631|\u0995\u09BE\u09B6\u09CD\u09AE\u09C0\u09B0|\u0C15\u0C3E\u0C36\u0C4D\u0C2E\u0C40\u0C30\u0C4D/\u0C15\u0C36\u0C4D\u0C2E\u0C40\u0C30\u0C4D|\u0B95\u0BBE\u0BB7\u0BCD\u0BAE\u0BC0\u0BB0\u0BCD/\u0B95\u0BBE\u0BB7\u0BCD\u0BAE\u0BC0\u0BB0\u0BBF\u0BB2\u0BCD|\u0D15\u0D36\u0D4D\u0D2E\u0D40/\u0D15\u0D3E\u0D36\u0D4D\u0D2E\u0D40
+US|Anthropic/OpenAI/SpaceX/Elon Musk/NASA|Anthropic/OpenAI/SpaceX/Elon Musk/NASA|Anthropic/OpenAI/SpaceX/Elon Musk/NASA|Anthropic/OpenAI/SpaceX/Elon Musk/NASA|Anthropic/OpenAI/SpaceX/Elon Musk/NASA|Anthropic/OpenAI/SpaceX/\u0418\u043B\u043E\u043D \u041C\u0430\u0441\u043A/\u041D\u0410\u0421\u0410|\u9A6C\u65AF\u514B/Anthropic/OpenAI/SpaceX|\u30DE\u30B9\u30AF\u6C0F/Anthropic/OpenAI/NASA|\u090F\u0932\u0928 \u092E\u0938\u094D\u0915/\u0928\u093E\u0938\u093E/Anthropic/OpenAI|\u0645\u0627\u0633\u0643/\u0646\u0627\u0633\u0627/Anthropic/OpenAI|\u0987\u09B2\u09A8 \u09AE\u09BE\u09B8\u09CD\u0995/\u09A8\u09BE\u09B8\u09BE|\u0C0E\u0C32\u0C3E\u0C28\u0C4D \u0C2E\u0C38\u0C4D\u0C15\u0C4D/\u0C28\u0C3E\u0C38\u0C3E|\u0B8E\u0BB2\u0BBE\u0BA9\u0BCD \u0BAE\u0BB8\u0BCD\u0B95\u0BCD/\u0BA8\u0BBE\u0B9A\u0BBE|\u0D07\u0D32\u0D4B\u0D7A \u0D2E\u0D38\u0D4D\u0D15\u0D4D/\u0D28\u0D3E\u0D38
 US|Casa Blanca|Maison Blanche|Casa Branca|Wei\xDFes Haus/Wei\xDFe Haus/Wei\xDFen Haus|Gedung Putih|\u0411\u0435\u043B\u044B\u0439 \u0434\u043E\u043C/\u0411\u0435\u043B\u043E\u0433\u043E \u0434\u043E\u043C\u0430/\u0411\u0435\u043B\u043E\u043C \u0434\u043E\u043C\u0435|\u767D\u5BAB|\u30DB\u30EF\u30A4\u30C8\u30CF\u30A6\u30B9|\u0935\u094D\u0939\u093E\u0907\u091F \u0939\u093E\u0909\u0938|\u0627\u0644\u0628\u064A\u062A \u0627\u0644\u0623\u0628\u064A\u0636|\u09B9\u09CB\u09AF\u09BC\u09BE\u0987\u099F \u09B9\u09BE\u0989\u09B8|\u0C35\u0C48\u0C1F\u0C4D\u200C\u0C39\u0C4C\u0C38\u0C4D/\u0C35\u0C48\u0C1F\u0C4D \u0C39\u0C4C\u0C38\u0C4D|\u0BB5\u0BC6\u0BB3\u0BCD\u0BB3\u0BC8 \u0BAE\u0BBE\u0BB3\u0BBF\u0B95\u0BC8|\u0D35\u0D48\u0D31\u0D4D\u0D31\u0D4D \u0D39\u0D57\u0D38
 `.trim().split("\n").map((l) => l.split("|"));
 var ORDER = "es fr pt de id ru zh ja hi ar bn te ta ml".split(" ");
+var MORE = {
+  es: "CU cuban[oa]|La Habana|D\xEDaz-Canel|Ra\xFAl Castro;PA paname\xF1;CO colombian|Bogot\xE1|Medell\xEDn|FARC|de la Espriella;VE venezolan|Caracas|bol\xEDvares;AR argentin|Buenos Aires|Milei;CL chilen|Santiago de Chile;PE peruan|Lima(?!\\p{L});MX mexican|Ciudad de M\xE9xico|CDMX|Tamaulipas|Sinaloa|Jalisco|Sheinbaum;EC ecuatorian|Quito|Guayaquil|Noboa;BO bolivian|La Paz;PY paraguay;UY uruguay|Montevideo;HN hondure\xF1|Tegucigalpa;SV salvadore\xF1|Bukele;NI nicarag\xFCens|Managua;CR costarricens;GT guatemaltec;DO dominican|Santo Domingo;PR puertorrique\xF1;ES espa\xF1ol|Madrid|Barcelona|Valencia|Sevilla|Andaluc\xEDa|Catalu\xF1a|S\xE1nchez;VA papa Le\xF3n|[Ee]l [Pp]apa(?!\\p{L})|Le\xF3n XIV|pont\xEDfice|Vaticano|^Papa ;DE alem\xE1n|alemana|Berl\xEDn;FR franc\xE9s|francesa|Par\xEDs|Macron;IT italian|Roma(?!\\p{L});CN chin[oa](?!\\p{L})",
+  pt: "BR brasileir|Bras\xEDlia|Lula|S\xE3o Paulo|Rio de Janeiro|INSS|Petrobras|STF;PT portugu\xEAs|portuguesa|Lisboa|Porto(?!\\p{L})|Montenegro;AO angolan|Luanda;MZ mo\xE7ambican|Maputo;CV cabo-verdian;VA Vaticano|Le\xE3o XIV|Papa(?!\\p{L});VE Maduro|venezuelan;CU cuban[oa]|Havana|D\xEDaz-Canel;AR argentin[oa]|Milei;DE alem\xE3|Berlim;FR franc\xEAs|francesa|Paris(?!\\p{L})|Macron",
+  fr: "FR fran\xE7ais|Paris(?!\\p{L})|Macron|Marseille|Lyon|Oise|\xC9lys\xE9e;CH [Ss]uisse|Gen\xE8ve|Zurich|Lausanne|Crans-Montana|Valais;BE belge|Bruxelles;CD congolais|Kinshasa|RDC|Goma(?!\\p{L})|Tshisekedi;SN s\xE9n\xE9galais|Dakar;CI ivoirien|Abidjan;CM camerounais|Yaound\xE9|Douala;ML malien|Bamako;BF burkinab\xE8|Ouagadougou;TN tunisien|Tunis(?!\\p{L});MG malgache|Antananarivo;DZ alg\xE9rien|Alger(?!\\p{L});MA marocain|Rabat;VA Vatican|L\xE9on XIV|pape(?!\\p{L});DE allemand|Berlin;IT italien;CA canadien|Qu\xE9bec|Montr\xE9al;CU cubain|La Havane;CN chinois",
+  de: "DE deutsch|Deutsche|Berlin|Merz|Bundes(?:tag|regierung|kanzler|wehr)|Bayern|Hamburg|M\xFCnchen|K\xF6ln|A\\d{1,2}(?!\\d);AT \xF6sterreich|Wien(?!\\p{L})|\xD6VP|FP\xD6|Graz|Salzburg;CH [Ss]chweiz|Z\xFCrich|Bern(?!\\p{L})|Basel|Genf(?!\\p{L});VA Vatikan|Papst|Leo XIV;HU ungarisch|Budapest|Magyar(?!\\p{L});FR franz\xF6sisch|Paris(?!\\p{L})|Macron;CU kubanisch|Havanna;PL polnisch|Warschau;TR t\xFCrkisch|Ankara|Istanbul;IT italienisch;CN chinesisch;NL niederl\xE4ndisch|Amsterdam",
+  ru: "RU \u0420\u043E\u0441\u0441\u0438|\u0440\u043E\u0441\u0441\u0438\u0439\u0441\u043A|\u041A\u0440\u0435\u043C\u043B|\u041C\u0420\u041E\u0422|\u0413\u043E\u0441\u0434\u0443\u043C|\u0424\u0421\u0411;BY \u0411\u0435\u043B\u0430\u0440\u0443\u0441|\u0411\u0435\u043B\u043E\u0440\u0443\u0441|\u0431\u0435\u043B\u043E\u0440\u0443\u0441|\u041C\u0438\u043D\u0441\u043A|\u041B\u0443\u043A\u0430\u0448\u0435\u043D\u043A;KZ \u043A\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043D|\u0410\u0441\u0442\u0430\u043D|\u0410\u043B\u043C\u0430\u0442\u044B|\u0422\u043E\u043A\u0430\u0435\u0432;KG \u041A\u044B\u0440\u0433\u044B\u0437|\u041A\u0438\u0440\u0433\u0438\u0437|\u043A\u0438\u0440\u0433\u0438\u0437|\u0411\u0438\u0448\u043A\u0435\u043A;UA \u0443\u043A\u0440\u0430\u0438\u043D\u0441\u043A|\u041E\u0434\u0435\u0441\u0441|\u0425\u0430\u0440\u044C\u043A\u043E\u0432|\u0414\u043D\u0435\u043F\u0440(?!\\p{L});US \u0430\u043C\u0435\u0440\u0438\u043A\u0430\u043D\u0441\u043A;CN \u043A\u0438\u0442\u0430\u0439\u0441\u043A|\u0421\u0438 \u0426\u0437\u0438\u043D\u044C\u043F\u0438\u043D;IR \u0438\u0440\u0430\u043D\u0441\u043A;IL \u0438\u0437\u0440\u0430\u0438\u043B\u044C\u0441\u043A;TR \u0422\u0443\u0440\u0446\u0438|\u0442\u0443\u0440\u0435\u0446\u043A|\u0421\u0442\u0430\u043C\u0431\u0443\u043B|\u0410\u043D\u043A\u0430\u0440;DE \u043D\u0435\u043C\u0435\u0446\u043A|\u0411\u0435\u0440\u043B\u0438\u043D|\u041C\u0435\u0440\u0446;FR \u0444\u0440\u0430\u043D\u0446\u0443\u0437\u0441\u043A|\u041F\u0430\u0440\u0438\u0436|\u041C\u0430\u043A\u0440\u043E\u043D;GB \u0431\u0440\u0438\u0442\u0430\u043D\u0441\u043A;IN \u0418\u043D\u0434\u0438[\u0438\u044F\u044E\u0435\u0439](?!\\p{L})|\u0438\u043D\u0434\u0438\u0439\u0441\u043A|\u041A\u0430\u0448\u043C\u0438\u0440;CU \u041A\u0443\u0431[\u0430\u044B\u0435\u0443](?!\\p{L})|\u041A\u0443\u0431\u043E\u0439|\u043A\u0443\u0431\u0438\u043D\u0441\u043A;PL \u043F\u043E\u043B\u044C\u0441\u043A|\u041F\u043E\u043B\u044C\u0448;VA \u043F\u0430\u043F\u0430 \u0440\u0438\u043C\u0441\u043A\u0438\u0439|\u041F\u0430\u043F\u0430 \u0440\u0438\u043C\u0441\u043A\u0438\u0439;GE \u0433\u0440\u0443\u0437\u0438\u043D\u0441\u043A|\u0413\u0440\u0443\u0437\u0438[\u0438\u044F\u044E\u0435\u0439](?!\\p{L})|\u0422\u0431\u0438\u043B\u0438\u0441\u0438;AM \u0430\u0440\u043C\u044F\u043D\u0441\u043A|\u0410\u0440\u043C\u0435\u043D\u0438|\u0415\u0440\u0435\u0432\u0430\u043D;AZ \u0430\u0437\u0435\u0440\u0431\u0430\u0439\u0434\u0436\u0430\u043D\u0441\u043A|\u0411\u0430\u043A\u0443(?!\\p{L})",
+  ar: "EG \u0627\u0644\u0645\u0635\u0631\u064A|\u0627\u0644\u0642\u0627\u0647\u0631\u0629|\u0627\u0644\u0633\u064A\u0633\u064A|\u0627\u0644\u0632\u0645\u0627\u0644\u0643|\u0627\u0644\u0623\u0647\u0644\u064A \u0627\u0644\u0645\u0635\u0631\u064A;SA \u0627\u0644\u0633\u0639\u0648\u062F\u064A|\u0627\u0644\u0631\u064A\u0627\u0636|\u0645\u0643\u0629|\u0627\u0644\u062D\u0631\u0645;IQ \u0627\u0644\u0639\u0631\u0627\u0642\u064A|\u0628\u063A\u062F\u0627\u062F;MA \u0627\u0644\u0645\u063A\u0631\u0628\u064A|\u0627\u0644\u0631\u0628\u0627\u0637|\u0627\u0644\u062F\u0627\u0631 \u0627\u0644\u0628\u064A\u0636\u0627\u0621;DZ \u0627\u0644\u062C\u0632\u0627\u0626\u0631\u064A|\u062A\u0628\u0648\u0646;SD \u0627\u0644\u0633\u0648\u062F\u0627\u0646\u064A|\u0627\u0644\u062E\u0631\u0637\u0648\u0645|\u0627\u0644\u062F\u0639\u0645 \u0627\u0644\u0633\u0631\u064A\u0639|\u0627\u0644\u0641\u0627\u0634\u0631;YE \u0627\u0644\u064A\u0645\u0646\u064A|\u0635\u0646\u0639\u0627\u0621|\u0639\u062F\u0646(?!\\p{L});SY \u0627\u0644\u0633\u0648\u0631\u064A|\u062F\u0645\u0634\u0642|\u0627\u0644\u0634\u0631\u0639(?!\\p{L});AE \u0627\u0644\u0625\u0645\u0627\u0631\u0627\u062A\u064A|\u062F\u0628\u064A|\u0623\u0628\u0648\u0638\u0628\u064A|\u0623\u0628\u0648 \u0638\u0628\u064A;JO \u0627\u0644\u0623\u0631\u062F\u0646\u064A;TN \u0627\u0644\u062A\u0648\u0646\u0633\u064A|\u0642\u064A\u0633 \u0633\u0639\u064A\u062F;LY \u0627\u0644\u0644\u064A\u0628\u064A|\u0637\u0631\u0627\u0628\u0644\u0633|\u0628\u0646\u063A\u0627\u0632\u064A|\u0627\u0644\u062F\u0628\u064A\u0628\u0629;LB \u0627\u0644\u0644\u0628\u0646\u0627\u0646\u064A;PS \u0627\u0644\u0641\u0644\u0633\u0637\u064A\u0646\u064A|\u0627\u0644\u0636\u0641\u0629|\u062E\u0627\u0646 \u064A\u0648\u0646\u0633|\u0631\u0641\u062D(?!\\p{L});OM \u0627\u0644\u0639\u0645\u0627\u0646\u064A|\u0627\u0644\u0639\u064F\u0645\u0627\u0646\u064A|\u0645\u0633\u0642\u0637|\u0635\u062D\u0627\u0631;KW \u0627\u0644\u0643\u0648\u064A\u062A\u064A;QA \u0627\u0644\u0642\u0637\u0631\u064A|\u0627\u0644\u062F\u0648\u062D\u0629;BH \u0627\u0644\u0628\u062D\u0631\u064A\u0646\u064A|\u0627\u0644\u0645\u0646\u0627\u0645\u0629;FR \u0645\u0627\u0643\u0631\u0648\u0646|\u0628\u0627\u0631\u064A\u0633|\u0627\u0644\u0641\u0631\u0646\u0633\u064A|\u0641\u0631\u0646\u0633\u064A;IL \u0644\u064A\u0628\u0631\u0645\u0627\u0646|\u0627\u0644\u0643\u0646\u064A\u0633\u062A|\u0628\u0646 \u063A\u0641\u064A\u0631;US \u062A\u0643\u0633\u0627\u0633|\u0645\u064A\u062A\u0627|\u0627\u0644\u0623\u0645\u064A\u0631\u0643\u064A\u0629|\u0627\u0644\u0623\u0645\u0631\u064A\u0643\u064A\u0629|\u0627\u0644\u0628\u0646\u062A\u0627\u063A\u0648\u0646|\u0641\u064A\u0631\u062C\u064A\u0646\u064A\u0627|\u0643\u0627\u0644\u064A\u0641\u0648\u0631\u0646\u064A\u0627|\u0646\u064A\u0648\u064A\u0648\u0631\u0643;CU \u0643\u0648\u0628\u0627|\u0643\u0648\u0628\u064A;IR \u0625\u064A\u0631\u0627\u0646\u064A|\u0627\u0644\u062D\u0631\u0633 \u0627\u0644\u062B\u0648\u0631\u064A;AU \u0623\u0633\u062A\u0631\u0627\u0644\u064A;VA \u0627\u0644\u0641\u0627\u062A\u064A\u0643\u0627\u0646|\u0627\u0644\u0628\u0627\u0628\u0627 \u0644\u064A\u0648|\u0628\u0627\u0628\u0627 \u0627\u0644\u0641\u0627\u062A\u064A\u0643\u0627\u0646",
+  bn: "IN \u09A8\u09A6\u09BF\u09AF\u09BC\u09BE|\u09AA\u09B6\u09CD\u099A\u09BF\u09AE\u09AC\u0999\u09CD\u0997|\u09AE\u09CB\u09A6\u09BF|\u09AE\u09AE\u09A4\u09BE|\u09B9\u09BE\u0993\u09A1\u09BC\u09BE|\u09AE\u09C1\u09AE\u09CD\u09AC\u0987|\u09AC\u09BF\u099C\u09C7\u09AA\u09BF|\u09A4\u09C3\u09A3\u09AE\u09C2\u09B2;BD \u09AC\u09BE\u0982\u09B2\u09BE\u09A6\u09C7\u09B6|\u099A\u099F\u09CD\u099F\u0997\u09CD\u09B0\u09BE\u09AE|\u0996\u09C1\u09B2\u09A8\u09BE|\u09B8\u09BF\u09B2\u09C7\u099F|\u09B0\u09BE\u099C\u09B6\u09BE\u09B9\u09C0|\u09AE\u09C7\u09B9\u09C7\u09B0\u09AA\u09C1\u09B0|\u099C\u09BE\u09AE\u09BE\u09AF\u09BC\u09BE\u09A4|\u09AC\u09BF\u098F\u09A8\u09AA\u09BF|\u09A4\u09BE\u09B0\u09C7\u0995 \u09B0\u09B9\u09AE\u09BE\u09A8;AU \u0985\u09B8\u09CD\u099F\u09CD\u09B0\u09C7\u09B2\u09BF\u09AF\u09BC\u09BE|\u09B8\u09CD\u099F\u09BE\u09B0\u09CD\u0995",
+  hi: "IN \u092D\u093E\u0930\u0924|\u092D\u093E\u0930\u0924\u0940\u092F|\u0926\u093F\u0932\u094D\u0932\u0940|\u092E\u0941\u0902\u092C\u0908|\u092F\u0942\u092A\u0940|\u092C\u093F\u0939\u093E\u0930|\u0915\u0936\u094D\u092E\u0940\u0930;VA \u092A\u094B\u092A ",
+  ml: "IN \u0D07\u0D28\u0D4D\u0D24\u0D4D\u0D2F|\u0D15\u0D47\u0D30\u0D33|\u0D21\u0D7D\u0D39\u0D3F|\u0D15\u0D4A\u0D1A\u0D4D\u0D1A\u0D3F|\u0D24\u0D3F\u0D30\u0D41\u0D35\u0D28\u0D28\u0D4D\u0D24\u0D2A\u0D41\u0D30\u0D02|\u0D15\u0D4B\u0D34\u0D3F\u0D15\u0D4D\u0D15\u0D4B\u0D1F\u0D4D|\u0D2E\u0D41\u0D16\u0D4D\u0D2F\u0D2E\u0D28\u0D4D\u0D24\u0D4D\u0D30\u0D3F;SA \u0D2E\u0D15\u0D4D\u0D15|\u0D2E\u0D26\u0D40\u0D28|\u0D39\u0D31\u0D2E;VA \u0D2E\u0D3E\u0D7C\u0D2A\u0D3E\u0D2A\u0D4D\u0D2A|\u0D35\u0D24\u0D4D\u0D24\u0D3F\u0D15\u0D4D\u0D15\u0D3E",
+  ta: "IN \u0BAE\u0BC1\u0BAE\u0BCD\u0BAA\u0BC8|\u0B87\u0BA8\u0BCD\u0BA4\u0BBF\u0BAF|\u0BA4\u0BAE\u0BBF\u0BB4\u0B95|\u0BA4\u0BAE\u0BBF\u0BB4\u0BCD\u0BA8\u0BBE\u0B9F\u0BC1|\u0B9A\u0BC6\u0BA9\u0BCD\u0BA9\u0BC8|\u0BAE\u0BA4\u0BC1\u0BB0\u0BC8|\u0B9F\u0BC6\u0BB2\u0BCD\u0BB2\u0BBF;LK \u0B95\u0BCA\u0BB4\u0BC1\u0BAE\u0BCD\u0BAA\u0BC1|\u0BAF\u0BBE\u0BB4\u0BCD\u0BAA\u0BCD\u0BAA\u0BBE\u0BA3|\u0B85\u0BA8\u0BC1\u0BB0;AU \u0B85\u0BB5\u0BC1\u0BB8\u0BCD\u0BA4\u0BBF\u0BB0\u0BC7\u0BB2\u0BBF\u0BAF",
+  te: "IN \u0C2D\u0C3E\u0C30\u0C24\u0C4D|\u0C2D\u0C3E\u0C30\u0C24 |\u0C24\u0C46\u0C32\u0C02\u0C17\u0C3E\u0C23|\u0C39\u0C48\u0C26\u0C30\u0C3E\u0C2C\u0C3E\u0C26\u0C4D|\u0C06\u0C02\u0C27\u0C4D\u0C30|\u0C1A\u0C02\u0C26\u0C4D\u0C30\u0C2C\u0C3E\u0C2C\u0C41|\u0C30\u0C47\u0C35\u0C02\u0C24\u0C4D",
+  zh: "CN \u4E2D\u56FD|\u4E2D\u5171|\u56FD\u52A1\u9662|\u4E0A\u6D77|\u6DF1\u5733;TW \u53F0\u6E7E|\u53F0\u5317|\u6C11\u8FDB\u515A|\u8D56\u6E05\u5FB7;HK \u9999\u6E2F;SG \u65B0\u52A0\u5761;VA \u6559\u5B97|\u68B5\u8482\u5188",
+  ja: "JP \u65E5\u672C|\u6771\u4EAC|\u5927\u962A|\u9996\u76F8\u5B98\u90B8|\u81EA\u6C11\u515A;CN \u4E2D\u56FD;TW \u53F0\u6E7E;VA \u30ED\u30FC\u30DE\u6559\u7687",
+  id: "ID Jakarta|Indonesia|Prabowo|Polri|Korlantas|KPK|DPR|Bandung|Surabaya|Jawa|Sumatra|Aceh;VA Paus Leo|Vatikan"
+};
+var more = (code, iso) => (MORE[code] ?? "").split(";").filter((x) => x.startsWith(`${iso} `)).map((x) => x.slice(3)).join("|");
 var maps = /* @__PURE__ */ new Map();
 function landsNamed(text4, code) {
   let list7 = maps.get(code);
@@ -49288,15 +49364,19 @@ function landsNamed(text4, code) {
     } catch {
     }
     const safe2 = (t2) => t2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    list7 = Object.keys(COUNTRIES).flatMap((iso) => {
+    list7 = Object.keys(COUNTRIES).filter((iso) => iso !== "CX").flatMap((iso) => {
       let name = names2?.of(iso) ?? "";
       if (name === iso || name.length < 2) name = "";
-      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "") : name) : "", all4 = [own2, ALSO[code]?.[iso], ...hot(iso)].filter(Boolean).join("|");
-      return all4 ? [[iso, new RegExp(SPACELESS2.test(code) ? `(?:${all4})` : `(?<![\\p{L}\\p{M}])(?:${all4})`, "u")]] : [];
+      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "").replace(new RegExp("(?<=\\p{Script=Cyrillic}{4})[\u0430\u044F\u0439\u044C\u044B\u0438\u0435\u043E\u0443]$", "u"), "") : name) : "", edge = own2 && /^(es|pt|fr|de|id|ar)$/.test(code) ? `${own2}${code === "de" ? "s?" : ""}(?!\\p{L})` : own2, all5 = [edge, ALSO[code]?.[iso], more(code, iso), ...hot(iso)].filter(Boolean).join("|");
+      return all5 ? [[iso, new RegExp(SPACELESS2.test(code) ? `(?:${all5})` : code === "ar" ? `(?<![\\p{L}\\p{M}])[\u0648\u0641\u0628\u0644\u0643]?(?:${all5})` : `(?<![\\p{L}\\p{M}])(?:${all5})`, "u")]] : [];
     });
     maps.set(code, list7);
   }
-  return list7.map(([iso, re2]) => ({ iso, at: text4.search(re2) })).filter((x) => x.at >= 0).sort((a, b3) => a.at - b3.at).map((x) => x.iso);
+  const all4 = list7.flatMap(([iso, re2]) => {
+    const m3 = re2.exec(text4);
+    return m3 ? [{ iso, at: m3.index, end: m3.index + m3[0].length }] : [];
+  });
+  return all4.filter((x) => !all4.some((y) => y !== x && y.at <= x.at && y.end >= x.end && y.end - y.at > x.end - x.at)).sort((a, b3) => a.at - b3.at).map((x) => x.iso);
 }
 var ownLetters = (t2, code) => {
   if (!/^(zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(code)) return true;
@@ -49318,7 +49398,10 @@ var split = (t2) => parts2(t2).reduce((out3, x) => {
   return out3;
 }, []);
 function shortOwn(raw, code) {
-  const most = SPACELESS2.test(code) ? 150 : 340, list7 = split(clean(raw));
+  const wide = SPACELESS2.test(code), most = wide ? 150 : 340, list7 = split(clean(raw));
+  while (list7.length > 1 && /…$/.test(list7[list7.length - 1]) && list7.slice(0, -1).join(" ").length >= (wide ? 30 : 70)) list7.pop();
+  const stop2 = wide ? "\u3002" : /^(hi|bn)$/.test(code) ? "\u0964" : ".", end2 = list7.length - 1;
+  if (end2 >= 0 && /[\p{L}\p{M}\d)%]$/u.test(list7[end2])) list7[end2] += stop2;
   let out3 = "";
   for (const s2 of list7) {
     if (out3 && out3.length + s2.length > most) break;
@@ -49332,18 +49415,23 @@ var near3 = (a, b3) => {
   const x = new Set(tokens(a)), y = tokens(b3);
   return y.length ? y.filter((t2) => x.has(t2)).length / y.length : 1;
 };
+function fresh2(text4, headline, least) {
+  const list7 = split(text4), rest = list7.length > 1 && near3(headline, list7[0]) > 0.85 && near3(list7[0], headline) > 0.7 ? list7.slice(1).join(" ") : "";
+  return rest.length >= least ? rest : text4;
+}
+var STOCK = /publicad[oa] originalmente|apareci[óo] primero|originally (?:published|appeared)|est apparu en premier|haga clic|haz clic|clique aqui|cliquez ici|hier klicken|klik di sini|читайте также|подпис(?:ыв|ат)|(?:यहां|यहाँ) क्लिक|اضغط هنا|اقرأ أيضا|এখানে ক্লিক|ഇവിടെ ക്ലിക്ക്|இங்கே கிளிக்|ఇక్కడ క్లిక్/iu;
 function storyOf(all4, code, homes) {
   const c2 = { ...all4, docs: all4.docs.filter((d) => ownLetters(d.title, code) && ownLetters(d.summary.slice(0, 300), code)) };
   if (!c2.docs.length) return null;
   const least = SPACELESS2.test(code) ? 24 : 50, long2 = (d) => shortOwn(d.summary, code);
   const good = (d) => Math.min(long2(d).length, 260) / 260 + (d.picture ? 0.4 : 0) + (1 - d.depth) * 0.3 - (/…$/.test(long2(d)) ? 0.25 : 0) - (long2(d).length < least ? 1 : 0);
-  const docs = [...c2.docs].sort((a, b3) => good(b3) - good(a)), lead = docs[0], headline = headOf3(lead), summary2 = long2(lead);
+  const docs = [...c2.docs].sort((a, b3) => good(b3) - good(a)), lead = docs[0], headline = headOf3(lead), summary2 = fresh2(long2(lead), headline, least);
   if (summary2.length < least || near3(headline, summary2) > 0.95 || headline.length < 12) return null;
   const seen = /* @__PURE__ */ new Set(), sources = docs.filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 12);
   const points2 = [], had = [headline, summary2];
   for (const d of sources.slice(1)) {
-    const s2 = split(clean(d.summary))[0] ?? "";
-    if (points2.length > 2 || s2.length < least || s2.length > 240 || /…$/.test(s2) || had.some((x) => near3(x, s2) > 0.6)) continue;
+    const list7 = split(clean(d.summary)), s2 = (list7[0] ?? "").replace(/(?<=[\p{L}\p{M}\d)%])$/u, SPACELESS2.test(code) ? "\u3002" : /^(hi|bn)$/.test(code) ? "\u0964" : ".");
+    if (points2.length > 2 || STOCK.test(s2) || s2.length < least || s2.length > 240 || /…$/.test(s2) || had.some((x) => near3(x, s2) > 0.6)) continue;
     points2.push(`${d.outlet}: ${s2}`);
     had.push(s2);
   }
@@ -49353,9 +49441,9 @@ function storyOf(all4, code, homes) {
     if (t2) votes.set(t2, (votes.get(t2) ?? 0) + 1);
   }
   const topic2 = [...votes].sort((a, b3) => b3[1] - a[1])[0]?.[0] ?? "world", photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
-  const begin = split(summary2), first = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS2.test(code) ? 80 : 190) && summary2.startsWith(begin[0]) ? begin[0] : "";
-  const named3 = landsNamed(headline, code), far = named3.filter((iso) => !homes.includes(iso)), told = named3.length ? [] : landsNamed(summary2, code), abroad2 = told.filter((iso) => !homes.includes(iso));
-  const at = far.length ? named3.slice(0, 2) : abroad2.length > 1 && abroad2.length === told.length ? abroad2.slice(0, 2) : named3.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
+  const begin = split(summary2), first2 = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS2.test(code) ? 80 : 190) && summary2.startsWith(begin[0]) ? begin[0] : "";
+  const named3 = landsNamed(headline, code), told = named3.length ? [] : landsNamed(split(summary2)[0] ?? summary2, code), local = told.filter((iso) => homes.includes(iso));
+  const at = named3.length ? named3.slice(0, 2) : told.length ? (local.length ? local : told).slice(0, 2) : WORLDLY.test(lead.outlet) ? [] : [lead.country];
   return {
     id: hash([...docs].sort((a, b3) => a.published - b3.published)[0].url),
     topic: topic2,
@@ -49363,7 +49451,7 @@ function storyOf(all4, code, homes) {
     place: at.map(countryName).join(", "),
     headline,
     summary: summary2,
-    keyline: first,
+    keyline: first2,
     points: points2,
     why: "",
     words: [],
@@ -49388,7 +49476,7 @@ function ownNews(articles2, code, at) {
   };
   const soft = (c2) => c2.docs.filter((d) => /^(entertainment|lifestyle|culture)$/.test(partOf3(d.url) ?? d.topic ?? "")).length > c2.docs.length / 2 ? 0.6 : 1;
   const order2 = rank(group(docs), at).map((c2) => ({ c: c2, worth: c2.score * local(c2) * soft(c2) * (c2.outlets > 1 ? 1.5 : shouts(c2.docs[0].title)) })).sort((a, b3) => b3.worth - a.worth);
-  const taken = /* @__PURE__ */ new Set();
+  const taken = /* @__PURE__ */ new Set(), { told, same: same4 } = comparer(code, order2.slice(0, 3e3).map(({ c: c2 }) => `${c2.docs[0].title} ${c2.docs[0].summary.slice(0, 200)}`)), had = [];
   for (const [room2, most] of [[2, MOST4], [5, 12]]) for (const { c: c2 } of order2) {
     if (out3.length >= most) break;
     if (taken.has(c2)) continue;
@@ -49396,11 +49484,17 @@ function ownNews(articles2, code, at) {
     if (!s2) continue;
     const paper = s2.sources[0].outlet, land2 = s2.sources[0].country;
     if (c2.outlets < 2 && (light2.get(s2.topic) ?? 0) >= (LIGHT[s2.topic] ?? MOST4)) continue;
+    const t2 = told(s2.headline, toldBy(s2));
+    if (had.some((x) => same4(x.t, t2, apart(x.at, s2.countries)))) {
+      taken.add(c2);
+      continue;
+    }
     if (c2.outlets < 2 && ((papers.get(paper) ?? 0) >= room2 || homes.length > 1 && (lands.get(land2) ?? 0) >= 6)) continue;
     papers.set(paper, (papers.get(paper) ?? 0) + 1);
     lands.set(land2, (lands.get(land2) ?? 0) + 1);
     light2.set(s2.topic, (light2.get(s2.topic) ?? 0) + 1);
     taken.add(c2);
+    had.push({ t: t2, at: s2.countries });
     out3.push(s2);
   }
   return out3;
@@ -50647,8 +50741,8 @@ var uuid_default = toId;
 // node_modules/compromise/src/1-one/change/api/insert.js
 var expand = function(m3) {
   if (m3.has("@hasContraction") && typeof m3.contractions === "function") {
-    const more = m3.grow("@hasContraction");
-    more.contractions().expand();
+    const more2 = m3.grow("@hasContraction");
+    more2.contractions().expand();
   }
 };
 var addIds = function(terms) {
@@ -50777,8 +50871,8 @@ fns3.replaceWith = function(input, keep10 = {}) {
   }
   main.insertAfter(input);
   if (original.has("@hasContraction") && main.contractions) {
-    const more = main.grow("@hasContraction+");
-    more.contractions().expand();
+    const more2 = main.grow("@hasContraction+");
+    more2.contractions().expand();
   }
   main.delete(original);
   if (isOriginalPossessive) {
@@ -50930,8 +51024,8 @@ var methods4 = {
     }
     const isFull = !self2.ptrs;
     if (not.has("@hasContraction") && not.contractions) {
-      const more = not.grow("@hasContraction");
-      more.contractions().expand();
+      const more2 = not.grow("@hasContraction");
+      more2.contractions().expand();
     }
     let ptrs = self2.fullPointer;
     const nots = not.fullPointer.reverse();
@@ -51211,13 +51305,13 @@ var concat_default = {
   // add string as new match/sentence
   concat: function(input) {
     if (typeof input === "string") {
-      const more = this.fromText(input);
+      const more2 = this.fromText(input);
       if (!this.found || !this.ptrs) {
-        this.document = this.document.concat(more.document);
+        this.document = this.document.concat(more2.document);
       } else {
         const ptrs = this.fullPointer;
         const at = ptrs.at(-1)[0];
-        this.document.splice(at, 0, ...more.document);
+        this.document.splice(at, 0, ...more2.document);
       }
       return this.all().compute("index");
     }
@@ -52227,9 +52321,9 @@ var before2 = function(regs, group2, opts2) {
   const pre = [];
   const byN = indexN2(this.fullPointer);
   Object.keys(byN).forEach((k2) => {
-    const first = byN[k2].sort((a, b3) => a[1] > b3[1] ? 1 : -1)[0];
-    if (first[1] > 0) {
-      pre.push([first[0], 0, first[1]]);
+    const first2 = byN[k2].sort((a, b3) => a[1] > b3[1] ? 1 : -1)[0];
+    if (first2[1] > 0) {
+      pre.push([first2[0], 0, first2[1]]);
     }
   });
   const preWords = this.toView(pre);
@@ -52263,9 +52357,9 @@ var growLeft = function(regs, group2, opts2) {
   regs[regs.length - 1].end = true;
   const ptrs = this.fullPointer;
   this.forEach((m3, n2) => {
-    const more = m3.before(regs, group2);
-    if (more.found) {
-      const terms = more.terms();
+    const more2 = m3.before(regs, group2);
+    if (more2.found) {
+      const terms = more2.terms();
       ptrs[n2][1] -= terms.length;
       ptrs[n2][3] = terms.docs[0][0].id;
     }
@@ -52279,9 +52373,9 @@ var growRight = function(regs, group2, opts2) {
   regs[0].start = true;
   const ptrs = this.fullPointer;
   this.forEach((m3, n2) => {
-    const more = m3.after(regs, group2);
-    if (more.found) {
-      const terms = more.terms();
+    const more2 = m3.after(regs, group2);
+    if (more2.found) {
+      const terms = more2.terms();
       ptrs[n2][2] += terms.length;
       ptrs[n2][4] = null;
     }
@@ -53317,10 +53411,10 @@ var doOrBlock = function(state) {
     return 0;
   }
   if (block.greedy === true) {
-    let more = tryChoices(state, skipN);
-    while (more > 0) {
-      skipN += more;
-      more = tryChoices(state, skipN);
+    let more2 = tryChoices(state, skipN);
+    while (more2 > 0) {
+      skipN += more2;
+      more2 = tryChoices(state, skipN);
     }
   }
   return skipN;
@@ -55737,9 +55831,9 @@ var validate2 = function(node) {
 var validate_default = validate2;
 
 // node_modules/compromise/src/1-one/tag/methods/graph/input/check-cycles.js
-var checkCycles = (roots2) => {
+var checkCycles = (roots3) => {
   const states2 = /* @__PURE__ */ new Map();
-  const stack = roots2.map((node) => [node, false]);
+  const stack = roots3.map((node) => [node, false]);
   for (; stack.length > 0; ) {
     const [node, done] = stack.pop();
     if (done) {
@@ -59674,12 +59768,12 @@ var clues4 = {
   "Person|Adj": person_adj_default,
   "Unit|Noun": unit_noun_default
 };
-var copy = (obj, more) => {
+var copy = (obj, more2) => {
   const res = Object.keys(obj).reduce((h, k2) => {
     h[k2] = obj[k2] === Inf ? Pres : Plur;
     return h;
   }, {});
-  return Object.assign(res, more);
+  return Object.assign(res, more2);
 };
 clues4["Plural|Verb"] = {
   beforeWords: copy(clues4["Noun|Verb"].beforeWords, {
@@ -66308,14 +66402,14 @@ var byComma = function(doc) {
     if (m3.growRight(". .").wordCount() === 1) {
       return false;
     }
-    let more = m3.grow(".");
-    more = more.ifNo("@hasComma @hasComma");
-    more = more.ifNo("@hasComma (and|or) .");
-    more = more.ifNo("(#City && @hasComma) #Country");
-    more = more.ifNo("(#WeekDay && @hasComma) #Date");
-    more = more.ifNo("(#Date+ && @hasComma) #Value");
-    more = more.ifNo("(#Adjective && @hasComma) #Adjective");
-    return more.found;
+    let more2 = m3.grow(".");
+    more2 = more2.ifNo("@hasComma @hasComma");
+    more2 = more2.ifNo("@hasComma (and|or) .");
+    more2 = more2.ifNo("(#City && @hasComma) #Country");
+    more2 = more2.ifNo("(#WeekDay && @hasComma) #Date");
+    more2 = more2.ifNo("(#Date+ && @hasComma) #Value");
+    more2 = more2.ifNo("(#Adjective && @hasComma) #Adjective");
+    return more2.found;
   });
   return doc.splitAfter(commas);
 };
@@ -67869,9 +67963,9 @@ var decimalFraction = (num3) => {
 };
 var isPercent = (value) => value.has("#Percent") || value.after("^per cent").found;
 var replaceNumber = (value, str) => {
-  const first = value.docs[0][0];
-  if (/\.$/.test(first.pre) && /^\d/.test(first.text)) {
-    first.pre = first.pre.slice(0, -1);
+  const first2 = value.docs[0][0];
+  if (/\.$/.test(first2.pre) && /^\d/.test(first2.text)) {
+    first2.pre = first2.pre.slice(0, -1);
   }
   return value.replaceWith(str).firstTerm();
 };
@@ -68035,8 +68129,8 @@ var isValid2 = (obj) => obj && Number.isFinite(obj.numerator) && Number.isFinite
 var replaceFraction = (view, str) => {
   const [sentence, start2] = view.fullPointer[0];
   if (str.startsWith("minus ")) {
-    const first = view.docs[0][0];
-    first.pre = first.pre.replace(/-$/, "");
+    const first2 = view.docs[0][0];
+    first2.pre = first2.pre.replace(/-$/, "");
   }
   const replacement = view.fromText(str).tag("Fraction");
   const end2 = start2 + replacement.wordCount();
@@ -69013,11 +69107,11 @@ var scale = (num3, rate, inverse = false) => {
 var isNegative = (value) => /^(?:minus\b|[+\p{Currency_Symbol}\s]*-)/u.test(value.text("reduced"));
 var parse6 = (value) => {
   const amounts2 = parts3(value);
-  const first = amounts2.eq(0);
-  let num3 = parse_default5(numberOf(first)).num;
-  const negative = isNegative(first);
-  num3 = scale(Math.abs(num3), multiplier(first));
-  if (amounts2.length === 2 && isMinor(first, amounts2.eq(1))) {
+  const first2 = amounts2.eq(0);
+  let num3 = parse_default5(numberOf(first2)).num;
+  const negative = isNegative(first2);
+  num3 = scale(Math.abs(num3), multiplier(first2));
+  if (amounts2.length === 2 && isMinor(first2, amounts2.eq(1))) {
     num3 = add(num3, scale(parse_default5(numberOf(amounts2.eq(1))).num, multiplier(amounts2.eq(1))));
   }
   if (negative && num3 !== 0) {
@@ -69073,8 +69167,8 @@ var replace = (part, amount, negative = amount < 0) => {
       str = "-" + str;
     }
   }
-  const first = number.docs[0][0];
-  first.pre = first.pre.replace(/[-+]$/, "");
+  const first2 = number.docs[0][0];
+  first2.pre = first2.pre.replace(/[-+]$/, "");
   number.replaceWith(str, { tags: true });
   const delta = part.document[sentence].length - before3;
   const updated2 = part.update([[sentence, start2, end2 + delta]]);
@@ -70203,13 +70297,13 @@ var toPast2 = function(s2) {
   const inverted = question_default(s2, "past");
   if (inverted) return inverted;
   let verbs = s2.verbs();
-  const first = firstGroup(verbs);
-  if (first.has("#PastTense") && !first.has("#Auxiliary")) {
+  const first2 = firstGroup(verbs);
+  if (first2.has("#PastTense") && !first2.has("#Auxiliary")) {
     return s2;
   }
-  first.toPastTense();
+  first2.toPastTense();
   if (verbs.length > 1) {
-    verbs = verbs.slice(first.length);
+    verbs = verbs.slice(first2.length);
     verbs = verbs.filter((v2) => !v2.lookBehind("to$").found);
     verbs = verbs.if("#PresentTense");
     verbs = verbs.notIf("#Gerund");
@@ -70228,10 +70322,10 @@ var toPresent2 = function(s2) {
   const inverted = question_default(s2, "present");
   if (inverted) return inverted;
   let verbs = s2.verbs();
-  const first = firstGroup(verbs);
-  first.toPresentTense();
+  const first2 = firstGroup(verbs);
+  first2.toPresentTense();
   if (verbs.length > 1) {
-    verbs = verbs.slice(first.length);
+    verbs = verbs.slice(first2.length);
     verbs = verbs.filter((v2) => !v2.lookBehind("to$").found);
     verbs = verbs.notIf("#Gerund");
     if (verbs.found) {
@@ -70247,12 +70341,12 @@ var toFuture = function(s2) {
   const inverted = question_default(s2, "future");
   if (inverted) return inverted;
   let verbs = s2.verbs();
-  const first = firstGroup(verbs);
-  first.toFutureTense();
+  const first2 = firstGroup(verbs);
+  first2.toFutureTense();
   s2 = s2.fullSentence();
   verbs = s2.verbs();
   if (verbs.length > 1) {
-    verbs = verbs.slice(first.length);
+    verbs = verbs.slice(first2.length);
     const toChange = verbs.filter((vb3) => {
       if (vb3.lookBehind("to$").found) {
         return false;
@@ -70450,9 +70544,9 @@ var parse8 = function(m3) {
   res.lastName = m3.match("#LastName+");
   res.honorific = m3.match("#Honorific+");
   const last = res.lastName;
-  const first = res.firstName;
-  if (!first.found || !last.found) {
-    if (!first.found && !last.found && m3.has("^#Honorific .$")) {
+  const first2 = res.firstName;
+  if (!first2.found || !last.found) {
+    if (!first2.found && !last.found && m3.has("^#Honorific .$")) {
       res.lastName = m3.match(".$");
       return res;
     }
@@ -71829,11 +71923,11 @@ function mayRead(rules9, url) {
 var NAMED5 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201D", ldquo: "\u201C", ndash: "\u2013", mdash: "\u2014", hellip: "\u2026", eacute: "\xE9", egrave: "\xE8", uuml: "\xFC", ouml: "\xF6", auml: "\xE4", ccedil: "\xE7", ntilde: "\xF1", pound: "\xA3", euro: "\u20AC" };
 var plain5 = (t2) => t2.replace(/<[^<>]{0,2000}>/g, (tag) => /^<\/?(?:br|p|div|li)\b/i.test(tag) ? " " : "").replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(\w{2,8}));/gi, (all4, d, h, n2) => d || h ? String.fromCodePoint(Math.min(1114111, parseInt(d ?? h, d ? 10 : 16)) || 32) : NAMED5[String(n2).toLowerCase()] ?? all4).replace(/\s+/g, " ").trim();
 function cutOut(html2, tag) {
-  const low = html2.toLowerCase(), first = `<${tag}`, last = `</${tag}`, out3 = [];
+  const low = html2.toLowerCase(), first2 = `<${tag}`, last = `</${tag}`, out3 = [];
   let i3 = 0;
   for (; ; ) {
-    let at = low.indexOf(first, i3);
-    while (at >= 0 && /[\w-]/.test(low[at + first.length] ?? "")) at = low.indexOf(first, at + first.length);
+    let at = low.indexOf(first2, i3);
+    while (at >= 0 && /[\w-]/.test(low[at + first2.length] ?? "")) at = low.indexOf(first2, at + first2.length);
     if (at < 0) break;
     out3.push(html2.slice(i3, at));
     const end2 = low.indexOf(last, at);
@@ -71974,12 +72068,12 @@ function pickDeeper(s2, d, v2, event, others = []) {
     if (v2[i3]) vec.set(p4, v2[i3]);
   });
   const said2 = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url });
-  const take = (list7, least, more) => {
+  const take = (list7, least, more2) => {
     let best, top2 = -Infinity;
     for (const p4 of list7) {
       const x = vec.get(p4), near4 = x ? alike2(x, event) : 0;
       if (near4 < (p4.sign ? least - 0.16 : least) || near4 > 0.9 || used.some((u) => u === p4.s || sameThing(u, p4.s))) continue;
-      const n2 = near4 + more(p4) - wordCount(p4.s) * 3e-3 - Math.max(0, p4.at - 14) * 4e-3;
+      const n2 = near4 + more2(p4) - wordCount(p4.s) * 3e-3 - Math.max(0, p4.at - 14) * 4e-3;
       if (n2 > top2) {
         top2 = n2;
         best = p4;
@@ -71998,9 +72092,9 @@ function pickDeeper(s2, d, v2, event, others = []) {
   }
   return { ...why ? { why: said2(why) } : {}, ...before3 ? { context: [said2(before3)] } : {}, ...facts.length ? { facts: facts.map(said2) } : {} };
 }
-function withDeeper(known3, more) {
-  const have = [...known3?.context ?? [], ...known3?.facts ?? [], ...known3?.why ? [known3.why] : []].flatMap((x) => sentences(x.text)), fresh2 = (x) => !have.some((h) => h === x.text || sameThing(h, x.text));
-  const why = !known3?.why && more.why && fresh2(more.why) ? more.why : void 0, context3 = (known3?.context?.length ?? 0) < 2 ? (more.context ?? []).filter(fresh2) : [], facts = (known3?.facts?.length ?? 0) < 2 ? (more.facts ?? []).filter(fresh2) : [];
+function withDeeper(known3, more2) {
+  const have = [...known3?.context ?? [], ...known3?.facts ?? [], ...known3?.why ? [known3.why] : []].flatMap((x) => sentences(x.text)), fresh3 = (x) => !have.some((h) => h === x.text || sameThing(h, x.text));
+  const why = !known3?.why && more2.why && fresh3(more2.why) ? more2.why : void 0, context3 = (known3?.context?.length ?? 0) < 2 ? (more2.context ?? []).filter(fresh3) : [], facts = (known3?.facts?.length ?? 0) < 2 ? (more2.facts ?? []).filter(fresh3) : [];
   const k2 = { ...known3, ...why ? { why } : {}, ...context3.length ? { context: [...known3?.context ?? [], ...context3] } : {}, ...facts.length ? { facts: [...known3?.facts ?? [], ...facts].slice(0, 3) } : {} };
   return Object.keys(k2).length ? k2 : known3;
 }
@@ -72079,20 +72173,20 @@ async function addPoints(opinions, state, at, log3, reader = readArticles, stori
   }));
   for (const o of need) if (pages2.no.has(o.url)) known3[o.id] = { ...known3[o.id], at, rule: RULE2 };
   const work2 = opinions.filter((o) => read2.has(o.id)).map((o) => {
-    const first = pointIn(o.summary, o.headline), list7 = candidates2(read2.get(o.id), o.headline);
+    const first2 = pointIn(o.summary, o.headline), list7 = candidates2(read2.get(o.id), o.headline);
     const start2 = bare(read2.get(o.id).slice(0, 3).join(" ")), own2 = !start2.includes(bare(o.summary).slice(0, 60));
-    return { o, list: list7, first, own: own2 };
+    return { o, list: list7, first: first2, own: own2 };
   }).filter((x) => x.list.length > 3);
   const about2 = (o) => `${o.headline}. ${o.summary}`.slice(0, 500);
-  const texts = work2.flatMap(({ o, list: list7, first }) => [about2(o), cleanStart(o.takeaway ?? first), ...list7.map((c2) => c2.text)]);
+  const texts = work2.flatMap(({ o, list: list7, first: first2 }) => [about2(o), cleanStart(o.takeaway ?? first2), ...list7.map((c2) => c2.text)]);
   const by = new Map(stories.map((s2) => [s2.id, s2])), others = opinions.map((o) => ({ o, list: reportsOn(o, by) })).filter((x) => x.list.length);
   const v2 = await meanings([...texts, ...others.flatMap(({ o, list: list7 }) => [about2(o), ...list7.map((x) => x.text)])], log3);
   let i3 = 0, quoted = 0;
-  for (const { o, list: list7, first, own: own2 } of work2) {
+  for (const { o, list: list7, first: first2, own: own2 } of work2) {
     const centre = v2?.[i3], mine = v2?.[i3 + 1], theirs = v2?.slice(i3 + 2, i3 + 2 + list7.length);
     i3 += 2 + list7.length;
     if (!v2 || !centre || !mine || !theirs) continue;
-    const lead = cleanStart(o.takeaway ?? first), all4 = [...list7, { text: lead, place: 0.5, whole: claimOf(lead) }], points2 = weigh(all4, [...theirs, mine], centre);
+    const lead = cleanStart(o.takeaway ?? first2), all4 = [...list7, { text: lead, place: 0.5, whole: claimOf(lead) }], points2 = weigh(all4, [...theirs, mine], centre);
     points2[points2.length - 1] = o.takeaway ? 9 : (own2 ? 0.5 : 0.3) + (o.kind === "Magazine" ? 0.12 : 0) + claimOf(lead) * 0.17 + (alike2(mine, centre) - 0.7) * 0.2;
     const order2 = points2.map((p4, k2) => [p4, k2]).sort((a, b3) => b3[0] - a[0]), best = order2[0][1], isOwn = best === all4.length - 1;
     const means = meansOf(list7, theirs, centre, { text: all4[best].text, v: isOwn ? mine : theirs[best] }, `${o.headline} ${o.summary}`);
@@ -72111,11 +72205,11 @@ async function addPoints(opinions, state, at, log3, reader = readArticles, stori
   }
   for (const o of opinions) {
     if (o.takeaway) continue;
-    const mine = known3[o.id]?.t, first = pointIn(o.summary, o.headline);
+    const mine = known3[o.id]?.t, first2 = pointIn(o.summary, o.headline);
     if (mine) {
       o.takeaway = mine;
       o.quoted = true;
-    } else if (first) o.takeaway = cleanStart(first);
+    } else if (first2) o.takeaway = cleanStart(first2);
   }
   const from = addMeans(opinions, state, found);
   if (settings.show) for (const o of opinions) log3(`Means | ${o.outlet} | ${o.headline} | ${o.means ? `${o.means.text} (${o.means.by})` : "-"} | ${(found.get(o.id) ?? []).map((y) => `${y.near.toFixed(2)} ${y.x.text}`).slice(0, 3).join(" || ")}`);
@@ -72285,7 +72379,7 @@ async function makeWeek(state, claude, at, log3, hidden = /* @__PURE__ */ new Se
         storyIds: t2.ids.filter((id) => by.has(id))
       })).filter((t2) => t2.steps.length && t2.storyIds.length && t2.title).slice(0, 6);
       const topics = /* @__PURE__ */ new Set();
-      const more = data.more.map((m3) => ({ topic: m3.topic, text: tidy(m3.text), storyId: m3.id })).filter((m3) => by.has(m3.storyId) && fine(m3.text) && !topics.has(m3.topic) && topics.add(m3.topic)).slice(0, 6);
+      const more2 = data.more.map((m3) => ({ topic: m3.topic, text: tidy(m3.text), storyId: m3.id })).filter((m3) => by.has(m3.storyId) && fine(m3.text) && !topics.has(m3.topic) && topics.add(m3.topic)).slice(0, 6);
       const quiz = data.quiz.map((q) => ({ q: tidy(q.q), options: q.options.map(tidy), answer: q.answer, why: tidy(q.why) })).filter((q) => q.q.length > 10 && q.options.length >= 2 && q.options.length <= 4 && new Set(q.options).size === q.options.length && q.options[q.answer] && q.why && fine(`${q.q} ${q.options[q.answer]} ${q.why}`)).slice(0, 5);
       if (lead.length > 30 && fine(lead) && threads.length >= 3) {
         const recap = {
@@ -72294,7 +72388,7 @@ async function makeWeek(state, claude, at, log3, hidden = /* @__PURE__ */ new Se
           lead,
           keyline: realKeyline(lead, data.keyline),
           threads,
-          more,
+          more: more2,
           numbers: figures(data.numbers, by, source, dates),
           ...quiz.length >= 3 ? { quiz } : {}
         };
@@ -72469,11 +72563,11 @@ async function lastWinners(state, at, log3) {
     ["tennis-women", 1, (h, k2) => tennisIn(h, "WTA", k2, at), [`${y} WTA Tour`, `${y - 1} WTA Tour`]],
     ["golf-women", 1, (h, k2) => golfIn(h, "LPGA Tour", k2), [`${y} LPGA Tour`, `${y - 1} LPGA Tour`]]
   ];
-  for (const [key, first, read2, names2] of plans) {
+  for (const [key, first2, read2, names2] of plans) {
     const old = kept[key], rest = old?.list.length && at - Math.max(...old.list.map((x) => Date.parse(x.at))) > 9 * DAY8 ? 12 : 3;
     if (old && at - old.read < rest * HOUR6) continue;
     let list7 = [];
-    for (const page3 of m3 < first ? names2.slice(1) : names2) {
+    for (const page3 of m3 < first2 ? names2.slice(1) : names2) {
       try {
         list7 = read2(await pageOf(page3, key.startsWith("tennis") ? "wikitext" : "text"), +page3.slice(0, 4)).filter((x) => Date.parse(x.at) < at + DAY8);
       } catch (e) {
@@ -72681,8 +72775,8 @@ async function leagueTables(state, at, log3) {
         for (const t2 of tablesAt(html2)) {
           const r = readTable(t2.text, p4.cols, p4.least, p4.who);
           if (!r || p4.title && !p4.title.test(r.title ?? "")) continue;
-          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title ?? p4.parts?.[found.length] : void 0, near4 = updated(html2.slice(t2.end, t2.end + 1500)) ?? updated(r.title ?? "") ?? updated(html2), fresh2 = near4 && at - Date.parse(near4) < 90 * 24 * HOUR7 ? near4 : void 0;
-          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows.slice(0, p4.most ?? 36).map((x) => ({ ...x, team: p4.race ? x.team.split(/-(?=[A-Z])/)[0] : shortName(p4.sport, x.team) })), at: race?.at ?? fresh2 ?? now2.toISOString(), url: pageLink(page3) });
+          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title ?? p4.parts?.[found.length] : void 0, near4 = updated(html2.slice(t2.end, t2.end + 1500)) ?? updated(r.title ?? "") ?? updated(html2), fresh3 = near4 && at - Date.parse(near4) < 90 * 24 * HOUR7 ? near4 : void 0;
+          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows.slice(0, p4.most ?? 36).map((x) => ({ ...x, team: p4.race ? x.team.split(/-(?=[A-Z])/)[0] : shortName(p4.sport, x.team) })), at: race?.at ?? fresh3 ?? now2.toISOString(), url: pageLink(page3) });
           if (found.length >= (p4.tables ?? 1)) break;
         }
       } catch (e) {
@@ -72808,8 +72902,8 @@ var PLANS2 = [
 async function cricketResults(at, log3) {
   if (!settings.daily) return [];
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, out3 = [], none = [];
-  const first = m3 >= 9 ? y : y - 1, pages2 = [];
-  if (m3 >= 9 || m3 <= 5) pages2.push([`International cricket in ${first}\u2013${String(first + 1).slice(2)}`, (k2) => k2 >= 9 ? first : first + 1]);
+  const first2 = m3 >= 9 ? y : y - 1, pages2 = [];
+  if (m3 >= 9 || m3 <= 5) pages2.push([`International cricket in ${first2}\u2013${String(first2 + 1).slice(2)}`, (k2) => k2 >= 9 ? first2 : first2 + 1]);
   if (m3 >= 4 && m3 <= 10) pages2.push([`International cricket in ${y}`, () => y]);
   for (const [page3, year] of pages2) try {
     const l = internationals(await pageOf(page3), at, year);
@@ -72943,8 +73037,8 @@ function matchIn(line2, sport, plainOnly = false) {
       if (LOSE.test(words2)) return { a: other, b: near4.c, x: hi, y: lo, how, home: false, sure: 2 };
       if (WIN.test(words2)) return { a: near4.c, b: other, x: hi, y: lo, how, home: false, sure: 2 };
     }
-    const then = s2.slice(end2, end2 + 40), first = teams[0];
-    if (names2.length === 2 && first.end <= i3 && x !== y && /^\s(?:[\p{L}’'-]+\s){0,3}?(?:win|victory|triumph)\b/iu.test(then) && !/[.;:]\s/.test(s2.slice(first.end, i3))) return { a: first.c, b: names2.find((c2) => c2 !== first.c), x: Math.max(x, y), y: Math.min(x, y), how, home: false, sure: 2 };
+    const then = s2.slice(end2, end2 + 40), first2 = teams[0];
+    if (names2.length === 2 && first2.end <= i3 && x !== y && /^\s(?:[\p{L}’'-]+\s){0,3}?(?:win|victory|triumph)\b/iu.test(then) && !/[.;:]\s/.test(s2.slice(first2.end, i3))) return { a: first2.c, b: names2.find((c2) => c2 !== first2.c), x: Math.max(x, y), y: Math.min(x, y), how, home: false, sure: 2 };
   }
   return void 0;
 }
@@ -73077,14 +73171,14 @@ function scoresFrom(docs, at) {
 var reach = (m3, wide) => (/^Test match/.test(m3.league) ? 110 : wide) * HOUR8;
 var women = (m3) => /women/i.test(m3.league);
 var pair = (m3) => [m3.a, m3.b].sort().join("|");
-var apart = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
+var apart2 = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
 function withLists(reports2, lists) {
   const used = /* @__PURE__ */ new Set(), out3 = lists.map((o) => {
-    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < reach(o, 42)).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
+    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart2(x, o) < reach(o, 42)).sort((a, b3) => apart2(a, o) - apart2(b3, o))[0];
     if (r) used.add(r);
     return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
   });
-  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
+  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart2(o, r) < reach(o, 42)))))];
 }
 function leaguesFrom(scores, tables) {
   const loose = /* @__PURE__ */ new Set(["", "Championship", "Europe", "Playoffs", ...Object.values(LAND2)]), all4 = tables.filter((t2) => t2.sport === "football" && t2.name !== "Champions League").map((t2) => ({ name: t2.name, teams: new Set(t2.rows.map((r) => r.team)) }));
@@ -73097,8 +73191,8 @@ var KEEP = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 };
 var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf", "tennis"]);
 var worth2 = (m3, at) => (WEIGHT[m3.league.replace(/, women$/, "")] ?? 2) + Math.min(m3.n, 8) * 0.8 - (women(m3) ? 1 : 0) - (m3.sport === "cricket" && /^(Test match|T20|One-day match)/.test(m3.league) && !(FULL.has(m3.a) && FULL.has(m3.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m3.at)) / DAY10) * 1.3;
 function keepScores(state, found, at) {
-  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair(a) === pair(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart(a, b3) < 44 * HOUR8 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart(a, b3) < 5 * DAY10);
-  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
+  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair(a) === pair(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart2(a, b3) < 44 * HOUR8 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart2(a, b3) < 5 * DAY10);
+  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart2(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
   for (const m3 of state.scores ?? []) {
     const i3 = all4.findIndex((x) => same4(x, m3));
     if (i3 < 0) all4.push(m3);
@@ -73106,8 +73200,8 @@ function keepScores(state, found, at) {
   }
   const kept = [];
   for (const sport of new Set(all4.map((m3) => m3.sport))) {
-    const list7 = all4.filter((m3) => m3.sport === sport && at - Date.parse(m3.at) < (SEASONS.has(sport) ? 200 : 16) * DAY10).sort((a, b3) => Date.parse(b3.at) - Date.parse(a.at)), fresh2 = list7.filter((m3) => at - Date.parse(m3.at) < (KEEP[sport] ?? 2.2) * DAY10);
-    kept.push(...fresh2.length > 3 ? fresh2 : list7.slice(0, Math.max(fresh2.length, 6)));
+    const list7 = all4.filter((m3) => m3.sport === sport && at - Date.parse(m3.at) < (SEASONS.has(sport) ? 200 : 16) * DAY10).sort((a, b3) => Date.parse(b3.at) - Date.parse(a.at)), fresh3 = list7.filter((m3) => at - Date.parse(m3.at) < (KEEP[sport] ?? 2.2) * DAY10);
+    kept.push(...fresh3.length > 3 ? fresh3 : list7.slice(0, Math.max(fresh3.length, 6)));
   }
   state.scores = kept.slice(0, 400);
   return kept.sort((a, b3) => worth2(b3, at) - worth2(a, at)).slice(0, 180).map(elsewhere2);
@@ -73179,8 +73273,8 @@ async function tellOnce(stories, lands, log3) {
     if (all4[a].topic === "climate" && all4[b3].topic === "climate" && near4 >= 0.56 && both2.length > 2) return true;
     const name = [...who[a]].find((n2) => who[b3].has(n2) && seen.get(n2) < 4 && [all4[a], all4[b3]].some((s2) => `${s2.headline} ${s2.summary}`.includes(n2)));
     if (!name) return false;
-    const mine = new Set(tokens(name)), more = both2.filter((x) => !mine.has(x)).length;
-    return more > 2 || more > 1 && near4 >= 0.5;
+    const mine = new Set(tokens(name)), more2 = both2.filter((x) => !mine.has(x)).length;
+    return more2 > 2 || more2 > 1 && near4 >= 0.5;
   };
   for (let a = 0; a < all4.length; a++) for (let b3 = a + 1; b3 < all4.length; b3++) {
     const near4 = alike2(v2[a], v2[b3]);
@@ -73198,10 +73292,10 @@ async function tellOnce(stories, lands, log3) {
   return { stories: stories.filter((_, i3) => !gone.has(i3)), lands: lands.filter((_, i3) => !gone.has(stories.length + i3)) };
 }
 function join7(s2, other) {
-  const mine = reports.get(s2.id) ?? [], more = (reports.get(other.id) ?? []).filter((d) => !mine.some((x) => x.url === d.url)), seen = new Set(s2.sources.map((x) => x.outlet));
+  const mine = reports.get(s2.id) ?? [], more2 = (reports.get(other.id) ?? []).filter((d) => !mine.some((x) => x.url === d.url)), seen = new Set(s2.sources.map((x) => x.outlet));
   s2.sources = [...s2.sources, ...other.sources.filter((x) => !seen.has(x.outlet) && seen.add(x.outlet))].slice(0, 12);
-  if (!mine.length || !more.length) return;
-  const docs = [...mine, ...more];
+  if (!mine.length || !more2.length) return;
+  const docs = [...mine, ...more2];
   reports.set(s2.id, docs);
   s2.outlets = Math.max(s2.outlets, new Set(docs.map((d) => d.outlet)).size);
   s2.nations = Math.max(s2.nations, new Set(docs.map((d) => d.country).filter(Boolean)).size);
@@ -73210,11 +73304,11 @@ function join7(s2, other) {
 // newsroom/src/ws.ts
 var OFFICE2 = /^(?:President|Prime|Minister|Party|Government|State|Council|Parliament|Court|Church|Union|City|Police|Army|King|Queen|Prince|Princess|Pope|Chief|Governor|Mayor|Senate|Congress|Ministry|Department|Committee|Commission|Board|Bank|University|School|Federal|North|South|East|West|Northern|Southern|Eastern|Western)$/;
 var glued = (s2) => [...s2.matchAll(new RegExp("(?<=\\p{Ll}{3}) (\\p{Lu}\\p{Ll}{2,}) (?=\\p{Ll})", "gu"))].some((m3) => !OFFICE2.test(m3[1]) && new RegExp(`(?<![\\p{L}'\u2019-])${m3[1].toLowerCase()}(?![\\p{L}'\u2019-])`, "u").test(s2));
-function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
+function piecesOf(docs, more2 = /* @__PURE__ */ new Map()) {
   const seen = /* @__PURE__ */ new Set(), out3 = [];
   for (const d of docs) {
     let at = 0;
-    for (const text4 of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text4)))) {
+    for (const text4 of [d.summary, ...(more2.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text4)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, "").trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? void 0 : /matters|big picture|stake|bottom line|what it means/i.test(post) ? "why" : /catch up|flashback|context|background/i.test(post) ? "before" : /numbers|key fact/i.test(post) ? "facts" : void 0;
       const s2 = untied(post ? raw.slice(post.length) : raw), key = s2.toLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, 90);
       if (!whole(s2) || seen.has(key) || PAGE.test(s2) || glued(s2)) {
@@ -73317,8 +73411,8 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
     }
     if (x) return withRole(x);
     if (names2.has(word) || placesIn(raw).length || word.length < 2) return void 0;
-    const first = [...names2.values()].filter((y) => y.full.includes(" ") && flat3(y.full.split(" ")[0]) === word && y.roles.size && y.docs.size > 1);
-    return first.length === 1 ? withRole(first[0]) : void 0;
+    const first2 = [...names2.values()].filter((y) => y.full.includes(" ") && flat3(y.full.split(" ")[0]) === word && y.roles.size && y.docs.size > 1);
+    return first2.length === 1 ? withRole(first2[0]) : void 0;
   };
   const hit = /^(?:(At least|More than|Nearly|Almost|Up to|About|Some|Over)\s)?(\d[\d,]*|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Dozens|Hundreds|Thousands|Scores)\s(?:more\s)?(?:people\s)?(?:are\s|were\s|have been\s)?(?:arrested|detained|killed|dead|die|died|injured|hurt|wounded|missing|evacuated|rescued|feared|charged|stranded|trapped|homeless|hospitali[sz]ed|jailed|poisoned|displaced|buried|protest|march|rally|flee|gather|mourn|strike)\b/i.exec(main);
   let folk = "";
@@ -73406,8 +73500,8 @@ function dayIn3(docs, own2) {
   const told = own2 && dayIn3([own2]);
   if (told !== void 0) return told;
   for (const d of docs) {
-    const first = sentences(d.summary).slice(0, 2);
-    first.forEach((s2, i3) => {
+    const first2 = sentences(d.summary).slice(0, 2);
+    first2.forEach((s2, i3) => {
       for (const m3 of s2.matchAll(new RegExp(`\\b(${DAY11})\\b`, "g"))) {
         const near4 = s2.slice(Math.max(0, m3.index - 34), m3.index);
         if (AHEAD3.test(near4)) continue;
@@ -73568,13 +73662,13 @@ var REACTS = /\b(?:slam(?:s|med)?|condemn(?:s|ed)?|critici[sz]e[sd]?|denounce[sd
 function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone = /* @__PURE__ */ new Set()) {
   const event = v2[0], out3 = [], vec = reasons.map((_, i3) => ({ effect: v2[1 + i3 * 3], cause: v2[2 + i3 * 3], whole: v2[3 + i3 * 3] }));
   const old = older(list7), from = v2.length - old.length, paper = (o) => out3.filter((x) => x.p.outlet === o).length;
-  const fresh2 = (x) => alike2(x, event) < 0.9 && out3.every((y) => alike2(x, y.whole) < 0.7);
+  const fresh3 = (x) => alike2(x, event) < 0.9 && out3.every((y) => alike2(x, y.whole) < 0.7);
   const mishap = MISHAP.test(s2.headline);
   for (let wide = false; out3.length < 5; ) {
     const last = out3[out3.length - 1], open = wide && !last;
     let best = -1, top2 = -Infinity;
     reasons.forEach((r, i3) => {
-      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh2(vec[i3].whole) || !last && r.force > 2)) return;
+      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh3(vec[i3].whole) || !last && r.force > 2)) return;
       const weak = r.force < 2, again = alike2(vec[i3].cause, event);
       if (last && REACTS.test(r.effect)) return;
       const link2 = last ? alike2(vec[i3].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike2(vec[i3].effect, event) * 0.85 + alike2(vec[i3].whole, event) * 0.15);
@@ -73603,7 +73697,7 @@ function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone =
     let best = -1, top2 = 0.42;
     old.forEach((p4, i3) => {
       const x = v2[from + i3];
-      if (!x || gone.has(p4.s) || !fresh2(x) || out3.some((y) => y.p.s === p4.s)) return;
+      if (!x || gone.has(p4.s) || !fresh3(x) || out3.some((y) => y.p.s === p4.s)) return;
       const near4 = Math.max(alike2(x, last.cause), alike2(x, event) * 0.92) - paper(p4.outlet) * 0.05;
       if (near4 > top2) {
         top2 = near4;
@@ -73638,8 +73732,8 @@ function whatsIn(s2, docs) {
     const title = tidyTitle(d.title, d.outlet), t2 = [...new Set(tokens(title))], w = wordCount(title);
     return { title, d, points: w < 6 || w > 17 || /[?"“”:|]|\b(live|video|watch|opinion|analysis|explained?|what we know)\b/i.test(title) ? -1 : t2.reduce((x, y) => x + (n2.get(y) ?? 0), 0) / Math.sqrt(t2.length || 1) / docs.length - (t2.filter((x) => mine.has(x)).length > t2.length * 0.8 ? 0.6 : 0) - (near4(t2) < 0.3 ? 0.8 : 0) };
   }).filter((x) => x.points > 0 && !opposite(x.title, s2.headline)).sort((a, b3) => b3.points - a.points).slice(0, docs.length > 2 ? 6 : 0);
-  const first = sentences(s2.summary)[0] ?? s2.headline;
-  return [...others.map(({ title, d }) => ({ text: /[.!]$/.test(title) ? title : `${title}.`, by: d.outlet, url: d.url })), { text: wordCount(first) <= 30 ? first : `${s2.headline}.`, by: s2.sources[0]?.outlet, url: s2.sources[0]?.url }];
+  const first2 = sentences(s2.summary)[0] ?? s2.headline;
+  return [...others.map(({ title, d }) => ({ text: /[.!]$/.test(title) ? title : `${title}.`, by: d.outlet, url: d.url })), { text: wordCount(first2) <= 30 ? first2 : `${s2.headline}.`, by: s2.sources[0]?.outlet, url: s2.sources[0]?.url }];
 }
 var pickWhat = (list7, v2, event, headline) => list7.find((_, i3) => i3 === list7.length - 1 || !v2 || !event || !headline || Math.max(alike2(v2[i3], event), alike2(v2[i3], headline)) >= WHAT2);
 function pickHow(hows, v2, event, used, shown = "") {
@@ -73715,15 +73809,15 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const said1 = pickWhat(w.whats, whatV, mine?.[0], head), what = whys[0]?.s === said1.text ? { ...said1, text: `${s2.headline.replace(/[.!]$/, "")}.` } : said1, how = mine ? pickHow(w.hows, mine.slice(after2, after2 + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s2.headline}. ${s2.summary}`) : void 0;
     const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
     kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
-    const now2 = kept[s2.id], more = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
-    if (Object.keys(more).length) now2.more = more;
+    const now2 = kept[s2.id], more2 = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
+    if (Object.keys(more2).length) now2.more = more2;
     if (how) n2.how++;
     if (whys.length) n2.why++;
     n2.steps[whys.length]++;
-    if (more.why) n2.matters++;
-    if (more.context) n2.before++;
-    if (more.facts) n2.facts++;
-    if (settings.show && Object.keys(more).length) log3(`More | ${s2.headline} | MATTERS ${more.why ? `${more.why.text} (${more.why.by})` : "-"} | BEFORE ${more.context?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"} | FACTS ${more.facts?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"}`);
+    if (more2.why) n2.matters++;
+    if (more2.context) n2.before++;
+    if (more2.facts) n2.facts++;
+    if (settings.show && Object.keys(more2).length) log3(`More | ${s2.headline} | MATTERS ${more2.why ? `${more2.why.text} (${more2.why.by})` : "-"} | BEFORE ${more2.context?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"} | FACTS ${more2.facts?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"}`);
     if (settings.show && mine && !whys.length) log3(`Near | ${s2.headline} | ${w.reasons.map((r, k2) => ({ r, near: alike2(mine[1 + k2 * 3], mine[0]) * 0.85 + alike2(mine[3 + k2 * 3], mine[0]) * 0.15, again: alike2(mine[2 + k2 * 3], mine[0]) })).sort((a, b3) => b3.near - a.near).slice(0, 3).map(({ r, near: near4, again }) => `${near4.toFixed(2)} ${again.toFixed(2)} ${r.force} ${r.s}`).join(" || ")}`);
     if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when2} | WHERE ${where ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
   }
@@ -73834,7 +73928,7 @@ async function work(state, at, started) {
   const claude = new Claude(state, at);
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = (l) => l.filter((a) => a.lang === "en");
-  let edition, apart2;
+  let edition, apart3;
   if (claude.client) {
     const events2 = await findEvents(reading.news, claude, state, at, log2);
     const news = await pickEvents(events2, claude, at, log2);
@@ -73857,13 +73951,13 @@ async function work(state, at, started) {
     log2(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     log2("No ANTHROPIC_API_KEY, so stories use the outlets\u2019 own words");
-    const make = (apart3) => {
+    const make = (apart4) => {
       reports.clear();
-      return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart3);
+      return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart4);
     };
     edition = { ...make(), counts };
-    apart2 = await strangers([...edition.stories, ...edition.lands ?? []], log2);
-    if (apart2.size) edition = { ...make(apart2), counts };
+    apart3 = await strangers([...edition.stories, ...edition.lands ?? []], log2);
+    if (apart3.size) edition = { ...make(apart3), counts };
     Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log2));
     log2(`Stories that got their old name back: ${keepNames([...edition.stories, ...edition.lands ?? []], state, at)}`);
     edition.stories = edition.stories.filter((s2) => !gone.has(s2.id));
@@ -73898,7 +73992,7 @@ async function work(state, at, started) {
   if (earth?.length) edition.earth = earth;
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
-  const lands = moreFrom(english(reading.news), edition, at, reading.older, apart2);
+  const lands = moreFrom(english(reading.news), edition, at, reading.older, apart3);
   const taken = new Set([...edition.stories, ...edition.lands ?? []].map((s2) => s2.id));
   keepNames([...lands.values()].flat(), state, at, taken);
   log2(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
@@ -73943,8 +74037,8 @@ function everyCountry(lands, stories, state, at, gone, log3) {
     kept++;
   }
   for (const s2 of [...stories, ...out3].reverse()) if (!isSoft(s2.topic) && s2.countries[0] && !gone.has(s2.id)) last[s2.countries[0]] = s2;
-  const all4 = Object.keys(COUNTRIES).filter(isCountry), none = all4.filter((iso) => !has3.has(iso)), more = [...has3].filter((iso) => !isCountry(iso));
-  log3(`Countries with a story of their own: ${all4.length - none.length} of ${all4.length}, and ${more.length} other places. ${out3.length} of these stories stand beside the main ones, ${kept} are from before, ${out3.filter(late).length} are older than five days`);
+  const all4 = Object.keys(COUNTRIES).filter(isCountry), none = all4.filter((iso) => !has3.has(iso)), more2 = [...has3].filter((iso) => !isCountry(iso));
+  log3(`Countries with a story of their own: ${all4.length - none.length} of ${all4.length}, and ${more2.length} other places. ${out3.length} of these stories stand beside the main ones, ${kept} are from before, ${out3.filter(late).length} are older than five days`);
   for (const { key, name } of REGIONS) {
     const l = none.filter((iso) => regionOf(iso) === key);
     if (l.length) log3(`No story yet from ${name}: ${l.map(countryName).join(", ")}`);
@@ -74020,8 +74114,8 @@ function editionStories(briefs, state, at) {
   const list7 = [...briefs, ...older2];
   const kept = Object.values(state.briefs).filter((b3) => !list7.includes(b3) && at - Date.parse(b3.story.updatedAt ?? b3.story.publishedAt) < 60 * HOUR9).sort((a, b3) => Date.parse(b3.story.publishedAt) - Date.parse(a.story.publishedAt));
   const same4 = group(list7.map((b3, i3) => ({ id: b3.story.id, title: b3.story.headline, summary: b3.story.summary, outlet: b3.story.id, country: "", url: "", published: Date.parse(b3.story.publishedAt), depth: i3 / list7.length })), { join: 0.5, merge: 0.55, hours: 60 });
-  const first = new Set(same4.map((g3) => g3.docs.map((d) => d.id).sort((a, b3) => list7.findIndex((x) => x.story.id === a) - list7.findIndex((x) => x.story.id === b3))[0]));
-  const once2 = list7.filter((b3) => first.has(b3.story.id));
+  const first2 = new Set(same4.map((g3) => g3.docs.map((d) => d.id).sort((a, b3) => list7.findIndex((x) => x.story.id === a) - list7.findIndex((x) => x.story.id === b3))[0]));
+  const once2 = list7.filter((b3) => first2.has(b3.story.id));
   const most = settings.stories + settings.entertainment + 15;
   return coverWorld(once2.slice(0, most), [...once2.slice(most), ...kept], (b3) => isSoft(b3.story.topic) ? void 0 : regionOf(b3.story.countries[0] ?? ""), Math.max(1, settings.perRegion - 2), most).map((b3) => b3.story);
 }

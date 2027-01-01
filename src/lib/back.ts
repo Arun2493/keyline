@@ -14,3 +14,5 @@ export function onBack(step: Step, _watch: (tell: () => void) => () => void): ()
 }
 /** Only browsers need this: phones leave out what "aria-hidden" says. */
 export const useQuiet = (_covered: boolean) => undefined;
+/** A browser tells when the internet is back. A phone is asked every few seconds instead. */
+export const onceOnline = (_tell: () => void) => () => {};

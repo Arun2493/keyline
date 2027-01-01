@@ -21,7 +21,7 @@ import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
-import { onBack, useQuiet } from './src/lib/back';
+import { onBack, onceOnline, useQuiet } from './src/lib/back';
 import { flush } from './src/lib/disk';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
@@ -92,8 +92,20 @@ function Shell() {
     void startHourly();
     const stopTaps = listenForTaps();
     const timer = setInterval(update, CHECK_EVERY_MIN * 60000);
+    // When the internet was gone, the news comes by itself as soon as it is back.
+    let wait = 4, next = 0;
+    const again = setInterval(() => {
+      const { load } = useStore.getState(), at = Date.now();
+      if (load !== 'empty' && load !== 'offline') { wait = 4; next = 0; return; }
+      if (!next) { next = at + wait * 1000; return; }
+      if (at < next || AppState.currentState === 'background') return;
+      wait = Math.min(60, wait * 2);
+      next = at + wait * 1000;
+      void refresh();
+    }, 1000);
+    const unplug = onceOnline(() => { const { load } = useStore.getState(); if (load === 'empty' || load === 'offline') void update(); });
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void update(); else if (st === 'background') { void flush(); void plan(); } });
-    return () => { clearInterval(timer); sub.remove(); stopTaps(); };
+    return () => { clearInterval(timer); clearInterval(again); unplug(); sub.remove(); stopTaps(); };
   }, []);
   // The back button goes one step back: out of the film or the game, to the first page, to the top stories.
   useEffect(() => onBack({

@@ -16,6 +16,7 @@ import { HOMES, TONGUES } from '../../src/lib/lang';
 import { hash, sentences } from '../../src/lib/text';
 import { isSoft } from '../../src/lib/topics';
 import type { Edition, Opinion, Story } from '../../src/types';
+import { apart, comparer, Told, toldBy } from './alike';
 import { calm, isWord } from './case';
 import { mend } from './mend';
 
@@ -299,6 +300,26 @@ type Kept = Record<string, [string, number, number?]>;
 /** Goes up when the check of a translation changes, or what the translators get to read. Then the sentences that it is about get another try. */
 const RULE = 4;
 
+/** How many stories from home stand on the first page of a language. */
+const HOME_MOST = 18;
+/**
+ * The papers of a country write about the big news of the day as well, and that is there already, translated and with its background. Only what
+ * these stories do not tell stays in the news from home. All that was translated in the last days says which words are common.
+ */
+function onlyNew(dir: string, code: string, e: Edition, table: Record<string, string>, pool: string[]): string {
+  const file = join(dir, 'own', `${code}.json`);
+  if (!existsSync(file)) return '';
+  const own = JSON.parse(readFileSync(file, 'utf8')) as { stories: Story[] }, { told, same } = comparer(code, [...pool, ...own.stories.map((s) => s.summary)]);
+  const big = e.stories.flatMap((s) => { const h = table[hash(s.headline)]; return h ? [{ at: s.countries, name: s.headline, t: told(h, [...sentences(s.summary), ...s.points].map((x) => table[hash(x)] ?? '').join(' ')) }] : []; });
+  const left: { at: string[]; name: string; t: Told; s: Story }[] = [], gone: string[] = [];
+  for (const s of own.stories) {
+    const t = told(s.headline, toldBy(s)), twin = [...big, ...left].find((x) => same(x.t, t, apart(x.at, s.countries)));
+    if (twin) gone.push(`"${s.headline.slice(0, 70)}" = "${twin.name.slice(0, 70)}"`); else left.push({ at: s.countries, name: s.headline, t, s });
+  }
+  writeFileSync(file, JSON.stringify({ ...own, stories: left.slice(0, HOME_MOST).map((x) => x.s) }));
+  return `News from home in ${code}: ${Math.min(left.length, HOME_MOST)} of ${own.stories.length}. ${gone.length ? `Told already: ${gone.slice(0, 6).join(' | ')}` : ''}`;
+}
+
 /** The first stories of the front page in a file of their own, thirty times smaller than the edition. */
 export const startOf = ({ version, generatedAt, mode, counts, tongues, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
 
@@ -347,6 +368,8 @@ export async function translate(minutes: number) {
     // For the very first visit: the words of the app and of the first stories.
     writeFileSync(join(out, 'lang', `${code}-start.json`), JSON.stringify({ code, at: e.generatedAt, part: true, ui, lines: Object.fromEntries([...app, ...linesOf(startOf(e)), ...hard(startOf(e))].flatMap((t) => { const h = hash(t); return table[h] ? [[h, table[h]]] : []; })) }));
     done.push(code);
+    const home1 = onlyNew(out, code, e, table, Object.values(kept).slice(-20000).flatMap(([x]) => (x ? [x] : [])));
+    if (home1) notes.push(`${code} ${home1}`);
   };
 
   await Promise.all(Array.from({ length: Math.min(cpus().length, queue.length) }, async () => {
