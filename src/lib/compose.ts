@@ -76,6 +76,8 @@ const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can
 
 /** "President Xi's New Year Message" names a text. What he says in it is the news. */
 const SPEECH = /\b(?:message|speech|address|full text|transcript|statement|remarks|greetings)["”’)]?$|^[^:]{3,40}: ["“‘']?(?:let us|let[’']s|we (?:must|will|shall|need)|i |my |our )/i;
+/** "Xi Jinping: Happiness is a cherished dream of all of us" is a sentence of his and not what happened. */
+const QUOTES = /^(?:\p{Lu}[\p{L}’'-]+ )?\p{Lu}[\p{L}’'-]+ \p{Lu}[\p{L}’'-]+: ["“‘']?\p{Lu}/u;
 /** "Bild: Kim Jong Un ..." only passes on what another paper wrote. */
 const CITES = /^(?:Bild|Reuters|CNN|AP|AFP|NYT|New York Times|WSJ|Wall Street Journal|FT|Financial Times|BBC|Bloomberg|Axios|Politico|Washington Post|NBC|CBS|ABC|Fox News|Al Jazeera|Kyodo|Yonhap|TASS|Xinhua|DPA|Le Monde|El Pa[ií]s|Haaretz|The Guardian|The Times|Media|Reports?|Sources?)\s?: /;
 
@@ -140,7 +142,7 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
     // "Cameraman Eltayib Hassan, who was killed in a drone strike." stands below a photo and has no end.
     - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0)
     // "Launched by the terrorist Houthi militia": other papers tell the same without taking a side.
-    - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c.docs) ? 0.7 : 0) - (isLow(d, c.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
+    - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c.docs) ? 0.7 : 0) - (isLow(d, c.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : QUOTES.test(d.title) ? 0.4 : 0);
   const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
   if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;

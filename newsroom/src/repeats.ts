@@ -16,7 +16,7 @@ const nearly = (a: string, b: string) => (ABOUT.test(a) || ABOUT.test(b)) && fig
 
 type Kind = 'cover' | 'why' | 'wiki' | 'before' | 'fact' | 'other';
 /** How much another page of the card may share with the cover. A reason and what came before speak of the news itself, so they may share more. */
-const COVER: Record<Kind, number> = { cover: 9, wiki: 9, why: 0.845, before: 0.895, fact: 0.77, other: 0.775 };
+const COVER: Record<Kind, number> = { cover: 9, wiki: 9, why: 0.845, before: 0.79, fact: 0.77, other: 0.775 };
 /** Whether a sentence only says what the cover says. `near` is how close their meanings are, `part` how much of its words stand there. */
 export function onCover(cover: string[], text: string, kind: Kind, near: number, part: number): boolean {
   if (cover.some((c) => c === text || (text.length > 40 && c.includes(text)) || (c.length > 40 && text.includes(c) && text.length < c.length * 1.3))) return true;

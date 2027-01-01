@@ -413,7 +413,9 @@ const line = (p: Piece): Line => ({ text: p.s, by: p.outlet, url: p.url, ...(p.o
 const reasonOnly = (p: Piece, shown: Set<string>): Line => {
   const r = p as Partial<Reason>, t = shown.has(p.s) && r.clause && !r.turned ? r.clause.replace(/^[\s,;]+/, '') : '';
   const bare = t.replace(/, (?:the )?\p{Lu}[\p{L}' .-]{1,28} (?:reports?|reported|said|says)\.?$/u, '.');
-  return wordCount(t) > 3 ? { ...line(p), text: bare.charAt(0).toUpperCase() + bare.slice(1) } : line(p);
+  // "The attack follows days of protest" stands on the cover: "It follows days of protest".
+  const own = /^(?:follow(?:s|ed)|comes?|came)\b/i.test(bare) ? `It ${bare.charAt(0).toLowerCase()}${bare.slice(1)}` : bare;
+  return wordCount(t) > 3 ? { ...line(p), text: own.charAt(0).toUpperCase() + own.slice(1) } : line(p);
 };
 
 /** Everything that has to be compared by meaning, in one list, so that the model starts only once. */
@@ -434,6 +436,8 @@ const said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 const DENIES = /\b(?:den(?:y|ies|ied)|reject(?:s|ed)?|dismiss(?:es|ed)?|refut(?:es|ed))\b/i;
 /** What others say to it is an answer as well. The root lies before the news and not behind it. */
 const REACTS = /\b(?:slam(?:s|med)?|condemn(?:s|ed)?|critici[sz]e[sd]?|denounce[sd]?|vow(?:s|ed)?|welcom(?:es|ed)|prais(?:es|ed)|hail(?:s|ed)?|urge[sd]?|call(?:s|ed) (?:on|for|the)|respond(?:s|ed)?|react(?:s|ed)?|expressed|warn(?:s|ed)?)\b/i;
+/** The same reason once more, in a longer sentence. */
+const holds = (t: string, reason: string) => { const R = [...new Set(tokens(reason))], T = new Set(tokens(t)); return R.length > 2 && R.filter((w) => T.has(w)).length >= R.length * 0.7; };
 /** Why it happened, why that, and so on. Each step has to speak of what the step before gave as its reason. */
 export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Array[], shown: Set<string> = new Set(), gone: Set<string> = new Set(), head?: Float32Array): Piece[] {
   const event = v[0], out: { p: Piece; whole: Float32Array; cause: Float32Array }[] = [], vec = reasons.map((_, i) => ({ effect: v[1 + i * 3], cause: v[2 + i * 3], whole: v[3 + i * 3] }));
@@ -479,7 +483,7 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
   for (let n = 0; n < 2 && out.length && out.length < 5; n++) {
     const last = out[out.length - 1];
     let best = -1, top = 0.42;
-    old.forEach((p, i) => { const x = v[from + i]; if (!x || gone.has(p.s) || !fresh(x) || out.some((y) => y.p.s === p.s)) return; const near = Math.max(alike(x, last.cause), alike(x, event) * 0.92) - paper(p.outlet) * 0.05; if (near > top) { top = near; best = i; } });
+    old.forEach((p, i) => { const x = v[from + i]; if (!x || gone.has(p.s) || !fresh(x) || out.some((y) => y.p.s === p.s || alike(x, y.whole) > 0.62 || holds(p.s, (y.p as Partial<Reason>).cause ?? ''))) return; const near = Math.max(alike(x, last.cause), alike(x, event) * 0.92) - paper(p.outlet) * 0.05; if (near > top) { top = near; best = i; } });
     if (best < 0) break;
     out.push({ p: { ...old[best], old: true }, whole: v[from + best], cause: v[from + best] });
   }
@@ -500,10 +504,11 @@ const LEANS = /^(Although|Our|We|For the past|In the past|Compared|According to 
 /** "Jeopardised by growing anger" and "by Beijing" name who or what, and no way in which it was done. */
 const NO_WAY = /\bby (?=(?:\w+ly )?(?:growing|rising|mounting|increasing|declining|falling|soaring|surging|existing|remaining|ongoing|leading|warring|surrounding|neighbou?ring|escalating|worsening|deteriorating|opposing|competing|visiting|sitting|outgoing|incoming|following|morning|evening|spring|wing|building|king|nothing|something|anything|everything)\b)/gi;
 /** How something began that was there long before is no answer to how the news came about. */
+const ADVICE = /\b(?:warn(?:s|ed|ing)?|urg(?:es|ed|ing)|advis(?:es|ed|ing)|ask(?:s|ed|ing)|told|tells?|recommend(?:s|ed)?) (?:[\p{L}'’-]+ ){1,5}?(?:not )?to \p{Ll}/u;
 const BEGAN = /\b(?:was|were) (?:first |originally )?(?:established|founded|created|set up|introduced|designed|built) (?:in|to|by|as|under|after)\b/i;
 /** "Via the Middle East" and "through Europe" tell where, and not how. */
-const way = (s: string) => points(s.replace(/\b(?:via|through) (?:the |a |an )?(?=\p{Lu})/gu, 'in ').replace(/\bby (?=\p{Lu})/gu, 'of ').replace(NO_WAY, 'of '), HOW);
-export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && !BEGAN.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: way(p.s) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
+const way = (s: string) => points(s.replace(/\b(?:via|through) (?:the |a |an )?(?=\p{Lu})/gu, 'in ').replace(/\bby (?=\p{Lu})/gu, 'of ').replace(NO_WAY, 'of ').replace(/\b(clash\w*|fight\w*|fought|battl\w*|met|meet\w*|talks?|spoke|war) with\b/gi, '$1 and'), HOW);
+export const howsIn = (list: Piece[]) => list.filter((p) => p.outlet !== 'Wikipedia' && !LEANS.test(p.s) && !BEGAN.test(p.s) && !ADVICE.test(p.s) && wordCount(p.s) <= 34).map((p) => ({ p, n: way(p.s) })).filter((x) => x.n > 1.5).sort((a, b) => b.n - a.n).slice(0, 14).map((x) => x.p);
 
 // ---- All of it ----
 
@@ -533,7 +538,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
   // The second look takes one that is less close, when its words say clearly in what way it happened.
   for (const least of [0.52, 0.44]) {
     let best: Piece | undefined, top = least - 0.02;
-    hows.forEach((p, i) => { const clear = way(p.s); if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown) || (least < 0.5 && clear < 3)) return; const x = alike(v[i], event); if (x > 0.77 || x < least || also.some((y) => y && alike(v[i], y) > 0.78) || earlier(p.s, p.published)) return; const n = x + clear * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
+    hows.forEach((p, i) => { const clear = way(p.s); if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown) || (least < 0.5 && clear < 3)) return; const x = alike(v[i], event); if (x > 0.745 || x < least || also.some((y) => y && alike(v[i], y) > 0.78) || earlier(p.s, p.published)) return; const n = x + clear * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
     if (best) return best;
   }
   return undefined;

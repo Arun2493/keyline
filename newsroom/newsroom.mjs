@@ -40934,7 +40934,7 @@ function noPlace(s2) {
 }
 var ADS = /\b(your browser does not support|get the full (?:content|story|article)|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published)|keep our (?:news|journalism|reporting|content)|(?:making|make|with) a (?:small |monthly |one-time )?donation|support our (?:work|journalism|reporting|newsroom)|support independent journalism|without your (?:support|help|donations?)|(?:please )?consider (?:supporting us|a donation|donating|making a|becoming a (?:member|patron|supporter))|is run by a small (?:editorial )?team|(?:become|be) an? (?:patron|supporter|member) (?:of|today)|buy us a coffee)\b/i;
 var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
-var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
+var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:(?!(?:On|In|At|The|An?|As|After|Before|When|While|Since|It|He|She|They|We|For|From|With)\\b)\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
 var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
 var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{1,20}, [^:!?]{3,40}20\\d\\d: `, "u");
 var DAY_FIRST = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]*)(?: (?:\\p{L}[\\p{L}\u2019'-]+|&)){0,5} \xB7 (?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}?(?=\\p{Lu}\\p{Ll}+ \\p{Ll})|^\\p{Lu}[\\p{L}'\u2019. -]{3,40}: (?:\\d{1,2}(?:st|nd|rd|th)? \\p{Lu}\\p{Ll}{2,8},? 20\\d\\d|\\p{Lu}\\p{Ll}{2,8}\\.? \\d{1,2},? 20\\d\\d): ?(?=["\u201C\u2018']?(?:\\p{Lu}|\\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["\u201C\u2018']?(?:\\p{Lu}|\\d))`, "u");
@@ -41077,13 +41077,13 @@ var untied = (s2) => {
   const t2 = s2.replace(/^(?:However|Meanwhile|Moreover|Furthermore|Additionally|In addition|Nevertheless|Nonetheless|Still|Yet|Indeed|In fact|Notably|Separately|Also|Of course|Overall|Importantly|Significantly|And|But),\s+(?=\S)/, "");
   return t2 === s2 ? s2 : t2.charAt(0).toUpperCase() + t2.slice(1);
 };
-var LEANING = new RegExp("^(?:In (?:this|that) (?:context|case|way)|In response\\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\\b|\\b(?:than when|today than)\\b|^(?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}then \\p{Ll}", "iu");
+var LEANING = new RegExp("^(?:Its|Their|In (?:this|that) (?:context|case|way)|In response\\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\\b|\\b(?:than when|today than)\\b|^(?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}then \\p{Ll}", "iu");
 var BROKEN = new RegExp("^(?:\u2026|\\.\\.\\.)|\\b(?:published|recorded|reached|drew|attracted)\\b.{0,60}\\b(?:articles|page ?views|views|readers|subscribers|followers)\\b|(?:\\b(?:is|are|was|were)n['\u2019]t looking\\b)|\\blooking (?:so|pretty|rather) \\p{Ll}|\\bconfirm(?:s|ed)? (?:the )?trends? (?:observed|seen)\\b|^[\\p{Lu}][\\p{L}\\d -]{2,24}: (?:about |around |more than |nearly )?\\d+(?:\\.\\d+)? ?(?:percent|per cent|%)|\\bPost Date Override\\b|\\{\\w+\\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \\d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\\b|\\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\\b", "u");
 var NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
 var STREET = /\bdeclined to (?:give|share|be (?:named|identified))\b|\b(?:wh?o|and) (?:only )?gave (?:only )?(?:his|her|their) (?:first|last|sur)\s?name\b|\bone (?:moviegoer|cinemagoer|shopper|passer-?by|onlooker|visitor|tourist|commuter|customer|fan|resident|local|spectator|diner|traveller|traveler) (?:in|who|said|told)\b|\b(?:previously|earlier) (?:reported|wrote|covered|published) (?:on|about|how|that)\b/i;
 var ofMine = (t2) => STREET.test(t2) || /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
 var unlabelled = (s2) => s2.replace(new RegExp("^\\p{Lu}[\\p{Ll}-]+(?: [\\p{Ll}-]+){1,5}: (?=\\p{Lu}\\p{Ll}+ )", "u"), (m3) => /\b(?:say|says|said|warns?|warned|asks?|asked|tells?|told|adds?|added|writes?|wrote|is|are|was|were|has|have|had|will)\b/.test(m3) ? m3 : "");
-var LOADED = /\b(?:imperium|imperialis(?:t|ts|tic|m)|gangster\w*|psychosis|psychopath\w*|lunatics?|madm[ae]n|scorned|soiled|shameful(?:ly)?|disgraceful(?:ly)?|despicable|monstrous|hypocri(?:sy|tes?|tical)|cowardly|barbaric|thuggish|warmonger\w*|stooges?|lackeys?|bloodthirsty|idiotic|idiots?|morons?|grotesque|sickening|unprovoked|so-called|genocidal|zionist (?:entity|regime|enemy)|(?:israeli |zionist )?occupation (?:forces|army|authorities)|israeli occupation|martyr(?:s|ed|dom)?|terrorist (?=houthi|hezbollah|hamas|regime|state|militia)|illegal (?:entity|invaders?)|possessing a functioning brain)\b/i;
+var LOADED = /\b(?:(?:violating|offending) (?:oil )?(?:vessels?|tankers?|ships?|boats?)|imperium|imperialis(?:t|ts|tic|m)|gangster\w*|psychosis|psychopath\w*|lunatics?|madm[ae]n|scorned|soiled|shameful(?:ly)?|disgraceful(?:ly)?|despicable|monstrous|hypocri(?:sy|tes?|tical)|cowardly|barbaric|thuggish|warmonger\w*|stooges?|lackeys?|bloodthirsty|idiotic|idiots?|morons?|grotesque|sickening|unprovoked|so-called|genocidal|zionist (?:entity|regime|enemy)|(?:israeli |zionist )?occupation (?:forces|army|authorities)|israeli occupation|martyr(?:s|ed|dom)?|terrorist (?=houthi|hezbollah|hamas|regime|state|militia)|illegal (?:entity|invaders?)|possessing a functioning brain)\b/i;
 var oneSided = (t2) => LOADED.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
 var whole = (s2) => {
   const n2 = wordCount(s2);
@@ -41307,6 +41307,7 @@ var notTwice = (text4, title) => {
 var NO_NEWS = /^(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}, (?:1\d|20)\d\d: |^we (?:must|should|need to|cannot|can(?:’|')?t)\b(?!.*(?:\bsa(?:ys?|id)\b| [–—-] |: ))|^(?:imagine|remember|beware|let(?:’|')?s|let us|don(?:’|')?t|do not) (?!.*(?:\bsa(?:ys?|id)\b|\b(?:warns?|tells?|urges?)\b| [–—-] |: ))|\bcannot pretend\b|\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|(?:the )?sky (?:today|tonight|this week)|(?:planets|stars) and night sky|night[- ]sky guide|apod|\d+ most[- ](?:read|viewed|watched|popular|shared)|feel-good moments of 20\d\d|top \d+ (?:[\p{L}-]+ ){0,2}(?:stories|moments|photos|images)|(?:quirkiest|weirdest|strangest|biggest|best|top) (?:[\p{L}-]+ ){0,3}stories (?:from|of|in)|(?:and|plus|in) other news|other (?:[\p{L}'’-]+ ){0,3}(?:news|headlines)(?=\.?$)|(?:and|plus|&) more(?: (?:top )?(?:headlines|stories|news))?(?=\.?$)|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 var TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 var SPEECH = /\b(?:message|speech|address|full text|transcript|statement|remarks|greetings)["”’)]?$|^[^:]{3,40}: ["“‘']?(?:let us|let[’']s|we (?:must|will|shall|need)|i |my |our )/i;
+var QUOTES = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]+ )?\\p{Lu}[\\p{L}\u2019'-]+ \\p{Lu}[\\p{L}\u2019'-]+: ["\u201C\u2018']?\\p{Lu}`, "u");
 var CITES = /^(?:Bild|Reuters|CNN|AP|AFP|NYT|New York Times|WSJ|Wall Street Journal|FT|Financial Times|BBC|Bloomberg|Axios|Politico|Washington Post|NBC|CBS|ABC|Fox News|Al Jazeera|Kyodo|Yonhap|TASS|Xinhua|DPA|Le Monde|El Pa[ií]s|Haaretz|The Guardian|The Times|Media|Reports?|Sources?)\s?: /;
 var headOf = (d) => {
   const t2 = tidyTitle(d.title, d.outlet), m3 = /^([A-Z][A-Z0-9 &’'/-]{4,34}):\s+(?=\S+\s+\S+\s+\S)/.exec(t2);
@@ -41379,7 +41380,7 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
     return [d, [...t2].reduce((n2, x) => n2 + (c2.weights.get(x) ?? 0), 0) / Math.sqrt(Math.max(8, t2.size))];
   }));
   const told1 = Math.max(...tell.values()) || 1;
-  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c2.docs) ? 0.7 : 0) - (isLow(d, c2.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
+  const quality = (d) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c2.docs.length > 2 ? 0.7 * core.get(d) / most + 0.6 * tell.get(d) / told1 : 0) - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0) - (oneSided(d.summary) ? 0.6 : 0) - (isOver(d, c2.docs) ? 0.7 : 0) - (isLow(d, c2.docs) ? 0.5 : 0) - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : QUOTES.test(d.title) ? 0.4 : 0);
   const best = [...c2.docs].sort((a, b3) => quality(b3) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
   if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;
@@ -73346,7 +73347,7 @@ var figures2 = (s2) => [...s2.replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d)\.(\
 var wordsOf2 = (s2) => /* @__PURE__ */ new Set([...tokens(s2.replace(/(\d),(?=\d{3})/g, "$1").replace(/programme/g, "program").replace(/(\d)(m|km|mph|kg|ft)\b/g, "$1 $2").replace(/(\d)\.(\d)/g, "$1p$2")).filter((t2) => !/^\d+$/.test(t2)), ...figures2(s2).map((f2) => `#${f2}`)]);
 var close = (f2, g3) => +f2 >= 20 && +g3 >= 20 && Math.abs(+f2 - +g3) / Math.max(+f2, +g3) < 0.12;
 var nearly = (a, b3) => (ABOUT2.test(a) || ABOUT2.test(b3)) && figures2(a).some((f2) => figures2(b3).some((g3) => f2 !== g3 && close(f2, g3)));
-var COVER = { cover: 9, wiki: 9, why: 0.845, before: 0.895, fact: 0.77, other: 0.775 };
+var COVER = { cover: 9, wiki: 9, why: 0.845, before: 0.79, fact: 0.77, other: 0.775 };
 function onCover(cover, text4, kind, near4, part) {
   if (cover.some((c2) => c2 === text4 || text4.length > 40 && c2.includes(text4) || c2.length > 40 && text4.includes(c2) && text4.length < c2.length * 1.3)) return true;
   if (kind !== "wiki" && otherCount(cover.join(" "), text4)) return true;
@@ -73921,7 +73922,8 @@ var line = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url, ...p4.old ? { old:
 var reasonOnly = (p4, shown) => {
   const r = p4, t2 = shown.has(p4.s) && r.clause && !r.turned ? r.clause.replace(/^[\s,;]+/, "") : "";
   const bare5 = t2.replace(new RegExp(", (?:the )?\\p{Lu}[\\p{L}' .-]{1,28} (?:reports?|reported|said|says)\\.?$", "u"), ".");
-  return wordCount(t2) > 3 ? { ...line(p4), text: bare5.charAt(0).toUpperCase() + bare5.slice(1) } : line(p4);
+  const own2 = /^(?:follow(?:s|ed)|comes?|came)\b/i.test(bare5) ? `It ${bare5.charAt(0).toLowerCase()}${bare5.slice(1)}` : bare5;
+  return wordCount(t2) > 3 ? { ...line(p4), text: own2.charAt(0).toUpperCase() + own2.slice(1) } : line(p4);
 };
 function toCompare(s2, list7, reasons, hows) {
   return [`${s2.headline}. ${s2.summary.slice(0, 220)}`, ...reasons.flatMap((r) => [r.effect, r.cause, r.s]), ...hows.map((h) => h.s), ...older(list7).map((p4) => p4.s)];
@@ -73933,6 +73935,10 @@ var SHORT4 = 30;
 var said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 var DENIES = /\b(?:den(?:y|ies|ied)|reject(?:s|ed)?|dismiss(?:es|ed)?|refut(?:es|ed))\b/i;
 var REACTS = /\b(?:slam(?:s|med)?|condemn(?:s|ed)?|critici[sz]e[sd]?|denounce[sd]?|vow(?:s|ed)?|welcom(?:es|ed)|prais(?:es|ed)|hail(?:s|ed)?|urge[sd]?|call(?:s|ed) (?:on|for|the)|respond(?:s|ed)?|react(?:s|ed)?|expressed|warn(?:s|ed)?)\b/i;
+var holds = (t2, reason2) => {
+  const R = [...new Set(tokens(reason2))], T = new Set(tokens(t2));
+  return R.length > 2 && R.filter((w) => T.has(w)).length >= R.length * 0.7;
+};
 function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone = /* @__PURE__ */ new Set(), head) {
   const event = v2[0], out3 = [], vec = reasons.map((_, i3) => ({ effect: v2[1 + i3 * 3], cause: v2[2 + i3 * 3], whole: v2[3 + i3 * 3] }));
   const old = older(list7), from = v2.length - old.length, paper = (o) => out3.filter((x) => x.p.outlet === o).length;
@@ -73976,7 +73982,7 @@ function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone =
     let best = -1, top2 = 0.42;
     old.forEach((p4, i3) => {
       const x = v2[from + i3];
-      if (!x || gone.has(p4.s) || !fresh3(x) || out3.some((y) => y.p.s === p4.s)) return;
+      if (!x || gone.has(p4.s) || !fresh3(x) || out3.some((y) => y.p.s === p4.s || alike2(x, y.whole) > 0.62 || holds(p4.s, y.p.cause ?? ""))) return;
       const near4 = Math.max(alike2(x, last.cause), alike2(x, event) * 0.92) - paper(p4.outlet) * 0.05;
       if (near4 > top2) {
         top2 = near4;
@@ -73997,9 +74003,10 @@ var HOW = [
 ];
 var LEANS2 = /^(Although|Our|We|For the past|In the past|Compared|According to the data|Its|His|Her|Their|It|He|She|They|This|That|These|Those|Meanwhile|However|But|And|Also|Instead|Still|Yet|Later|Earlier|Since|Then|There)\b|\bis an? (\w+ ){0,4}(politician|actor|actress|singer|footballer|player|businessman|lawyer|city|town|village|country|company|organi[sz]ation)\b/;
 var NO_WAY = /\bby (?=(?:\w+ly )?(?:growing|rising|mounting|increasing|declining|falling|soaring|surging|existing|remaining|ongoing|leading|warring|surrounding|neighbou?ring|escalating|worsening|deteriorating|opposing|competing|visiting|sitting|outgoing|incoming|following|morning|evening|spring|wing|building|king|nothing|something|anything|everything)\b)/gi;
+var ADVICE = new RegExp("\\b(?:warn(?:s|ed|ing)?|urg(?:es|ed|ing)|advis(?:es|ed|ing)|ask(?:s|ed|ing)|told|tells?|recommend(?:s|ed)?) (?:[\\p{L}'\u2019-]+ ){1,5}?(?:not )?to \\p{Ll}", "u");
 var BEGAN = /\b(?:was|were) (?:first |originally )?(?:established|founded|created|set up|introduced|designed|built) (?:in|to|by|as|under|after)\b/i;
-var way = (s2) => points(s2.replace(new RegExp("\\b(?:via|through) (?:the |a |an )?(?=\\p{Lu})", "gu"), "in ").replace(new RegExp("\\bby (?=\\p{Lu})", "gu"), "of ").replace(NO_WAY, "of "), HOW);
-var howsIn = (list7) => list7.filter((p4) => p4.outlet !== "Wikipedia" && !LEANS2.test(p4.s) && !BEGAN.test(p4.s) && wordCount(p4.s) <= 34).map((p4) => ({ p: p4, n: way(p4.s) })).filter((x) => x.n > 1.5).sort((a, b3) => b3.n - a.n).slice(0, 14).map((x) => x.p);
+var way = (s2) => points(s2.replace(new RegExp("\\b(?:via|through) (?:the |a |an )?(?=\\p{Lu})", "gu"), "in ").replace(new RegExp("\\bby (?=\\p{Lu})", "gu"), "of ").replace(NO_WAY, "of ").replace(/\b(clash\w*|fight\w*|fought|battl\w*|met|meet\w*|talks?|spoke|war) with\b/gi, "$1 and"), HOW);
+var howsIn = (list7) => list7.filter((p4) => p4.outlet !== "Wikipedia" && !LEANS2.test(p4.s) && !BEGAN.test(p4.s) && !ADVICE.test(p4.s) && wordCount(p4.s) <= 34).map((p4) => ({ p: p4, n: way(p4.s) })).filter((x) => x.n > 1.5).sort((a, b3) => b3.n - a.n).slice(0, 14).map((x) => x.p);
 var UP2 = /\b(?:ris(?:es?|ing)|rose|higher|increas\w+|soar\w*|surg\w+|jump\w*|climb\w*|gains?|grow(?:s|th)?)\b/i;
 var DOWN2 = /\b(?:falls?|fell|falling|drop\w*|lower\w*|decreas\w+|plung\w+|slump\w*|declin\w+|shrink\w*|sinks?)\b/i;
 var opposite = (a, b3) => UP2.test(a) && !DOWN2.test(a) && DOWN2.test(b3) && !UP2.test(b3) || DOWN2.test(a) && !UP2.test(a) && UP2.test(b3) && !DOWN2.test(b3);
@@ -74024,7 +74031,7 @@ function pickHow(hows, v2, event, used, shown = "", also = []) {
       const clear = way(p4.s);
       if (!v2[i3] || used.includes(p4.s) || said.test(p4.s) || clashes(p4.s, shown) || least2 < 0.5 && clear < 3) return;
       const x = alike2(v2[i3], event);
-      if (x > 0.77 || x < least2 || also.some((y) => y && alike2(v2[i3], y) > 0.78) || earlier(p4.s, p4.published)) return;
+      if (x > 0.745 || x < least2 || also.some((y) => y && alike2(v2[i3], y) > 0.78) || earlier(p4.s, p4.published)) return;
       const n2 = x + clear * 0.035 - wordCount(p4.s) * 3e-3;
       if (n2 > top2) {
         top2 = n2;
@@ -74313,14 +74320,14 @@ async function work(state, at, started) {
 }
 function everyCountry(lands, stories, state, at, gone, log3) {
   const isNew = teller(), last = state.lands ??= {}, when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt), late = (s2) => at - when2(s2) > 120 * HOUR9;
-  const holds = (s2, iso) => {
+  const holds2 = (s2, iso) => {
     const at2 = placesIn(s2.headline, s2.summary);
     return !NO_NEWS.test(s2.headline) && (!at2.length || at2.includes(iso));
   };
-  for (const [iso, s2] of Object.entries(last)) if (!holds(s2, iso)) delete last[iso];
+  for (const [iso, s2] of Object.entries(last)) if (!holds2(s2, iso)) delete last[iso];
   const out3 = lands.filter((s2) => {
     const l = last[s2.countries[0]];
-    return !gone.has(s2.id) && !(late(s2) && l && holds(l, s2.countries[0]) && when2(l) > when2(s2));
+    return !gone.has(s2.id) && !(late(s2) && l && holds2(l, s2.countries[0]) && when2(l) > when2(s2));
   });
   const has3 = /* @__PURE__ */ new Set();
   for (const s2 of [...stories, ...out3]) {
