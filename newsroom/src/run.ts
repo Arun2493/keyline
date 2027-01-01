@@ -93,6 +93,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     const events = await findEvents(reading.news, claude, state, at, log);
     const news = await pickEvents(events, claude, at, log);
     const picks = woven(news, await pickShow(events, news, claude, at, log));
+    // The first questions show whether it answers at all. Without that, the memory would make an edition of old stories and no editorials.
+    if (!claude.calls) throw new Error('it gave no answer');
     const briefs = await writeStories(picks, claude, state, at, log);
     await addContext(briefs, claude, state, at, log, reading.news);
     const opinions = await writeOpinions(reading.opinion, claude, state, at, log);
