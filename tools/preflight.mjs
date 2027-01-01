@@ -40,21 +40,24 @@ const icon = png('assets/icon.png');
 test(icon.w === 1024 && icon.h === 1024 && !icon.alpha, 'iPhone icon is 1024 by 1024 and not see-through', 'The iPhone icon has the wrong size or is see-through', 'Run: python3 tools/brand/make-icons.py');
 
 console.log('\nStore texts and pictures');
-const listing = json('store/listing.json');
-for (const [where, name, text, max] of [
-  ['Google Play', 'title', listing.googlePlay.title, 30], ['Google Play', 'short description', listing.googlePlay.shortDescription, 80], ['Google Play', 'description', listing.description, 4000],
-  ['App Store', 'name', listing.apple.name, 30], ['App Store', 'subtitle', listing.apple.subtitle, 30], ['App Store', 'promotional text', listing.apple.promotionalText, 170], ['App Store', 'keywords', listing.apple.keywords, 100], ['App Store', 'description', listing.description, 4000],
-]) test([...text].length <= max && text.length > 0, `${where} ${name}: ${[...text].length} of ${max} letters`, `${where} ${name} has ${[...text].length} letters, the limit is ${max}`, 'Shorten it in store/listing.json.');
-const size = (dir, w, h, least) => {
-  const list = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')) : [];
-  const wrong = list.filter((f) => { const p = png(`${dir}/${f}`); return p.w !== w || p.h !== h; });
-  test(list.length >= least && !wrong.length, `${dir}: ${list.length} pictures of ${w} by ${h}`, `${dir}: ${wrong.length ? `wrong size: ${wrong.join(', ')}` : `only ${list.length} pictures`}`, `Needs at least ${least} of ${w} by ${h}.`);
-};
-size('store/google-play/screenshots', 1080, 1920, 4);
-size('store/apple/screenshots', 1320, 2868, 3);
-const g = png('store/google-play/feature-graphic.png'), i = png('store/google-play/icon-512.png');
-test(g.w === 1024 && g.h === 500, 'Google Play banner is 1024 by 500', 'The Google Play banner has the wrong size', 'It must be 1024 by 500.');
-test(i.w === 512 && i.h === 512, 'Google Play icon is 512 by 512', 'The Google Play icon has the wrong size', 'It must be 512 by 512.');
+if (!existsSync('store/listing.json')) console.log('  skip  They are not kept in this folder. You have them as a file of their own.');
+else {
+  const listing = json('store/listing.json');
+  for (const [where, name, text, max] of [
+    ['Google Play', 'title', listing.googlePlay.title, 30], ['Google Play', 'short description', listing.googlePlay.shortDescription, 80], ['Google Play', 'description', listing.description, 4000],
+    ['App Store', 'name', listing.apple.name, 30], ['App Store', 'subtitle', listing.apple.subtitle, 30], ['App Store', 'promotional text', listing.apple.promotionalText, 170], ['App Store', 'keywords', listing.apple.keywords, 100], ['App Store', 'description', listing.description, 4000],
+  ]) test([...text].length <= max && text.length > 0, `${where} ${name}: ${[...text].length} of ${max} letters`, `${where} ${name} has ${[...text].length} letters, the limit is ${max}`, 'Shorten it in store/listing.json.');
+  const size = (dir, w, h, least) => {
+    const list = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.png')) : [];
+    const wrong = list.filter((f) => { const p = png(`${dir}/${f}`); return p.w !== w || p.h !== h; });
+    test(list.length >= least && !wrong.length, `${dir}: ${list.length} pictures of ${w} by ${h}`, `${dir}: ${wrong.length ? `wrong size: ${wrong.join(', ')}` : `only ${list.length} pictures`}`, `Needs at least ${least} of ${w} by ${h}.`);
+  };
+  size('store/google-play/screenshots', 1080, 1920, 4);
+  size('store/apple/screenshots', 1320, 2868, 3);
+  const g = png('store/google-play/feature-graphic.png'), i = png('store/google-play/icon-512.png');
+  test(g.w === 1024 && g.h === 500, 'Google Play banner is 1024 by 500', 'The Google Play banner has the wrong size', 'It must be 1024 by 500.');
+  test(i.w === 512 && i.h === 512, 'Google Play icon is 512 by 512', 'The Google Play icon has the wrong size', 'It must be 512 by 512.');
+}
 
 console.log(bad ? `\n${bad} ${bad === 1 ? 'thing' : 'things'} to fix before you build for the stores.\n` : '\nReady to build for the stores.\n');
 process.exit(bad ? 1 : 0);

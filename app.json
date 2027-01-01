@@ -62,6 +62,7 @@
     },
     "android": {
       "package": "com.keylinestudio.keyline",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B3BD6",
         "foregroundImage": "./assets/android-icon-foreground.png",
