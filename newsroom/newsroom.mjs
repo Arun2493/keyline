@@ -72797,7 +72797,7 @@ async function glad(own2, news, at, log3) {
   const sad = (a) => SAD2.test(a.title) || themesOf({ headline: a.title, summary: a.summary }).has("bad");
   const stem2 = (t2) => new Set((t2.toLowerCase().match(/[a-z]{5,}/g) ?? []).map((w) => w.slice(0, 5))), fits = (a) => {
     const t2 = stem2(a.summary.slice(0, 600));
-    return [...stem2(a.title)].some((w) => t2.has(w));
+    return !/\bbest of 20\d\d\b/i.test(a.summary) && [...stem2(a.title)].some((w) => t2.has(w));
   };
   const clear = (a) => !dark(`${a.title}. ${sentences(a.summary).slice(0, 3).join(" ")}`);
   const mine = own2.filter((a) => a.title.split(/\s+/).length > 3 && !COLUMN.test(a.title) && !themesOf({ headline: a.title }).has("bad") && a.summary.length > 60 && fits(a) && clear(a));

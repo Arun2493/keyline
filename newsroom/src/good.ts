@@ -75,7 +75,7 @@ export async function glad(own: Article[], news: Article[], at: number, log: (s:
   const text = (a: Doc) => `${a.title}. ${sentences(a.summary)[0] ?? ''}`.slice(0, 320), words = (t: string) => new Set((t.match(GLAD) ?? []).map((x) => x.toLowerCase())).size;
   const sad = (a: Doc) => SAD.test(a.title) || themesOf({ headline: a.title, summary: a.summary }).has('bad');
   // A text that is about something else belongs to the series, and not to this article.
-  const stem = (t: string) => new Set((t.toLowerCase().match(/[a-z]{5,}/g) ?? []).map((w) => w.slice(0, 5))), fits = (a: Doc) => { const t = stem(a.summary.slice(0, 600)); return [...stem(a.title)].some((w) => t.has(w)); };
+  const stem = (t: string) => new Set((t.toLowerCase().match(/[a-z]{5,}/g) ?? []).map((w) => w.slice(0, 5))), fits = (a: Doc) => { const t = stem(a.summary.slice(0, 600)); return !/\bbest of 20\d\d\b/i.test(a.summary) && [...stem(a.title)].some((w) => t.has(w)); };
   const clear = (a: Doc) => !dark(`${a.title}. ${sentences(a.summary).slice(0, 3).join(' ')}`);
   const mine = own.filter((a) => a.title.split(/\s+/).length > 3 && !COLUMN.test(a.title) && !themesOf({ headline: a.title }).has('bad') && a.summary.length > 60 && fits(a) && clear(a));
   const others = news.filter((a) => a.lang === 'en' && at - a.published < 76 * HOUR && !DULL.test(a.topic ?? '') && a.summary.length > 70 && a.title.split(/\s+/).length > 4 && !NO_NEWS.test(a.title) && words(a.title) > 0 && !sad(a) && clear(a));
