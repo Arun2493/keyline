@@ -28,8 +28,8 @@ const first = (t: string) => (/^.{20,}?(?:[.!?](?=\s|$)|[।॥。！？؟])/su.
 
 /** All that a story says, for comparing it with others. */
 export const toldBy = (s: Pick<Story, 'summary' | 'sources' | 'points'>) => [s.summary, ...s.sources.map((x) => x.title), ...s.points].join(' ');
-/** Two stories that name countries, and not one of them is the same. */
-export const apart = (a: string[], b: string[]) => a.length > 0 && b.length > 0 && !a.some((x) => b.includes(x));
+/** Two stories that name countries: the same one, or not a single one in common. */
+export const where = (a: string[], b: string[]): 'here' | 'far' | '' => (a.length && b.length ? (a.some((x) => b.includes(x)) ? 'here' : 'far') : '');
 
 /** `pool` is what was written in this language lately. It tells which words are common. */
 export function comparer(code: string, pool: string[]) {
@@ -42,10 +42,11 @@ export function comparer(code: string, pool: string[]) {
     const has = new Set(b.lead), both = a.lead.filter((w) => has.has(w));
     return [sum(both, 2) / (Math.sqrt(sum(a.lead, 2) * sum(b.lead, 2)) || 1), Math.sqrt(inside(a.head, b.all) * inside(b.head, a.all)), both.some((w) => /^\d{2,}$/.test(w))];
   };
-  /** `far` when the two name different countries. Then only the very same words can make them one. */
-  const same = (a: Told, b: Told, far = false) => {
+  /** News from different countries is only one story when it has the very same words. In the same country less is enough. */
+  const same = (a: Told, b: Told, place: 'here' | 'far' | '' = '') => {
     const [near, heads, number] = marks(a, b);
-    if (far) return heads >= 0.62;
+    if (place === 'far') return heads >= 0.62;
+    if (place === 'here' && near >= 0.075 && heads >= 0.245) return true;
     return (near >= 0.2 && heads >= 0.15) || heads >= 0.46 || (near >= 0.12 && heads >= 0.31) || (near >= 0.15 && heads >= 0.25) || (number && heads >= 0.33);
   };
   return { told, marks, same };

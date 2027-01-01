@@ -309,7 +309,7 @@ function roots(text, code) {
 }
 var first = (t) => (/^.{20,}?(?:[.!?](?=\s|$)|[।॥。！？؟])/su.exec(t)?.[0] ?? t).slice(0, 260);
 var toldBy = (s) => [s.summary, ...s.sources.map((x) => x.title), ...s.points].join(" ");
-var apart = (a2, b) => a2.length > 0 && b.length > 0 && !a2.some((x) => b.includes(x));
+var where = (a2, b) => a2.length && b.length ? a2.some((x) => b.includes(x)) ? "here" : "far" : "";
 function comparer(code, pool) {
   const seen = /* @__PURE__ */ new Map();
   for (const t of pool) for (const w of roots(t, code)) seen.set(w, (seen.get(w) ?? 0) + 1);
@@ -320,9 +320,10 @@ function comparer(code, pool) {
     const has = new Set(b.lead), both = a2.lead.filter((w) => has.has(w));
     return [sum(both, 2) / (Math.sqrt(sum(a2.lead, 2) * sum(b.lead, 2)) || 1), Math.sqrt(inside(a2.head, b.all) * inside(b.head, a2.all)), both.some((w) => /^\d{2,}$/.test(w))];
   };
-  const same = (a2, b, far = false) => {
+  const same = (a2, b, place = "") => {
     const [near, heads, number] = marks(a2, b);
-    if (far) return heads >= 0.62;
+    if (place === "far") return heads >= 0.62;
+    if (place === "here" && near >= 0.075 && heads >= 0.245) return true;
     return near >= 0.2 && heads >= 0.15 || heads >= 0.46 || near >= 0.12 && heads >= 0.31 || near >= 0.15 && heads >= 0.25 || number && heads >= 0.33;
   };
   return { told, marks, same };
@@ -674,6 +675,44 @@ var EASY = [
   [/\b(?:a )?(motion|vote) of no confidence\b/g, "a $1 of no confidence"],
   [/\bunder-(fives|tens|twelves|\d+s)\b/g, (_, n) => `children under ${{ fives: "five", tens: "ten", twelves: "twelve" }[n] ?? n.slice(0, -1)}`],
   [/\beye(s?)(?= (?:second|third|fourth|first|top|a|an|the|new|more|another|big|historic|final|title|victory|win|record|return|comeback|glory)\b)/g, "aim$1 for"],
+  // "Survivors mark the fire a year on": they remember it, they do not draw on it.
+  [/\b[Mm]ark(s|ed|ing)?(?= (?:[\w’'-]+ ){0,6}(?:anniversary|centenary|(?:a|one|two|three|four|five|ten|\d+) years? (?:on|since|after|later)|years (?:on|since|after|later)|Independence Day|Victory Day|Remembrance Day|Memorial Day)\b)/g, (m, e, _at, all) => {
+    const sad = /\b(?:fires?|attacks?|disaster|massacre|tragedy|victims?|dead|deaths?|crash|earthquake|tsunami|genocide|killings?|murders?|bombings?|floods?|shooting|war|blast|explosion|siege|famine|hurricane|cyclone)\b/i.test(String(all)), verb = sad ? "remember" : "commemorate", out = e === "ed" ? sad ? "remembered" : "commemorated" : e === "ing" ? sad ? "remembering" : "commemorating" : `${verb}${e === "s" ? "s" : ""}`;
+    return m[0] === "M" ? out[0].toUpperCase() + out.slice(1) : out;
+  }],
+  [/\bstep(s|ped|ping)? down\b(?! (?:from the (?:bus|train|plane|podium|stage)|the (?:stairs|steps)))/gi, (m, e) => `${m[0] === "S" ? "R" : "r"}esign${e === "ped" ? "ed" : e ?? ""}`],
+  [/\b(?:stood|stands) down(?= (?:as|over|after|amid|pending|while)\b)/g, "suspended"],
+  [/\bfrom today$/g, "starting today"],
+  [/\btried and tested\b/gi, "tested"],
+  [/\bflashpoint\b(?! (?:between|in|for|of)\b)/g, "troubled"],
+  [/\bmake ((?:your|our|my|their) (?:[\w’'-]+ ){0,3}resolutions?) stick\b/g, "keep $1"],
+  [/\b(two|three|four|five|six|seven|eight|nine|ten|\d+) stories of\b/gi, "$1 stories about"],
+  [/(?<=[a-z]) set for (?=(?:two|three|another|a|an|more|new|record|further|big|huge|massive|sharp) )/g, " about to see "],
+  [/\benters (?:into )?force\b/g, "comes into force"],
+  [/\bentered (?:into )?force\b/g, "came into force"],
+  [/\bentering (?:into )?force\b/g, "coming into force"],
+  [/\battendees\b/g, "participants"],
+  [/\bbereaved(?= (?:commemorate|remember|gather|demand|say|call|urge|families))/g, (_, at, all) => String(all).slice(Number(at)).startsWith("bereaved families") ? "bereaved" : "bereaved families"],
+  [/\bN\. ?Korea(n?)\b/g, "North Korea$1"],
+  [/\bS\. ?Korea(n?)\b/g, "South Korea$1"],
+  [/\bpushed (?:back )?to (?=(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|next|January|February|March|April|June|July|August|September|October|November|December)/g, "postponed to "],
+  [/\bweather forces\b/g, "bad weather causes"],
+  [/\bpeaks (?=(?:on )?(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b|this (?:week|month|weekend|year)|tonight|today|tomorrow)/g, "reaches its peak "],
+  // "bans children from social media" becomes, word by word, "forbids children out of social media".
+  [/\b(ban(?:s|ned|ning)?) ((?:(?:all|young|school|primary school|secondary school) )?(?:children|teens|teenagers|minors|kids|pupils|students|under-\d+s)(?: (?:under|below|younger than|aged under)(?: the age of)? \d+| aged \d+ (?:and|or) (?:under|younger))?) from (?:using )?(social media|smartphones|mobile phones|phones|TikTok|Instagram|YouTube|energy drinks|vaping|vapes)\b/g, "$1 $3 for $2"],
+  // "peaks Sunday": the day needs its "on".
+  [/(?<=\b(?:peak|hits?|arrives?|opens?|begins?|starts?|ends?|votes?|meets?|returns?|launches|due|expected|held|released|killed|died|dies|closed|closes|reopens?|resumes?|airs?|premieres?|lands?|plays?|faces?) )((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\b(?! (?:night|morning|evening|afternoon|Times|Mail|Mirror|Express|Telegraph|World))/g, "on $1"],
+  // "says US working to get them out": the US is working.
+  [/\b(says?|said|claims?|insists?|believes?) ((?:the )?(?:US|UK|EU|UN|NATO|[A-Z][a-z]+(?:n|l|a|e|y|o|i|t|d)?)) (working|planning|considering|preparing|looking|trying|seeking|ready|willing|prepared|open) (?=to\b|for\b)/g, "$1 $2 is $3 "],
+  // "says 'nothing imminent' on attacks on Iran"
+  [/\b(says?|said) (['‘“"][^'’”"]{3,60}['’”"]) on (?=(?:[\p{L}’'-]+ ){0,2}(?:attacks?|strikes?|talks?|deals?|tariffs?|plans?)\b)/gu, "$1 $2 about "],
+  // The House is a part of the parliament of the United States, and no building.
+  [/\b(?:US |U\.S\. )?House (Democrats|Republicans|GOP)\b/g, (_, w) => `${w === "GOP" ? "Republicans" : w} in the US House of Representatives`],
+  [/(?<!\b(?:White|Full|Upper|Lower|Crown|Opera|Royal|Fashion|Safe|Open|Ohio|Texas|Florida|State) )\b(?:US |U\.S\. )?House (?=(?:passes|approves|rejects|votes|backs|blocks|speaker|Speaker|panel|committee)\b)/g, "US House of Representatives "],
+  [/\bGOP\b/g, "Republicans"],
+  [/\bwar powers\b/g, "powers to wage war"],
+  // "Taiz residents tormented by fear" needs its "are", or the translators look for another verb.
+  [new RegExp("^((?:In \\p{Lu}[\\p{L} ]{2,20}, )?(?:[\\p{L}\u2019'-]+ ){1,5}?)(tormented|haunted|gripped|plagued|rocked|overshadowed|paralysed|paralyzed|angered|stunned|divided) (?=(?:by|over)(?: [\\p{L}\\d\u2019'-]+){1,7}$)", "gu"), (m, who, how) => /\b(?:is|are|was|were|be|been|has|have|had|who|that|which)\b/.test(m) ? m : `${who}${/(?:s|people|men|women|children|families|police)$/i.test(who.trim()) && !/(?:ss|us|is)$/i.test(who.trim()) ? "are" : "is"} ${how} `],
   [/\bcoach(?= (?:bound|carrying|crash|plunge|skidded|overturned|that (?:was )?carr|with \d+ (?:people|passengers|tourists)|was (?:travell?ing|carrying|heading|on its way)))/g, "bus"],
   [/\b(tour|tourist|passenger|long-distance) coach\b/gi, "$1 bus"]
 ];
@@ -686,10 +725,12 @@ var fight = (t) => {
 };
 var THING = "avalanche|earthquake|storm|snowstorm|cyclone|hurricane|typhoon|tornado|flood|landslide|mudslide|wildfire|fire|blaze|explosion|blast|bomb|shooting|attack|strike|raid|crash|collision|derailment|leak|outage|blackout|shortage|crisis|scandal|drought|heatwave|outbreak|virus|disease|plane|jet|aircraft|helicopter|drone|missile|rocket|ship|boat|ferry|tanker|vessel|train|bus|car|truck|lorry|building|tower|bridge|dam|roof|wall|ceiling|stage|balcony|crane|mine|volcano|gunman|man|woman|boy|girl|driver|pilot|soldier|judge|court|jury|panel|committee|regulator|watchdog|report|study|survey|poll|bank|company|airline|airport|hospital|school|factory|union|club|team|striker|strike|protest|rally|row|dispute|war|conflict|battle|fight|deal|ceasefire|agreement|pact|treaty|summit|deadline|ban|tariff|tax|law|bill|budget|vote|election|referendum|trial|investigation|inquiry|lawsuit|campaign|festival|comet|asteroid|satellite|spacecraft|probe|whale|shark|crocodile|tiger|elephant|bear|dog|recession|slump|rally|boom|wave|surge|village|town|city|house|home|hotel|market|camp|base|plant|road|highway|tunnel|crowd|group|child|tourist|resort|island|stadium|church|mosque|temple|apartment|neighbou?rhood|convoy|pipeline|refinery|port|power station|power plant";
 var a = (x) => `${/^(?:[aeio]|u(?!ni|se|sa|k\b))/i.test(x) ? "an" : "a"} ${x}`;
-var AS = new RegExp(`\\b(as|after|when|while|because) ((?:(?:huge|big|massive|major|powerful|strong|deadly|severe|new|second|third|rare|giant|small|cargo|passenger|oil|gas|school|police|car|bus|train|plane|winter|snow|forest|house|factory|military|army|fighter|cruise|suicide|roadside|power) )?(?:${THING})) (?=[a-z]+(?:s|ed)\\b)(?!was\\b|is\\b)`, "g");
+var AS = new RegExp(`\\b(as|after|when|while|because|whether) ((?:(?:huge|big|massive|major|powerful|strong|deadly|severe|new|second|third|rare|giant|small|cargo|passenger|oil|gas|school|police|car|bus|train|plane|winter|snow|forest|house|factory|military|army|fighter|cruise|suicide|roadside|power) )?(?:${THING})) (?=(?:[a-z]+(?:s|ed)|hit|struck|fell|sank|broke|burst|crashed)\\b)(?!was\\b|is\\b)`, "g");
 var OF = new RegExp(`\\b([a-z]{3,}(?:s|ed)|near|on|in|at) (${THING})(?= (?:in|on|at|near|off|of|outside|along|and|during|after|before|with|by|from|to|that|where)\\b|[,.;]|$)`, "g");
 var DONE = /(?<!\b(?:known|named|described|seen|such|well|much|far|long|soon|same|serves?|served|works?|worked|appointed|elected|regarded|just) )\b(as|while) ((?:[\p{L}\d'’-]+ ){1,5}?)(removed|attacked|arrested|killed|injured|jailed|charged|launched|approved|cancell?ed|postponed|suspended|delayed|lifted|imposed|announced|released|freed|found|damaged|destroyed|evacuated|rescued|stolen|leaked|seized|blocked|banned|reopened|closed|detained|deported|displaced|stranded|grounded)(?= (?:in|on|at|by|from|near|over|for|during|amid|after|to|across)\b|[.,;]|$)/gu;
-var passive = (t) => t.replace(DONE, (all, w, who, did) => /\b(?:is|are|was|were|be|been|has|have|had|gets?|says?|and|or|that|who|which)\b/.test(who) || new RegExp("(?<![\\p{L}-])\\p{Ll}+(?:s|ed) \\S", "u").test(who) ? all : `${w} ${who}${/s $/.test(who) && !/(?:ss|us|is) $/.test(who) ? "are" : "is"} ${did}`);
+var SAID = new RegExp(DONE.source.replace("(as|while)", "(says|said|say|claims|confirms|reports)").replace("removed|attacked|", "removed|attacked|wounded|"), "gu");
+var were = (t) => t.replace(SAID, (all, w, who, did) => /\b(?:is|are|was|were|be|been|has|have|had|gets?|got|and|or|that|who|which|it|he|she|they|we)\b/.test(who) || new RegExp("(?<![\\p{L}-])\\p{Ll}+(?:s|ed) \\S", "u").test(who.replace(/^(?:\d[\d,.]*|[a-z]+) (?=[a-z]+s $)/, "")) ? all : `${w} ${who}${/(?:s|people|men|women|children) $/.test(who) && !/(?:ss|us|is) $/.test(who) ? "were" : "was"} ${did}`);
+var passive = (t) => were(t).replace(DONE, (all, w, who, did) => /\b(?:is|are|was|were|be|been|has|have|had|gets?|says?|and|or|that|who|which)\b/.test(who) || new RegExp("(?<![\\p{L}-])\\p{Ll}+(?:s|ed) \\S", "u").test(who) ? all : `${w} ${who}${/s $/.test(who) && !/(?:ss|us|is) $/.test(who) ? "are" : "is"} ${did}`);
 var articles = (t) => passive(t).replace(AS, (_, w, x) => `${w} ${a(x)} `).replace(/^(.*?\b(?:as|after|when|while|because) an? [^,;]*)$/, (all) => all.replace(/\b(as|after|when|while|because) an? .*$/, (rest) => rest.replace(OF, (m, v, x) => /^(?:as|this|his|its|was|is|has|us)$/.test(v) || /^(?:home|school|court|church|war|fire|strike)$/.test(x) ? m : `${v} ${a(x)}`)));
 var joined = (t) => t.replace(new RegExp("(?<=\\b(?:with|between|from|by|of|for|against|and) )((?:\\p{Lu}[\\p{L}\u2019'-]+)(?: \\p{Lu}[\\p{L}\u2019'-]+){0,2}), ((?:\\p{Lu}[\\p{L}\u2019'-]+)(?: \\p{Lu}[\\p{L}\u2019'-]+){0,2})(?= \\p{Ll}|[.]?$)", "gu"), (all, x, y) => {
   const p = placesIn(x)[0], q = placesIn(y)[0];
@@ -795,7 +836,7 @@ function namesFor(code) {
   return out;
 }
 var hard = (e, more = []) => [...e.stories, ...e.lands ?? [], ...e.opinions, ...more].flatMap((x) => (x.words ?? []).flatMap((w) => [w.term, w.meaning]));
-var RULE = 4;
+var RULE = 5;
 var HOME_MOST = 18;
 function onlyNew(dir, code, e, table2, pool) {
   const file = join(dir, "own", `${code}.json`);
@@ -807,7 +848,7 @@ function onlyNew(dir, code, e, table2, pool) {
   });
   const left = [], gone = [];
   for (const s of own.stories) {
-    const t = told(s.headline, toldBy(s)), twin = [...big, ...left].find((x) => same(x.t, t, apart(x.at, s.countries)));
+    const t = told(s.headline, toldBy(s)), twin = [...big, ...left].find((x) => same(x.t, t, where(x.at, s.countries)));
     if (twin) gone.push(`"${s.headline.slice(0, 70)}" = "${twin.name.slice(0, 70)}"`);
     else left.push({ at: s.countries, name: s.headline, t, s });
   }

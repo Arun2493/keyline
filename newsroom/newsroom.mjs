@@ -12539,8 +12539,8 @@ command timed out after ${timeoutMs / 1e3}s
             const bytes = Buffer.alloc(Math.min(Buffer.byteLength(text4), BASH_SAVED_OUTPUT_BYTES));
             await __classPrivateFieldGet(this, _SavedOutput_root, "f").write(file2, bytes.subarray(0, bytes.write(text4)), { ifExists: "refuse" });
             const what = cut3 ? `First ${BASH_SAVED_OUTPUT_BYTES >> 20} MiB of output` : "Full output";
-            const where = path2.join(__classPrivateFieldGet(this, _SavedOutput_dir, "f"), file2);
-            return `${what} saved to: ${where} \u2014 use read with view_range to read specific portions. `;
+            const where2 = path2.join(__classPrivateFieldGet(this, _SavedOutput_dir, "f"), file2);
+            return `${what} saved to: ${where2} \u2014 use read with view_range to read specific portions. `;
           });
           __classPrivateFieldSet(this, _SavedOutput_pending, saved.catch(() => {
           }), "f");
@@ -41299,10 +41299,10 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
   const best = [...c2.docs].sort((a, b3) => quality(b3) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9) ?? best[0];
   if (wordCount(lead.summary) < 9) return null;
-  const where = (d) => placesIn(d.title, d.summary.slice(0, 400)), at = where(lead), others = best.length < 5 || isParty(lead.title) ? [] : best.filter((d) => d !== lead).map(where).filter((w) => w.length);
+  const where2 = (d) => placesIn(d.title, d.summary.slice(0, 400)), at = where2(lead), others = best.length < 5 || isParty(lead.title) ? [] : best.filter((d) => d !== lead).map(where2).filter((w) => w.length);
   const mixed2 = others.length > 3 && others.filter((w) => w.some((x) => at.includes(x))).length < others.length * 0.5, here = best.length < 5 || mixed2 ? at : [];
   const docs = here.length ? best.filter((d) => {
-    const w = d === lead ? [] : where(d);
+    const w = d === lead ? [] : where2(d);
     return mixed2 ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x));
   }) : best;
   const [outlets, nations2] = docs.length === best.length ? [c2.outlets, c2.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
@@ -41455,14 +41455,14 @@ function landsFrom(ranked, stories, now2, older2 = [], most) {
 }
 var AT_HOME2 = 22;
 var LAND_FULL = 24;
-var grouped = (news, apart3) => apart3?.size ? [...group(news.filter((d) => !apart3.has(d.id))), ...group(news.filter((d) => apart3.has(d.id)))] : group(news);
-function moreFrom(news, e, now2, older2 = [], apart3) {
+var grouped = (news, apart2) => apart2?.size ? [...group(news.filter((d) => !apart2.has(d.id))), ...group(news.filter((d) => apart2.has(d.id)))] : group(news);
+function moreFrom(news, e, now2, older2 = [], apart2) {
   const out3 = /* @__PURE__ */ new Map();
-  for (const s2 of landsFrom(rank(grouped(news, apart3), now2), [...e.stories, ...e.lands ?? []], now2, older2, LAND_FULL)) out3.set(s2.countries[0], [...out3.get(s2.countries[0]) ?? [], s2]);
+  for (const s2 of landsFrom(rank(grouped(news, apart2), now2), [...e.stories, ...e.lands ?? []], now2, older2, LAND_FULL)) out3.set(s2.countries[0], [...out3.get(s2.countries[0]) ?? [], s2]);
   return out3;
 }
-function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = [], apart3) {
-  const ranked = rank(grouped(news, apart3), now2);
+function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = [], apart2) {
+  const ranked = rank(grouped(news, apart2), now2);
   const memo = /* @__PURE__ */ new Map();
   const story = (c2) => {
     if (!memo.has(c2)) memo.set(c2, storyFrom(c2));
@@ -42205,8 +42205,8 @@ function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) 
     let score = 0;
     if ((isName(name) || p4.also?.length) && inTime) {
       const capital = (n2) => t2.length > 1 || new RegExp(`[\\p{Ll},] ${n2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "iu").test(s2.summary.replace(/[’ʻ‘]/g, "'")) || names2.some((x) => named(x, head));
-      const where = names2.some((n2) => named(n2, head)) ? 2.4 : names2.some((n2) => named(n2, body)) ? 1.8 : others.filter((o) => names2.some((n2) => named(n2, o))).length > 1 ? 1.6 : short ? 1.7 : 0;
-      if (where && beyond >= (t2.length < 2 ? 3 : where > 2 ? 1 : 2) && capital(name)) score = where + Math.min(0.5, t2.length * 0.12) + Math.min(0.6, beyond * 0.1);
+      const where2 = names2.some((n2) => named(n2, head)) ? 2.4 : names2.some((n2) => named(n2, body)) ? 1.8 : others.filter((o) => names2.some((n2) => named(n2, o))).length > 1 ? 1.6 : short ? 1.7 : 0;
+      if (where2 && beyond >= (t2.length < 2 ? 3 : where2 > 2 ? 1 : 2) && capital(name)) score = where2 + Math.min(0.5, t2.length * 0.12) + Math.min(0.6, beyond * 0.1);
       const part = t2.filter(has3).length / t2.length;
       if (!score && !EVENT.test(p4.title) && isName(name) && (t2.length > 3 && part >= 0.75 && beyond >= 4 || part >= 0.5 && beyond >= 6 && t2.length > 2 && new RegExp(`\\b${year}\\b`).test(p4.extract ?? ""))) score = 1.5;
     }
@@ -49236,7 +49236,7 @@ function roots2(text4, code) {
 }
 var first = (t2) => (/^.{20,}?(?:[.!?](?=\s|$)|[।॥。！？؟])/su.exec(t2)?.[0] ?? t2).slice(0, 260);
 var toldBy = (s2) => [s2.summary, ...s2.sources.map((x) => x.title), ...s2.points].join(" ");
-var apart = (a, b3) => a.length > 0 && b3.length > 0 && !a.some((x) => b3.includes(x));
+var where = (a, b3) => a.length && b3.length ? a.some((x) => b3.includes(x)) ? "here" : "far" : "";
 function comparer(code, pool) {
   const seen = /* @__PURE__ */ new Map();
   for (const t2 of pool) for (const w of roots2(t2, code)) seen.set(w, (seen.get(w) ?? 0) + 1);
@@ -49247,9 +49247,10 @@ function comparer(code, pool) {
     const has3 = new Set(b3.lead), both2 = a.lead.filter((w) => has3.has(w));
     return [sum(both2, 2) / (Math.sqrt(sum(a.lead, 2) * sum(b3.lead, 2)) || 1), Math.sqrt(inside(a.head, b3.all) * inside(b3.head, a.all)), both2.some((w) => /^\d{2,}$/.test(w))];
   };
-  const same4 = (a, b3, far = false) => {
+  const same4 = (a, b3, place4 = "") => {
     const [near4, heads, number] = marks(a, b3);
-    if (far) return heads >= 0.62;
+    if (place4 === "far") return heads >= 0.62;
+    if (place4 === "here" && near4 >= 0.075 && heads >= 0.245) return true;
     return near4 >= 0.2 && heads >= 0.15 || heads >= 0.46 || near4 >= 0.12 && heads >= 0.31 || near4 >= 0.15 && heads >= 0.25 || number && heads >= 0.33;
   };
   return { told, marks, same: same4 };
@@ -49277,11 +49278,12 @@ var partOf3 = (url) => {
   return PART.find(([, re2]) => re2.test(way2))?.[0];
 };
 var TAIL = /\s*(?:(?:The post|El post|L['’]article|O post|Der Beitrag)\b.{0,240}|(?:Read more|Continue reading|Leer más|Lire la suite|Leia mais|Mehr lesen|Weiterlesen|Baca (?:juga|selengkapnya)|Читать (?:далее|полностью)|और पढ़ें|पूरी खबर|আরও পড়ুন|మరింత చదవండి|மேலும் படிக்க|കൂടുതൽ വായിക്കുക|اقرأ (?:أيضا|المزيد)|続きを読む|阅读(?:更多|全文)|繼續閱讀).{0,120})\s*$/iu;
-var tidyEnd = (t2) => t2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
+var tidyEnd = (t2) => t2.replace(/^\s*(?:[\p{L}’' ]{3,24}[-–])?(?:AIP|APS|ACP|MAP|TAP|AFP|EFE|ANSA|dpa)\s?[/|]\s*/u, "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
 var PLACED = [
   /^(?:\([^()]{5,90}\)\s*)?[^()।.:]{3,44}\((?:भाषा|वार्ता|एजेंसी|एजेंसियां|आईएएनएस|एएनआई|द कन्वरसेशन|PTI|ANI|IANS)\)\s*[:–—-]?\s*/u,
   new RegExp("^[\\p{Lu}][\\p{Lu} .,'\u2019-]{2,28}(?:\\([^()]{2,24}\\))?\\s*[.\u2013\u2014-]{1,3}\\s+(?=\\p{Lu})", "u"),
   /^[^\s:|.]{3,20}(?:\s?\([^()]{3,24}\))?\s?[:|]\s*(?=\S.{40})/u,
+  /^[^:.]{2,24}[-–—]\s?[“"«][^”"»]{3,30}[”"»][^:.]{0,20}:\s*/u,
   /^(?:नई दिल्ली|नयी दिल्ली|ന്യൂ ?ഡൽഹി|ന്യൂ ?ഡല്‍ഹി|புது ?டெல்லி|புதுதில்லி|న్యూ ?ఢిల్లీ|নয়া ?দিল্লি|নতুন দিল্লি|القدس المحتلة|La Habana, Cuba|Ciudad de México)\s?[.:|–—-]{1,2}\s*/u,
   /^[\x20-\x7e’‘–]{3,70}?:\s*(?=[₹\d\s.,]{0,12}[^\x00-\u024f\u2000-\u20cf])/u
 ];
@@ -49485,7 +49487,7 @@ function ownNews(articles2, code, at) {
     const paper = s2.sources[0].outlet, land2 = s2.sources[0].country;
     if (c2.outlets < 2 && (light2.get(s2.topic) ?? 0) >= (LIGHT[s2.topic] ?? MOST4)) continue;
     const t2 = told(s2.headline, toldBy(s2));
-    if (had.some((x) => same4(x.t, t2, apart(x.at, s2.countries)))) {
+    if (had.some((x) => same4(x.t, t2, where(x.at, s2.countries)))) {
       taken.add(c2);
       continue;
     }
@@ -72710,9 +72712,9 @@ function readTable(table2, cols, least = 6, who = TEAM2) {
   for (let i3 = 0; i3 < Math.min(rows.length, 6); i3++) {
     const head = rows[i3].flatMap((c2) => Array.from({ length: c2.span }, () => c2.text));
     if (rows[i3].length === 1 && rows[i3][0].text) title ??= rows[i3][0].text.replace(/\s*v\s?t\s?e$/, "");
-    const at = (names2) => head.findIndex((h) => names2.some((n2) => h.toLowerCase() === n2.toLowerCase())), pos = at(["Pos", "Pos.", "#", "No.", "Seed", "Rank", "Rk", "Position"]), where = cols.map((c2) => at(c2)), named3 = head.findIndex((h) => who.test(h));
-    const team = named3 >= 0 ? named3 : who === TEAM2 && pos + 1 < head.length && !where.includes(pos + 1) ? pos + 1 : -1;
-    if (team < 0 || where.some((x) => x < 0)) continue;
+    const at = (names2) => head.findIndex((h) => names2.some((n2) => h.toLowerCase() === n2.toLowerCase())), pos = at(["Pos", "Pos.", "#", "No.", "Seed", "Rank", "Rk", "Position"]), where2 = cols.map((c2) => at(c2)), named3 = head.findIndex((h) => who.test(h));
+    const team = named3 >= 0 ? named3 : who === TEAM2 && pos + 1 < head.length && !where2.includes(pos + 1) ? pos + 1 : -1;
+    if (team < 0 || where2.some((x) => x < 0)) continue;
     if (named3 < 0) title = head[team].replace(/\s*v\s?t\s?e$/, "");
     const out3 = [], hang = /* @__PURE__ */ new Map();
     for (const r of rows.slice(i3 + 1)) {
@@ -72735,7 +72737,7 @@ function readTable(table2, cols, least = 6, who = TEAM2) {
         fill();
       }
       if (held || r.length < cols.length || r.some((c2) => c2.span > 3)) continue;
-      const name = teamName(line2[team] ?? ""), vals = where.map((x) => half((line2[x] ?? "").replace(/\s*\[[^\]]*\]/g, "")));
+      const name = teamName(line2[team] ?? ""), vals = where2.map((x) => half((line2[x] ?? "").replace(/\s*\[[^\]]*\]/g, "")));
       if (!new RegExp("\\p{L}{2}", "u").test(name) || /^(team|club|nation)$/i.test(name) || !vals.every((v2) => /^[+−-]?\d*[.,]?\d*%?$|^[–—-]$/.test(v2)) || vals.filter((v2) => /\d/.test(v2)).length < Math.max(1, cols.length - 1)) continue;
       out3.push({ pos: +(/^\d+/.exec(line2[pos] ?? "")?.[0] ?? out3.length + 1), team: name, vals: vals.map((v2) => /^[–—-]$/.test(v2) ? "\u2013" : v2) });
     }
@@ -73171,14 +73173,14 @@ function scoresFrom(docs, at) {
 var reach = (m3, wide) => (/^Test match/.test(m3.league) ? 110 : wide) * HOUR8;
 var women = (m3) => /women/i.test(m3.league);
 var pair = (m3) => [m3.a, m3.b].sort().join("|");
-var apart2 = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
+var apart = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
 function withLists(reports2, lists) {
   const used = /* @__PURE__ */ new Set(), out3 = lists.map((o) => {
-    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart2(x, o) < reach(o, 42)).sort((a, b3) => apart2(a, o) - apart2(b3, o))[0];
+    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < reach(o, 42)).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
     if (r) used.add(r);
     return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
   });
-  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart2(o, r) < reach(o, 42)))))];
+  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
 }
 function leaguesFrom(scores, tables) {
   const loose = /* @__PURE__ */ new Set(["", "Championship", "Europe", "Playoffs", ...Object.values(LAND2)]), all4 = tables.filter((t2) => t2.sport === "football" && t2.name !== "Champions League").map((t2) => ({ name: t2.name, teams: new Set(t2.rows.map((r) => r.team)) }));
@@ -73191,8 +73193,8 @@ var KEEP = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 };
 var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf", "tennis"]);
 var worth2 = (m3, at) => (WEIGHT[m3.league.replace(/, women$/, "")] ?? 2) + Math.min(m3.n, 8) * 0.8 - (women(m3) ? 1 : 0) - (m3.sport === "cricket" && /^(Test match|T20|One-day match)/.test(m3.league) && !(FULL.has(m3.a) && FULL.has(m3.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m3.at)) / DAY10) * 1.3;
 function keepScores(state, found, at) {
-  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair(a) === pair(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart2(a, b3) < 44 * HOUR8 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart2(a, b3) < 5 * DAY10);
-  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart2(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
+  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair(a) === pair(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart(a, b3) < 44 * HOUR8 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart(a, b3) < 5 * DAY10);
+  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
   for (const m3 of state.scores ?? []) {
     const i3 = all4.findIndex((x) => same4(x, m3));
     if (i3 < 0) all4.push(m3);
@@ -73807,8 +73809,8 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
       if (best >= 0) whys.push(w.open[best]);
     }
     const said1 = pickWhat(w.whats, whatV, mine?.[0], head), what = whys[0]?.s === said1.text ? { ...said1, text: `${s2.headline.replace(/[.!]$/, "")}.` } : said1, how = mine ? pickHow(w.hows, mine.slice(after2, after2 + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s2.headline}. ${s2.summary}`) : void 0;
-    const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
-    kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
+    const who = whoIn(docs, media, s2.headline), where2 = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
+    kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where2 ? { where: { text: where2 } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
     const now2 = kept[s2.id], more2 = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
     if (Object.keys(more2).length) now2.more = more2;
     if (how) n2.how++;
@@ -73819,7 +73821,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     if (more2.facts) n2.facts++;
     if (settings.show && Object.keys(more2).length) log3(`More | ${s2.headline} | MATTERS ${more2.why ? `${more2.why.text} (${more2.why.by})` : "-"} | BEFORE ${more2.context?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"} | FACTS ${more2.facts?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"}`);
     if (settings.show && mine && !whys.length) log3(`Near | ${s2.headline} | ${w.reasons.map((r, k2) => ({ r, near: alike2(mine[1 + k2 * 3], mine[0]) * 0.85 + alike2(mine[3 + k2 * 3], mine[0]) * 0.15, again: alike2(mine[2 + k2 * 3], mine[0]) })).sort((a, b3) => b3.near - a.near).slice(0, 3).map(({ r, near: near4, again }) => `${near4.toFixed(2)} ${again.toFixed(2)} ${r.force} ${r.s}`).join(" || ")}`);
-    if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when2} | WHERE ${where ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
+    if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when2} | WHERE ${where2 ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
   }
   let given = 0;
   for (const s2 of stories) {
@@ -73928,7 +73930,7 @@ async function work(state, at, started) {
   const claude = new Claude(state, at);
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = (l) => l.filter((a) => a.lang === "en");
-  let edition, apart3;
+  let edition, apart2;
   if (claude.client) {
     const events2 = await findEvents(reading.news, claude, state, at, log2);
     const news = await pickEvents(events2, claude, at, log2);
@@ -73951,13 +73953,13 @@ async function work(state, at, started) {
     log2(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     log2("No ANTHROPIC_API_KEY, so stories use the outlets\u2019 own words");
-    const make = (apart4) => {
+    const make = (apart3) => {
       reports.clear();
-      return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart4);
+      return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart3);
     };
     edition = { ...make(), counts };
-    apart3 = await strangers([...edition.stories, ...edition.lands ?? []], log2);
-    if (apart3.size) edition = { ...make(apart3), counts };
+    apart2 = await strangers([...edition.stories, ...edition.lands ?? []], log2);
+    if (apart2.size) edition = { ...make(apart2), counts };
     Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log2));
     log2(`Stories that got their old name back: ${keepNames([...edition.stories, ...edition.lands ?? []], state, at)}`);
     edition.stories = edition.stories.filter((s2) => !gone.has(s2.id));
@@ -73992,7 +73994,7 @@ async function work(state, at, started) {
   if (earth?.length) edition.earth = earth;
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
-  const lands = moreFrom(english(reading.news), edition, at, reading.older, apart3);
+  const lands = moreFrom(english(reading.news), edition, at, reading.older, apart2);
   const taken = new Set([...edition.stories, ...edition.lands ?? []].map((s2) => s2.id));
   keepNames([...lands.values()].flat(), state, at, taken);
   log2(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);

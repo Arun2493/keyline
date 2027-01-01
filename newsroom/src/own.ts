@@ -3,7 +3,7 @@ import { COUNTRIES, countryName } from '../../src/lib/geo';
 import { HOMES } from '../../src/lib/lang';
 import { hash } from '../../src/lib/text';
 import type { Story, Topic } from '../../src/types';
-import { apart, comparer, Told, toldBy } from './alike';
+import { comparer, Told, toldBy, where } from './alike';
 import type { Article } from './read';
 
 /**
@@ -33,12 +33,14 @@ const PART: [Topic, RegExp][] = [
 const partOf = (url: string): Topic | undefined => { const way = `${url.replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0]}`; return PART.find(([, re]) => re.test(way))?.[0]; };
 /** What feeds put behind a text, in many languages. */
 const TAIL = /\s*(?:(?:The post|El post|L['’]article|O post|Der Beitrag)\b.{0,240}|(?:Read more|Continue reading|Leer más|Lire la suite|Leia mais|Mehr lesen|Weiterlesen|Baca (?:juga|selengkapnya)|Читать (?:далее|полностью)|और पढ़ें|पूरी खबर|আরও পড়ুন|మరింత చదవండి|மேலும் படிக்க|കൂടുതൽ വായിക്കുക|اقرأ (?:أيضا|المزيد)|続きを読む|阅读(?:更多|全文)|繼續閱讀).{0,120})\s*$/iu;
-const tidyEnd = (t: string) => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/https?:\/\/\S+/g, '').replace(/&nbsp;/g, ' ').replace(TAIL, '').replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, '…').replace(/\s+/g, ' ').trim();
+/** "Côte d’Ivoire-AIP/ Agro-industrie : …" begins with the name of the agency. */
+const tidyEnd = (t: string) => t.replace(/^\s*(?:[\p{L}’' ]{3,24}[-–])?(?:AIP|APS|ACP|MAP|TAP|AFP|EFE|ANSA|dpa)\s?[/|]\s*/u, '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/https?:\/\/\S+/g, '').replace(/&nbsp;/g, ' ').replace(TAIL, '').replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, '…').replace(/\s+/g, ' ').trim();
 /** "KOCHI: ", "कोलकाता| " and "श्रीनगर, एक जनवरी (भाषा) " say where a text was written. So do English labels in front of a text in other letters, and "(Today's Gold Rate)" inside it. */
 const PLACED = [
   /^(?:\([^()]{5,90}\)\s*)?[^()।.:]{3,44}\((?:भाषा|वार्ता|एजेंसी|एजेंसियां|आईएएनएस|एएनआई|द कन्वरसेशन|PTI|ANI|IANS)\)\s*[:–—-]?\s*/u,
   /^[\p{Lu}][\p{Lu} .,'’-]{2,28}(?:\([^()]{2,24}\))?\s*[.–—-]{1,3}\s+(?=\p{Lu})/u,
   /^[^\s:|.]{3,20}(?:\s?\([^()]{3,24}\))?\s?[:|]\s*(?=\S.{40})/u,
+  /^[^:.]{2,24}[-–—]\s?[“"«][^”"»]{3,30}[”"»][^:.]{0,20}:\s*/u,
   /^(?:नई दिल्ली|नयी दिल्ली|ന്യൂ ?ഡൽഹി|ന്യൂ ?ഡല്‍ഹി|புது ?டெல்லி|புதுதில்லி|న్యూ ?ఢిల్లీ|নয়া ?দিল্লি|নতুন দিল্লি|القدس المحتلة|La Habana, Cuba|Ciudad de México)\s?[.:|–—-]{1,2}\s*/u,
   /^[\x20-\x7e’‘–]{3,70}?:\s*(?=[₹\d\s.,]{0,12}[^\x00-\u024f\u2000-\u20cf])/u,
 ];
@@ -209,7 +211,7 @@ export function ownNews(articles: Article[], code: string, at: number): Story[] 
     if (c.outlets < 2 && (light.get(s.topic) ?? 0) >= (LIGHT[s.topic] ?? MOST)) continue;
     // The same event under another headline stays away, or the page tells it twice.
     const t = told(s.headline, toldBy(s));
-    if (had.some((x) => same(x.t, t, apart(x.at, s.countries)))) { taken.add(c); continue; }
+    if (had.some((x) => same(x.t, t, where(x.at, s.countries)))) { taken.add(c); continue; }
     if (c.outlets < 2 && ((papers.get(paper) ?? 0) >= room || (homes.length > 1 && (lands.get(land) ?? 0) >= 6))) continue;
     papers.set(paper, (papers.get(paper) ?? 0) + 1);
     lands.set(land, (lands.get(land) ?? 0) + 1);
