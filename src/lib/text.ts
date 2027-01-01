@@ -135,8 +135,8 @@ const PLACE_FIRST = new RegExp([
   // Dec 31 (Prensa Latina) Dominican ... and Uganda | THE INDEPENDENT & AGENCIES | The Uganda ...
   `^${DAY}\\s?\\([^)]{2,30}\\)\\s+(?=\\p{Lu})`,
   `^(?:\\p{Lu}[\\p{L} ]{2,24} \\| )?[A-Z][A-Z &.'’-]{3,40} \\|\\s+(?=\\p{Lu})`,
-  // Kathmandu, December 31 US President ...
-  `^\\p{Lu}[\\p{L}.'’ -]{2,28}, ${DAY}\\s+(?=\\p{Lu})`,
+  // Kathmandu, December 31 US President ... and Minsk/Moscow, January 1 A two-day ...
+  `^\\p{Lu}[\\p{L}.'’ /-]{2,38}, ${DAY}\\s+(?=\\p{Lu})`,
   // Peter Hoskins Business reporter (BBC) – US President ...
   `^(?:\\p{Lu}[\\p{L}.'’-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:—–]|-{1,2})\\s+`,
   // BBC A Catholic bishop ...
@@ -215,8 +215,8 @@ export function tidyTitle(title: string, outlet = ''): string {
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
 /** The line under a photo tells what the photo shows, not what happened. */
 export const CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
-/** Some sites lose the end of a paragraph: "... in a crowded area An army plane ...". There the full stop comes back. */
-export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`))
+/** Some sites lose the end of a paragraph: "... in a crowded area An army plane ...". There the full stop comes back. Also in "Health ministerAt the latest meeting". */
+export const withStops = (s: string) => s.replace(/(^|[^\p{L}\p{N}])(\p{Ll}{4,})(?=\p{Lu}\p{Ll}*\s)/gu, '$1$2. ').replace(/([.!?])(["”’)]+)\.(?=\s|$)/g, '$1$2').replace(/(\p{L}|\d|[)”"’]) +([.,])(?=\s|$)/gu, '$1$2').replace(/(?:\s+#[\p{L}\p{N}_]+){2,}[.…]*\s*$/u, '').replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a: string, word: string, gap: string) => (/^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`))
   // "Riyadh alert Early on Thursday, ..." and "Swiss tragedy recalled In Switzerland people ...": a small headline without an end.
   .replace(/(^|[.!?]["”’)]?\s)(\p{Lu}[\p{L}'’-]*(?:\s[\p{Ll}][\p{L}'’-]*){1,4})(\s+)(?=(?:In|On|At|Early|Earlier|Late|Last|Since|Before|During|According|Speaking|Asked)\s+[\p{L}\d]+[\s,])/gu, '$1$2.$3').replace(/(\p{Lu}\p{Ll}{2,})(\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\b)/gu, '$1.$2');
 
@@ -257,7 +257,7 @@ const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABE
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}]/gu, '') === b.toLowerCase().replace(/[^\p{L}]/gu, '');
 /** The title of a view without its label and its writer. Both already stand above it. */
 export function viewTitle(title: string, author?: string, loudNames = false): { title: string; author?: string } {
-  let t = title.trim().replace(/\s+:\s/g, ': ').replace(LABELS, '').replace(LABELS, ''), by = author && NOBODY.test(author) ? undefined : author;
+  let t = title.trim().replace(/\s+:\s/g, ': ').replace(LABELS, '').replace(LABELS, '').replace(LABEL_FIRST, ''), by = author && NOBODY.test(author) ? undefined : author?.replace(/^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\p{Lu}\p{Ll}{2,})(\p{Lu}\p{Ll}{2,})$/u, '$1 $2');
   // "DAVID MARCUS: ..." is how some papers put the writer into the title.
   const loud = loudNames ? /^(\p{Lu}{2,}(?:[ .'’-]+\p{Lu}+){1,3}):\s+(?=\S)/u.exec(t) : null;
   if (loud && loud[1].length < 34) { t = t.slice(loud[0].length); by ??= loud[1].toLowerCase().replace(/(^|[ .'’-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()); }
@@ -268,7 +268,7 @@ export function viewTitle(title: string, author?: string, loudNames = false): { 
   return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
 }
 /** An author field that names a desk and no person. The card already says that it is an editorial. */
-const NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?))$/i;
+const NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web))$/i;
 
 /** Short, stable id. */
 export function hash(s: string): string {

@@ -7,7 +7,7 @@ import { GameDoor } from '../components/Game';
 import { LeadCard } from '../components/LeadCard';
 import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
-import { ACROSS, along, Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
+import { ACROSS, along, Button, Icon, Line1, Option, Options, Press, Row, tick, Txt, typing } from '../components/ui';
 import { allOf } from '../lib/all';
 import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
 import { tr } from '../lib/lang';
@@ -15,7 +15,7 @@ import { ago, now } from '../lib/time';
 import { newsSearch, xSearch } from '../lib/links';
 import { isSoft } from '../lib/topics';
 import { Choice, flip, homeOf, matches, useStore } from '../store';
-import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
+import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Story } from '../types';
 import { Earth, PIN, useEarth } from './Earth';
 import { NearTop, NearYou } from './Near';
@@ -82,7 +82,7 @@ export function World() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingHorizontal: 14, height: 50 }}>
               <Icon name="search" size={20} color={c.soft} />
               <TextInput value={q} onChangeText={setQ} placeholder={tr('Search a place, person or topic')} placeholderTextColor={c.soft} returnKeyType="search" autoCorrect={false} accessibilityLabel={tr('Search')}
-                style={{ flex: 1, minWidth: 0, height: 50, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
+                style={{ flex: 1, minWidth: 0, height: 50, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any} />
               {q ? <Press label="Clear" onPress={() => setQ('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
             </View>
             {word.length > 1 ? (

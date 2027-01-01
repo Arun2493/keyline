@@ -1,6 +1,16 @@
+import { tokens } from '../../src/lib/cluster';
 import { reports } from '../../src/lib/compose';
+import { placesIn } from '../../src/lib/geo';
 import type { Story } from '../../src/types';
+import { isWord } from './case';
 import { alike, meanings } from './meaning';
+
+const NAME = /(?<!\p{L})\p{Lu}\p{Ll}{2,}(?: \p{Lu}[\p{L}’'-]+){1,2}/gu, OFFICE = /(?<!\p{L})(?:President|Prime Minister|PM|Premier|Chancellor|King|Queen|Prince|Princess|Pope|Minister|Governor|Senator|Secretary|Mayor|Justice|Judge|General) (\p{Lu}[\p{L}’'-]+(?: \p{Lu}[\p{L}’'-]+){0,2})/gu;
+/** Who is in the news: "Seyi Vibez". A president is in many of them, so those with an office do not count. */
+function peopleOf(s: Story): Set<string> {
+  const text = [`${s.headline}. ${s.summary}`, ...(reports.get(s.id) ?? []).slice(0, 8).map((d) => `${d.title}. ${d.summary.slice(0, 500)}`)].join(' | '), office = [...text.matchAll(OFFICE)].map((m) => m[1]);
+  return new Set((text.match(NAME) ?? []).filter((n) => !placesIn(n).length && !n.split(' ').every((w) => isWord(w)) && !office.some((o) => o.includes(n) || n.includes(o))));
+}
 
 /**
  * Two groups of articles can tell one event in other words: "Storm bears down on California" and "New Year's storms cause chaos".
@@ -11,10 +21,22 @@ export async function tellOnce(stories: Story[], lands: Story[], log: (s: string
   const all = [...stories, ...lands], v = await meanings(all.map((s) => `${s.headline}. ${s.summary.slice(0, 220)}`), log);
   if (!v) return { stories, lands };
   const pairs: { near: number; a: number; b: number }[] = [], gone = new Set<number>(), said: string[] = [];
+  const who = all.map(peopleOf), seen = new Map<string, number>(), words = all.map((s) => new Set(tokens(`${s.headline} ${s.summary}`)));
+  for (const w of who) for (const n of w) seen.set(n, (seen.get(n) ?? 0) + 1);
+  /** One storm over one country, or one singer whom no other story knows. */
+  const oneOf = (a: number, b: number, near: number): boolean => {
+    if (near < 0.42 || !all[a].countries[0] || all[a].countries[0] !== all[b].countries[0]) return false;
+    const both = [...words[a]].filter((x) => words[b].has(x));
+    if (all[a].topic === 'climate' && all[b].topic === 'climate' && near >= 0.56 && both.length > 2) return true;
+    const name = [...who[a]].find((n) => who[b].has(n) && seen.get(n)! < 4 && [all[a], all[b]].some((s) => `${s.headline} ${s.summary}`.includes(n)));
+    if (!name) return false;
+    const mine = new Set(tokens(name)), more = both.filter((x) => !mine.has(x)).length;
+    return more > 2 || (more > 1 && near >= 0.5);
+  };
   for (let a = 0; a < all.length; a++) for (let b = a + 1; b < all.length; b++) {
     const near = alike(v[a], v[b]);
     // News from the markets sounds alike every day, and the same can happen in two countries.
-    if (near >= 0.745 || (near >= 0.67 && all[a].topic !== 'business' && all[a].countries.some((x) => all[b].countries.includes(x)))) pairs.push({ near, a, b });
+    if (near >= 0.745 || (near >= 0.67 && all[a].topic !== 'business' && all[a].countries.some((x) => all[b].countries.includes(x))) || oneOf(a, b, near)) pairs.push({ near, a, b });
   }
   for (const { near, a, b } of pairs.sort((x, y) => y.near - x.near)) {
     if (gone.has(a) || gone.has(b)) continue;

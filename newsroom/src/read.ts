@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Doc } from '../../src/lib/cluster';
 import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { refrains } from './refrain';
-import { isLarge } from '../../src/lib/geo';
+import { isLarge, placesIn } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
 import { calm } from './case';
 import { languageOf, otherThan, splitWords } from './language';
@@ -82,6 +82,32 @@ const PAID = /\/?\bPR ?Newswire\b|\bMedia ?OutReach\b|\bGLOBE ?NEWSWIRE\b|\bBusi
 export const HOME_ONLY = /\bbbc\.(?:co\.uk|com)\/(?:iplayer|sounds|sport\/(?:[^?#]*\/)?(?:videos?|av))\//i;
 
 /** Reads every feed: many at once, but never more than two at a time from the same site. */
+/** The form of a newsletter with its blanks still empty: "{beacon} Business & Economy ...". */
+const LEFTOVER = /\{\s?(?:beacon|[a-z]+_[a-z_]+)\s?\}|\{\{/i;
+const ENDED = /[.?!…)\]:][”"’')\]»]*$/;
+/** Some sites cut their texts after 150 letters and do not say so. Their other texts tell: most of them end with a full stop, or the long ones are all equally long. */
+export function unfinished(texts: string[]): (t: string) => string {
+  const all = texts.map((t) => t.trim()).filter((t) => t.length > 40), open = all.filter((t) => !ENDED.test(t)), most = Math.max(0, ...open.map((t) => t.length)), near = open.filter((t) => t.length > most - 14).length;
+  const good = all.length - open.length >= all.length * 0.6, even = near > 3 && near >= all.length * 0.4;
+  return (raw) => { const t = raw.trim(); return all.length > 5 && t.length > 69 && !ENDED.test(t) && (good || (even && t.length > most - 14)) ? `${t}…` : raw; };
+}
+/** "... conditions of workers — MOI Eritrea": what stands behind every headline of a feed is the name of the site. */
+export function sameEnd(titles: string[]): (t: string) => string {
+  const last = (t: string) => /\s[|–—-]\s([^|–—]{2,40})$/.exec(t.trim())?.[1], n = new Map<string, number>();
+  for (const t of titles) { const x = last(t); if (x) n.set(x, (n.get(x) ?? 0) + 1); }
+  const [end, count] = [...n].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+  return (t) => (count > 3 && count >= titles.length * 0.5 && last(t) === end ? t.trim().slice(0, -end.length).replace(/\s[|–—-]\s$/, '').trim() : t);
+}
+/** AllAfrica and DW put the country in front of every headline. Where the headline names it again, once is enough. With other papers it can be who says it: "Iran: US must leave". */
+export function onceOnly(t: string, outlet: string): string {
+  const m = /^(\p{Lu}[\p{L}.' ’-]{1,30}): (\S.+)$/u.exec(t);
+  if (!m || !/^(?:allafrica|dw|deutsche welle)\b/i.test(outlet)) return t;
+  const land = placesIn(m[1]);
+  return land.length === 1 && (placesIn(m[2]).includes(land[0]) || (land[0] === 'US' && /\b(?:Trump|White House|Pentagon|Congress|Senate|Supreme Court)\b/.test(m[2]))) ? m[2].replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : t;
+}
+/** "MANICALAND Province has recorded 14 cases": the headline shows how the word is written. */
+export const sameCase = (text: string, title: string) => text.replace(/^\p{Lu}{4,}(?=\s\p{L})/u, (w) => { const x = w[0] + w.slice(1).toLowerCase(); return new RegExp(`(?<!\\p{L})${x}(?!\\p{L})`, 'u').test(title) ? x : w; });
+
 export async function readAll(sources: SourceRow[], state: State, at: number, log: (s: string) => void): Promise<Reading> {
   mkdirSync(join(settings.cache, 'feeds'), { recursive: true });
   const firstRun = !Object.keys(state.firstSeen).length;
@@ -108,13 +134,13 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       // In a small country few papers write in English, and not every day.
       const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
-      const feedLang = lang, clean = plain ? (t: string) => t : refrains(feed.items.map((i) => i.summary));
+      const feedLang = lang, clean = plain ? (t: string) => t : refrains(feed.items.map((i) => i.summary)), end = plain ? (t: string) => t : unfinished(feed.items.map((i) => i.summary)), head = plain ? (t: string) => t : sameEnd(feed.items.map((i) => i.title));
       items.forEach((it, i) => {
         const lang = (feedLang === 'en' && otherThan(`${it.title}. ${it.summary.slice(0, 400)}`)) || feedLang;
         // Of a match it still tells the result, and the link then goes to somebody else.
         if (s.kind !== 'score' && HOME_ONLY.test(it.link)) return;
         // A company wrote it and paid for it. That is no news.
-        if (PAID.test(`${it.title} ${it.summary.slice(0, 300)}`)) return;
+        if (PAID.test(`${it.title} ${it.summary.slice(0, 300)}`) || LEFTOVER.test(`${it.title} ${it.summary.slice(0, 400)}`)) return;
         const id = hash(it.link);
         let published = it.published;
         if (!published) {
@@ -135,9 +161,9 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (!late && (old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
-        const text = lang === 'en' ? fromPaper(clean(it.summary), it.title, outlet) : clean(it.summary);
+        const whole = end(it.summary), title = onceOnly(head(it.title), outlet), text = lang === 'en' ? sameCase(fromPaper(clean(whole), title, outlet), title) : clean(whole);
         const a: Article = {
-          id, title: lang === 'en' && !plain ? calm(it.title, text) : it.title, summary: text, outlet, country: s.country, url: it.link, published,
+          id, title: lang === 'en' && !plain ? calm(title, text) : title, summary: text, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];

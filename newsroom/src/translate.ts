@@ -146,6 +146,10 @@ const EASY: [RegExp, string | ((...m: string[]) => string)][] = [
   [/\bin (?:a )?bid to\b/g, 'in an attempt to'], [/\bbid(?= to\b)/g, 'attempt'], [/\bhikes(?= (?:tariffs?|prices?|rates?|tax(?:es)?|fees?|wages|fares?|duties|interest)\b)/g, 'raises'], [/\b(price|rate|tax|tariff|fee|fare|wage|toll) hike(s?)\b/gi, '$1 increase$2'],
   [/\b(?:ring|usher)(s?) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcome$1 '], [/\b(?:ringing|ushering) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcoming '], [/\b(?:rang|ushered) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcomed '],
   [/\bswap(s|ped)?\b(?=(?: [\w,’'-]+){0,5} (?:prisoners?|POWs|hostages|detainees|captives|bodies)\b)/g, (_, e: string) => `exchange${e === 'ped' ? 'd' : e ?? ''}`],
+  [/\b([Aa]|[Oo]ne|[Tt]wo|[Tt]hree|[Ff]our|[Ff]ive|[Tt]en|\d+) (years?|months?|weeks?) on from\b/g, '$1 $2 after'], [/\b([Aa]|[Oo]ne|[Tt]wo|[Tt]hree|[Ff]our|[Ff]ive|[Tt]en|\d+) (years?|months?|weeks?) on(?=\s*[,:;.–—]|$)/g, '$1 $2 later'],
+  [/\btaps\b(?! (?:into|on|out|at|water))/g, 'appoints'], [/\btapped\b(?= (?:as|to (?:lead|head|run|serve|replace|be))\b)/g, 'chosen'],
+  [/\bno-confidence (motion|vote)\b/g, '$1 of no confidence'], [/\b(?:a )?(motion|vote) of no confidence\b/g, 'a $1 of no confidence'], [/\bunder-(fives|tens|twelves|\d+s)\b/g, (_, n: string) => `children under ${{ fives: 'five', tens: 'ten', twelves: 'twelve' }[n] ?? n.slice(0, -1)}`],
+  [/\beye(s?)(?= (?:second|third|fourth|first|top|a|an|the|new|more|another|big|historic|final|title|victory|win|record|return|comeback|glory)\b)/g, 'aim$1 for'],
   [/\bcoach(?= (?:bound|carrying|crash|plunge|skidded|overturned|that (?:was )?carr|with \d+ (?:people|passengers|tourists)|was (?:travell?ing|carrying|heading|on its way)))/g, 'bus'], [/\b(tour|tourist|passenger|long-distance) coach\b/gi, '$1 bus'],
 ];
 /** "Trump weighs more strikes" is about bombs, and "Nurses plan more strikes" is about pay. Without help the translators take one for the other. */
@@ -157,6 +161,19 @@ const fight = (t: string): string => {
   // "US defends Cuba attack": without help, Cuba attacks.
   return s.replace(/(?<=\b(?:on|after|over|about|of|defends?|defended|defending|condemns?|condemned|condemning|considers?|considering|plans?|planning|orders?|ordered|denounces?|denounced|justif(?:y|ies|ied)|new|more|fresh|further|possible|potential|major|US|U\.S\.|Israeli|American|Russian|for|before|amid|following|against|despite|criticises|supports?|opposes?|resuming|Trump's|Trump’s|Israel's|Israel’s|America's|America’s|Putin's|Putin’s) )(\p{Lu}[\p{L}-]+) (attacks?|air strikes?|airstrikes?)\b(?! (?:\p{Lu}|on\b))/gu, (all, place: string, what: string) => (placesIn(place).length && !/(?:an|ian|ish|ese|eli|i)$/.test(place.replace(/^(?:Iran|Sudan|Japan|Pakistan|Afghanistan|Taiwan|Lebanon|Azerbaijan|Brunei|Mali|Haiti|Fiji|Karachi|Delhi|Dubai|Abu Dhabi|Kazakhstan|Uzbekistan|Turkmenistan|Tajikistan|Kyrgyzstan|Oman|Jordan|Bhutan|Yerevan)$/, '')) ? `${what} on ${place}` : all));
 };
+/** "65 dead as avalanche buries village": read fast, people died as a village. With "an avalanche" and "a village" that is over. */
+const THING = 'avalanche|earthquake|storm|snowstorm|cyclone|hurricane|typhoon|tornado|flood|landslide|mudslide|wildfire|fire|blaze|explosion|blast|bomb|shooting|attack|strike|raid|crash|collision|derailment|leak|outage|blackout|shortage|crisis|scandal|drought|heatwave|outbreak|virus|disease|plane|jet|aircraft|helicopter|drone|missile|rocket|ship|boat|ferry|tanker|vessel|train|bus|car|truck|lorry|building|tower|bridge|dam|roof|wall|ceiling|stage|balcony|crane|mine|volcano|gunman|man|woman|boy|girl|driver|pilot|soldier|judge|court|jury|panel|committee|regulator|watchdog|report|study|survey|poll|bank|company|airline|airport|hospital|school|factory|union|club|team|striker|strike|protest|rally|row|dispute|war|conflict|battle|fight|deal|ceasefire|agreement|pact|treaty|summit|deadline|ban|tariff|tax|law|bill|budget|vote|election|referendum|trial|investigation|inquiry|lawsuit|campaign|festival|comet|asteroid|satellite|spacecraft|probe|whale|shark|crocodile|tiger|elephant|bear|dog|recession|slump|rally|boom|wave|surge|village|town|city|house|home|hotel|market|camp|base|plant|road|highway|tunnel|crowd|group|child|tourist|resort|island|stadium|church|mosque|temple|apartment|neighbou?rhood|convoy|pipeline|refinery|port|power station|power plant';
+const a = (x: string) => `${/^(?:[aeio]|u(?!ni|se|sa|k\b))/i.test(x) ? 'an' : 'a'} ${x}`;
+const AS = new RegExp(`\\b(as|after|when|while|because) ((?:(?:huge|big|massive|major|powerful|strong|deadly|severe|new|second|third|rare|giant|small|cargo|passenger|oil|gas|school|police|car|bus|train|plane|winter|snow|forest|house|factory|military|army|fighter|cruise|suicide|roadside|power) )?(?:${THING})) (?=[a-z]+(?:s|ed)\\b)(?!was\\b|is\\b)`, 'g');
+const OF = new RegExp(`\\b([a-z]{3,}(?:s|ed)|near|on|in|at) (${THING})(?= (?:in|on|at|near|off|of|outside|along|and|during|after|before|with|by|from|to|that|where)\\b|[,.;]|$)`, 'g');
+/** "as Russian-made S-400s removed": who removed what? With "are" it is clear. */
+const DONE = /(?<!\b(?:known|named|described|seen|such|well|much|far|long|soon|same|serves?|served|works?|worked|appointed|elected|regarded|just) )\b(as|while) ((?:[\p{L}\d'’-]+ ){1,5}?)(removed|attacked|arrested|killed|injured|jailed|charged|launched|approved|cancell?ed|postponed|suspended|delayed|lifted|imposed|announced|released|freed|found|damaged|destroyed|evacuated|rescued|stolen|leaked|seized|blocked|banned|reopened|closed|detained|deported|displaced|stranded|grounded)(?= (?:in|on|at|by|from|near|over|for|during|amid|after|to|across)\b|[.,;]|$)/gu;
+const passive = (t: string) => t.replace(DONE, (all, w: string, who: string, did: string) => (/\b(?:is|are|was|were|be|been|has|have|had|gets?|says?|and|or|that|who|which)\b/.test(who) || /(?<![\p{L}-])\p{Ll}+(?:s|ed) \S/u.test(who) ? all : `${w} ${who}${/s $/.test(who) && !/(?:ss|us|is) $/.test(who) ? 'are' : 'is'} ${did}`));
+const articles = (t: string) => passive(t).replace(AS, (_, w: string, x: string) => `${w} ${a(x)} `).replace(/^(.*?\b(?:as|after|when|while|because) an? [^,;]*)$/, (all) => all.replace(/\b(as|after|when|while|because) an? .*$/, (rest) => rest.replace(OF, (m, v: string, x: string) => (/^(?:as|this|his|its|was|is|has|us)$/.test(v) || /^(?:home|school|court|church|war|fire|strike)$/.test(x) ? m : `${v} ${a(x)}`))));
+/** "With Trump, Putin" and "sanctions, restrictions": headlines save the word "and", and then Putin is another sentence. */
+const joined = (t: string) => t
+  .replace(/(?<=\b(?:with|between|from|by|of|for|against|and) )((?:\p{Lu}[\p{L}’'-]+)(?: \p{Lu}[\p{L}’'-]+){0,2}), ((?:\p{Lu}[\p{L}’'-]+)(?: \p{Lu}[\p{L}’'-]+){0,2})(?= \p{Ll}|[.]?$)/gu, (all, x: string, y: string) => { const p = placesIn(x)[0], q = placesIn(y)[0]; return (!p && !q) || (p && q && p !== q) ? `${x} and ${y}` : all; })
+  .replace(/\b(\p{Ll}{3,}s), (\p{Ll}{3,}s)(?= (?:as|in|on|at|after|for|from|to|over|by|with|amid|during|of|near|against|before)\b|[.]?$)/gu, (all, x: string, y: string) => (isWord(x) && isWord(y) ? `${x} and ${y}` : all));
 /** Headlines are written short, and the translators then guess. "FMs to meet" becomes "Foreign ministers will meet", and "$1.2b" becomes "$1.2 billion". */
 export function fuller(text: string): string {
   let t = calm(text)
@@ -171,17 +188,21 @@ export function fuller(text: string): string {
   if (/\b(?:dead|deaths?|died|killed|missing|avalanche|earthquake|floods?|crash|attack|storm|cyclone|typhoon|blast|fire)\b/i.test(t)) t = t.replace(/(?<!death )\btoll\b(?! (?:road|plaza|increase|gate|booth|free|bridge))/g, 'death toll');
   // "Murder probe launched", but not the one that flies to Mars.
   if (!/\b(?:space|lunar|moon|mars|nasa|solar|venus|jupiter|orbit|spacecraft)\b/i.test(t)) t = t.replace(/\bprobe\b(?! (?:the|a|an|into the \w+ of)\b)/g, 'investigation');
+  t = joined(articles(t));
   t = t.replace(/^[a-z]/, (c) => c.toUpperCase());
   // "Trump to visit China" is about the future, and "Plan to ban cars fails" is not.
   const m = new RegExp(`^((?:[\\p{L}.’'-]+,? ){1,6}?)to (?=(?:${DOES})\\b)`, 'u').exec(t);
   if (m && m[1].trim().split(/\s+/).every((w, i) => { const x = w.replace(/,$/, ''); return WHO.test(x) || (/^\p{Lu}/u.test(x) && !(isWord(x) && !i)); }) && !/^(?:and|of|the)\s*$/i.test(m[1])) t = `${m[1]}will ${t.slice(m[0].length)}`;
   return t;
 }
+const ENDS = /[.?!…]["”’')\]]*$/;
+/** With a full stop behind it, a headline becomes a stiff sentence, and in Chinese or Hindi often a wrong one. Without it, the models write a headline. The smallest models need the stop. */
+const STOP = new Set(['ml', 'te', 'ta']);
 /** Headlines leave words out, and the models are used to whole sentences. "Russia, Ukraine swap prisoners" becomes "Russia and Ukraine swap prisoners." */
-export const whole = (t: string) => {
+export const whole = (t: string, stop = true) => {
   const s = fuller(t).replace(/\bU\.S\.(A\.)?/g, 'US').replace(/\bU\.N\./g, 'UN').replace(/\bU\.K\./g, 'UK').replace(/\bE\.U\./g, 'EU').replace(/\b(Dr|Mr|Mrs|Ms|St|Gen|Sen|Gov|Rep|Lt|Col|Prof)\. (?=[A-Z])/g, '$1 ')
     .replace(/^([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+)*), ([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+)*) (?=[a-z])/, '$1 and $2 ');
-  return /[.?!…]["”’')\]]*$/.test(s) ? s : `${s}.`;
+  return !stop || ENDS.test(s) ? s : `${s}.`;
 };
 /** The same without brackets and quotation marks, for a sentence that came back damaged. */
 const simpler = (t: string) => t.replace(/\s*\([^()]{0,90}\)/g, '').replace(/[“”"]/g, '').replace(/\s[–—]\s/g, ', ').replace(/\s+/g, ' ').trim();
@@ -272,9 +293,11 @@ export function namesFor(code: string): Record<string, string> {
 
 // ---- All of it ----
 
+/** The hard words and what they mean. A single word is where a machine fails most: to it, a truce is a truck. So a hand has done them. */
+const hard = (e: Edition, more: Story[] = []) => [...e.stories, ...(e.lands ?? []), ...e.opinions, ...more].flatMap((x) => (x.words ?? []).flatMap((w) => [w.term, w.meaning]));
 type Kept = Record<string, [string, number, number?]>;
 /** Goes up when the check of a translation changes, or what the translators get to read. Then the sentences that it is about get another try. */
-const RULE = 3;
+const RULE = 4;
 
 /** The first stories of the front page in a file of their own, thirty times smaller than the edition. */
 export const startOf = ({ version, generatedAt, mode, counts, tongues, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
@@ -283,7 +306,7 @@ export async function translate(minutes: number) {
   const started = Date.now(), until = started + minutes * 60000, out = SITE, keep = join(CACHE, 'lang');
   const e = JSON.parse(readFileSync(join(out, 'edition.json'), 'utf8')) as Edition, hour = Math.floor(Date.now() / 3.6e6);
   const { engine: base, tongues } = JSON.parse(readFileSync('newsroom/lang/models.json', 'utf8')) as { engine: NpmModel; tongues: Record<string, NpmModel | FileModel> };
-  const keys = JSON.parse(readFileSync('newsroom/lang/keys.json', 'utf8')) as string[], only = process.env.TONGUES?.split(',');
+  const keys = JSON.parse(readFileSync('newsroom/lang/keys.json', 'utf8')) as string[], byHand = JSON.parse(readFileSync('newsroom/lang/words.json', 'utf8')) as Record<string, Record<string, string>>, only = process.env.TONGUES?.split(',');
   mkdirSync(keep, { recursive: true });
   mkdirSync(join(out, 'lang'), { recursive: true });
   if (!existsSync(join(HOME, 'engine', 'worker'))) await fromNpm(base, join(HOME, 'engine'));
@@ -296,22 +319,23 @@ export async function translate(minutes: number) {
     const file = join(keep, `${code}.json`), kept: Kept = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, 'utf8')) as Record<string, string>, ui = { ...namesFor(code), ...own };
     // What the app itself says and nobody has translated by hand. A text with a name or a number in it needs a hand.
-    const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
+    const home = (HOMES[code] ?? []).slice(0, 5).flatMap(landOf), hand = byHand[code] ?? {}, lines = linesOf(e, home).filter((t) => !hand[t]), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
     // The words of the app come first. A page with half of its buttons in English looks broken.
-    const all = [...new Set([...app, ...lines])], need = all.filter((t) => { const k = kept[hash(t)]; return !k || (k[2] !== RULE && (!k[0] || fuller(t) !== t || !sound(t, mend(k[0], code), code))); });
+    const all = [...new Set([...app, ...lines])], need = all.filter((t) => { const k = kept[hash(t)]; return !k || (k[2] !== RULE && (!k[0] || fuller(t) !== t || (!STOP.has(code) && !ENDS.test(t)) || !sound(t, mend(k[0], code), code))); });
     let made = 0, bad = 0;
     const saved = new Set<string>();
     const left: string[] = [];
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {
-      const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map(whole) });
+      const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map((t) => whole(t, STOP.has(code))) });
       const clean = (t: string, x?: string) => dress(mend(undot(t, x?.replace(/\s+/g, ' ').trim() ?? ''), code), code), out = part.map((t, n) => clean(t, got[n]));
       // What came back damaged gets a second try in an easier form.
-      const again = part.map((t, n) => n).filter((n) => !sound(part[n], out[n], code) && simpler(part[n]) !== part[n] && /[a-z]{3}/.test(simpler(part[n])));
+      const again = part.map((t, n) => n).filter((n) => !sound(part[n], out[n], code) && (simpler(part[n]) !== part[n] || (!STOP.has(code) && !ENDS.test(part[n]))) && /[a-z]{3}/.test(simpler(part[n])));
       if (again.length) { const more = await ask({ code, texts: again.map((n) => whole(simpler(part[n]))) }); again.forEach((n, i) => { const x = clean(simpler(part[n]), more[i]); if (sound(simpler(part[n]), x, code)) { out[n] = x; saved.add(part[n]); } }); }
       part.forEach((t, n) => { const x = out[n], ok = saved.has(t) || sound(t, x, code); kept[hash(t)] = ok ? [x, hour, RULE] : ['', hour, RULE]; if (ok) made++; else { bad++; if (left.length < 400) left.push(`${t} => ${x || '(nothing)'}`); } });
     }
     const table: Record<string, string> = {};
     for (const t of all) { const k = kept[hash(t)]; if (k) { k[1] = hour; if (k[0]) table[hash(t)] = mend(k[0], code); } }
+    for (const t of hard(e, home)) if (hand[t]) table[hash(t)] = hand[t];
     for (const [k, [, at]] of Object.entries(kept)) if (hour - at > 24 * 10) delete kept[k];
     writeFileSync(file, JSON.stringify(kept));
     const first = e.stories[0], has = lines.filter((t) => table[hash(t)]).length;
@@ -321,7 +345,7 @@ export async function translate(minutes: number) {
     if (has < lines.length * 0.5) return;
     writeFileSync(join(out, 'lang', `${code}.json`), JSON.stringify({ code, at: e.generatedAt, ui, lines: table }));
     // For the very first visit: the words of the app and of the first stories.
-    writeFileSync(join(out, 'lang', `${code}-start.json`), JSON.stringify({ code, at: e.generatedAt, part: true, ui, lines: Object.fromEntries([...app, ...linesOf(startOf(e))].flatMap((t) => { const h = hash(t); return table[h] ? [[h, table[h]]] : []; })) }));
+    writeFileSync(join(out, 'lang', `${code}-start.json`), JSON.stringify({ code, at: e.generatedAt, part: true, ui, lines: Object.fromEntries([...app, ...linesOf(startOf(e)), ...hard(startOf(e))].flatMap((t) => { const h = hash(t); return table[h] ? [[h, table[h]]] : []; })) }));
     done.push(code);
   };
 

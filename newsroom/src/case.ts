@@ -45,7 +45,12 @@ export function calm(raw: string, text = ''): string {
     const k = plain(m[2]);
     if (/^\p{Ll}/u.test(m[2])) own.set(k, 'small');
     // In the middle of a sentence, or as the name of a work: her new album "Stove".
-    else if (/^\s$|^\p{Ll}\s["“‘]$/u.test(m[1]) && !own.has(k)) own.set(k, 'name');
+    else if (/^\s$|^\p{Ll}\s["“‘]$/u.test(m[1]) && !own.has(k)) {
+      // "The New York Times reports": that says nothing about new strikes.
+      const at = m.index + m[1].length, next = /^\s(\p{Lu}[\p{L}\p{M}’'-]*)/u.exec(prose.slice(at + m[2].length))?.[1], last = /(\p{Lu}[\p{L}\p{M}’'-]*)\s$/u.exec(prose.slice(0, at))?.[1];
+      if ((next || last) && (roots(k).some((x) => SMALL.has(x)) || BOTH.has(k)) && ![next && `${m[2]} ${next}`, last && `${last} ${m[2]}`].some((x) => x && title.toLowerCase().includes(x.toLowerCase()))) continue;
+      own.set(k, 'name');
+    }
   }
   const parts = [...title.matchAll(/\p{L}[\p{L}\p{M}\p{N}'’&.-]*/gu)].map((m) => { const w = m[0].replace(/[.'’-]+$/, ''); return { at: m.index, w, k: plain(w), cap: /^\p{Lu}/u.test(w), its: /['’]s?$/.test(m[0]) }; });
   /** Nothing but a space between this word and the next. */

@@ -7,12 +7,12 @@ import { dayOf } from '../lib/scores';
 import { flag } from '../lib/sections';
 import { chartPage, findStocks, isSymbol, speaksOf, Stock, stockOf, stockPage } from '../lib/stocks';
 import { homeOf, phoneLand, useStore } from '../store';
-import { F, MARKER, useTheme } from '../theme';
+import { MARKER, useTheme } from '../theme';
 import type { Quote } from '../types';
 import { PAGE_FOOT, PAGE_HEAD, PageFoot, PageHead } from './Page';
 import { Sheet } from './Sheet';
 import { FRAME_FOOT, FRAME_ROW, HAS_FRAME, StockFrame } from './StockFrame';
-import { ACROSS, along, Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+import { ACROSS, along, Icon, Line1, Press, Row, Swatch, tick, Txt, typing } from './ui';
 
 const ROW = 46, HEAD = 40;
 const TITLE: Record<Quote['kind'], string> = { index: 'Stock markets', goods: 'Oil, gold and Bitcoin', money: 'One US dollar in other money' };
@@ -182,7 +182,7 @@ export function Markets({ open, onClose }: { open: boolean; onClose: () => void 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 10, paddingHorizontal: 14, height: 52 }}>
         <Icon name="search" size={20} color={c.soft} />
         <TextInput value={word} onChangeText={setWord} onSubmitEditing={() => { const first = found[0]?.symbol ?? (own ? typed : undefined); if (first) add(first); }} placeholder={tr('Company or symbol')} placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} accessibilityLabel={tr('Company or symbol')}
-          style={{ flex: 1, minWidth: 0, height: 52, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+          style={{ flex: 1, minWidth: 0, height: 52, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
         {word ? <Press label="Clear" onPress={() => setWord('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
       </View>
       {[...found, ...(own ? [stockOf(typed)] : [])].map((x) => {

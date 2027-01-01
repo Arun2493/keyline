@@ -4,10 +4,10 @@ import { COUNTRIES, countryName, isCountry } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { ALL_SECTIONS, flag, landIn, Section, sectionName, sectionsOf } from '../lib/sections';
 import { homeOf, useStore } from '../store';
-import { F, MARKER, REGION_COLOR, useTheme } from '../theme';
+import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Topic } from '../types';
 import { Sheet } from './Sheet';
-import { Icon, Line1, Press, tick, Txt } from './ui';
+import { Icon, Line1, Press, tick, Txt, typing } from './ui';
 
 const OWN: Record<string, string> = { local: '#BFD3FF', following: '#FFD27A', mine: '#CFE8D5' };
 /** Every section has a colour of its own, the one its stories have. */
@@ -85,7 +85,7 @@ export function EditSections({ open, onClose }: { open: boolean; onClose: () => 
       <Txt size={19} lh={24} font="extra" tight accessibilityRole="header" style={{ paddingTop: 24, paddingBottom: 8 }}>Add a country</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingHorizontal: 14 }}>
         <Icon name="search" size={19} color={c.soft} />
-        <TextInput value={q} onChangeText={setQ} placeholder={tr('For example: India')} placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel={tr('Add a country')} style={{ flex: 1, height: 48, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('For example: India')} placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel={tr('Add a country')} style={{ flex: 1, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
       </View>
       {lands.map((iso) => <Add key={iso} name={countryName(iso)} dot={dot(`in:${iso}`)} onPress={() => { save([...mine.slice(0, 1), `in:${iso}`, ...mine.slice(1)]); setQ(''); }} />)}
       {rest.length ? <Txt size={19} lh={24} font="extra" tight accessibilityRole="header" style={{ paddingTop: 24, paddingBottom: 4 }}>More sections</Txt> : null}

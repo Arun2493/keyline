@@ -11,13 +11,13 @@ import { ViewThumb } from '../components/ViewArt';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { HAS_FRAME } from '../components/StockFrame';
 import { StoryThumb } from '../components/StoryPicture';
-import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
+import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt, typing } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
 import { timeText } from '../lib/weather';
 import { allOf, storyOf } from '../lib/all';
 import { AddSite, dropSite } from '../components/AddSite';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
-import { tr } from '../lib/lang';
+import { tongue, tr } from '../lib/lang';
 import { CONTACT } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
@@ -27,7 +27,7 @@ import { now } from '../lib/time';
 import { VOICES } from '../lib/voices';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
-import { F, MARKER, TEXT_STEPS, useTheme } from '../theme';
+import { MARKER, TEXT_STEPS, useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
 
 type Page = 'where' | 'choose' | 'add' | 'saved' | 'sites' | 'how' | 'privacy' | null;
@@ -45,7 +45,7 @@ export function You() {
   const { settings, setSettings } = s, home = homeOf(s);
   const [page, setPage] = useState<Page>(null);
   const [word, setWord] = useState('');
-  const input = { flex: 1, height: 48, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any;
+  const input = { flex: 1, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any;
   const addWord = () => { s.follow(word); setWord(''); };
   const turn = async (k: (typeof KINDS)[number]['key'], on: boolean) => {
     if (on && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.');
@@ -139,11 +139,12 @@ export function You() {
       <Label>Colours</Label>
       <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'White', dark: 'Dark' }[t]}</Chip>)}</Chips>
       <Note>The moon at the top of Today changes this too.</Note>
-      <Label>Who reads aloud</Label>
-      <Chips>{VOICES.map((v) => <Chip key={v.key} on={settings.voice === v.key} onPress={() => setSettings({ voice: v.key })}>{v.name}</Chip>)}</Chips>
+      {/* These four speak English only. In another language the phone reads. */}
+      {tongue() === 'en' ? <><Label>Who reads aloud</Label>
+      <Chips>{VOICES.map((v) => <Chip key={v.key} on={settings.voice === v.key} onPress={() => setSettings({ voice: v.key })}>{v.name}</Chip>)}</Chips></> : null}
       <Label>How fast</Label>
       <Chips>{[0.85, 1, 1.2].map((v, i) => <Chip key={v} on={settings.speech === v} onPress={() => setSettings({ speech: v })}>{['Slow', 'Normal', 'Fast'][i]}</Chip>)}</Chips>
-      <Note>Tap the headphones on a story to listen. Without a connection, your phone reads with its own voice.</Note>
+      <Note>{tongue() === 'en' ? 'Tap the headphones on a story to listen. Without a connection, your phone reads with its own voice.' : 'Tap the headphones to listen. Your phone reads the news in your language, with its own voice.'}</Note>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 18 }}>
         <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Show photos</Txt><Txt size={14.5} lh={20} color={c.soft}>Off saves data. You get drawings instead.</Txt></View>
         <Toggle on={settings.pictures} onPress={() => setSettings({ pictures: !settings.pictures })} label="Show photos" />

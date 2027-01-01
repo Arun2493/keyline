@@ -5,10 +5,10 @@ import { hotWords } from '../lib/hot';
 import { tr } from '../lib/lang';
 import { newsSearch, xSearch } from '../lib/links';
 import { matches, useStore } from '../store';
-import { F, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
 import { Sheet } from './Sheet';
-import { Icon, Line1, Option, Options, Press, Row, tick, TopicTag, Txt } from './ui';
+import { Icon, Line1, Option, Options, Press, Row, tick, TopicTag, Txt, typing } from './ui';
 
 /** Looks through everything in the edition, the news as well as the editorials and magazines, and shows the way to all other news. */
 export function Search({ open, onClose, onView }: { open: boolean; onClose: () => void; onView: (o: Opinion) => void }) {
@@ -32,7 +32,7 @@ export function Search({ open, onClose, onView }: { open: boolean; onClose: () =
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingHorizontal: 14, height: 50 }}>
         <Icon name="search" size={20} color={c.soft} />
         <TextInput ref={field} value={q} onChangeText={setQ} placeholder={tr('Search a place, person or topic')} placeholderTextColor={c.soft} returnKeyType="search" autoCorrect={false} accessibilityLabel={tr('Search')}
-          style={{ flex: 1, minWidth: 0, height: 50, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+          style={{ flex: 1, minWidth: 0, height: 50, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
         {q ? <Press label="Clear" onPress={() => setQ('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
       </View>
       {word.length < 2 ? (

@@ -39,6 +39,8 @@ export function Txt({ size = 16, lh, font = 'regular', color, center, tight, asI
   return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} accessibilityLabel={rest.accessibilityLabel ? tr(rest.accessibilityLabel) : undefined} style={[base, style]}>{shown}</Text>;
 }
 
+/** The letters of a field to write in. Ours has no Russian, Hindi or Chinese ones, so there they come from the phone. */
+export const typing = (): TextStyle => (/^(?:zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(tongue()) ? { fontWeight: '500' } : { fontFamily: F.medium });
 /** Arabic is read from the right, so the parts of a page stand the other way round. Rows that slide sideways keep their direction. */
 export const along = (): ViewStyle | undefined => (tongue() === 'ar' ? { direction: 'rtl' } : undefined);
 export const ACROSS: ViewStyle = { direction: 'ltr' };

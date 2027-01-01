@@ -1,5 +1,6 @@
-import { abroad, BEFORE, clashes, implies, LEANING, numbers, otherToll, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
+import { abroad, BEFORE, clashes, implies, LEANING, NO_REASON, numbers, otherToll, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
 import { tokens } from '../../src/lib/cluster';
+import { placesIn } from '../../src/lib/geo';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
 import { alike, meanings } from './meaning';
@@ -30,7 +31,7 @@ export function deeperIn(s: Story, list: Piece[]): Deeper {
   const best = (score: (p: Piece) => number, least: number, most: number) => good.map((p) => ({ p, n: score(p) })).filter((x) => x.n >= least).sort((a, b) => b.n - a.n || a.p.at - b.p.at).slice(0, most).map((x) => x.p);
   return {
     // What follows from the news, and not one more fact about it.
-    why: s.known?.why ? [] : best((p) => ((implies(p.s) > 1 && !abroad(p.s, s.countries)) || p.sign === 'why' ? points(p.s, REASON) + (p.sign === 'why' ? 9 : 0) : 0), 3, 12),
+    why: s.known?.why ? [] : best((p) => ((implies(p.s) > 1 && !abroad(p.s, s.countries) && !NO_REASON.test(p.s)) || p.sign === 'why' ? points(p.s, REASON) + (p.sign === 'why' ? 9 : 0) : 0), 3, 12),
     before: (s.known?.context?.length ?? 0) > 1 ? [] : best((p) => points(p.s, BEFORE) + (p.sign === 'before' ? 9 : 0), 3, 10),
     facts: (s.known?.facts?.length ?? 0) > 1 ? [] : best((p) => (otherToll(p.s, shown) || abroad(p.s, s.countries) ? 0 : numbers(p.s) + (p.sign === 'facts' ? 9 : 0)), 2, 10),
   };
@@ -73,13 +74,16 @@ const DAY = 24 * 3.6e6;
  * A report can tell of many things at once, and then one of its facts belongs to another story. What has next to nothing to do with the
  * news, neither in its meaning nor in its words, goes. Each sentence is measured once.
  */
-export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|2|${x.text.slice(0, 90)}`;
+export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|3|${x.text.slice(0, 90)}`;
+const ANY = new Set('report say said people year new day week month offici govern countri nation world accord number first last case total tally death die dead kill polic time also state public two three one local includ expect million billion percent cent group member part area take make get need work plan'.split(' '));
+/** What a story is about, without its country and without the words of every report. A paper with one page for all the news of Denmark has the flu on it, and also the fireworks. */
+const themes = (t: string) => new Set(tokens(t).filter((x) => !ANY.has(x) && (/^(?:trump|putin|zelensk\w*|netanyahu|modi|macron|starmer|carney)$/.test(x) || !placesIn(x).length)));
 export async function dropStrangers(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
   const fits = (state.fits ??= {}), key = fitKey, said = (s: Story) => [s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].filter((x): x is Said => !!x && x.by !== 'Wikipedia');
   const all = stories.flatMap((s) => said(s).map((x) => ({ s, x, k: key(s, x) }))), need = all.filter((y) => !fits[y.k]);
   const v = need.length ? await meanings(need.flatMap(({ s, x }) => [`${s.headline}. ${s.summary.slice(0, 220)}`, x.text]), log) : undefined;
-  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), words = [...new Set(tokens(x.text))].filter((t) => cover.has(t)).length; // What means the same as the cover is no fact beside it.
-    fits[k] = { at, ok: (near >= 0.17 || words > 1) && near < 0.72, near }; });
+  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), mine = [...new Set(tokens(x.text))], words = mine.filter((t) => cover.has(t)).length, core = themes(`${s.headline} ${s.summary}`); // What means the same as the cover is no fact beside it.
+    fits[k] = { at, ok: (near >= 0.17 || words > 1) && (near >= 0.36 || mine.some((t) => core.has(t))) && near < 0.72, near }; });
   for (const s of stories) {
     if (!s.known) continue;
     const ok = (x: Said) => { const f = fits[key(s, x)]; if (f) f.at = at; return f?.ok !== false; };

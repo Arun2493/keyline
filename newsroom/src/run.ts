@@ -44,6 +44,7 @@ import { Brief, loadState, Own, saveState, State } from './state';
 import { cricketResults } from './cricket';
 import { lastWinners } from './races';
 import { leagueTables } from './tables';
+import { calm as capitals } from './case';
 import { tellOnce } from './twice';
 import { addWs } from './ws';
 import { addPosts } from './xposts';
@@ -57,6 +58,9 @@ export async function run(): Promise<Edition> {
   const started = Date.now();
   mkdirSync(settings.cache, { recursive: true });
   const { state, from } = await loadState();
+  // Headlines from before are written like those of today: capitals for names only.
+  for (const s of [...Object.values(state.briefs).map((b) => b.story), ...Object.values(state.lands ?? {})]) s.headline = capitals(s.headline, s.summary);
+  for (const b of state.big ?? []) b.headline = capitals(b.headline, b.text);
   log(from === 'new' ? 'First run: starting with an empty memory' : `Memory from the ${from}: ${Object.keys(state.briefs).length} stories`);
   try {
     return await work(state, at, started);

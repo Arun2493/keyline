@@ -19,7 +19,7 @@ export const topicName = (t: Topic) => TOPICS.find((x) => x.key === t)?.name ?? 
 
 const HINTS: [Topic, RegExp][] = [
   ['sport', /\b(cricket|football|soccer|rugby|tennis|olympic|world cup|premier league|la liga|nba|nfl|formula 1|grand prix|wicket|innings|striker|goalkeeper|quarter-?finals?|semi-?finals?|coach(?! (?:carrying|bound|crash\w*|trip|operator|passengers|plung\w*|overturn\w*|lost))|championship)\b/i],
-  ['health', /\b(vaccin|virus|outbreak|cancer|hospital|disease|ebola|cholera|measles|malaria|patients?|who chief|world health|epidemic|pandemic|clinical trial|obesity|surgeon)/i],
+  ['health', /\b(vaccin|virus|outbreak|cancer|hospital|disease|ebola|cholera|measles|malaria|patients?|who chief|world health|epidemic|pandemic|clinical trial|obesity|surgeon|infections?\b|mers\b|h5n1|bird flu|mpox|zika|dengue|polio\b|tuberculosis)/i],
   ['climate', /\b(climate|emissions?|carbon|heatwave|drought|flood|wildfire|deforestation|glacier|cop3\d|biodiversity|cyclone|hurricane|typhoon|(?:super )?el ni[ñn]o|la ni[ñn]a|storms?\b(?! (parliament|the\b|into|out|off|back|past|embass|offices?|stage|palace|to (victory|win|power)))|snowstorm|rainstorm|renewable|solar power|wind farm)/i],
   ['science', /\b(scientists?|researchers?|telescope|nasa|spacecraft|asteroid|galaxy|fossil(?! fuel)|physic(s|ists?)\b|quantum|astronom|species|archaeolog|dna\b|genome|moon mission|rocket launch)/i],
   ['politics', /\b(elections?|electoral|voters?|ballots?|opinion polls?|referendum|candidates? for (president|prime minister|governor|mayor)|presidential (candidates?|race|election|bid|run|nominee|campaign)|nominee|primar(y|ies) (race|election|debate)|parliament\w*|lawmakers?|legislat(ors?|ure|ion)|congress(man|woman|ional)?|senat(e|ors?)|(cabinet|government) reshuffle|reshuffles? cabinet|new cabinet|cabinet ministers?|coalition (government|talks|partners?|deal)|opposition (leaders?|party|parties|mps?|figures?)|ruling party|(vice[- ]president|president-elect|governor|mayor|prime minister|premier|minister) (resigns?|quits|sworn in|steps down|ousted|sacked|fired|elected)|sworn in as|inauguration|impeach\w*|no-confidence|confidence vote|republicans?|democrats?|gop|tories|labour party|constitution(al)? (court|council|amendment|change|reform|crisis)|supreme court|signs? (a |the )?(new )?(bill|law|order|legislation|executive order)|executive orders?|(senate|house|parliament|congress|mps) (passes|approves|votes|rejects|backs|blocks)|far[- ]right|left[- ]wing|right[- ]wing|party (leader|chief|congress|conference)|political (party|parties|crisis|deadlock|rivals?|future|prisoners?))\b/i],
@@ -66,8 +66,22 @@ const GRIEF = /\b(martyr\w*|funerals?|farewell|assassinat\w*|killed|murder\w*)\b
 /** Social media in an election campaign is about the election, and solar power in a quarrel between countries is about the quarrel. */
 const POLL = /\b(voters?|elections?|polls?|ballots?|campaign rally)\b/i, QUARREL = /\b(strikes? (on|threaten|against)|troops|war|spying|spies|missiles?|sanctions|embargo|blockade)\b/i;
 
+/** A hospital stands in many reports about a crime, and a lab finds out whose bones they are. That is no news about health or science. */
+const CRIME = /\b(police|custody|firecrackers?|stabb\w+|shooting|gunm[ae]n|arrest(s|ed)?|assault\w*|murder\w*|kidnap\w*|missing (?:\w+ians?|people|persons?|man|woman|girl|boy|child(?:ren)?|hikers?|tourists?)|remains (?:found|identified))\b|\bDNA of\b/i;
+const SICK = /\b(virus\w*|diseases?|vaccin\w*|outbreaks?|cancer|epidemic|pandemic|ebola|cholera|malaria|measles|drugs?|medicines?|treatments?|clinic\w*|overdose|mental health|stud(?:y|ies)|scientists?|scientific|doctors?|nurses?)\b/i;
+const GADGET = /\b(iOS|iPhones?|iPads?|Android|Galaxy (?:phones?|S\d+|Watch|Z|A\d+)|Samsung|Pixel \d+|Wi-?Fi|[Hh]ackers?|[Mm]alware|[Ss]martphones?|Windows 1\d|macOS|[Ll]aptops?)\b/;
+const MONEY = /\b(exports?|imports?|gdp|econom(?:y|ic)|trade (?:surplus|deficit)|inflation|interest rates?|(?:mortgage|lending) rates?)\b/i;
 /** Best guess from the words, used when a feed does not say. */
 export function guessTopic(title: string, body: string, hint?: string): Topic {
+  const t = byWords(title, body, hint);
+  if ((t === 'health' || t === 'science') && CRIME.test(title) && !SICK.test(title)) return 'world';
+  if ((t === 'health' || t === 'science' || t === 'lifestyle' || t === 'culture' || t === 'world') && GADGET.test(title) && !HARD.test(title)) return 'tech';
+  if ((t === 'tech' || t === 'world') && MONEY.test(title) && !/\b(export (?:controls?|curbs?|bans?|licen[cs]es?)|sanctions|war|strikes?|troops)\b/i.test(title)) return 'business';
+  // "Author discusses what's next for Taiwan": he has a book, and the talk is about politics.
+  if (t === 'culture' && /^(?:author|writer|historian|professor)\b.{0,60}\b(?:discuss(?:es)?|explains?|talks?|on)\b/i.test(title) && /\b(president|policy|war|elections?|government)\b/i.test(body)) return 'politics';
+  return t;
+}
+function byWords(title: string, body: string, hint?: string): Topic {
   // The ashes of somebody are no cricket.
   title = title.replace(/\b(where|his|her|whose|their) ashes\b/gi, ' ');
   const hard = HARD.test(title);

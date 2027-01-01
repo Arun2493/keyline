@@ -71,11 +71,15 @@ const POLITE = /\b(condolences|speedy recovery|sympath(?:y|ies) (?:to|with|for)|
 /** "However," and "In fact," tie a sentence to the one before it. Alone it stands better without them. */
 export const untied = (s: string) => { const t = s.replace(/^(?:However|Meanwhile|Moreover|Furthermore|Additionally|In addition|Nevertheless|Nonetheless|Still|Yet|Indeed|In fact|Notably|Separately|Also|Of course|Overall|Importantly|Significantly|And|But),\s+(?=\S)/, ''); return t === s ? s : t.charAt(0).toUpperCase() + t.slice(1); };
 /** It only makes sense after the sentence before it, or it compares then with now. */
-export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|In response\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\b|\b(?:than when|today than)\b/i;
+export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|In response\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\b|\b(?:than when|today than)\b|^(?:\p{Lu}[\p{L}’'-]+ ){1,3}then \p{Ll}/iu;
+/** What the workshop of a site left in its text, a day in front of a list, and a sentence without its subject: "The comprise 18 flights". */
+const BROKEN = /\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b/;
+/** What nobody has decided, and what somebody also said, is no reason why it matters. */
+export const NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
 export const whole = (s: string) => {
   const n = wordCount(s);
-  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && !LEANING.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
+  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && !LEANING.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && !BROKEN.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0 && (s.match(/\(/g)?.length ?? 0) === (s.match(/\)/g)?.length ?? 0);
 };
 
 /** Says whether a sentence only tells once more what the cover says: most of the headline in other words, or nothing new. */
@@ -134,7 +138,7 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const said = (x: { s: string; d: Doc } | undefined): Said | undefined => (x ? { text: x.s, by: x.d.outlet, url: x.d.url } : undefined);
   // The reason has to speak of this story, so it shares a word with the cover.
   const near = (s: string) => tokens(s).some((t) => cover.has(t));
-  const why = said(take((s) => (QUOTE.test(s) || !near(s) || implies(s) < 2 || abroad(s, here) ? 0 : points(s, REASON)), 2));
+  const why = said(take((s) => (QUOTE.test(s) || NO_REASON.test(s) || !near(s) || implies(s) < 2 || abroad(s, here) ? 0 : points(s, REASON)), 2));
   const before = said(take((s) => (QUOTE.test(s) ? 0 : points(s, BEFORE)), 3));
   const facts: Said[] = [];
   for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) || otherToll(s, shown) || abroad(s, here) ? 0 : numbers(s) + rare(s)), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2)); if (f) facts.push(f); }

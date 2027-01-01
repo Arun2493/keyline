@@ -5,9 +5,9 @@ import { countryName } from '../lib/geo';
 import { homeFor, tongue, tr } from '../lib/lang';
 import { asSource, findSites, SiteInfo, siteList } from '../lib/mysites';
 import { homeOf, MySource, phoneLand, useStore } from '../store';
-import { F, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { Sheet } from './Sheet';
-import { Button, Icon, Line1, Press, tick, Txt } from './ui';
+import { Button, Icon, Line1, Press, tick, Txt, typing } from './ui';
 
 export function keepSite(m: MySource) {
   const s = useStore.getState();
@@ -41,7 +41,7 @@ export function AddSite({ open, onClose }: { open: boolean; onClose: () => void 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 10, paddingHorizontal: 14, height: 52 }}>
         <Icon name="search" size={20} color={c.soft} />
         <TextInput value={word} onChangeText={setWord} onSubmitEditing={() => { if (address) void look(); }} placeholder={tr('Name or address of a site')} placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} accessibilityLabel={tr('Name or address of a site')}
-          style={{ flex: 1, minWidth: 0, height: 52, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+          style={{ flex: 1, minWidth: 0, height: 52, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
         {word ? <Press label="Clear" onPress={() => setWord('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
       </View>
       {address ? <Button onPress={() => void look()} style={{ marginTop: 12 }}>{busy ? 'Looking' : `Add ${word.trim().replace(/^https?:\/\//i, '').slice(0, 40)}`}</Button> : null}
