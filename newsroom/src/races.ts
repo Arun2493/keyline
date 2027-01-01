@@ -54,6 +54,25 @@ export function golfIn(html: string, tour: string, year: number): Match[] {
   return out.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
+/** How tennis writes the countries of its team events. */
+const TEAM: Record<string, string> = { ITA: 'Italy', ESP: 'Spain', GER: 'Germany', FRA: 'France', GBR: 'Great Britain', USA: 'United States', AUS: 'Australia', CAN: 'Canada', CZE: 'Czech Republic', POL: 'Poland', SUI: 'Switzerland', SRB: 'Serbia', CRO: 'Croatia', NED: 'Netherlands', BEL: 'Belgium', ARG: 'Argentina', BRA: 'Brazil', CHI: 'Chile', JPN: 'Japan', CHN: 'China', KAZ: 'Kazakhstan', KOR: 'South Korea', AUT: 'Austria', SVK: 'Slovakia', UKR: 'Ukraine', GRE: 'Greece', NOR: 'Norway', DEN: 'Denmark', SWE: 'Sweden', FIN: 'Finland', HUN: 'Hungary', ROU: 'Romania', BUL: 'Bulgaria', POR: 'Portugal', IND: 'India', MEX: 'Mexico', COL: 'Colombia' };
+/** The singles finals of a tennis tour, the oldest first. The page gives the week of each tournament, the winner with the sets, and the runner-up. */
+export function tennisIn(wiki: string, tour: 'ATP' | 'WTA', year: number, at: number): Match[] {
+  const out: Match[] = [], end = wiki.search(/\n==\s*Statistical information/), part = end > 0 ? wiki.slice(0, end) : wiki;
+  const name = (c: string) => { const t = /\{\{davis\|(\w{3})/i.exec(c)?.[1]; return t ? TEAM[t.toUpperCase()] : /\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/.exec(c)?.[1]?.replace(/\s*\([^)]*\)$/, '').trim(); };
+  for (const row of part.split(/\n\|-/)) {
+    const cells = row.replace(/^[^\n]*\n/, '\n').replace(/<ref[\s\S]*?(?:<\/ref>|\/>)/g, '').split(/\|\||\n\s*\|(?!\})/).map((c) => c.trim()).filter(Boolean), i = cells.findIndex((c) => /\[\[\s*(?:19|20)\d\d [^\]]+\]\][\s\S]*<br/.test(c));
+    if (i < 1 || cells.length < i + 3) continue;
+    const week = /(\d{1,2})\s+([A-Z][a-z]{2})/.exec(cells[i - 1]), m = week ? SHORT.indexOf(week[2].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i])!, won = cells[i + 1];
+    const sets = won.replace(/<sup>[\s\S]*?<\/sup>/g, '').split(/<br\s*\/?>/).slice(1).join(' ').replace(/[–—]/g, '-').match(/\d{1,2}-\d{1,2}|ret\.|w\/o|walkover/g), a = name(won), b = name(cells[i + 2]);
+    if (m < 0 || !a || !b || !sets) continue;
+    // A Grand Slam takes two weeks, the others end on the Sunday of their week. The first week of a season can begin in December.
+    const start = Date.UTC(m === 11 && !out.length ? year - 1 : year, m, +week![1], 14), close = start + (/Grand Slam/i.test(cells[i]) ? 13 : 6) * DAY, event = (title[2] ?? title[1].replace(/^\d{4} /, '')).replace(/\s*\([^)]*\)$/, '').trim();
+    out.push({ id: hash(`tennis ${tour} ${title[1]}`), sport: 'tennis', league: tour === 'WTA' && !/WTA|women/i.test(event) ? `${event}, women` : event, a, b, how: sets.join(' '), at: new Date(Math.min(close, at)).toISOString(), url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title[1].trim().replace(/ /g, '_'))}`, by: 'Wikipedia', n: 1 });
+  }
+  return out;
+}
+
 /** The last three winners of each. In winter that is the end of the season before, with its date. */
 export async function lastWinners(state: State, at: number, log: (s: string) => void): Promise<Match[]> {
   if (!settings.daily) return [];
@@ -62,6 +81,8 @@ export async function lastWinners(state: State, at: number, log: (s: string) => 
     ['f1', 3, (h, k) => racesIn(h, 'f1', k), [`${y} Formula One World Championship`, `${y - 1} Formula One World Championship`]],
     ['motogp', 3, (h, k) => racesIn(h, 'motogp', k), [`${y} MotoGP World Championship`, `${y - 1} MotoGP World Championship`]],
     ['golf', 1, (h, k) => golfIn(h, 'PGA Tour', k), [`${y} PGA Tour`, `${y - 1} PGA Tour`]],
+    ['tennis', 1, (h, k) => tennisIn(h, 'ATP', k, at), [`${y} ATP Tour`, `${y - 1} ATP Tour`]],
+    ['tennis-women', 1, (h, k) => tennisIn(h, 'WTA', k, at), [`${y} WTA Tour`, `${y - 1} WTA Tour`]],
     ['golf-women', 1, (h, k) => golfIn(h, 'LPGA Tour', k), [`${y} LPGA Tour`, `${y - 1} LPGA Tour`]],
   ];
   for (const [key, first, read, names] of plans) {
@@ -69,7 +90,7 @@ export async function lastWinners(state: State, at: number, log: (s: string) => 
     if (old && at - old.read < rest * HOUR) continue;
     let list: Match[] = [];
     for (const page of m < first ? names.slice(1) : names) {
-      try { list = read(await pageOf(page), +page.slice(0, 4)).filter((x) => Date.parse(x.at) < at + DAY); } catch (e) { log(`${page}: ${(e as Error).message}`); }
+      try { list = read(await pageOf(page, key.startsWith('tennis') ? 'wikitext' : 'text'), +page.slice(0, 4)).filter((x) => Date.parse(x.at) < at + DAY); } catch (e) { log(`${page}: ${(e as Error).message}`); }
       if (list.length) break;
     }
     if (list.length) kept[key] = { read: at, list: list.slice(-3) }; else none.push(key);

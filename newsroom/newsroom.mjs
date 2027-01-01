@@ -71839,6 +71839,24 @@ function golfIn(html2, tour, year) {
   }
   return out3.sort((a, b3) => Date.parse(a.at) - Date.parse(b3.at));
 }
+var TEAM = { ITA: "Italy", ESP: "Spain", GER: "Germany", FRA: "France", GBR: "Great Britain", USA: "United States", AUS: "Australia", CAN: "Canada", CZE: "Czech Republic", POL: "Poland", SUI: "Switzerland", SRB: "Serbia", CRO: "Croatia", NED: "Netherlands", BEL: "Belgium", ARG: "Argentina", BRA: "Brazil", CHI: "Chile", JPN: "Japan", CHN: "China", KAZ: "Kazakhstan", KOR: "South Korea", AUT: "Austria", SVK: "Slovakia", UKR: "Ukraine", GRE: "Greece", NOR: "Norway", DEN: "Denmark", SWE: "Sweden", FIN: "Finland", HUN: "Hungary", ROU: "Romania", BUL: "Bulgaria", POR: "Portugal", IND: "India", MEX: "Mexico", COL: "Colombia" };
+function tennisIn(wiki, tour, year, at) {
+  const out3 = [], end2 = wiki.search(/\n==\s*Statistical information/), part = end2 > 0 ? wiki.slice(0, end2) : wiki;
+  const name = (c2) => {
+    const t2 = /\{\{davis\|(\w{3})/i.exec(c2)?.[1];
+    return t2 ? TEAM[t2.toUpperCase()] : /\[\[(?:[^\]|]*\|)?([^\]|]+)\]\]/.exec(c2)?.[1]?.replace(/\s*\([^)]*\)$/, "").trim();
+  };
+  for (const row of part.split(/\n\|-/)) {
+    const cells = row.replace(/^[^\n]*\n/, "\n").replace(/<ref[\s\S]*?(?:<\/ref>|\/>)/g, "").split(/\|\||\n\s*\|(?!\})/).map((c2) => c2.trim()).filter(Boolean), i3 = cells.findIndex((c2) => /\[\[\s*(?:19|20)\d\d [^\]]+\]\][\s\S]*<br/.test(c2));
+    if (i3 < 1 || cells.length < i3 + 3) continue;
+    const week = /(\d{1,2})\s+([A-Z][a-z]{2})/.exec(cells[i3 - 1]), m3 = week ? SHORT.indexOf(week[2].toLowerCase()) : -1, title = /\[\[\s*((?:19|20)\d\d [^\]|]+)(?:\|([^\]]+))?\]\]/.exec(cells[i3]), won = cells[i3 + 1];
+    const sets2 = won.replace(/<sup>[\s\S]*?<\/sup>/g, "").split(/<br\s*\/?>/).slice(1).join(" ").replace(/[–—]/g, "-").match(/\d{1,2}-\d{1,2}|ret\.|w\/o|walkover/g), a = name(won), b3 = name(cells[i3 + 2]);
+    if (m3 < 0 || !a || !b3 || !sets2) continue;
+    const start2 = Date.UTC(m3 === 11 && !out3.length ? year - 1 : year, m3, +week[1], 14), close = start2 + (/Grand Slam/i.test(cells[i3]) ? 13 : 6) * DAY7, event = (title[2] ?? title[1].replace(/^\d{4} /, "")).replace(/\s*\([^)]*\)$/, "").trim();
+    out3.push({ id: hash(`tennis ${tour} ${title[1]}`), sport: "tennis", league: tour === "WTA" && !/WTA|women/i.test(event) ? `${event}, women` : event, a, b: b3, how: sets2.join(" "), at: new Date(Math.min(close, at)).toISOString(), url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title[1].trim().replace(/ /g, "_"))}`, by: "Wikipedia", n: 1 });
+  }
+  return out3;
+}
 async function lastWinners(state, at, log3) {
   if (!settings.daily) return [];
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, kept = state.races ??= {}, none = [];
@@ -71846,6 +71864,8 @@ async function lastWinners(state, at, log3) {
     ["f1", 3, (h, k2) => racesIn(h, "f1", k2), [`${y} Formula One World Championship`, `${y - 1} Formula One World Championship`]],
     ["motogp", 3, (h, k2) => racesIn(h, "motogp", k2), [`${y} MotoGP World Championship`, `${y - 1} MotoGP World Championship`]],
     ["golf", 1, (h, k2) => golfIn(h, "PGA Tour", k2), [`${y} PGA Tour`, `${y - 1} PGA Tour`]],
+    ["tennis", 1, (h, k2) => tennisIn(h, "ATP", k2, at), [`${y} ATP Tour`, `${y - 1} ATP Tour`]],
+    ["tennis-women", 1, (h, k2) => tennisIn(h, "WTA", k2, at), [`${y} WTA Tour`, `${y - 1} WTA Tour`]],
     ["golf-women", 1, (h, k2) => golfIn(h, "LPGA Tour", k2), [`${y} LPGA Tour`, `${y - 1} LPGA Tour`]]
   ];
   for (const [key, first, read2, names2] of plans) {
@@ -71854,7 +71874,7 @@ async function lastWinners(state, at, log3) {
     let list7 = [];
     for (const page3 of m3 < first ? names2.slice(1) : names2) {
       try {
-        list7 = read2(await pageOf(page3), +page3.slice(0, 4)).filter((x) => Date.parse(x.at) < at + DAY7);
+        list7 = read2(await pageOf(page3, key.startsWith("tennis") ? "wikitext" : "text"), +page3.slice(0, 4)).filter((x) => Date.parse(x.at) < at + DAY7);
       } catch (e) {
         log3(`${page3}: ${e.message}`);
       }
@@ -71988,15 +72008,15 @@ var cellText = (cell) => plain(cell.replace(/<(style|script|sup)\b[\s\S]*?<\/\1>
 var rowsOf = (table2) => table2.split(/<tr\b[^>]*>/).slice(1).map((r) => [...r.split(/<\/tr>/)[0].matchAll(/<(t[hd])\b([^>]*)>([\s\S]*?)(?=<\/t[hd]>|<t[hd]\b|$)/g)].map((m3) => ({ text: cellText(m3[3]), html: m3[3], span: +(/colspan="?(\d+)/.exec(m3[2])?.[1] ?? 1), down: +(/rowspan="?(\d+)/.exec(m3[2])?.[1] ?? 1) })));
 var teamName = (t2) => t2.replace(/^(?:[a-z*^†‡]{1,3}\s?[–—-]\s?)/, "").replace(/\s*\((?:[A-Z]{1,3}(?:, ?[A-Z]{1,3})*|[a-z])\)/g, "").replace(/\[[^\]]*\]/g, "").replace(/[*†‡^#]+/g, "").replace(/\s+/g, " ").trim();
 var half = (t2) => t2.replace(/^(\d+)\.0$/, "$1").replace(/^(\d*)\s*\+?\s*(?:1\s*[⁄/]\s*2|½)$/, (_, n2) => `${n2 || 0}.5`);
-var TEAM = /^(team|club|nation)s?(\s*v\s?t\s?e)?$/i;
-function readTable(table2, cols, least = 6, who = TEAM) {
+var TEAM2 = /^(team|club|nation)s?(\s*v\s?t\s?e)?$/i;
+function readTable(table2, cols, least = 6, who = TEAM2) {
   const rows = rowsOf(table2);
   let title = cellText(/<caption\b[^>]*>([\s\S]*?)<\/caption>/.exec(table2)?.[1] ?? "").replace(/\s*v\s?t\s?e$/, "") || void 0;
   for (let i3 = 0; i3 < Math.min(rows.length, 6); i3++) {
     const head = rows[i3].flatMap((c2) => Array.from({ length: c2.span }, () => c2.text));
     if (rows[i3].length === 1 && rows[i3][0].text) title ??= rows[i3][0].text.replace(/\s*v\s?t\s?e$/, "");
     const at = (names2) => head.findIndex((h) => names2.some((n2) => h.toLowerCase() === n2.toLowerCase())), pos = at(["Pos", "Pos.", "#", "No.", "Seed", "Rank", "Rk", "Position"]), where = cols.map((c2) => at(c2)), named3 = head.findIndex((h) => who.test(h));
-    const team = named3 >= 0 ? named3 : who === TEAM && pos + 1 < head.length && !where.includes(pos + 1) ? pos + 1 : -1;
+    const team = named3 >= 0 ? named3 : who === TEAM2 && pos + 1 < head.length && !where.includes(pos + 1) ? pos + 1 : -1;
     if (team < 0 || where.some((x) => x < 0)) continue;
     if (named3 < 0) title = head[team].replace(/\s*v\s?t\s?e$/, "");
     const out3 = [], hang = /* @__PURE__ */ new Map();
@@ -72373,14 +72393,15 @@ var LEAGUES = [
   [/\bprem(?:iership)?\b/i, "Premiership Rugby", "rugby"],
   [/\bplayoffs?\b/i, "Playoffs", "cfb"],
   [/\b((?:Rose|Sugar|Orange|Cotton|Peach|Fiesta|Gator|Citrus|ReliaQuest|Alamo|Holiday|Sun|Liberty|Texas|Las Vegas|Music City|Pop-Tarts|Pinstripe|Armed Forces) Bowl)\b/, "$1", "cfb"],
-  [/\b(united cup|davis cup|australian open|roland garros|french open|wimbledon|us open|ATP Finals|brisbane international|hopman cup)\b/i, "$1", "tennis"]
+  [/\b(united cup|davis cup|australian open|roland garros|french open|wimbledon|us open|ATP Finals|WTA Finals|brisbane international|hopman cup|six kings slam|laver cup|billie jean king cup)\b/i, "$1", "tennis"],
+  [new RegExp("\\b((?:\\p{Lu}[\\p{L}'-]+ ){1,2}(?:Open|Masters|International|Classic|Championships))\\b", "u"), "$1", "tennis"]
 ];
 var LAND2 = { GB: "England", ES: "Spain", IT: "Italy", DE: "Germany", FR: "France", nation: "National teams" };
 function leagueOf(text4, sport, a, b3) {
   for (const [re2, name, only] of LEAGUES) {
     if (only && only !== sport) continue;
     const m3 = re2.exec(text4);
-    if (m3) return name === "$1" ? m3[1].replace(/\b[a-z]/g, (c2) => c2.toUpperCase()).replace("Us ", "US ").replace("Atp", "ATP") : name;
+    if (m3) return name === "$1" ? m3[1].replace(/\b[a-z]/g, (c2) => c2.toUpperCase()).replace("Us ", "US ").replace("Atp", "ATP").replace("Wta", "WTA") : name;
   }
   return sport === "football" && a && b3 && !text4.startsWith("~") ? a.land === b3.land ? LAND2[a.land] ?? "" : a.land !== "XX" && b3.land !== "XX" ? "Europe" : "" : "";
 }
@@ -72404,7 +72425,7 @@ function scoresFrom(docs, at) {
     const english = !d.lang || d.lang === "en", sports = (english ? sportsOf(d) : ["football"]).filter((s2) => age <= (BACK[s2] ?? 52)), text4 = `${d.title}. ${d.summary.slice(0, 700)}`;
     const lines = [d.title, ...sentences(d.summary).slice(0, 3)];
     if (sports.includes("tennis")) {
-      const i3 = lines.findIndex((l, k2) => TENNIS.test(l) && (!k2 || new RegExp(`\\b(${DAYS.join("|")})\\b`).test(l) && dayOf2(l, d.published) !== void 0)), m3 = i3 < 0 ? null : TENNIS.exec(lines[i3]);
+      const i3 = lines.findIndex((l, k2) => TENNIS.test(l) && (!k2 || new RegExp(`\\b(${DAYS.join("|")})\\b`).test(l) && dayOf2(l, d.published) !== void 0 || /\b(?:finals?|semi-?finals?|quarter-?finals?|round|opener)\b/i.test(l) && !/\b(?:19|20)\d\d\b|\blast (?:year|season|month|week)\b/i.test(l))), m3 = i3 < 0 ? null : TENNIS.exec(lines[i3]);
       if (m3) {
         const last = (x) => x.replace(/^(?:No|World|Top|Defending|Former|Britain|British)\b\.?\s*/, "").trim(), family = (x) => x.split(" ").slice(-1)[0];
         const a = last(m3[1]), b3 = last(m3[2]);
@@ -72462,7 +72483,7 @@ function leaguesFrom(scores, tables) {
   });
 }
 var KEEP = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 };
-var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf"]);
+var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf", "tennis"]);
 var worth2 = (m3, at) => (WEIGHT[m3.league.replace(/, women$/, "")] ?? 2) + Math.min(m3.n, 8) * 0.8 - (women(m3) ? 1 : 0) - (m3.sport === "cricket" && /^(Test match|T20|One-day match)/.test(m3.league) && !(FULL.has(m3.a) && FULL.has(m3.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m3.at)) / DAY9) * 1.3;
 function keepScores(state, found, at) {
   const same3 = (a, b3) => a.id === b3.id || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR8), all4 = [...found];

@@ -143,11 +143,12 @@ const LEAGUES: [RegExp, string, Sport?][] = [
   [/\b(big bash|BBL)\b/i, 'Big Bash League', 'cricket'], [/\bIPL\b/, 'IPL', 'cricket'], [/\bSA20\b/, 'SA20', 'cricket'], [/\bILT20\b/i, 'ILT20', 'cricket'], [/\bBPL\b/, 'BPL', 'cricket'], [/\bPSL\b/, 'PSL', 'cricket'], [/\b(T20I?|twenty20)\b/i, 'T20', 'cricket'], [/\b(ODI|one-day)\b/i, 'One-day match', 'cricket'], [/\b(test match|(?:first|second|third|fourth|fifth|boxing day|new year['’]?s?) test|ashes|tests?)\b/i, 'Test match', 'cricket'],
   [/\bsix nations\b/i, 'Six Nations', 'rugby'], [/\bchampions cup\b/i, 'Champions Cup', 'rugby'], [/\b(URC|united rugby championship)\b/i, 'United Rugby Championship', 'rugby'], [/\btop 14\b/i, 'Top 14', 'rugby'], [/\bprem(?:iership)?\b/i, 'Premiership Rugby', 'rugby'],
   [/\bplayoffs?\b/i, 'Playoffs', 'cfb'], [/\b((?:Rose|Sugar|Orange|Cotton|Peach|Fiesta|Gator|Citrus|ReliaQuest|Alamo|Holiday|Sun|Liberty|Texas|Las Vegas|Music City|Pop-Tarts|Pinstripe|Armed Forces) Bowl)\b/, '$1', 'cfb'],
-  [/\b(united cup|davis cup|australian open|roland garros|french open|wimbledon|us open|ATP Finals|brisbane international|hopman cup)\b/i, '$1', 'tennis'],
+  [/\b(united cup|davis cup|australian open|roland garros|french open|wimbledon|us open|ATP Finals|WTA Finals|brisbane international|hopman cup|six kings slam|laver cup|billie jean king cup)\b/i, '$1', 'tennis'],
+  [/\b((?:\p{Lu}[\p{L}'-]+ ){1,2}(?:Open|Masters|International|Classic|Championships))\b/u, '$1', 'tennis'],
 ];
 const LAND: Record<string, string> = { GB: 'England', ES: 'Spain', IT: 'Italy', DE: 'Germany', FR: 'France', nation: 'National teams' };
 function leagueOf(text: string, sport: Sport, a?: Club, b?: Club): string {
-  for (const [re, name, only] of LEAGUES) { if (only && only !== sport) continue; const m = re.exec(text); if (m) return name === '$1' ? m[1].replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Us ', 'US ').replace('Atp', 'ATP') : name; }
+  for (const [re, name, only] of LEAGUES) { if (only && only !== sport) continue; const m = re.exec(text); if (m) return name === '$1' ? m[1].replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace('Us ', 'US ').replace('Atp', 'ATP').replace('Wta', 'WTA') : name; }
   return sport === 'football' && a && b && !text.startsWith('~') ? (a.land === b.land ? LAND[a.land] ?? '' : a.land !== 'XX' && b.land !== 'XX' ? 'Europe' : '') : '';
 }
 /** What most readers ask for comes first. */
@@ -171,7 +172,7 @@ export function scoresFrom(docs: Article[], at: number): Match[] {
     const english = !d.lang || d.lang === 'en', sports = (english ? sportsOf(d) : (['football'] as Sport[])).filter((s) => age <= (BACK[s] ?? 52)), text = `${d.title}. ${d.summary.slice(0, 700)}`;
     const lines = [d.title, ...sentences(d.summary).slice(0, 3)];
     if (sports.includes('tennis')) {
-      const i = lines.findIndex((l, k) => TENNIS.test(l) && (!k || (new RegExp(`\\b(${DAYS.join('|')})\\b`).test(l) && dayOf(l, d.published) !== undefined))), m = i < 0 ? null : TENNIS.exec(lines[i]);
+      const i = lines.findIndex((l, k) => TENNIS.test(l) && (!k || (new RegExp(`\\b(${DAYS.join('|')})\\b`).test(l) && dayOf(l, d.published) !== undefined) || (/\b(?:finals?|semi-?finals?|quarter-?finals?|round|opener)\b/i.test(l) && !/\b(?:19|20)\d\d\b|\blast (?:year|season|month|week)\b/i.test(l)))), m = i < 0 ? null : TENNIS.exec(lines[i]);
       if (m) { const last = (x: string) => x.replace(/^(?:No|World|Top|Defending|Former|Britain|British)\b\.?\s*/, '').trim(), family = (x: string) => x.split(' ').slice(-1)[0]; const a = last(m[1]), b = last(m[2]); tennis.push({ id: hash(`tennis ${family(a)} ${family(b)}`), sport: 'tennis', league: leagueOf(text, 'tennis'), a, b, how: m[3].replace(/–/g, '-').replace(/,? and /, ' ').replace(/,/g, ''), at: new Date(d.published).toISOString(), url: d.url, by: d.outlet, n: 1 }); continue; }
     }
     sports: for (const sport of sports) {
@@ -227,7 +228,7 @@ export function leaguesFrom(scores: Match[], tables: League[]): Match[] {
 }
 
 /** How many days a result stays. Of a sport that pauses the last ones stay longer, so that its page is not empty. */
-const KEEP: Record<string, number> = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 }, SEASONS = new Set(['f1', 'motogp', 'golf']);
+const KEEP: Record<string, number> = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 }, SEASONS = new Set(['f1', 'motogp', 'golf', 'tennis']);
 const worth = (m: Match, at: number) => (WEIGHT[m.league.replace(/, women$/, '')] ?? 2) + Math.min(m.n, 8) * 0.8 - (women(m) ? 1 : 0) - (m.sport === 'cricket' && /^(Test match|T20|One-day match)/.test(m.league) && !(FULL.has(m.a) && FULL.has(m.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m.at)) / DAY) * 1.3;
 export function keepScores(state: State, found: Match[], at: number): Match[] {
   // Two teams can play again the next day, so what was found together stays as it is. Only what we knew before is compared with it.
