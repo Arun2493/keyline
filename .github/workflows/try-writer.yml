@@ -39,10 +39,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p ~/writer && cd ~/writer
-          gh release view --repo ggml-org/llama.cpp --json tagName,publishedAt,assets --jq '.tagName, .publishedAt, (.assets[] | select(.name | test("ubuntu-x64\\.(zip|tar\\.gz)$")) | .name + " " + (.digest // ""))'
-          gh release download --repo ggml-org/llama.cpp --pattern '*bin-ubuntu-x64.tar.gz' --pattern '*bin-ubuntu-x64.zip'
-          ls -la; for f in *.tar.gz; do [ -f "$f" ] && tar -xzf "$f"; done; for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done
-          find . -name llama-server -type f | head -2
+          gh release view --repo ggml-org/llama.cpp --json tagName,publishedAt,assets > release.json
+          python3 - <<'PY'
+          import json, re
+          r = json.load(open('release.json')); names = [a['name'] for a in r['assets']]
+          print(r['tagName'], r['publishedAt'], len(names), 'files:', ' '.join(n for n in names if re.search('linux|ubuntu', n, re.I)))
+          fit = [a for a in r['assets'] if re.search(r'(linux|ubuntu)', a['name'], re.I) and re.search(r'(x64|x86_64|amd64)', a['name'], re.I) and re.search(r'\.(zip|tar\.gz|tar\.xz|tar\.zst)$', a['name']) and not re.search(r'vulkan|cuda|rocm|sycl|openvino|hip|kompute|debug|android|s390x|musa|cann', a['name'], re.I)]
+          fit.sort(key=lambda a: (not re.search('cpu', a['name'], re.I), len(a['name'])))
+          print('Taking', fit[0]['name'], fit[0].get('digest')); open('asset.txt', 'w').write(fit[0]['name'])
+          PY
+          gh release download --repo ggml-org/llama.cpp --pattern "$(cat asset.txt)"
+          case "$(cat asset.txt)" in *.zip) unzip -q "$(cat asset.txt)";; *) tar -xf "$(cat asset.txt)";; esac
+          find . -type f \( -name 'llama-server*' -o -name llama \) | head -4; ls | head -20
 
       - name: Get the model
         env:
@@ -56,8 +64,9 @@ jobs:
           STORIES: ${{ inputs.stories }}
         run: |
           lscpu | grep -E 'Model name|^CPU\(s\)|avx512_vnni' | cut -c1-90; free -g | head -2
-          server=$(find ~/writer -name llama-server -type f | head -1); chmod +x "$server"
-          LD_LIBRARY_PATH=$(dirname "$server") "$server" --model ~/writer/model.gguf --threads 4 --ctx-size 6144 --parallel 1 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
+          server=$(find ~/writer -name llama-server -type f | head -1); [ -n "$server" ] && run=("$server") || { server=$(find ~/writer -name llama -type f | head -1); run=("$server" serve); }
+          chmod +x "$server"
+          LD_LIBRARY_PATH=$(dirname "$server") "${run[@]}" --model ~/writer/model.gguf --threads 4 --ctx-size 6144 --parallel 1 --jinja --reasoning-budget 0 --host 127.0.0.1 --port 8080 --no-webui > ~/writer/server.log 2>&1 &
           for i in $(seq 1 90); do curl -fsS http://127.0.0.1:8080/health > /dev/null 2>&1 && break; sleep 2; done
           node newsroom/pen.mjs --try http://127.0.0.1:8080 "https://arun2493.github.io/keyline/edition.json" "$STORIES" || { tail -30 ~/writer/server.log; exit 1; }
           grep -i -E "error|warn|failed" ~/writer/server.log | head -5 || true
