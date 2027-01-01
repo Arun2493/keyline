@@ -106,7 +106,7 @@ export function privacyPage(): string {
 <h1>Privacy</h1>
 <p><mark>Nothing about you comes to us.</mark> ${a} has no accounts, no ads and no tracking.</p>
 <h2>What stays on your phone</h2>
-<p>The stories you read and save, the words, topics and places you choose, the sites you add, your reminders and your settings are kept on your phone. We never see them. When you delete the app, they are deleted. If you back up your phone, the backup may contain them.</p>
+<p>The stories you read and save, the words, topics and places you choose, the sites and the companies you add, your reminders and your settings are kept on your phone. We never see them. When you delete the app, they are deleted. If you back up your phone, the backup may contain them.</p>
 <h2>Your location</h2>
 <p>The app works without it. If you tap “Use my location”, your phone tells the app roughly where you are. The app looks for the nearest town on the phone itself and keeps only that town. Your position is never sent to us or to anyone else.</p>
 <p>The town is used for two things. A weather service is asked for the weather of the town. And the app loads the news of that area from this website; on a phone it may also read a few news sites there directly. You can type a city instead, choose another one, or tap “Forget it” in the app: You, then Your place. You can take the permission back in the settings of your phone.</p>

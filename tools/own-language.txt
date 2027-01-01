@@ -93,28 +93,14 @@ Tagesschau|DE|de|https://www.tagesschau.de/index~rss2.xml
 DER SPIEGEL|DE|de|https://www.spiegel.de/schlagzeilen/index.rss
 Süddeutsche Zeitung|DE|de|https://rss.sueddeutsche.de/rss/Topthemen
 ORF|AT|de|https://rss.orf.at/news.xml
-കേരള കൗമുദി|IN|ml|https://keralakaumudi.com/rss/topstories
-കേരള കൗമുദി|IN|ml|https://keralakaumudi.com/rss/kerala
 മാതൃഭൂമി|IN|ml|https://www.mathrubhumi.com/rss/latest-news
-കൈരളി ന്യൂസ്|IN|ml|https://www.kairalinewsonline.com/feed
 ചന്ദ്രിക|IN|ml|https://www.chandrikadaily.com/feed
 തേജസ്|IN|ml|https://www.thejasnews.com/feeds.xml
-അഴിമുഖം|IN|ml|https://www.azhimukham.com/feed
-Indian Express മലയാളം|IN|ml|https://malayalam.indianexpress.com/feed/
 News18 മലയാളം|IN|ml|https://malayalam.news18.com/commonfeeds/v1/mal/rss/kerala/kerala.xml
-TV9 മലയാളം|IN|ml|https://www.malayalamtv9.com/feed
-மாலை மலர்|IN|ta|https://www.maalaimalar.com/rss.xml
-தினகரன்|IN|ta|https://www.dinakaran.com/feed/
 நக்கீரன்|IN|ta|https://www.nakkheeran.in/rss.xml
-Indian Express தமிழ்|IN|ta|https://tamil.indianexpress.com/feed/
-TV9 தமிழ்|IN|ta|https://www.tamiltv9.com/feed
-வீரகேசரி|LK|ta|https://www.virakesari.lk/rss
 প্রথম আলো|BD|bn|https://www.prothomalo.com/feed/
-ইত্তেফাক|BD|bn|https://www.ittefaq.com.bd/feed/
-সমকাল|BD|bn|https://samakal.com/feed
 জাগো নিউজ|BD|bn|https://www.jagonews24.com/rss/rss.xml
 ঢাকা পোস্ট|BD|bn|https://www.dhakapost.com/rss/rss.xml
-বাংলানিউজ২৪|BD|bn|https://www.banglanews24.com/rss/rss.xml
 TV9 বাংলা|IN|bn|https://tv9bangla.com/feed
 এই সময়|IN|bn|https://eisamay.com/stories.rss
 毎日新聞|JP|ja|https://mainichi.jp/rss/etc/mainichi-flash.rss
@@ -126,8 +112,6 @@ NHKニュース|JP|ja|https://news.web.nhk/n-data/conf/na/rss/cat0.xml
 人民网|CN|zh-Hans|http://www.people.com.cn/rss/politics.xml
 联合国新闻|CN|zh-Hans|https://news.un.org/feed/subscribe/zh/news/all/rss.xml
 FT中文网|CN|zh-Hans|https://www.ftchinese.com/rss/news
-नवभारत टाइम्स|IN|hi|https://navbharattimes.indiatimes.com/rssfeedstopstories.cms
-हिन्दुस्तान|IN|hi|https://api.livehindustan.com/feeds/rss/national/rssfeed.xml
 दैनिक जागरण|IN|hi|https://rss.jagran.com/rss/news/national.xml
 आज तक|IN|hi|https://www.aajtak.in/rssfeeds/?id=home
 ఈనాడు|IN|te|https://www.eenadu.net/rss/main-news-rss.xml

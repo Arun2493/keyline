@@ -44,6 +44,8 @@ const fold = (s: string) => {
 };
 /** In other scripts only the beginning of a word counts, because the ending changes: कोहरा and कोहरे, Москва and Москве. */
 const root = (w: string) => {
+  // Tamil, Telugu, Kannada and Malayalam hang one ending on the other: കശ്മീർ, കശ്മീരിൽ and കശ്മീരിലെയും are the same place.
+  if (/[\u0b80-\u0d7f]/.test(w)) return (/^(?:\p{L}\p{M}*){1,4}/u.exec(w.replace(/[\u200c\u200d]/g, ''))?.[0] ?? w).replace(/\p{M}+$/u, '');
   const t = w.replace(/^(?:وال|بال|ال|لل|و)(?=.{3})/, '').replace(/\p{M}+$/u, '');
   return t.length > 5 ? t.slice(0, Math.max(4, Math.ceil(t.length * 0.72))) : t || w;
 };

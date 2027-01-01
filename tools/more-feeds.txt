@@ -10,7 +10,6 @@ score|BBC Sport|GB|en|nfl|https://feeds.bbci.co.uk/sport/american-football/rss.x
 score|BBC Sport|GB|en|nba|https://feeds.bbci.co.uk/sport/basketball/rss.xml
 score|BBC Sport|GB|en|darts|https://feeds.bbci.co.uk/sport/darts/rss.xml
 score|The Guardian|GB|en|football|https://www.theguardian.com/football/rss
-score|The Guardian|GB|en|football|https://www.theguardian.com/football/live/rss
 score|The Guardian|GB|en|football|https://www.theguardian.com/football/premierleague/rss
 score|The Guardian|GB|en|football|https://www.theguardian.com/football/championsleague/rss
 score|The Guardian|GB|en|football|https://www.theguardian.com/football/laligafootball/rss
@@ -40,25 +39,12 @@ score|Yahoo Sports|US|en|mlb|https://sports.yahoo.com/mlb/rss/
 score|Yahoo Sports|US|en|cfb|https://sports.yahoo.com/college-football/rss/
 score|Yahoo Sports|US|en|cbb|https://sports.yahoo.com/college-basketball/rss/
 score|Yahoo Sports|US|en|tennis|https://sports.yahoo.com/tennis/rss/
-score|ESPN|US|en|nba|https://www.espn.com/espn/rss/nba/news
-score|ESPN|US|en|nfl|https://www.espn.com/espn/rss/nfl/news
-score|ESPN|US|en|nhl|https://www.espn.com/espn/rss/nhl/news
-score|ESPN|US|en|mlb|https://www.espn.com/espn/rss/mlb/news
-score|ESPN|US|en|cfb|https://www.espn.com/espn/rss/ncf/news
-score|ESPN|US|en|cbb|https://www.espn.com/espn/rss/ncb/news
-score|ESPN|US|en|tennis|https://www.espn.com/espn/rss/tennis/news
-score|ESPN|US|en||https://www.espn.com/espn/rss/news
 score|CBS Sports|US|en|nba|https://www.cbssports.com/rss/headlines/nba/
 score|CBS Sports|US|en|nfl|https://www.cbssports.com/rss/headlines/nfl/
 score|CBS Sports|US|en|nhl|https://www.cbssports.com/rss/headlines/nhl/
 score|CBS Sports|US|en|cfb|https://www.cbssports.com/rss/headlines/college-football/
-score|NBC Sports|US|en|nfl|https://www.nbcsports.com/profootballtalk.rss
-score|NBC Sports|US|en|nba|https://www.nbcsports.com/nba.rss
 score|Sportsnet|CA|en|nhl|https://www.sportsnet.ca/hockey/nhl/feed/
 score|Sportsnet|CA|en||https://www.sportsnet.ca/feed/
-score|CBC Sports|CA|en|nhl|https://www.cbc.ca/webfeed/rss/rss-sports-nhl
-score|CBC Sports|CA|en||https://www.cbc.ca/webfeed/rss/rss-sports
-score|TSN|CA|en||https://www.tsn.ca/rss
 score|Sportstar|IN|en|cricket|https://sportstar.thehindu.com/cricket/feeder/default.rss
 score|Sportstar|IN|en|football|https://sportstar.thehindu.com/football/feeder/default.rss
 score|Sportstar|IN|en|tennis|https://sportstar.thehindu.com/tennis/feeder/default.rss
@@ -71,49 +57,30 @@ score|Cricket Times|IN|en|cricket|https://crickettimes.com/feed/
 score|ABC News|AU|en||https://www.abc.net.au/news/feed/45924/rss.xml
 score|Marca|ES|en|football|https://e00-marca.uecdn.es/rss/en/football.xml
 score|AS|ES|en||https://en.as.com/rss/en/portada.xml
-score|ATP Tour|US|en|tennis|https://www.atptour.com/en/media/rss-feed/xml-feed
 score|Planet Rugby|GB|en|rugby|https://www.planetrugby.com/feed
-score|RugbyPass|NZ|en|rugby|https://www.rugbypass.com/feed
 score|Eurohoops|GR|en|basketball|https://www.eurohoops.net/en/feed/
-score|ScoresPro|CY|en|football|https://www.scorespro.com/rss2/live-soccer.xml
-score|ScoresPro|CY|en|nba|https://www.scorespro.com/rss2/live-basketball.xml
-score|ScoresPro|CY|en|nhl|https://www.scorespro.com/rss2/live-hockey.xml
-score|ScoresPro|CY|en|nfl|https://www.scorespro.com/rss2/live-football.xml
 market|CNBC|US|en|us|https://www.cnbc.com/id/20409666/device/rss/rss.html
 market|CNBC|US|en|us|https://www.cnbc.com/id/15839135/device/rss/rss.html
 market|CNBC|US|en|asia|https://www.cnbc.com/id/19832390/device/rss/rss.html
 market|CNBC|US|en|europe|https://www.cnbc.com/id/19794221/device/rss/rss.html
 market|MarketWatch|US|en|us|https://feeds.content.dowjones.io/public/rss/mw_marketpulse
 market|MarketWatch|US|en|us|https://feeds.content.dowjones.io/public/rss/mw_topstories
-market|Yahoo Finance|US|en|us|https://finance.yahoo.com/news/rssindex
 market|Investing.com|US|en|us|https://www.investing.com/rss/news_25.rss
 market|Investing.com|US|en|fx|https://www.investing.com/rss/news_1.rss
 market|Investing.com|US|en|oil|https://www.investing.com/rss/news_11.rss
 market|The Economic Times|IN|en|india|https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
 market|Mint|IN|en|india|https://www.livemint.com/rss/markets
 market|Moneycontrol|IN|en|india|https://www.moneycontrol.com/rss/marketreports.xml
-market|Business Standard|IN|en|india|https://www.business-standard.com/rss/markets-106.rss
 market|The Hindu BusinessLine|IN|en|india|https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss
-market|The Japan Times|JP|en|japan|https://www.japantimes.co.jp/feed/business/
 market|Nikkei Asia|JP|en|asia|https://asia.nikkei.com/rss/feed/nar
-market|Yonhap|KR|en|korea|https://en.yna.co.kr/RSS/market.xml
-market|The Korea Herald|KR|en|korea|https://www.koreaherald.com/rss/newsBusiness
 market|RTHK|HK|en|hongkong|https://rthk.hk/rthk/news/rss/e_expressnews_efinance.xml
-market|The Standard|HK|en|hongkong|https://www.thestandard.com.hk/newsfeed/latest/news.xml
 market|The Straits Times|SG|en|singapore|https://www.straitstimes.com/news/business/rss.xml
 market|The Business Times|SG|en|singapore|https://www.businesstimes.com.sg/rss/companies-markets
-market|The Edge|MY|en|malaysia|https://theedgemalaysia.com/rss
 market|The Standard|GB|en|uk|https://www.standard.co.uk/business/rss
 market|This is Money|GB|en|uk|https://www.thisismoney.co.uk/money/markets/index.rss
-market|Proactive|GB|en|uk|https://www.proactiveinvestors.co.uk/rss/all_news
-market|Sharecast|GB|en|uk|https://www.sharecast.com/rss/market_reports.rss
 market|The Guardian|GB|en|uk|https://www.theguardian.com/business/stock-markets/rss
 market|The Guardian|GB|en|uk|https://www.theguardian.com/business/marketforceslive/rss
 market|RTÉ|IE|en|europe|https://www.rte.ie/feeds/rss/?index=/news/business/
 market|ABC News|AU|en|australia|https://www.abc.net.au/news/feed/51892/rss.xml
-market|RTTNews|US|en|us|https://www.rttnews.com/RSS/GlobalMarkets.xml
 market|RTTNews|US|en|us|https://www.rttnews.com/RSS/USMarketUpdate.xml
-market|RTTNews|US|en|asia|https://www.rttnews.com/RSS/AsianMarketUpdate.xml
-market|RTTNews|US|en|europe|https://www.rttnews.com/RSS/EuropeanMarketUpdate.xml
-market|CBC Business|CA|en|canada|https://www.cbc.ca/webfeed/rss/rss-business
 market|Federal Reserve|US|en|fed|https://www.federalreserve.gov/feeds/press_monetary.xml

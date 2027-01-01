@@ -7,6 +7,9 @@ import { Deck, DeckHandle } from '../components/Deck';
 import { LanguageButton, useTongues } from '../components/Language';
 import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
+import { DailyCard } from '../components/DailyPage';
+import { MarketsCard } from '../components/Markets';
+import { ScoresCard } from '../components/Scores';
 import { Search } from '../components/Search';
 import { EditSections, Tabs } from '../components/Sections';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
@@ -25,15 +28,25 @@ import { homeFor, tongue } from '../lib/lang';
 import { openLand, openOwn } from '../lib/land';
 import { listen, stopListening, usePlayer } from '../lib/listen';
 import { ago, dayMonth, now, weekday } from '../lib/time';
+import { dailyOf } from '../lib/daily';
 import { sectionName, sectionsOf } from '../lib/sections';
 import { degrees, skyName, usesFahrenheit } from '../lib/weather';
 import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, useStore, phoneLand } from '../store';
 import { MARKER, useTheme } from '../theme';
-import type { Story } from '../types';
+import type { Edition, Story } from '../types';
 
 /** Another language brings other news, so it is another deck. */
 const keyOf = ({ picks, visit, unread }: Look) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()}`;
-type Card = { id: string; story?: Story };
+/** Besides the stories a section can have pages of its own: the scores in front of the sport, the markets in front of the business, and something good to know among the top stories. */
+type Extra = { page: 'scores' | 'markets' | 'daily'; at: number };
+type Card = { id: string; story?: Story; page?: Extra['page'] };
+const extrasFor = ({ visit, picks, unread }: Look, e: Edition | undefined, n: number): Extra[] => {
+  if (unread) return [];
+  const only = visit?.length === 1 ? visit[0] : !visit && picks.length === 1 ? picks[0] : undefined;
+  if (only === 'sport') return (e?.scores?.length ?? 0) > 2 ? [{ page: 'scores', at: 0 }] : [];
+  if (only === 'business') return (e?.markets?.filter((q) => q.kind === 'index').length ?? 0) > 1 ? [{ page: 'markets', at: 0 }] : [];
+  return !visit && !picks.length && n > 12 && dailyOf(e) ? [{ page: 'daily', at: 8 }] : [];
+};
 
 export function Today({ visible }: { visible: boolean }) {
   const { c, k } = useTheme();
@@ -53,11 +66,14 @@ export function Today({ visible }: { visible: boolean }) {
   const wide = useWindowDimensions().width, narrow = wide < 350;
 
   // The order is fixed while you read. It changes with a new choice, or when you ask for the new stories.
-  const [built, setBuilt] = useState<{ key: string; list: Story[] }>({ key: '', list: [] });
-  const list = built.list;
+  const [built, setBuilt] = useState<{ key: string; list: Story[]; extras: Extra[] }>({ key: '', list: [], extras: [] });
+  const list = built.list, cards: Card[] = useMemo(() => [...list.flatMap((story, i) => [...built.extras.filter((x) => x.at === i).map((x) => ({ id: x.page, page: x.page })), { id: story.id, story }]), { id: 'end' }], [built]);
+  /** Where a story stands among the cards. */
+  const cardOf = (i: number) => i + built.extras.filter((x) => x.at <= i).length;
   const rebuild = useCallback(() => {
     const st = useStore.getState();
-    setBuilt({ key: keyOf(st), list: deckFor(st, st.edition, st) });
+    const next = deckFor(st, st.edition, st);
+    setBuilt({ key: keyOf(st), list: next, extras: extrasFor(st, st.edition, next.length) });
     setAt(0);
     setPending(false);
     setTurn((n) => n + 1);
@@ -69,7 +85,7 @@ export function Today({ visible }: { visible: boolean }) {
   useEffect(() => {
     if (!land || !extra || built.key !== key) return;
     const st = useStore.getState(), have = new Set(list.map((x) => x.id)), next = deckFor(st, st.edition, st).filter((x) => !have.has(x.id));
-    if (next.length) setBuilt({ key, list: [...list, ...next] });
+    if (next.length) setBuilt({ ...built, key, list: [...list, ...next] });
   }, [extra, built.key]);
   // Who reads in another language starts with the important news from where it is spoken.
   const code = tongue(), spoken = code === 'en' ? undefined : homeFor(code, phoneLand()), own = first && spoken ? `${s.more[`~${code}`]?.stories.length ?? 0} ${s.more[spoken]?.stories.length ?? 0}` : '';
@@ -89,14 +105,13 @@ export function Today({ visible }: { visible: boolean }) {
     // Not in this deck: look through every story there is.
     if (i < 0 && (s.visit?.length !== 0 || s.unread)) { s.set({ visit: [], unread: false }); return; }
     s.set({ jump: undefined });
-    if (i >= 0) setTimeout(() => deck.current?.goTo(i, false), 60);
+    if (i >= 0) setTimeout(() => deck.current?.goTo(cardOf(i), false), 60);
   }, [jump, built, key]);
   useEffect(() => { if (!visible && player.on) stopListening(); }, [visible]);
 
   const done = list.filter((x) => markOf(x, read, edition?.mode) === 'read').length;
-  const cards: Card[] = useMemo(() => [...list.map((story) => ({ id: story.id, story })), { id: 'end' }], [list]);
   const pull = useCallback(async () => { setPulling(true); await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); setPulling(false); }, []);
-  const goTo = (i: number) => deck.current?.goTo(i);
+  const goTo = (i: number) => deck.current?.goTo(cardOf(i)), here = cards[at]?.story?.id, now1 = Math.max(0, here ? list.findIndex((x) => x.id === here) : 0);
   // How old the news is, in the longest words that fit next to the count.
   const count = list.length ? `${done} of ${list.length} read` : '', age = ago(edition?.generatedAt);
   const words = pulling ? ['Looking for new stories', 'Looking'] : PREVIEW && edition ? [`Preview, ${dayMonth(now())}`, dayMonth(now()), dayMonth(now()).slice(0, 6)] : load === 'offline' ? [`No connection. From ${age}`, 'No connection', 'Offline'] : edition ? [`Updated ${age}`, age] : ['Getting the news'];
@@ -127,7 +142,7 @@ export function Today({ visible }: { visible: boolean }) {
         <Outside narrow={wide < 380} />
         <LanguageButton />
         <Press label={player.on ? 'Stop reading aloud' : 'Read aloud'} selected={player.on} disabled={!list.length}
-          onPress={() => { tick(); player.on ? stopListening() : listen(list, Math.min(at, list.length - 1), goTo); }}
+          onPress={() => { tick(); player.on ? stopListening() : listen(list, at >= cards.length - 1 ? list.length - 1 : now1, goTo); }}
           style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: player.on ? c.ink : 'transparent' }}>
           <Icon name={player.on ? 'pause' : 'headphones'} size={player.on ? 18 : 23} color={player.on ? c.bg : c.ink} fill={player.on ? c.bg : 'none'} />
         </Press>
@@ -137,7 +152,7 @@ export function Today({ visible }: { visible: boolean }) {
       <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} news={hasNews(edition?.big, s.bellAt)} />
       <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, paddingTop: 4, height: 13 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {list.map((x, i) => (
-          <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: i === at ? c.pen : read[x.id] ? c.ink : c.tick }} />
+          <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: x.id === here ? c.pen : read[x.id] ? c.ink : c.tick }} />
         ))}
       </View>
       {!list.length ? <Empty onChoose={() => setSheet('choose')} /> : (
@@ -149,7 +164,7 @@ export function Today({ visible }: { visible: boolean }) {
           hint={!s.swiped && visible && !sheet}
           onRefresh={pull}
           refreshing={pulling}
-          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} />}</Safe>}
+          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' ? <ScoresCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} />}</Safe>}
         />
       )}
       {pending ? (
@@ -172,7 +187,7 @@ export function Today({ visible }: { visible: boolean }) {
           return (
             <View key={m} style={{ paddingBottom: 18 }}>
               <Txt size={17} lh={23} font="bold" color={m === 'unread' ? c.pen : c.soft}>{m === 'unread' ? `To read (${rows.length})` : `Read (${rows.length})`}</Txt>
-              {rows.map(({ x, i }) => <StoryRow key={x.id} story={x} faded={m === 'read'} onPress={() => { setSheet(null); setTimeout(() => deck.current?.goTo(i, false), 200); }} />)}
+              {rows.map(({ x, i }) => <StoryRow key={x.id} story={x} faded={m === 'read'} onPress={() => { setSheet(null); setTimeout(() => deck.current?.goTo(cardOf(i), false), 200); }} />)}
             </View>
           );
         })}

@@ -29,13 +29,17 @@ const untag = (s: string) => s
   // The site cut its own text in the middle of a tag.
   .replace(/<\/?(p|a|b|i|em|strong|br|div|span|img|figure|ul|ol|li|h\d|iframe|blockquote)\b[^<>]*$/i, '');
 
+/** Old Malayalam text writes the letters that end a word with a joiner. The new one has letters of their own for them, which every phone shows right. */
+const ENDS: Record<string, string> = { 'ണ': 'ൺ', 'ന': 'ൻ', 'ര': 'ർ', 'റ': 'ർ', 'ല': 'ൽ', 'ള': 'ൾ', 'ക': 'ൿ' };
+/** Signs that nobody sees go away. Two of them join letters in Indian and Arabic scripts, so they stay there. */
+const unseen = (s: string) => s.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\ufeff]/g, '').replace(/([ണനരറലളക])\u0d4d\u200d/g, (_, a: string) => ENDS[a]).replace(/([\u0600-\u06ff\u0900-\u0dff])?[\u200c\u200d]/g, (all, a?: string) => (a ? all : ''));
 /** Turns feed HTML into one clean line of text. */
 export function plain(html: string | undefined): string {
   if (!html) return '';
   // The real tags go first: a photo caption can hold code of its own, which must not be unpacked before that.
   let s = untag(String(html));
   if (/&lt;\/?[a-z]/i.test(s)) s = untag(decodeEntities(s));
-  s = decodeEntities(decodeEntities(s)).replace(/[\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  s = unseen(decodeEntities(decodeEntities(s))).replace(/\s+/g, ' ').trim();
   return s
     .replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, '')
     .replace(/\s*(?:La entrada|El post|L['’]article|O post|Il post|Der Beitrag)\s.{3,240}?\s(?:se publicó primero en|aparece primero en|apareció primero en|est apparu en premier sur|apareceu primeiro em|proviene da|erschien zuerst auf)\s.{2,80}?\.?$/iu, '')

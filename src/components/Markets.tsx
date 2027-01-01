@@ -1,0 +1,168 @@
+import React, { useMemo, useState } from 'react';
+import { TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { allOf } from '../lib/all';
+import { tongue, tr } from '../lib/lang';
+import { dayOf } from '../lib/scores';
+import { flag } from '../lib/sections';
+import { findStocks, isSymbol, speaksOf, Stock, stockOf, stockPage } from '../lib/stocks';
+import { homeOf, phoneLand, useStore } from '../store';
+import { F, MARKER, useTheme } from '../theme';
+import type { Quote } from '../types';
+import { PAGE_FOOT, PAGE_HEAD, PageFoot, PageHead } from './Page';
+import { Sheet } from './Sheet';
+import { Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+
+const ROW = 46, HEAD = 40;
+const TITLE: Record<Quote['kind'], string> = { index: 'Stock markets', goods: 'Oil, gold and Bitcoin', money: 'One US dollar in other money' };
+const LIVE = [
+  { name: 'Yahoo Finance', note: 'Prices and charts of the moment', url: 'https://finance.yahoo.com/markets/' },
+  { name: 'Google Finance', note: 'Prices and charts of the moment', url: 'https://www.google.com/finance/' },
+  { name: 'TradingView', note: 'Large charts for stocks and money', url: 'https://www.tradingview.com/markets/' },
+];
+/** Green and red never stand alone. The arrow and the sign say the same. */
+const useWay = () => { const { dark } = useTheme(); return dark ? { up: '#74DE94', down: '#FF9A92' } : { up: '#1A7A38', down: '#C0241D' }; };
+
+/** Numbers look as on the rest of the phone, and in another language as that language writes them. */
+const locale = () => (tongue() === 'en' ? undefined : `${tongue()}-u-nu-latn`);
+const digits = (n: number, kind: Quote['kind']) => (kind === 'money' ? (n >= 100 ? 1 : n >= 10 ? 2 : 3) : n >= 1000 ? 0 : 2);
+const figure = (q: Quote) => { const n = q.value!, d = digits(n, q.kind); let t: string; try { t = n.toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d }); } catch { t = n.toFixed(d); } return `${q.unit === '$' ? '$' : ''}${t}`; };
+const change = (n: number) => { const t = Math.abs(n).toFixed(Math.abs(n) < 10 ? 1 : 0); return `${+t === 0 ? '' : n > 0 ? '+' : '−'}${t}%`; };
+
+function Change({ pct }: { pct?: number }) {
+  const way = useWay(), { c, k } = useTheme();
+  if (pct === undefined) return <View style={{ width: 84 * k }} />;
+  const flat = Math.abs(pct) < 0.05, color = flat ? c.soft : pct > 0 ? way.up : way.down;
+  return (
+    <View style={{ width: 84 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5 }}>
+      {flat ? null : <Icon name={pct > 0 ? 'trending-up' : 'trending-down'} size={16 * k} color={color} weight={2.6} />}
+      <Txt asIs size={17} lh={22} font="bold" color={color}>{change(pct)}</Txt>
+    </View>
+  );
+}
+/** The last three months in one small line. */
+function Spark({ line, color }: { line: number[]; color: string }) {
+  const W = 56, H = 20, low = Math.min(...line), high = Math.max(...line), y = (n: number) => 2 + (H - 4) * (1 - (n - low) / (high - low || 1));
+  return <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}><Path d={line.map((n, i) => `${i ? 'L' : 'M'}${((i / (line.length - 1)) * (W - 2) + 1).toFixed(1)} ${y(n).toFixed(1)}`).join('')} stroke={color} strokeWidth={1.8} fill="none" strokeLinejoin="round" strokeLinecap="round" /></Svg>;
+}
+function Line({ q, last }: { q: Quote; last?: boolean }) {
+  const { c, k } = useTheme();
+  return (
+    <Press href={q.url} hit={0} label={`${q.name}${q.value === undefined ? '' : ` ${figure(q)}`}${q.pct === undefined ? '' : `, ${change(q.pct)}`}. Read it at ${q.by}`} style={{ height: ROW * k, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+      {q.land && q.land !== 'EU' ? <Txt asIs size={17} lh={22}>{flag(q.land)}</Txt> : null}
+      <Txt size={17} lh={22} font="bold" numberOfLines={1} style={{ flex: 1 }}>{q.name}</Txt>
+      {q.line && q.line.length > 8 ? <Spark line={q.line} color={c.soft} /> : null}
+      {q.value === undefined ? null : <Txt asIs size={16} lh={22} color={c.soft}>{figure(q)}</Txt>}
+      <Change pct={q.pct} />
+    </Press>
+  );
+}
+/** The markets of the reader's own country come first, and the same for its money. */
+function useQuotes() {
+  const all = useStore((s) => s.edition?.markets), land = useStore((s) => homeOf(s)?.country) ?? phoneLand();
+  return useMemo(() => {
+    const coin: Record<string, string> = { IN: 'inr', GB: 'gbp', JP: 'jpy', CN: 'cny', CA: 'cad', AU: 'aud', CH: 'chf', BR: 'brl', MX: 'mxn', KR: 'krw', SG: 'sgd', HK: 'hkd', ID: 'idr', MY: 'myr', PH: 'php', TH: 'thb', TR: 'try', ZA: 'zar', PL: 'pln', SE: 'sek', NO: 'nok', DK: 'dkk', NZ: 'nzd' };
+    const own = (q: Quote) => (q.kind === 'index' ? q.land === land : q.key === coin[land ?? '']);
+    const of = (kind: Quote['kind']) => (all ?? []).filter((q) => q.kind === kind && !(kind === 'money' && land === 'US' && q.key === 'usd')).sort((a, b) => Number(own(b)) - Number(own(a)));
+    return { index: of('index'), goods: of('goods'), money: of('money') };
+  }, [all, land]);
+}
+const Part = ({ kind, list, day }: { kind: Quote['kind']; list: Quote[]; day?: string }) => {
+  const { c, k } = useTheme();
+  return list.length ? (
+    <View>
+      <View style={{ height: HEAD * k, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, paddingBottom: 3 }}>
+        <View style={{ flexShrink: 1 }}><Swatch color={MARKER.business} size={14}>{TITLE[kind]}</Swatch></View>
+        {day ? <Txt size={13.5} lh={20} color={c.soft}>{day}</Txt> : null}
+      </View>
+      {list.map((q, i) => <Line key={q.key} q={q} last={i === list.length - 1} />)}
+    </View>
+  ) : null;
+};
+const newest = (list: Quote[]) => (list.length ? dayOf(new Date(Math.max(...list.map((q) => Date.parse(q.at)))).toISOString()) : undefined);
+
+/** The first page of the Business section. */
+export function MarketsCard({ height, onNext }: { height: number; onNext: () => void }) {
+  const { c, k } = useTheme(), q = useQuotes(), mine = useStore((s) => s.stocks), [open, setOpen] = useState(false);
+  const room = height - PAGE_FOOT - PAGE_HEAD * k - 8 - 56 * k, fits = Math.floor((room - 2 * HEAD * k) / (ROW * k));
+  // Two thirds of the room for the stock markets, the rest for oil and gold.
+  const goods = q.goods.slice(0, Math.max(0, Math.min(3, fits - 4))), index = q.index.slice(0, Math.max(2, fits - goods.length));
+  const spare = Math.floor((room - (1 + Number(goods.length > 0)) * HEAD * k - (goods.length + index.length) * ROW * k - HEAD * k) / (ROW * k)), money = spare > 0 ? q.money.slice(0, Math.min(3, spare)) : [];
+  return (
+    <View style={{ height, backgroundColor: c.bg }}>
+      <PageHead title="Markets" note="The last day of trading, from the reports" color={MARKER.business} />
+      <View style={{ flex: 1, paddingHorizontal: 20, overflow: 'hidden' }}>
+        <Part kind="index" list={index} day={newest(index)} />
+        <Part kind="goods" list={goods} />
+        <Part kind="money" list={money} />
+      </View>
+      <Press label="My stocks" onPress={() => { tick(); setOpen(true); }} style={{ height: 56 * k, marginHorizontal: 20, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Icon name="chart-line" size={21} color={c.pen} />
+        <Txt size={17} lh={22} font="bold" color={c.pen}>My stocks</Txt>
+        <Txt asIs size={15} lh={21} color={c.soft} numberOfLines={1} style={{ flex: 1, textAlign: 'right' }}>{mine.length ? mine.join('  ') : ''}</Txt>
+        <Icon name={mine.length ? 'chevron-right' : 'plus'} size={20} color={c.pen} weight={2.4} />
+      </Press>
+      <PageFoot more="All markets" onMore={() => setOpen(true)} onNext={onNext} />
+      <Markets open={open} onClose={() => setOpen(false)} />
+    </View>
+  );
+}
+
+/** One of the reader's own companies, with the newest story about it here. */
+function Mine({ s }: { s: Stock }) {
+  const { c } = useTheme(), st = useStore(), story = useMemo(() => allOf(st.edition).find((x) => speaksOf(s, `${x.headline}. ${x.summary}`)), [st.edition, s.symbol]);
+  return (
+    <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, paddingVertical: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Press href={stockPage(s.symbol)} label={`${s.name}. Price and chart at Yahoo Finance`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 }}>
+          <View style={{ flex: 1 }}>
+            <Txt asIs size={18} lh={23} font="bold" numberOfLines={1}>{s.name}</Txt>
+            {s.name === s.symbol ? null : <Txt asIs size={14} lh={19} color={c.soft}>{s.symbol}</Txt>}
+          </View>
+          <Txt size={15} lh={20} font="bold" color={c.pen}>Price and chart</Txt>
+          <Icon name="external-link" size={17} color={c.pen} />
+        </Press>
+        <Press label={`Remove ${s.name}`} onPress={() => { tick(); st.set({ stocks: st.stocks.filter((x) => x !== s.symbol) }); }} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={19} color={c.soft} /></Press>
+      </View>
+      {story ? (
+        <Press label={story.headline} onPress={() => { tick(); st.set({ tab: 'today', visit: undefined, unread: false, jump: story.id }); }} style={{ paddingBottom: 6, paddingTop: 2 }}>
+          <Txt size={15.5} lh={21} color={c.ink} numberOfLines={2}>{story.headline}</Txt>
+        </Press>
+      ) : null}
+    </View>
+  );
+}
+
+/** Every number there is, and the reader's own companies. */
+export function Markets({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { c, sz } = useTheme(), q = useQuotes(), s = useStore(), [word, setWord] = useState('');
+  const found = findStocks(word), typed = word.trim().toUpperCase(), own = isSymbol(typed) && !found.some((x) => x.symbol === typed) && typed.length > 1;
+  const add = (symbol: string) => { tick(); setWord(''); if (!s.stocks.includes(symbol)) s.set({ stocks: [...s.stocks, symbol].slice(0, 30) }); };
+  return (
+    <Sheet open={open} onClose={onClose} title="Markets" tall>
+      <Txt size={22} lh={28} font="extra" tight accessibilityRole="header" style={{ paddingBottom: 8 }}>My stocks</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 10, paddingHorizontal: 14, height: 52 }}>
+        <Icon name="search" size={20} color={c.soft} />
+        <TextInput value={word} onChangeText={setWord} onSubmitEditing={() => { const first = found[0]?.symbol ?? (own ? typed : undefined); if (first) add(first); }} placeholder={tr('Company or symbol')} placeholderTextColor={c.soft} autoCapitalize="none" autoCorrect={false} accessibilityLabel={tr('Company or symbol')}
+          style={{ flex: 1, minWidth: 0, height: 52, fontFamily: F.medium, fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+        {word ? <Press label="Clear" onPress={() => setWord('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
+      </View>
+      {[...found, ...(own ? [stockOf(typed)] : [])].map((x) => {
+        const has = s.stocks.includes(x.symbol);
+        return (
+          <Press key={x.symbol} label={`Add ${x.name}`} selected={has} onPress={() => add(x.symbol)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, borderBottomWidth: 1, borderBottomColor: c.line }}>
+            <Txt asIs size={17} lh={22} font="medium" numberOfLines={1} style={{ flex: 1 }}>{x.also ? `${x.name}, ${x.also}` : x.name}</Txt>
+            <Txt asIs size={14} lh={19} color={c.soft}>{x.symbol}</Txt>
+            <Icon name={has ? 'check' : 'plus'} size={19} color={c.pen} weight={2.6} />
+          </Press>
+        );
+      })}
+      {s.stocks.map((x) => <Mine key={x} s={stockOf(x)} />)}
+      {s.stocks.length || word ? null : <Txt size={15} lh={21} color={c.soft} style={{ paddingTop: 10 }}>Add the companies you follow. You see the news about them here, and a tap opens the price.</Txt>}
+      {(['index', 'goods', 'money'] as const).map((kind) => <View key={kind} style={{ paddingTop: 12 }}><Part kind={kind} list={q[kind]} day={newest(q[kind])} /></View>)}
+      <Txt size={22} lh={28} font="extra" tight accessibilityRole="header" style={{ paddingTop: 22, paddingBottom: 2 }}>Live prices</Txt>
+      {LIVE.map((l, i) => <View key={l.name}>{i ? <Line1 /> : null}<Row icon="chart-line" title={l.name} note={l.note} href={l.url} /></View>)}
+      <Txt size={14} lh={20} color={c.soft} style={{ paddingTop: 14 }}>These numbers are not live. Keyline takes them from market reports, and a tap opens the report. The exchange rates come from the European Central Bank, once a day. This is no advice to buy or sell.</Txt>
+    </Sheet>
+  );
+}

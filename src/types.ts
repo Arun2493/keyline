@@ -244,6 +244,15 @@ export interface WeekRecap {
 export interface Round { id: string; iso: string; text: string; headline: string; outlet: string; url: string }
 /** The same five questions for everybody, all day long. */
 export interface Game { day: string; n: number; rounds: Round[] }
+/** One result. `a` stands first: the team at home where the report says so, or else the winner. Cricket and tennis have words instead of two numbers. */
+export interface Match { id: string; sport: string; league: string; a: string; b: string; x?: number; y?: number; how?: string; at: string; url: string; by: string; /** How many papers report it. */ n: number }
+
+/** One number of the markets. `pct` is the change since the day before. Money tells what one US dollar costs, with the last weeks in `line`. */
+export interface Quote { key: string; name: string; land: string; kind: 'index' | 'goods' | 'money'; unit?: string; value?: number; pct?: number; at: string; by: string; url: string; line?: number[] }
+
+/** Something good to know on one day: a word, what happened on this day, and a fact that surprises. */
+export interface Daily { day: string; word?: { term: string; kind: string; meaning: string; url: string }; then: { year: number; text: string; url: string }[]; fact?: { text: string; url: string } }
+
 export interface Edition {
   version: 1;
   generatedAt: string;
@@ -263,6 +272,12 @@ export interface Edition {
   big?: BigNews[];
   /** Where did it happen? Five headlines of the day, for the map. */
   game?: Game;
+  /** Results of the last two days, each with the report that tells it. The most important first. */
+  scores?: Match[];
+  /** What the stock markets, oil, gold and the exchange rates did. */
+  markets?: Quote[];
+  /** The days around today, so that every time zone finds its own. */
+  daily?: Daily[];
   /** Languages besides English that this edition can be read in. Their words are in lang/<code>.json. */
   tongues?: string[];
   /** Sites that phones leave out as well: a host such as "example.com" for an outlet that asked for it, or the address of a local feed that is gone. */

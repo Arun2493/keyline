@@ -316,6 +316,7 @@ function linesOf(e, more = []) {
   const behind = (o) => add(...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
   for (const r of e.game?.rounds ?? []) add(r.text, r.headline);
+  for (const d of e.daily ?? []) add(d.word?.meaning, d.fact?.text, ...d.then.map((t) => t.text));
   e.stories.forEach(lead);
   if (e.day) add(e.day.lead, ...e.day.lines.map((l) => l.text), ...e.day.numbers.map((n) => n.label));
   e.stories.forEach(rest);

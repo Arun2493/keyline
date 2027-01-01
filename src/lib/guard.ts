@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, EarthEvent, Edition, FactCheck, Game, Headline, Line, Opinion, Round, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, Line, Match, Opinion, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -65,6 +65,15 @@ function soundGame(x: unknown): Game | undefined {
   const rounds = list<Round>(g?.rounds, (r) => is(r.id) && is(r.iso) && !!COUNTRIES[r.iso] && is(r.text) && is(r.headline) && is(r.outlet) && !!webLink(r.url));
   return g && is(g.day) && Number.isFinite(g.n) && rounds.length === 5 ? { day: g.day, n: g.n, rounds } : undefined;
 }
+const maybe = (x: unknown) => x === undefined || (typeof x === 'number' && Number.isFinite(x));
+const match = (m: Match) => words(m.id) && is(m.sport) && is(m.league) && words(m.a) && words(m.b) && maybe(m.x) && maybe(m.y) && (m.x === undefined) === (m.y === undefined) && (m.x !== undefined || words(m.how)) && day(m.at) && !!webLink(m.url) && is(m.by);
+const quote = (q: Quote) => words(q.key) && words(q.name) && is(q.land) && /^(index|goods|money)$/.test(q.kind) && maybe(q.value) && maybe(q.pct) && (q.value !== undefined || q.pct !== undefined) && day(q.at) && is(q.by) && !!webLink(q.url) && (q.line === undefined || (Array.isArray(q.line) && q.line.every(Number.isFinite)));
+const daily = (d: Daily): Daily[] => {
+  if (!is(d.day) || !/^\d{4}-\d\d-\d\d$/.test(d.day)) return [];
+  const then = list<Daily['then'][number]>(d.then, (t) => Number.isFinite(t.year) && words(t.text) && !!webLink(t.url)).slice(0, 5), w = d.word, f = d.fact;
+  const word = w && words(w.term) && is(w.kind) && words(w.meaning) && webLink(w.url) ? w : undefined, fact = f && words(f.text) && webLink(f.url) ? f : undefined;
+  return word || fact || then.length ? [{ day: d.day, then, ...(word ? { word } : {}), ...(fact ? { fact } : {}) }] : [];
+};
 export function soundEdition(raw: unknown): Edition {
   const e = raw as Edition;
   if (!e || typeof e !== 'object' || e.version !== 1 || !Array.isArray(e.stories) || !day(e.generatedAt)) throw new Error('Unknown edition format');
@@ -84,6 +93,9 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
     ...(e.big ? { big: soundNews(e.big) } : {}),
     ...(soundGame(e.game) ? { game: soundGame(e.game) } : {}),
+    ...(e.scores ? { scores: list(e.scores, match).slice(0, 120) } : {}),
+    ...(e.markets ? { markets: list(e.markets, quote).slice(0, 60) } : {}),
+    ...(e.daily ? { daily: list<Daily>(e.daily, () => true).flatMap(daily).slice(0, 7) } : {}),
     ...(e.tongues ? { tongues: list<string>(e.tongues, is) } : {}),
   };
 }

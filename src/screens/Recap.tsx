@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DailyPart } from '../components/DailyPage';
 import { GameDoor } from '../components/Game';
+import { ScoresDoor } from '../components/Scores';
 import { Me } from '../components/Me';
 import { Film, useHasFilm } from '../components/Reel';
 import { MAX_WIDTH } from '../components/Sheet';
@@ -197,7 +199,7 @@ function DayTop() {
 function DayBody() {
   const { c } = useTheme();
   const { edition, set } = useStore();
-  const { done, left } = useSplit(), watch = useWatch('day');
+  const { done, left } = useSplit(), watch = useWatch('day'), room = Math.min(useWindowDimensions().width, MAX_WIDTH) - 40;
   const day = edition?.day;
   const open = (id?: string) => { if (id) { tick(); set({ tab: 'today', jump: id }); } };
   // What stands on the page as a picture or a number is not in the lists below it again.
@@ -212,6 +214,8 @@ function DayBody() {
         {day.lines.map((l, i) => <PartTile key={l.region} name={regionName(l.region)} text={l.text} story={edition?.stories.find((s) => s.id === l.storyId)} wide={i === 0 || (day.lines.length % 2 === 0 && i === day.lines.length - 1)} onPress={() => open(l.storyId)} />)}
       </View></>}
       <Numbers title="Today in numbers" facts={day.numbers} open={open} />
+      <ScoresDoor />
+      <DailyPart width={room} />
       {had.length ? <><H>You also read</H>{had.map((s) => <StoryRow key={s.id} story={s} faded onPress={() => open(s.id)} />)}</> : null}
       {missed.length && done.length ? <><H>You missed</H>{missed.map((s) => <StoryRow key={s.id} story={s} onPress={() => open(s.id)} />)}</> : null}
       <Reminder kind="evening" />

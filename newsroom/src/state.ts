@@ -24,6 +24,8 @@ export interface State {
   version: 1;
   /** The map game of the day, and the countries of the last ones, so they do not come again too soon. */
   game?: { game: Game; past: string[] };
+  /** A word, a fact and the history of each day, so that they are asked for once. */
+  daily?: Record<string, import('../../src/types').Daily>;
   briefs: Record<string, Brief>;
   opinions: Record<string, { opinion: Opinion | null; at: number }>;
   /** English headline and gist of articles in other languages. */
