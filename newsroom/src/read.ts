@@ -6,6 +6,7 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { refrains } from './refrain';
 import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
+import { calm } from './case';
 import { languageOf, otherThan, splitWords } from './language';
 import { paperName } from './names';
 import { lookAt } from './look';
@@ -134,8 +135,9 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (!late && (old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
+        const text = lang === 'en' ? fromPaper(clean(it.summary), it.title, outlet) : clean(it.summary);
         const a: Article = {
-          id, title: it.title, summary: lang === 'en' ? fromPaper(clean(it.summary), it.title, outlet) : clean(it.summary), outlet, country: s.country, url: it.link, published,
+          id, title: lang === 'en' && !plain ? calm(it.title, text) : it.title, summary: text, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),
         };
         if (lang !== 'en') a.key = [splitWords(it.title, lang), splitWords(it.summary.slice(0, 400), lang)];

@@ -148,6 +148,8 @@ const PLACE_FIRST = new RegExp([
   // By Steve Holland and Humeyra Pamuk. WASHINGTON, Dec 30 (Reuters) - Donald ... and Dan Johnson, Ukraine correspondent, Kyiv (BBC) – Two ...
   `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:—–]|-{1,2})\\s*`,
   `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:—–]|-{1,2})\\s*`,
+  // Washington, D.C. -- The Committee ... and Amsterdam / Addis Ababa -- The Arab League ...
+  `^\\p{Lu}[\\p{L}.]{2,}(?:(?:,? | ?/ ?)\\p{Lu}[\\p{L}.]*){0,4} -{2,3} ?(?=[\"“]?\\p{Lu})`,
   // Staff and Reuters Since Cuba's ... and BBC Google said ...
   `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
   `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}’'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
@@ -278,3 +280,7 @@ export function hash(s: string): string {
   }
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
+
+/** Whether every quotation in a piece of a text also ends in it. The mark in "the workers' rights" and in "the '90s" opens and ends nothing. */
+export const even = (t: string): boolean => (t.match(/["“”„«»]/g)?.length ?? 0) % 2 === 0
+  && !/(?:^|[\s(])['‘](?=[\p{L}\d])(?!\d0s\b)(?![^'’]*(?:[^'’]['’]\p{L}[^'’]*)*['’](?!\p{L}))/u.test(t);

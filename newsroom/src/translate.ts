@@ -11,11 +11,13 @@ import { join } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
-import { COUNTRIES, countryName, inCountry } from '../../src/lib/geo';
+import { COUNTRIES, countryName, inCountry, placesIn } from '../../src/lib/geo';
 import { HOMES, TONGUES } from '../../src/lib/lang';
 import { hash, sentences } from '../../src/lib/text';
 import { isSoft } from '../../src/lib/topics';
 import type { Edition, Opinion, Story } from '../../src/types';
+import { calm, isWord } from './case';
+import { mend } from './mend';
 
 interface NpmModel { npm: string; version: string; sum: string }
 /** `mozilla` is the folder with the files. Each has the checksum of the packed file, and where we know it also of what is in it. */
@@ -129,34 +131,105 @@ export function linesOf(e: Edition, more: Story[] = []): string[] {
   return [...out];
 }
 
+/** Who does things in headlines: "Ministers to meet in Geneva". */
+const WHO = /^(?:ministers?|governments?|police|courts?|presidents?|premier|officials|parliament|airlines?|company|companies|regulators?|council|authorities|lawmakers|senators?|troops|forces|army|navy|leaders?|states?|city|schools?|banks?|party|parties|firms?|clubs?|coach|teachers|doctors|nurses|workers|unions?|farmers|students|scientists|astronauts|families|voters|judges?|prosecutors?|king|queen|prince|pope|actor|singer|star|striker|captain|owner|owners|boss|chief|head|mayor|governor|envoys?|ambassador|team|teams|foreign|prime|central|supreme|high|health|finance|defen[cs]e|interior|and|of|the)$/i;
+const DOES = 'visit|meet|hold|launch|cut|ban|pay|send|host|join|buy|sell|open|close|build|end|begin|start|stop|leave|return|resume|sign|raise|lower|increase|reduce|become|get|give|take|make|face|play|lead|run|step|resign|retire|vote|debate|discuss|address|attend|deliver|deploy|withdraw|impose|lift|extend|expand|review|consider|seek|use|allow|require|introduce|present|release|publish|unveil|announce|appeal|sue|undergo|miss|debut|tour|perform|receive|award|invest|hire|lay|slash|scrap|replace|restore|reopen|suspend|investigate|probe|question|testify|appear|go|come|fly|move|merge|acquire|offer|provide|supply|train|arm|back|support|help|dispose|tighten|roll|phase|boost|double|triple|cost|hit|reach|rise|fall|drop|grow|shrink|overhaul|recognise|recognize|create|establish|set|hand|free|transfer|bring|add|share|spend|remove|restrict|relocate|evacuate|celebrate|mark|honou?r|compete|fight|defend|challenge|block|approve|reject|issue|grant|charge|try|continue|keep|stay|remain|produce|export|import|switch|upgrade|renew|revive';
+/** The short words of headlines. The translators learned from other texts, and take a coach for a trainer and a truce for a truck. */
+const EASY: [RegExp, string | ((...m: string[]) => string)][] = [
+  [/\bPOWs\b/g, 'prisoners of war'], [/\bPOW\b/g, 'prisoner of war'], [/\btruce(s?)\b/g, 'ceasefire$1'], [/\bTruce(s?)\b/g, 'Ceasefire$1'], [/\bquake(s?)\b/g, 'earthquake$1'], [/\bQuake(s?)\b/g, 'Earthquake$1'], [/\bcop(s?)\b/g, 'police officer$1'],
+  [/\bvow(s|ed)?(?= (?:to|that)\b)/g, 'promise$1'], [/\bpromiseed\b/g, 'promised'], [/\bmulls\b/g, 'considers'], [/\bmulling\b/g, 'considering'], [/\bmulled\b(?! wine)/g, 'considered'], [/\bweighs\b(?! (?:on|in|\d))/g, 'considers'],
+  // A storm slams a coast, and a minister slams a rival.
+  [/(?<!Grand )\bslam(s|med)\b(?! (?:into|shut|on|the door))/g, (_, e: string, at: string, all: string) => (/\b(?:storms?|hurricane|typhoon|cyclone|blizzards?|tornado(?:es)?|earthquakes?|floods?|waves?|heatwave|car|truck|bus|plane|train|lorry|jet)\b/i.test(all.slice(0, Number(at))) ? (e === 's' ? 'hits' : 'hit') : e === 's' ? 'strongly criticises' : 'strongly criticised')], [/\bhails\b/g, 'praises'], [/\bhailed\b(?! (?:from|a cab|a taxi))/g, 'praised'], [/\btouts\b/g, 'praises'],
+  [/\b(?:nabs|nabbed)\b/g, (m) => (m === 'nabs' ? 'arrests' : 'arrested')], [/\bwoes\b/g, 'problems'], [/\bblizzard(s?)\b/g, 'snowstorm$1'], [/\brattled\b/g, 'shaken'], [/\brattles\b/g, 'shakes'], [/\bconundrum\b/g, 'puzzle'], [/\bexec(s?)\b/g, 'executive$1'], [/\bmartyred\b/g, 'killed'], [/\bousts\b/g, 'removes from office'], [/\bousted\b/g, 'removed from office'], [/\binks\b/g, 'signs'],
+  [/\bbrace(s?) for\b/g, 'prepare$1 for'], [/\bbracing for\b/g, 'preparing for'], [/\bdubs\b/g, 'calls'], [/\bdubbed\b(?! in\b)/g, 'called'], [/\bgunned down\b/g, 'shot dead'], [/\bguns down\b/g, 'shoots dead'],
+  [/\bkick(s|ed)? off\b/g, 'start$1'], [/\bstartsed\b/g, 'started'], [/\blocked and loaded\b|\bloaded and locked\b/gi, 'armed and ready'], [/\b(row|spat)(?= (?:over|with|about|between)\b)/g, 'dispute'],
+  [/\bin (?:a )?bid to\b/g, 'in an attempt to'], [/\bbid(?= to\b)/g, 'attempt'], [/\bhikes(?= (?:tariffs?|prices?|rates?|tax(?:es)?|fees?|wages|fares?|duties|interest)\b)/g, 'raises'], [/\b(price|rate|tax|tariff|fee|fare|wage|toll) hike(s?)\b/gi, '$1 increase$2'],
+  [/\b(?:ring|usher)(s?) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcome$1 '], [/\b(?:ringing|ushering) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcoming '], [/\b(?:rang|ushered) in (?=(?:the )?(?:New Year|20\d\d)\b)/g, 'welcomed '],
+  [/\bswap(s|ped)?\b(?=(?: [\w,’'-]+){0,5} (?:prisoners?|POWs|hostages|detainees|captives|bodies)\b)/g, (_, e: string) => `exchange${e === 'ped' ? 'd' : e ?? ''}`],
+  [/\bcoach(?= (?:bound|carrying|crash|plunge|skidded|overturned|that (?:was )?carr|with \d+ (?:people|passengers|tourists)|was (?:travell?ing|carrying|heading|on its way)))/g, 'bus'], [/\b(tour|tourist|passenger|long-distance) coach\b/gi, '$1 bus'],
+];
+/** "Trump weighs more strikes" is about bombs, and "Nurses plan more strikes" is about pay. Without help the translators take one for the other. */
+const WAR = /\b(?:iran\w*|israel\w*|houthis?|hezbollah|hamas|gaza|ukrain\w*|russia\w*|cuba\w*|havana|tehran|yemen\w*|syria\w*|lebanon|lebanese|beirut|kyiv|moscow|sudan\w*|taliban|pentagon|military|missiles?|drones?|air|war|troops|army|navy|naval|bomb\w*|militants?|rebels|islamic state|jihad\w*|nuclear|retaliat\w*|ceasefire|truce|strait|trump|hegseth|defen[cs]e|cross-border|killed|casualties|precision|targets?|targeted|targeting)\b/i;
+const WORK = /\b(?:unions?|workers?|staff|teachers?|nurses?|doctors?|pilots|drivers|pay|wages?|walkouts?|walk out|industrial action|picket\w*|general strike|hunger|transport strike|rail strike|lightning|strikers?|strikeouts?|strike rate|wickets?|bowler|batter|batsman|innings|goals?|asuu|lecturers|employees|labou?r)\b/i;
+const fight = (t: string): string => {
+  let s = t.replace(/\b(strikes|strike|struck) (?=(?:a |an |the )?(?:\w+ )?(?:deals?|agreement|balance|bargain|chord|pact)\b)/g, (_, w: string) => (w === 'strikes' ? 'reaches ' : w === 'struck' ? 'reached ' : 'reach ')).replace(/\b(earthquake|storm|hurricane|cyclone|typhoon|disaster|tragedy|tornado|tsunami) (strikes|struck)\b/gi, (_, w: string, v: string) => `${w} ${v === 'struck' ? 'hit' : 'hits'}`);
+  if (/\bstr(?:ikes?|iking|uck)\b/i.test(s) && WAR.test(s) && !WORK.test(s)) s = s.replace(/\b(?<!air |Air |first |pre-emptive |preemptive )strikes\b(?! out)/g, 'attacks').replace(/\bStrikes\b/g, 'Attacks').replace(/\b(?<!air |Air |strike |pre-emptive |preemptive )strike\b(?! (?:force|group|package|price|out))/g, 'attack').replace(/\bstruck\b(?! (?:by|down|me|him|her|off|out|up))/g, 'hit').replace(/\b(an? )(attack)\b/g, 'an $2');
+  // "US defends Cuba attack": without help, Cuba attacks.
+  return s.replace(/(?<=\b(?:on|after|over|about|of|defends?|defended|defending|condemns?|condemned|condemning|considers?|considering|plans?|planning|orders?|ordered|denounces?|denounced|justif(?:y|ies|ied)|new|more|fresh|further|possible|potential|major|US|U\.S\.|Israeli|American|Russian|for|before|amid|following|against|despite|criticises|supports?|opposes?|resuming|Trump's|Trump’s|Israel's|Israel’s|America's|America’s|Putin's|Putin’s) )(\p{Lu}[\p{L}-]+) (attacks?|air strikes?|airstrikes?)\b(?! (?:\p{Lu}|on\b))/gu, (all, place: string, what: string) => (placesIn(place).length && !/(?:an|ian|ish|ese|eli|i)$/.test(place.replace(/^(?:Iran|Sudan|Japan|Pakistan|Afghanistan|Taiwan|Lebanon|Azerbaijan|Brunei|Mali|Haiti|Fiji|Karachi|Delhi|Dubai|Abu Dhabi|Kazakhstan|Uzbekistan|Turkmenistan|Tajikistan|Kyrgyzstan|Oman|Jordan|Bhutan|Yerevan)$/, '')) ? `${what} on ${place}` : all));
+};
+/** Headlines are written short, and the translators then guess. "FMs to meet" becomes "Foreign ministers will meet", and "$1.2b" becomes "$1.2 billion". */
+export function fuller(text: string): string {
+  let t = calm(text)
+    .replace(/([$£€¥₹]\s?\d[\d,.]*)\s?-?(bn|b|tn|trn|mn|m|k)\b(?!\.)/gi, (_, n: string, k: string) => `${n} ${{ b: 'billion', t: 'trillion', m: 'million', k: 'thousand' }[k[0].toLowerCase()]}`)
+    .replace(/\bRs\.?\s?(\d[\d,.]*\d|\d)(?:\s?(crores?|lakhs?|million|billion|trillion|thousand|cr|bn|mn|m|b)\b)?(?=[\s,.;:)'’-]|$)/gi, (_, n: string, k?: string) => `${n}${k ? ` ${({ cr: 'crore', crores: 'crore', lakhs: 'lakh', bn: 'billion', b: 'billion', mn: 'million', m: 'million' } as Record<string, string>)[k.toLowerCase()] ?? k.toLowerCase()}` : ''} rupees`)
+    .replace(/\bspox\b/gi, 'spokesperson').replace(/\bDems\b/g, 'Democrats').replace(/\bFMs\b/g, 'foreign ministers').replace(/\bFM(?= (?:[A-Z]|says|meets|calls|urges|warns|visits|arrives|holds))/g, 'Foreign Minister').replace(/\bPMs\b/g, 'prime ministers').replace(/\b[Gg]ovt\b\.?/g, (x) => (x[0] === 'G' ? 'Government' : 'government'))
+    .replace(/(^|[:;] )World (?:sees|rings|ushers) in (?=20\d\d|(?:the )?New Year)/g, '$1The world welcomes ').replace(/(^|[:;] )World (?=(?:welcomes?|celebrates?|leaders|powers|reacts|marks|faces|watches|waits)\b)/g, '$1The world ').replace(/The world (?=leaders|powers)/g, 'World ')
+    .replace(/\b(\d[\d,.]*|dozens|hundreds|thousands|scores)( [a-z]+)? feared (killed|dead|drowned|trapped|missing|lost)\b/gi, (_, n: string, who: string | undefined, how: string) => `${n}${who ?? ' people'} are feared ${how === 'killed' ? 'dead' : how}`);
+  t = fight(t);
+  for (const [re, to] of EASY) t = t.replace(re, to as string);
+  // A toll is a road charge, unless people died.
+  if (/\b(?:dead|deaths?|died|killed|missing|avalanche|earthquake|floods?|crash|attack|storm|cyclone|typhoon|blast|fire)\b/i.test(t)) t = t.replace(/(?<!death )\btoll\b(?! (?:road|plaza|increase|gate|booth|free|bridge))/g, 'death toll');
+  // "Murder probe launched", but not the one that flies to Mars.
+  if (!/\b(?:space|lunar|moon|mars|nasa|solar|venus|jupiter|orbit|spacecraft)\b/i.test(t)) t = t.replace(/\bprobe\b(?! (?:the|a|an|into the \w+ of)\b)/g, 'investigation');
+  t = t.replace(/^[a-z]/, (c) => c.toUpperCase());
+  // "Trump to visit China" is about the future, and "Plan to ban cars fails" is not.
+  const m = new RegExp(`^((?:[\\p{L}.’'-]+,? ){1,6}?)to (?=(?:${DOES})\\b)`, 'u').exec(t);
+  if (m && m[1].trim().split(/\s+/).every((w, i) => { const x = w.replace(/,$/, ''); return WHO.test(x) || (/^\p{Lu}/u.test(x) && !(isWord(x) && !i)); }) && !/^(?:and|of|the)\s*$/i.test(m[1])) t = `${m[1]}will ${t.slice(m[0].length)}`;
+  return t;
+}
 /** Headlines leave words out, and the models are used to whole sentences. "Russia, Ukraine swap prisoners" becomes "Russia and Ukraine swap prisoners." */
 export const whole = (t: string) => {
-  const s = t.replace(/\bU\.S\.(A\.)?/g, 'US').replace(/\bU\.N\./g, 'UN').replace(/\bU\.K\./g, 'UK').replace(/\bE\.U\./g, 'EU').replace(/\b(Dr|Mr|Mrs|Ms|St|Gen|Sen|Gov|Rep|Lt|Col|Prof)\. (?=[A-Z])/g, '$1 ')
+  const s = fuller(t).replace(/\bU\.S\.(A\.)?/g, 'US').replace(/\bU\.N\./g, 'UN').replace(/\bU\.K\./g, 'UK').replace(/\bE\.U\./g, 'EU').replace(/\b(Dr|Mr|Mrs|Ms|St|Gen|Sen|Gov|Rep|Lt|Col|Prof)\. (?=[A-Z])/g, '$1 ')
     .replace(/^([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+)*), ([A-Z][\w.’'-]+(?: [A-Z][\w.’'-]+)*) (?=[a-z])/, '$1 and $2 ');
   return /[.?!…]["”’')\]]*$/.test(s) ? s : `${s}.`;
 };
+/** The same without brackets and quotation marks, for a sentence that came back damaged. */
+const simpler = (t: string) => t.replace(/\s*\([^()]{0,90}\)/g, '').replace(/[“”"]/g, '').replace(/\s[–—]\s/g, ', ').replace(/\s+/g, ' ').trim();
 const DIGITS = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹०१२३४५६७८९০১২৩৪৫৬৭৮৯௦௧௨௩௪௫௬௭௮௯౦౧౨౩౪౫౬౭౮౯൦൧൨൩൪൫൬൭൮൯';
 const latin = (t: string) => t.replace(/[^\x00-\x7f]/g, (c) => { const i = DIGITS.indexOf(c); return i < 0 ? c : String(i % 10); });
 /** "10,000", "10 000" and "1,00,000" are one number each. "December 31, 2026" holds two. */
-const numbers = (t: string) => (latin(t).match(/\d+(?:[.,'’\u00a0\u202f ]\d{2,3}(?!\d))*(?:[.,:]\d+)?/g) ?? []).map((n) => n.replace(/\D/g, ''));
+const numbers = (t: string) => (latin(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, '$1 | $2').match(/\d+(?:[.,'’\u00a0\u202f ]\d{2,3}(?!\d))*(?:[.,:]\d+)?/g) ?? []).map((n) => n.replace(/\D/g, ''));
 /** "The 17th president", "the 1980s", "under-16s", "a 10-year plan", "10 pm" and "G20": many languages write these in words. "(40 miles)" may go. */
-const inWords = (t: string) => t.replace(/\((?:about |around |nearly |roughly )?[\d.,]+ ?(?:miles?|km|kilomet(?:er|re)s?|feet|ft|inches|acres|hectares|pounds|lbs?|kg|°?[CF])\)|\bG(?:7|8|20|77)\b|\b\d{1,2}(?::00)? ?[ap]\.?m\b/gi, ' ').replace(/\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:1[89]|20)\d0[’']?s\b|\b\d{2}[’']?s\b|\b\d{1,2}-(?=(?:year|month|week|day|hour|minute|member|man|woman|nation|point)\b)/g, ' ');
+const inWords = (t: string) => t.replace(/\bcovid-?19\b|\bT20I?s?\b|(?<=\b(?:in|of|out of) )10\b(?! )/gi, ' ').replace(/\b(\w+ in) 10\b/g, '$1').replace(/\b\d{1,2}[:.](\d\d) ?[ap]\.?m\b/gi, '| $1').replace(/\((?:about |around |nearly |roughly )?[\d.,]+ ?(?:miles?|km|kilomet(?:er|re)s?|feet|ft|inches|acres|hectares|pounds|lbs?|kg|°?[CF])\)|\bG(?:7|8|20|77)\b|\b\d{1,2}(?::00)? ?[ap]\.?m\b/gi, ' ').replace(/\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:1[89]|20)\d0[’']?s\b|\b\d{2}[’']?s\b|\b\d{1,2}-(?=(?:year|month|week|day|hour|minute|member|man|woman|nation|point)\b)/g, ' ');
 const THOUSAND = /\b(?:mil|mille|tausend|seribu|тысяч\p{L}*)\b|ألف|हजार|हज़ार|হাজার|వెయ్యి|వేల|ஆயிர|ആയിര/iu;
 /** "14,000" may become "14 thousand", in any language. */
 const shorter = (x: string) => (/^\d+0{6}$/.test(x) ? [x.slice(0, -6), x.slice(0, -3)] : /^\d+000$/.test(x) ? [x.slice(0, -3)] : []);
+const MANY: Record<string, number> = { thousand: 1e3, lakh: 1e5, million: 1e6, mn: 1e6, m: 1e6, crore: 1e7, billion: 1e9, bn: 1e9, b: 1e9, trillion: 1e12, tn: 1e12 }, EAST: Record<string, number> = { 千: 1e3, 万: 1e4, 萬: 1e4, 亿: 1e8, 億: 1e8, 兆: 1e12 };
+const value = (t: string) => Number(t.replace(/,/g, '').replace(/\.$/, ''));
+/** Chinese and Japanese count in ten thousands and hundred millions: "$350 million" is "3.5亿" and "3億5000万". */
+const eastern = (t: string): number[] => [...latin(t).matchAll(/(\d[\d,.]*)\s*(千|百)?(万|萬|亿|億|兆)(?:(\d[\d,.]*)\s*(千)?(万|萬|億|亿))?(\d[\d,]*)?/g)].map((m) => value(m[1]) * (m[2] === '千' ? 1e3 : m[2] === '百' ? 100 : 1) * EAST[m[3]] + (m[4] ? value(m[4]) * (m[5] ? 1e3 : 1) * EAST[m[6]] : 0) + (m[7] ? value(m[7]) : 0));
+/** 37 is 三十七, and 100 is 百. */
+const inHan = (x: number): string => { const d = '〇一二三四五六七八九'; return x === 100 ? '百' : x > 99 || x < 10 || x % 1 ? '\0' : `${x > 19 ? d[Math.floor(x / 10)] : ''}十${x % 10 ? d[x % 10] : ''}`; };
 const SCRIPT: Record<string, RegExp> = { zh: /[\u4e00-\u9fff]/g, ja: /[\u3040-\u30ff\u4e00-\u9fff]/g, hi: /[\u0900-\u097f]/g, ar: /[\u0600-\u06ff]/g, bn: /[\u0980-\u09ff]/g, ru: /[\u0400-\u04ff]/g, te: /[\u0c00-\u0c7f]/g, ta: /[\u0b80-\u0bff]/g, ml: /[\u0d00-\u0d7f]/g };
+/** Small Latin words that may stand in any language: units, and the small words inside of a name such as "House of the Dragon". */
+const UNIT = /^(?:km|kg|cm|mm|ml|mg|mph|kmh|kwh|mw|gw|am|pm|bn|mn|tn|gb|tb|mb|hz|www|com|org|net)$/i, INNER = /^(?:of|the|and|on|for|in|to|a|an|at|by|with|from|de|la|du|des|del|da|do|dos|das|von|van|der|den|di|y|e|et|le|les|el|al|bin|bint|ibn|un|und)$/;
+/** English words that the translator did not know and left as they were: "शक्तिशाली blizzard", "Gucci exec извинился". Names may stay. */
+export function leftover(to: string): boolean {
+  const t = to.replace(/“[^”]*”|"[^"]*"|‘[^’]*’|«[^»]*»|《[^》]*》|『[^』]*』|「[^」]*」|\([^()]*\)|\{[^{}]*\}|[#@]\S+|\b[\w-]+(?:\.[\w-]+)+/g, ' | ');
+  const w = [...t.matchAll(/\p{Script=Latin}[\p{Script=Latin}\p{M}'’-]*/gu)].map((m) => ({ x: m[0], at: m.index, end: m.index + m[0].length })), close = (a?: { end: number }, b?: { at: number }) => !!a && !!b && /^\s?[,.&:]?\s*$/.test(t.slice(a.end, b.at));
+  return w.some(({ x }, i) => {
+    if (!/^[a-z]{2,}$/.test(x) || UNIT.test(x)) return false;
+    const left = close(w[i - 1], w[i]) ? w[i - 1].x : '', right = close(w[i], w[i + 1]) ? w[i + 1].x : '';
+    return !(INNER.test(x) && (left || right)) && !(/^\p{Lu}/u.test(left) && /^\p{Lu}/u.test(right));
+  });
+}
 /** A translation that lost a number, half of the sentence or the language is worse than the English original. */
 export function sound(from: string, to: string, code: string): boolean {
-  const t = to.trim(), letters = (t.match(/\p{L}/gu) ?? []).length, n = from.split(/\s+/).length;
+  const t = to.trim(), n = from.split(/\s+/).length;
+  // "TradingView" and "LinkedIn" stay as they are, and count for nothing.
+  const letters = ((SCRIPT[code] ? t.replace(/[A-Z][\w.'’&-]*/g, (w) => (from.includes(w) ? '' : w)) : t).match(/\p{L}/gu) ?? []).length;
   // "Luiz Inácio Lula da Silva" is the same in Spanish.
   if (!t || (t === from && n > 3 && !from.split(/\s+/).every((w) => /^\p{Lu}/u.test(w) || /^(?:da|de|do|dos|das|del|la|von|van|bin|al|el|of|the|and)$/.test(w))) || /(\S+)( \1){3}/.test(t)) return false;
+  // Signs of a formula and of a broken letter come from nowhere.
+  if (/\ufffd/.test(t) || (/[\u2200-\u22ff\u25a0-\u25ff]/.test(t.replace(/[≤≥−∙]/g, '')) && !/[\u2200-\u22ff\u25a0-\u25ff]/.test(from))) return false;
+  if (SCRIPT[code] && n > 2 && leftover(t)) return false;
   const own = SCRIPT[code] ? (t.match(SCRIPT[code]) ?? []).length : letters;
   if (letters && own < letters * (n < 4 ? 0.2 : 0.45)) return false;
-  const size = code === 'zh' || code === 'ja' ? (t.length - (letters - own) * 0.8) / 1.7 : t.split(/\s+/).length;
+  const wide = code === 'zh' || code === 'ja', size = wide ? (t.length - (letters - own) * 0.8) / (code === 'ja' ? 2.1 : 1.7) : t.split(/\s+/).length;
   if (n > 5 && (size < n * 0.36 || size > n * 2.8)) return false;
-  // Chinese and Japanese count large numbers in ten thousands, so "14,000" may become "1.4万".
-  const have = numbers(t).join(' '), some = new Set(numbers(t));
-  return numbers(inWords(from)).every((x) => have.includes(x) || shorter(x).some((y) => some.has(y)) || (x === '1000' && THOUSAND.test(t)) || ((code === 'zh' || code === 'ja') && x.length > 3 && x !== '' && !/^(19|20)\d\d$/.test(x)) || (x.length === 1 && n > 3));
+  const have = numbers(t).join(' '), some = new Set(numbers(t)), big = wide ? eastern(t) : [], same = (v: number) => big.some((b) => Math.abs(b - v) <= v * 0.006);
+  const rest = wide ? inWords(from).replace(/(\d[\d,.]*)[\s-]?(thousand|million|billion|trillion|lakh|crore|mn|bn|tn|m|b)\b/gi, (all, x: string, k: string) => (same(value(x) * MANY[k.toLowerCase()]) ? ' ' : all)) : inWords(from);
+  return numbers(rest).every((x) => have.includes(x) || shorter(x).some((y) => some.has(y)) || (x === '1000' && THOUSAND.test(t)) || (wide && x.length > 3 && same(Number(x))) || (wide && t.includes(inHan(Number(x)))) || (x.length === 1 && n > 3));
 }
 /** Chinese has its own comma, colon and marks. The model often leaves the English ones. */
 const WIDE: Record<string, string> = { ',': '，', ':': '：', ';': '；', '?': '？', '!': '！' };
@@ -200,8 +273,8 @@ export function namesFor(code: string): Record<string, string> {
 // ---- All of it ----
 
 type Kept = Record<string, [string, number, number?]>;
-/** Goes up when the check of a translation changes. Then every sentence that failed gets another try. */
-const RULE = 2;
+/** Goes up when the check of a translation changes, or what the translators get to read. Then the sentences that it is about get another try. */
+const RULE = 3;
 
 /** The first stories of the front page in a file of their own, thirty times smaller than the edition. */
 export const startOf = ({ version, generatedAt, mode, counts, tongues, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
@@ -225,19 +298,24 @@ export async function translate(minutes: number) {
     // What the app itself says and nobody has translated by hand. A text with a name or a number in it needs a hand.
     const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
     // The words of the app come first. A page with half of its buttons in English looks broken.
-    const all = [...new Set([...app, ...lines])], need = all.filter((t) => { const k = kept[hash(t)]; return !k || (!k[0] && k[2] !== RULE); });
+    const all = [...new Set([...app, ...lines])], need = all.filter((t) => { const k = kept[hash(t)]; return !k || (k[2] !== RULE && (!k[0] || fuller(t) !== t || !sound(t, mend(k[0], code), code))); });
     let made = 0, bad = 0;
+    const saved = new Set<string>();
     const left: string[] = [];
     for (let i = 0; i < need.length && Date.now() < until; i += 48) {
       const part = need.slice(i, i + 48), got = await ask({ code, texts: part.map(whole) });
-      part.forEach((t, n) => { const x = dress(undot(t, got[n]?.replace(/\s+/g, ' ').trim() ?? ''), code), ok = sound(t, x, code); kept[hash(t)] = ok ? [x, hour] : ['', hour, RULE]; if (ok) made++; else { bad++; if (left.length < 400) left.push(`${t} => ${x || '(nothing)'}`); } });
+      const clean = (t: string, x?: string) => dress(mend(undot(t, x?.replace(/\s+/g, ' ').trim() ?? ''), code), code), out = part.map((t, n) => clean(t, got[n]));
+      // What came back damaged gets a second try in an easier form.
+      const again = part.map((t, n) => n).filter((n) => !sound(part[n], out[n], code) && simpler(part[n]) !== part[n] && /[a-z]{3}/.test(simpler(part[n])));
+      if (again.length) { const more = await ask({ code, texts: again.map((n) => whole(simpler(part[n]))) }); again.forEach((n, i) => { const x = clean(simpler(part[n]), more[i]); if (sound(simpler(part[n]), x, code)) { out[n] = x; saved.add(part[n]); } }); }
+      part.forEach((t, n) => { const x = out[n], ok = saved.has(t) || sound(t, x, code); kept[hash(t)] = ok ? [x, hour, RULE] : ['', hour, RULE]; if (ok) made++; else { bad++; if (left.length < 400) left.push(`${t} => ${x || '(nothing)'}`); } });
     }
     const table: Record<string, string> = {};
-    for (const t of all) { const k = kept[hash(t)]; if (k) { k[1] = hour; if (k[0]) table[hash(t)] = k[0]; } }
+    for (const t of all) { const k = kept[hash(t)]; if (k) { k[1] = hour; if (k[0]) table[hash(t)] = mend(k[0], code); } }
     for (const [k, [, at]] of Object.entries(kept)) if (hour - at > 24 * 10) delete kept[k];
     writeFileSync(file, JSON.stringify(kept));
     const first = e.stories[0], has = lines.filter((t) => table[hash(t)]).length;
-    notes.push(`${code}: ${has} of ${lines.length} sentences, ${made} new and ${bad} left in English, in ${Math.round((Date.now() - t0) / 1000)} seconds. ${first ? table[hash(first.headline)] ?? '(first headline in English)' : ''}`);
+    notes.push(`${code}: ${has} of ${lines.length} sentences, ${made} new (${saved.size} at the second try) and ${bad} left out, in ${Math.round((Date.now() - t0) / 1000)} seconds. ${first ? table[hash(first.headline)] ?? '(first headline in English)' : ''}`);
     if (process.env.SHOW_LEFT) left.forEach((x) => notes.push(`${code} left: ${x}`));
     // Half a translation is worse than none.
     if (has < lines.length * 0.5) return;

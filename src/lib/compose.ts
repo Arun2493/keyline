@@ -3,7 +3,7 @@ import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './
 import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
-import { closed, hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
+import { closed, even, hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -28,7 +28,7 @@ const STOPS = /\s(?=(?:as|after|because|while|when|amid|following|despite|althou
 export function pickKeyline(text: string, weights: Map<string, number>, title = ''): string {
   // `ends`: the piece goes to the end of its sentence, so nothing is cut off there.
   const pieces: { t: string; worth: number; ends: boolean }[] = [], head = new Set(tokens(title));
-  const even = (t: string) => (t.match(/["“”]/g)?.length ?? 0) % 2 === 0, bare = (raw: string) => { const t = raw.trim().replace(/[.!?…]+["”’]?$/, '').replace(/^["“‘']\s*(?=[^"”’']*$)/, '').trim(); return even(t) || !even(raw) ? t : raw.trim(); };
+  const bare = (raw: string) => { const t = raw.trim().replace(/[.!?…]+["”’]?$/, '').replace(/^["“‘']\s*(?=[^"”’']*$)/, '').trim(); return even(t) || !even(raw) ? t : raw.trim(); };
   sentences(text).forEach((s, at) => {
     const place = at === 0 ? 1.3 : at === 1 ? 1 : 0.9, whole = bare(s), clauses = s.split(/(?:[,;:]\s|\s[–—-]\s)/);
     pieces.push({ t: whole, worth: place * 1.05, ends: true });

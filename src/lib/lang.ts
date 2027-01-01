@@ -1,4 +1,4 @@
-import { hash, sentences } from './text';
+import { even, hash, sentences } from './text';
 
 /** A language of the app: its code, its name in the language itself, and its English name. */
 export interface Tongue { code: string; own: string; name: string }
@@ -88,7 +88,7 @@ function look(text: string): string | undefined {
   const slot = fill(text);
   if (slot) return slot;
   // "Ukraine and Russia" and "Africa, Asia or the Middle East", when all of them are known.
-  const each = (t: string) => { const l = t.split(', ').map((p) => w.ui.get(p)); return l.every(Boolean) ? l.join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ') : undefined; };
+  const each = (t: string) => { const l = t.split(', ').map((p) => w.ui.get(p) ?? w.ui.get(p.replace(/^The /, 'the '))); return l.every(Boolean) ? l.join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ') : undefined; };
   for (const word of ['and', 'or']) {
     const pair = text.length < 110 ? new RegExp(`^(.+) ${word} (.+)$`).exec(text) : null, two = pair && [each(pair[1]), each(pair[2])], both = w.ui.get(`{} ${word} {}`);
     if (two?.[0] && two[1] && both) return both.replace('{1}', () => two[0]!).replace('{2}', () => two[1]!);
@@ -130,14 +130,39 @@ export function speaks(text?: string | null): boolean {
 /** Which words are on the screen right now: the language, and the edition they belong to. */
 export const stamp = () => (words ? `${words.code} ${words.at}` : 'en');
 
-/** A summary with its key line. In another language the whole sentence with the key line gets the highlighter. */
+/** Words that begin a new part of a sentence, for where no comma stands. */
+const TURN = /\s(?=(?:que|cuando|mientras|después|donde|porque|aunque|tras|qui|quand|lorsque|alors|après|où|pour|quando|enquanto|depois|onde|embora|após|dass|während|nachdem|weil|obwohl|um|yang|ketika|saat|setelah|karena|meskipun|untuk|bahwa|который|которая|которые|когда|чтобы|после|कि|जो|जब|जबकि|क्योंकि|ताकि|जिसमें|जिसे|जिससे|और|الذي|التي|الذين|عندما|بينما|بعد|حيث|لأن|যা|যখন|কারণ|এবং|যে)\s)/g;
+const places = (out: string, re: RegExp) => [0, ...[...out.matchAll(re)].map((m) => m.index + m[0].length), out.length];
+/**
+ * When the text is one long sentence, its key line is a part of it, and a translation does not say which. Between commas the order is nearly
+ * always the same, so the part that stands at the same place gets the highlighter. Where nothing ends near that place, there is none.
+ */
+function partLike(out: string, from: number, to: number): string {
+  const bare = (t: string) => t.trim().replace(/[\s,،;؛:、，；：–—.。।؟-]+$/, '');
+  // All of it is the key line, in English as well.
+  if (from < 0.08 && to > 0.9) return out.length < 260 ? bare(out) : '';
+  const commas = places(out, /[,،;؛:](?=\s)|[、，；：](?!\d)|\s[–—-](?=\s)/g);
+  for (const stops of [commas, [...commas, ...places(out, TURN)]]) {
+    const near = (x: number) => stops.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a)), a = near(from * out.length), b = near(to * out.length), size = (b - a) / out.length;
+    if (b <= a || size < 0.16 || size > 0.86 || Math.abs(b - to * out.length) > out.length * 0.2 || Math.abs(a - from * out.length) > out.length * 0.15) continue;
+    const part = bare(out.slice(a, b));
+    // Half of a quotation looks like a mistake.
+    if (even(part)) return part;
+  }
+  return '';
+}
+
+/** A summary with its key line. In another language that is the sentence with the key line in it, or the part of it that stands at the same place. */
 export function trKey(text: string, key?: string): { text: string; key: string } {
   const out = tr(text), i = key ? text.indexOf(key) : -1;
   if (out === text || i < 0) return { text: out, key: i < 0 ? '' : key! };
   let at = 0;
-  const hit = sentences(text).filter((x) => { const from = text.indexOf(x, at); at = from + x.length; return from < i + key!.length - 1 && at > i + 1; });
-  const line = hit.map((x) => tr(x)).join(gap());
-  return { text: out, key: line && line !== out && out.includes(line) ? line : '' };
+  const end = i + key!.length, hit = sentences(text).map((x) => { const from = text.indexOf(x, at); at = from + x.length; return { x, from, to: at }; }).filter((h) => h.from < end - 1 && h.to > i + 1);
+  const line = hit.map((h) => tr(h.x)).join(gap());
+  if (!line || line === out || !out.includes(line)) return { text: out, key: partLike(out, i / text.length, end / text.length) };
+  // A long sentence of which only a part is the key line.
+  const { from, to } = hit[0], part = hit.length === 1 && key!.length < (to - from) * 0.8 ? partLike(line, Math.max(0, i - from) / (to - from), (end - from) / (to - from)) : '';
+  return { text: out, key: part || line };
 }
 
 /** Letters that our typefaces do not have. There the phone's own typeface steps in. */
