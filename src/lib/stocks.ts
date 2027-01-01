@@ -12,6 +12,18 @@ const BY = new Map(STOCKS.map((s) => [s.symbol, s]));
 export const stockOf = (symbol: string): Stock => BY.get(symbol) ?? { symbol, name: symbol, also: '' };
 /** Prices of the moment, the chart and the company's own numbers. */
 export const stockPage = (symbol: string) => `https://finance.yahoo.com/quote/${encodeURIComponent(symbol)}/`;
+const NYSE = new Set('TSM BRK-B LLY JPM V MA ORCL XOM JNJ HD PG ABBV BAC KO CRM CVX IBM GE MCD DIS NKE UBER SPOT SNOW NOW GS MS WFC C AXP BLK UNH PFE MRK TMO CAT DE BA LMT RTX NOC GD F GM DAL FDX UPS T VZ TGT LOW PM MO NEE O ONTO UMC COHR BABA NIO'.split(' ')), ARCA = new Set('SPY VOO IVV VTI VT DIA IWM SCHD VYM JEPI XLE XLF GLD SLV'.split(' '));
+const PLACE: Record<string, string> = { NS: 'BSE', BO: 'BSE', DE: 'XETR', PA: 'EURONEXT', AS: 'EURONEXT', BR: 'EURONEXT', LS: 'EURONEXT', SW: 'SIX', L: 'LSE', CO: 'OMXCOP', ST: 'OMXSTO', HE: 'OMXHEX', OL: 'OSL', MI: 'MIL', MC: 'BME', T: 'TSE', KS: 'KRX', KQ: 'KRX', HK: 'HKEX', TW: 'TWSE', TWO: 'TPEX', SI: 'SGX', AX: 'ASX', TO: 'TSX', V: 'TSXV', SA: 'BMFBOVESPA', MX: 'BMV', SR: 'TADAWUL', JO: 'JSE', JK: 'IDX', KL: 'MYX', SS: 'SSE', SZ: 'SZSE', IS: 'BIST', WA: 'GPW' };
+/** The same share as TradingView calls it: "NASDAQ:LRCX", "EURONEXT:ASM", "BSE:TCS". */
+export function chartSymbol(symbol: string): string {
+  const coin = /^([A-Z0-9]+)-USD$/.exec(symbol);
+  if (coin) return `CRYPTO:${coin[1]}USD`;
+  const [name, end] = symbol.split('.');
+  if (end && PLACE[end]) return `${PLACE[end]}:${(end === 'HK' ? name.replace(/^0+/, '') : name).replace(/-/g, '_')}`;
+  return NYSE.has(symbol) ? `NYSE:${symbol.replace('-', '.')}` : ARCA.has(symbol) ? `AMEX:${symbol}` : BY.has(symbol) && !end ? `NASDAQ:${symbol}` : symbol.replace('-', '.');
+}
+/** The chart of the company, at the service that the prices in the web version come from. */
+export const chartPage = (symbol: string) => { const s = chartSymbol(symbol); return s.includes(':') ? `https://www.tradingview.com/symbols/${encodeURIComponent(s.replace(':', '-'))}/` : stockPage(symbol); };
 /** A symbol as the exchanges write it: "LRCX", "ASM.AS", "BRK-B", "^GSPC", "EURUSD=X". */
 export const isSymbol = (t: string) => /^\^?[A-Z0-9]{1,12}(?:[.\-=][A-Z0-9]{1,4})?$/.test(t);
 

@@ -100,7 +100,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
       // In a small country few papers write in English, and not every day.
-      const maxAge = plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
         const id = hash(it.link);
@@ -119,8 +119,8 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (!old) return;
           old.feeds?.push(s.url);
           old.part ??= s.part;
-          // A report that also stands in the news of its paper belongs to the news.
-          if ((old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
+          // A report that also stands in the news of its paper belongs to the news, as long as it is new.
+          if (!late && (old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
         const a: Article = {

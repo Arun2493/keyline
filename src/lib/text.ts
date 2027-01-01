@@ -51,7 +51,7 @@ export function plain(html: string | undefined): string {
     .trim();
 }
 
-const ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Lt|Col|Prof|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
+const ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Maj|Brig|Capt|Lt|Col|Sgt|Adm|Rev|Rt|Hon|Prof|Eng|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
 
 export function sentences(s: string): string[] {
   const out: string[] = [];
@@ -140,7 +140,7 @@ export function noPlace(s: string): string {
 }
 
 /** Sentences in which a site speaks about itself. */
-const ADS = /\b(your browser does not support|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
+const ADS = /\b(your browser does not support|get the full (?:content|story|article)|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
 const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'’-]+)";
 /** "By Seedy Jobe In a ceremony ..." */
 const LATE_NAME = /^.{8,120}?\bBy (?:\p{Lu}[\p{L}.'’-]+ ){2,3}(?=\p{Lu}|\d)/u;

@@ -9,6 +9,7 @@ import { DotMap, QUIET } from '../components/DotMap';
 import { Shade } from '../components/Me';
 import { sceneFor } from '../components/OpinionCard';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
+import { HAS_FRAME } from '../components/StockFrame';
 import { Drawing } from '../components/StoryArt';
 import { StoryThumb } from '../components/StoryPicture';
 import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
@@ -282,6 +283,7 @@ function Privacy() {
       <P>{APP_NAME} has no accounts, no ads and no tracking. Nothing about you comes to us.</P>
       <P>What you read, save and follow, and the places you choose, stay on this phone. Delete the app and it is gone.</P>
       <P>To show the news and read it aloud, your phone downloads text, photos and sound from the internet. Like any website, those servers can see your IP address. For the weather, it asks a weather service about the places you chose.</P>
+      {HAS_FRAME ? <P>When you add companies of your own to the markets, their prices come from TradingView, which then knows which companies the list has.</P> : null}
       <P>If you let the app find your place, the phone tells it roughly where you are. The app looks for the nearest town on the phone, keeps only that town, and never sends your position to anyone. A weather service is asked for the weather of the town. The news of that area comes from our website, and on a phone sometimes directly from a few news sites there. You can forget your place at any time under You. When you open an article, X or a search, you are on that company’s site and its own rules apply.</P>
       <P>Reminders are made on your phone. No message leaves it.</P>
       {PREVIEW ? null : <P>{`Questions? Tap “Contact us” under You. The full policy is at ${SITE_URL}/privacy.html`}</P>}

@@ -23,4 +23,12 @@ export async function wikimedia(base: string, params: Record<string, string>): P
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
+/** A page as Wikipedia shows it, or as its authors write it. What one part of the run has read is there for the others. */
+const pages = new Map<string, Promise<string>>();
+export function pageOf(page: string, prop: 'text' | 'wikitext' = 'text'): Promise<string> {
+  const key = `${prop} ${page}`, known = pages.get(key) ?? wikimedia(settings.wikipedia, { action: 'parse', page, prop, redirects: '1', disablelimitreport: '1', disableeditsection: '1' }).then((r) => String(r?.parse?.[prop] ?? ''));
+  pages.set(key, known);
+  return known;
+}
+export const pageLink = (page: string) => `https://en.wikipedia.org/wiki/${encodeURIComponent(page.replace(/ /g, '_')).replace(/%3A/g, ':').replace(/%2C/g, ',')}`;
 export const chunks = <T>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));

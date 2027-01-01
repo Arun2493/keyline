@@ -11,33 +11,54 @@ import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 const HANGS = /^(including|which|who|whose|whom|but|and|or|nor|so|yet|as|while|whilst|after|before|with|without|where|when|whether|because|since|although|though|even|despite|amid|following|that|than|if|unless|until|a move|a decision|a step|according|especially|particularly|such|like|citing|adding|saying|noting|leaving|making|raising|bringing|among|from|in|on|at|by|for|of|to)\b/i;
 const POINTS = /^(it|its|it[’']s|he|she|they|their|his|her|this|that|these|those|there|here|we|our|i|you|some|others|one|another|both|such|what)\b/i;
 const TELLS = /\b(said|says|told|tells|added|wrote|reported|reports|announced|according to|confirmed)\b/i;
+/** Words that make a sentence out of a name: "the landmark law" alone tells nothing. */
+const ACTS = /\b(is|are|was|were|be|been|has|have|had|will|would|can|could|may|might|must|should|do|does|did|said|says|told|took|take|takes|taken|began|begun|begins?|became|becomes?|came|comes?|went|goes|gone|gave|gives?|given|made|makes?|won|wins?|lost|loses?|left|leaves?|hit|hits|struck|strikes|fell|falls|rose|rises?|sank|sinks|shot|stole|found|finds?|held|holds?|met|meets?|sent|sends?|set|sets|put|puts|saw|sees?|ran|runs?|led|leads?|broke|breaks?|kept|keeps?|brought|brings?|drew|draws?|grew|grows?|knew|knows?|spoke|speaks?|stood|stands?|threw|wore|wrote|writes?|fled|flees?|sought|seeks?|paid|pays?|sold|sells?|bought|buys?|built|builds?|cut|cuts|shut|quit|spent|swept|lit|fought|chose|flew|froze|hid|rode|sang|slid|spread|burst|cost|laid|lay|launche?s|calls?|signs|plans|wants?|faces|warns|urges|rejects|joins|remains?|means|shows?|gets?|got|needs?|dies|kills|names|taps|bans|backs|blocks|vows|denies|claims|hopes?|expects?|opens|closes|ends|starts|returns|moves|imposes|announces|approves|defends|condemns|threatens|celebrates?|marks|sues|wins)\b|\b[a-z]{3,}(?:ed|ied)\b/;
+/** "Chinese President Xi Jinping said Thursday": who said it, but not what. */
+const ONLY_SAID = /^(?:\S+ ){1,9}(?:said|says|told|added|announced|reported|wrote)(?: \S+){0,4}$/i;
+/** "the guitarist who founded ..." and "billed as a major step" stand between a name and what it did. */
+const ASIDE = /^(?:who|which|whose|where|(?:\p{Lu}\S*['’]s|the|an?|his|her|its|their|our|one|once|then|now|also|both|part|home)\s(?!.*\b(?:has|have|had|is|are|was|were|will|said|says)\b)|(?:the|an?|his|her|its|their)\s.*\b(?:who|which|that|whose|where)\b|(?:\p{Ll}+ed|known|led|made|built|seen|held|born|set|run)\s(?:as|by|in|at|for|to|with|on)\b)/u;
 /** Here the text was cut in the middle. */
-const BREAKS = /\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|be|been|has|have|had|will|would|its|his|her|their|our|your|this|these|those|than|into|over|about)$/i;
+const BREAKS = /\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|be|been|has|have|had|will|would|its|his|her|their|our|your|this|these|those|than|into|over|about|even|against|between|through|under|during|without|within|including|according|using|making|becoming|being|having|seeking|due|such|not|also|very|more|when|while|where|after|before|since|until|because|if|so|what|how|why|whose|whom|where|am|known|billed|called|dubbed|accused|based|described|named)$/i;
+/** "has raised concerns about ..." without the one who did it. */
+const HEADLESS = /^(?:has|have|had|is|are|was|were|will|would|said|says|saying|and|but|or|also|then|who|which|that)\b/i;
 /** The places in a long sentence where a reader could stop. */
 const STOPS = /\s(?=(?:as|after|because|while|when|amid|following|despite|although|though|before|since|until|where|who|which|whose|but|in what|in a move|as part of|in order to|ahead of|aimed at)\s)/g;
 
 /** Finds the clause that carries the most of the story. Returns an exact piece of `text`. */
 export function pickKeyline(text: string, weights: Map<string, number>, title = ''): string {
-  const pieces: { t: string; worth: number }[] = [], head = new Set(tokens(title));
-  const bare = (t: string) => t.trim().replace(/[.!?…]+["”’]?$/, '').replace(/^["“‘']\s*(?=[^"”’']*$)/, '').trim();
+  // `ends`: the piece goes to the end of its sentence, so nothing is cut off there.
+  const pieces: { t: string; worth: number; ends: boolean }[] = [], head = new Set(tokens(title));
+  const even = (t: string) => (t.match(/["“”]/g)?.length ?? 0) % 2 === 0, bare = (raw: string) => { const t = raw.trim().replace(/[.!?…]+["”’]?$/, '').replace(/^["“‘']\s*(?=[^"”’']*$)/, '').trim(); return even(t) || !even(raw) ? t : raw.trim(); };
   sentences(text).forEach((s, at) => {
     const place = at === 0 ? 1.3 : at === 1 ? 1 : 0.9, whole = bare(s), clauses = s.split(/(?:[,;:]\s|\s[–—-]\s)/);
-    pieces.push({ t: whole, worth: place * 1.05 });
-    clauses.forEach((clause, i) => pieces.push({ t: bare(clause), worth: place * (HANGS.test(clause.trim()) && clauses.length > 1 ? 0.5 : i === 0 ? 1 : 0.85) }));
+    pieces.push({ t: whole, worth: place * 1.05, ends: true });
+    clauses.forEach((clause, i) => {
+      const t = bare(clause), hangs = HANGS.test(clause.trim()) && clauses.length > 1;
+      pieces.push({ t, ends: i === clauses.length - 1, worth: place * (hangs ? 0.3 : i === 0 ? 1 : 0.85) * (ACTS.test(t) ? 1 : 0.3) * (i && HEADLESS.test(t) ? 0.3 : 1) * (ONLY_SAID.test(t) && !/\b(?:that|to|it|he|she|they|his|her|the|an?)\b/i.test(t.split(/\b(?:said|says|told|added|announced|reported|wrote)\b/i)[1] ?? '') ? 0.1 : 1) });
+    });
+    // "The Emir of Jiwa, Dr Musa, has raised concerns over water, adding ...": the name alone tells nothing, so the line goes on to what he did.
+    if (clauses.length > 2 && !ACTS.test(clauses[0]) && !HANGS.test(clauses[0])) for (let i = 1, end = s.indexOf(clauses[1], clauses[0].length); i < clauses.length; i++) {
+      end = s.indexOf(clauses[i], end) + clauses[i].length;
+      if (ACTS.test(clauses[i]) && (i === clauses.length - 1 || !ASIDE.test(clauses[i].trim()))) { pieces.push({ t: bare(s.slice(0, end)), worth: place, ends: i === clauses.length - 1 }); break; }
+    }
     // The main part of a long sentence, up to a word where a new part begins.
     const main = clauses.length > 1 && HANGS.test(whole) ? whole.slice(clauses[0].length + 1).trim() : whole;
-    for (const part of main === whole ? [whole] : [whole, main]) for (const m of part.matchAll(STOPS)) { const t = bare(part.slice(0, m.index)).replace(/,$/, ''); if (wordCount(t) >= 7) pieces.push({ t, worth: place * (part === whole ? 0.97 : 0.9) }); }
+    for (const part of main === whole ? [whole] : [whole, main]) for (const m of part.matchAll(STOPS)) { const t = bare(part.slice(0, m.index)).replace(/,$/, ''); if (wordCount(t) >= 7) pieces.push({ t, ends: false, worth: place * (part === whole ? 0.97 : 0.9) * (ACTS.test(t) ? 1 : 0.3) }); }
   });
-  let best = '', top = -1;
-  for (const { t, worth } of pieces) {
-    const n = wordCount(t);
-    if (n < 4 || n > 27 || BREAKS.test(t) || !text.includes(t) || (t.match(/["“”]/g)?.length ?? 0) % 2) continue;
-    let sum = 0;
-    for (const x of new Set(tokens(t))) sum += (weights.get(x) ?? 0.05) * (head.has(x) ? 1.6 : 1);
-    const score = (worth * sum * (POINTS.test(t) || /^\p{Ll}+ing\b/u.test(t) ? 0.6 : 1) * (TELLS.test(t) && n < 9 ? 0.45 : 1)) / Math.pow(n + 2, 0.62);
-    if (score > top) { top = score; best = t; }
-  }
-  return best;
+  const pick = (most: number, acts = true) => {
+    let best = '', top = -1;
+    for (const { t, worth, ends } of pieces) {
+      const n = wordCount(t);
+      if (n < 4 || n > most || (acts && !ACTS.test(t)) || BREAKS.test(t) || (!ends && /,\s\S+$/.test(t)) || !text.includes(t) || !even(t)) continue;
+      let sum = 0;
+      for (const x of new Set(tokens(t))) sum += (weights.get(x) ?? 0.05) * (head.has(x) ? 1.6 : 1);
+      // A line that covers the whole text marks nothing any more.
+      const score = (worth * sum * (POINTS.test(t) || /^\p{Ll}+ing\b/u.test(t) ? 0.6 : 1) * (TELLS.test(t) && n < 9 ? 0.45 : 1) * (n > 22 ? (22 / n) ** 0.8 : 1)) / Math.pow(n + 2, 0.62);
+      if (score > top) { top = score; best = t; }
+    }
+    return best;
+  };
+  return pick(33) || pick(48) || pick(48, false);
 }
 
 /** Some sites begin the text with the headline. It stands above the text already. */
@@ -49,7 +70,7 @@ const notTwice = (text: string, title: string) => {
 };
 
 /** Lists, advice, quizzes, live pages and notices stand among the news, but they do not tell any. */
-export const NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
+export const NO_NEWS = /^(predictions? (for|of|about)\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 /** A headline that asks or argues instead of telling what happened. */
 const TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 
@@ -69,8 +90,13 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   // The article that has most of the words of all the others tells the story itself, and not something on its edge.
   const core = new Map(c.docs.map((d) => { const t = [...new Set(tokens(d.title))]; return [d, t.reduce((n, x) => n + (c.weights.get(x) ?? 0), 0) / Math.sqrt(t.length || 1)] as const; }));
   const most = Math.max(...core.values()) || 1;
+  // The text has to tell the news that the headlines tell. Some begin with the background of it.
+  const tell = new Map(c.docs.map((d) => { const t = new Set(tokens(sentences(tidyText(d.summary)).slice(0, 2).join(' '))); return [d, [...t].reduce((n, x) => n + (c.weights.get(x) ?? 0), 0) / Math.sqrt(Math.max(8, t.size))] as const; }));
+  const told1 = Math.max(...tell.values()) || 1;
   // A text that its site cut off comes after a whole one.
-  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most : 0)
+  const quality = (d: Doc) => Math.min(wordCount(d.summary), 45) / 45 + (d.picture ? 0.35 : 0) + (1 - d.depth) * 0.3 + (c.docs.length > 2 ? (0.7 * core.get(d)!) / most + (0.6 * tell.get(d)!) / told1 : 0)
+    // "Cameraman Eltayib Hassan, who was killed in a drone strike." stands below a photo and has no end.
+    - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0)
     - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : 0);
   const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
   const lead = best.find((d) => wordCount(d.summary) >= 9) ?? best[0];

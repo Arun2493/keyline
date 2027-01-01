@@ -29,7 +29,7 @@ writeFileSync(join(to, 'index.html'), `<!doctype html>
 <head>
 <meta charset="utf-8">
 <!-- Only the app's own files may run here. Code that somebody hides in a headline, a link or a picture is refused by the browser. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; frame-src https://www.tradingview-widget.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Keyline</title>
 <meta name="description" content="World news in plain words, with the key line highlighted. Updated all through the day.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

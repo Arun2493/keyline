@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, Line, Match, Opinion, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, League, Line, Match, Opinion, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -65,8 +65,10 @@ function soundGame(x: unknown): Game | undefined {
   const rounds = list<Round>(g?.rounds, (r) => is(r.id) && is(r.iso) && !!COUNTRIES[r.iso] && is(r.text) && is(r.headline) && is(r.outlet) && !!webLink(r.url));
   return g && is(g.day) && Number.isFinite(g.n) && rounds.length === 5 ? { day: g.day, n: g.n, rounds } : undefined;
 }
+const maybeText = (x: unknown) => x === undefined || is(x);
 const maybe = (x: unknown) => x === undefined || (typeof x === 'number' && Number.isFinite(x));
-const match = (m: Match) => words(m.id) && is(m.sport) && is(m.league) && words(m.a) && words(m.b) && maybe(m.x) && maybe(m.y) && (m.x === undefined) === (m.y === undefined) && (m.x !== undefined || words(m.how)) && day(m.at) && !!webLink(m.url) && is(m.by);
+const match = (m: Match) => words(m.id) && is(m.sport) && is(m.league) && words(m.a) && words(m.b) && maybe(m.x) && maybe(m.y) && (m.x === undefined) === (m.y === undefined) && (m.x !== undefined || words(m.how)) && maybeText(m.xs) && maybeText(m.ys) && (m.xs === undefined) === (m.ys === undefined) && day(m.at) && !!webLink(m.url) && is(m.by);
+const league = (t: League) => words(t.key) && is(t.sport) && words(t.name) && maybeText(t.group) && Array.isArray(t.cols) && t.cols.length < 9 && t.cols.every(is) && day(t.at) && !!webLink(t.url) && Array.isArray(t.rows) && t.rows.length > 0 && t.rows.length < 60 && t.rows.every((r) => !!r && Number.isFinite(r.pos) && words(r.team) && Array.isArray(r.vals) && r.vals.length === t.cols.length && r.vals.every(is));
 const quote = (q: Quote) => words(q.key) && words(q.name) && is(q.land) && /^(index|goods|money)$/.test(q.kind) && maybe(q.value) && maybe(q.pct) && (q.value !== undefined || q.pct !== undefined) && day(q.at) && is(q.by) && !!webLink(q.url) && (q.line === undefined || (Array.isArray(q.line) && q.line.every(Number.isFinite)));
 const daily = (d: Daily): Daily[] => {
   if (!is(d.day) || !/^\d{4}-\d\d-\d\d$/.test(d.day)) return [];
@@ -93,7 +95,8 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
     ...(e.big ? { big: soundNews(e.big) } : {}),
     ...(soundGame(e.game) ? { game: soundGame(e.game) } : {}),
-    ...(e.scores ? { scores: list(e.scores, match).slice(0, 120) } : {}),
+    ...(e.scores ? { scores: list(e.scores, match).slice(0, 200) } : {}),
+    ...(e.tables ? { tables: list(e.tables, league).slice(0, 60) } : {}),
     ...(e.markets ? { markets: list(e.markets, quote).slice(0, 60) } : {}),
     ...(e.daily ? { daily: list<Daily>(e.daily, () => true).flatMap(daily).slice(0, 7) } : {}),
     ...(e.tongues ? { tongues: list<string>(e.tongues, is) } : {}),

@@ -24,6 +24,12 @@ export interface State {
   version: 1;
   /** The map game of the day, and the countries of the last ones, so they do not come again too soon. */
   game?: { game: Game; past: string[] };
+  /** The tables of the leagues, and when their pages were read. */
+  tables?: Record<string, { read: number; list: import('../../src/types').League[] }>;
+  /** Who won the last races and golf tournaments. */
+  races?: Record<string, { read: number; list: import('../../src/types').Match[] }>;
+  /** Results of the last days. A sport with one match a week would be empty most of the time without them. */
+  scores?: import('../../src/types').Match[];
   /** A word, a fact and the history of each day, so that they are asked for once. */
   daily?: Record<string, import('../../src/types').Daily>;
   briefs: Record<string, Brief>;

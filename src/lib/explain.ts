@@ -24,6 +24,9 @@ export const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [
 const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b/g;
 const numbers = (s: string) => Math.min(3, s.replace(DATES, '').match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
 
+const COUNT: Record<string, string> = { two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12' };
+/** The numbers of a sentence, also those in words, without years and dates. */
+const figuresIn = (s: string) => [...(s.replace(DATES, '').match(/\d[\d,.]*\d|\d/g) ?? []), ...(s.toLowerCase().match(/\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g) ?? []).map((w) => COUNT[w])].map((x) => x.replace(/,/g, ''));
 const shared = (a: string, b: string) => {
   const A = new Set(tokens(a)), B = new Set(tokens(b));
   let n = 0;
@@ -34,10 +37,14 @@ const shared = (a: string, b: string) => {
 const PROMO = /https?:|\bwww\.|@|\b(photo|image|watch|video|in short|read also|see also|also read):|^by \p{Lu}|\b(click|subscribe|sign up|newsletter|read more|follow us|file photo|getty|stay tuned|live (blog|updates|coverage)|as it happened|for more (analysis|on|details|information)|(is|are) joined by|our (correspondent|reporter|podcast)|(has|have) all the (updates|latest)|the following is|view the (full|whole)|appeared first|here(’|')?s what|here are|this (article|story|report|post|page) (was|is|has|first|originally))\b/iu;
 /** Somebody's own words are not a fact and do not explain what came before. */
 const QUOTE = /^["“‘']/;
+/** "Police personnel stand guard on a snow-covered road": the words below a photo, and not what happened. */
+const PHOTO = /^(?:(?:An?|The|Two|Three|Some|Several|Local|Young|Indian|Ukrainian|Russian|Israeli|Palestinian) )?(?:[\w-]+ )?(?:people|police(?: personnel| officers?)?|residents?|rescuers?|rescue workers?|emergency (?:workers?|services)|soldiers?|troops|workers?|m[ae]n|wom[ae]n|child(?:ren)?|boys?|girls?|protesters?|demonstrators?|supporters?|fans|revellers?|pedestrians?|commuters?|visitors?|tourists?|worshippers?|mourners?|relatives|firefighters?|volunteers?|villagers?|shoppers?|customers?|smoke|flames|fireworks|vehicles?|cars?|view|person|boats?|ships?) (?:[\w-]+ )?(?:stands?|walks?|sits?|looks?|poses?|gathers?|holds?|carry|carries|waves?|watch(?:es)?|rides?|rises?|clears?|inspects?|shovels?|waits?|pass(?:es)?|drives?|light(?:s)? up|explodes?|illuminate|embrace|cheer|dance|pray|queue|line up)\b/i;
+/** Kind words of a ministry tell nothing about what happened. */
+const POLITE = /\b(condolences|speedy recovery|sympath(?:y|ies) (?:to|with|for)|thoughts and prayers|wish(?:ed|es) (?:\w+ ){0,4}(?:recovery|happy|success)|season['’]s greetings|extend(?:ed|s)? (?:his|her|their|its) (?:greetings|wishes))\b/i;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
 export const whole = (s: string) => {
   const n = wordCount(s);
-  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
+  return n >= 8 && n <= 36 && /[.!]["”’]?$/.test(s) && !/(\.\.\.|…)["”’]?$/.test(s) && !CAPTION.test(s) && !PHOTO.test(s) && !POLITE.test(s) && (!/^(and|but|or|so|he|she|it|they|this|that|these|those|his|her|their|here|there|also)\b/i.test(s) || /^it('s| is| was) (the|an?)\b/i.test(s)) && !PROMO.test(s) && (s.match(/["“”]/g)?.length ?? 0) % 2 === 0;
 };
 
 export interface Told { why?: Said; before?: Said; facts: Said[]; points: string[] }
@@ -48,11 +55,13 @@ export interface Told { why?: Said; before?: Said; facts: Said[]; points: string
 export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const all: { s: string; d: Doc }[] = [];
   const known = new Set<string>();
-  const cover = new Set(tokens(shown)), title = new Set(tokens(lead.title)), dead = TOLL.test(shown);
+  const shownNumbers = new Set(figuresIn(shown)), cover = new Set(tokens(shown)), title = new Set(tokens(lead.title)), dead = TOLL.test(shown);
   // Most of the headline in other words, or nothing that the cover does not say: that is the same news once more.
   const again = (s: string) => {
     const t = [...new Set(tokens(s))], old = t.filter((x) => cover.has(x)).length, head = t.filter((x) => title.has(x)).length;
-    return old >= t.length * 0.55 || (title.size > 2 && head >= title.size * 0.6) || t.length - old < 4 || (dead && TOLL.test(s));
+    // "… killing 23 people and injuring 25" brings no new number, and half of its words are known.
+    const n = figuresIn(s);
+    return old >= t.length * 0.55 || (n.length > 0 && old >= t.length * 0.36 && n.every((x) => shownNumbers.has(x))) || (title.size > 2 && head >= title.size * 0.6) || t.length - old < 4 || (dead && TOLL.test(s));
   };
   for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
     const s = noPlace(x).trim(), key = s.toLowerCase();

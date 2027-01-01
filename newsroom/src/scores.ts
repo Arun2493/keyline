@@ -1,6 +1,8 @@
 import { hash, sentences } from '../../src/lib/text';
 import type { Match } from '../../src/types';
+import { FULL } from './cricket';
 import type { Article } from './read';
+import type { State } from './state';
 import { Club, CLUBS, Sport } from './teams';
 
 /**
@@ -40,6 +42,8 @@ const LIVE = /\blive\b(?! (?:in|up|with|on without))|\bLIVE\b|score(?:card)? upd
 /** Reports that only mention a match. What they say of it further down may be old. */
 const ASIDE = /\b(panel|VAR|appeal|charged?|bans?|banned|investigat\w*|fined|transfers?|sign(?:s|ed|ing)?|injur(?:y|ies|ed)|contract|interview|column|podcast|ratings|rumou?rs?|gossip|news conference|target|linked|wants?|talks|deal|bid|sack(?:s|ed)?|preview|stats|facts)\b/i;
 const YOUNG = /\b(U-?(?:15|16|17|18|19|20|21|23)s?|under-(?:1\d|2[0-3])s?|youth|reserves?|academy|legends|junior|B team|legends)\b/i;
+/** What somebody expects is no result. */
+const PICKS = /\b(picks?|predictions?|predicted|predicts?|odds|best bets?|preview|simulat\w+|prop bets?|how to watch|what time|schedule|probable)\b/i;
 const WOMEN = /\b(women(?:['’]s)?|WSL|Lionesses|ladies|NWSL|WNBA|WBBL|WPL|Frauen|girls)\b/i;
 /** The most and the least that each side can have, and the least of both together. */
 const RANGE: Partial<Record<Sport, [number, number, number]>> = { football: [0, 13, 0], nhl: [0, 14, 1], nfl: [0, 73, 3], cfb: [0, 85, 3], nba: [62, 185, 140], mlb: [0, 29, 1], rugby: [0, 99, 3] };
@@ -49,20 +53,41 @@ const SCORE = /(?<![\d.,:/$£€₹-])(\d{1,3})\s?[-–—‑]\s?(\d{1,3})(?![\d
 
 /** "ASTON VILLA 2-5 LIVERPOOL: The hosts ..." is how some papers begin. */
 const quiet = (s: string) => s.replace(/\b\p{Lu}{4,}(?:[ '’&-]+\p{Lu}{2,})*\b/gu, (w) => (w.length > 4 ? w.toLowerCase().replace(/(^|[ '’&-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()) : w));
-/** The match that one sentence tells of. In other languages only the plain form "A 2-1 B" counts, because we do not read the words between. */
-export function matchIn(line: string, sport: Sport, plainOnly = false): Found | undefined {
-  const s = quiet(line), book = BOOKS.get(sport)!, teams: { c: Club; i: number; end: number }[] = [];
-  for (const m of s.matchAll(book.re)) { const c = book.of.get(m[0])!; teams.push({ c, i: m.index, end: m.index + m[0].length }); }
-  if (new Set(teams.map((t) => t.c)).size < 2) return undefined;
-  if (sport === 'cricket') {
-    const by = /\bby (?:an innings(?: and \d+ runs?)?|(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:runs?|wickets?))\b/i.exec(s);
-    if (!by) return undefined;
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], COUNT = `\\d{1,3}|${NUMBERS.join('|')}`;
+const BY = new RegExp(`\\bby (an innings(?: and \\d+ runs?)?|(?:${COUNT}) (?:runs?|wickets?))\\b`, 'i'), LEAD = new RegExp(`\\b(?:(${COUNT})[- ](run|wicket)s?|(innings))[- ](win|victory|triumph|success|thrashing|trouncing|rout|hammering|drubbing|demolition|defeat|loss|reverse)\\b`, 'i');
+/** "by seven wickets" and "by 7 wickets" are the same. */
+const margin = (t: string) => t.toLowerCase().replace(new RegExp(`^by (${NUMBERS.join('|')}) `), (_, w: string) => `by ${NUMBERS.indexOf(w) + 1} `);
+/** Cricket tells who won and by how much, and a Test can end in a draw. */
+function cricketIn(s: string, teams: { c: Club; i: number; end: number }[]): Found | undefined {
+  const by = BY.exec(s);
+  if (by) {
     const before = teams.filter((t) => t.end <= by.index), a = before[0], b = before.find((t) => t.c !== a?.c) ?? teams.find((t) => t.c !== a?.c);
     if (!a || !b) return undefined;
     const words = b.i > a.end ? s.slice(a.end, Math.max(b.i, Math.min(by.index, b.i))) : s.slice(a.end, by.index), lost = LOSE.test(words);
     if (!lost && !WIN.test(`${words} ${s.slice(b.end, by.index)}`)) return undefined;
-    return lost ? { a: b.c, b: a.c, how: by[0].toLowerCase(), home: false, sure: 2 } : { a: a.c, b: b.c, how: by[0].toLowerCase(), home: false, sure: 2 };
+    const how = margin(by[0]);
+    return lost ? { a: b.c, b: a.c, how, home: false, sure: 2 } : { a: a.c, b: b.c, how, home: false, sure: 2 };
   }
+  // "a 64-run victory over the Stars", "a 191-run defeat against South Africa"
+  const lead = LEAD.exec(s);
+  if (lead) {
+    const end = lead.index + lead[0].length, a = teams.filter((t) => t.end <= lead.index).pop(), b = teams.find((t) => t.i >= end && t.c !== a?.c);
+    if (!a || !b || /[.;]\s/.test(s.slice(a.end, b.i)) || b.i - end > 60) return undefined;
+    const how = margin(lead[3] ? 'by an innings' : `by ${lead[1]} ${lead[2]}${/^(?:1|one)$/i.test(lead[1]) ? '' : 's'}`), lost = /^(defeat|loss|reverse)$/i.test(lead[4]) && !/^\s+(?:of|over)\b/i.test(s.slice(end));
+    return lost ? { a: b.c, b: a.c, how, home: false, sure: 2 } : { a: a.c, b: b.c, how, home: false, sure: 2 };
+  }
+  if (new Set(teams.map((t) => t.c)).size !== 2) return undefined;
+  const [a, b] = [teams[0], teams.find((t) => t.c !== teams[0].c)!];
+  if (/\btest\b/i.test(s) && /\b(?:draws?|drawn)\b(?! (?:level|first blood|up\b|on\b|for\b|the series))/i.test(s) && !/\b(?:series|stumps|could|would|may|might|hope|heading|towards?)\b.{0,20}\bdraw/i.test(s)) return { a: a.c, b: b.c, how: 'draw', home: false, sure: 2 };
+  const words = s.slice(a.end, b.i);
+  return words.length < 40 && WIN.test(words) && !LOSE.test(words) && !/[.;:]\s|\b(?:toss|opt|elect|bat|bowl|day|session|series)\b/i.test(words) ? { a: a.c, b: b.c, how: 'won', home: false, sure: 1 } : undefined;
+}
+/** The match that one sentence tells of. In other languages only the plain form "A 2-1 B" counts, because we do not read the words between. */
+export function matchIn(line: string, sport: Sport, plainOnly = false): Found | undefined {
+  const s = quiet(line).replace(/\bNo\. ?(?=\d)/g, 'No '), book = BOOKS.get(sport)!, teams: { c: Club; i: number; end: number }[] = [];
+  for (const m of s.matchAll(book.re)) { const c = book.of.get(m[0])!; teams.push({ c, i: m.index, end: m.index + m[0].length }); }
+  if (new Set(teams.map((t) => t.c)).size < 2) return undefined;
+  if (sport === 'cricket') return cricketIn(s, teams);
   const [least, most, both] = RANGE[sport] ?? [0, 99, 0];
   // "Lakers 112, Celtics 108", as the agencies in America write it
   for (const m of s.matchAll(/(\d{1,3}),? (?=\p{Lu})/gu)) {
@@ -130,12 +155,18 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const dayOf = (text: string, published: number): number | undefined => { const m = new RegExp(`\\b(${DAYS.join('|')})\\b`).exec(text); if (!m) return published; const back = (new Date(published).getUTCDay() - DAYS.indexOf(m[1]) + 7) % 7; return back > 3 ? undefined : published - back * 864e5; };
 
 interface Seen { m: Found; d: Article; sport: Sport; points: number; league: string; women: boolean; at: number }
-/** All results of the last two days, the most important first. */
+const HOUR = 3.6e6, DAY = 24 * HOUR;
+/** How many hours back a report counts. A league that plays once a week needs its last round. */
+const BACK: Partial<Record<Sport, number>> = { nfl: 200, cfb: 200, rugby: 200, cricket: 130, football: 80, tennis: 60 };
+/** In these leagues two teams can meet again the next day. */
+const DAILY = new Set<string>(['nba', 'nhl', 'mlb']);
+/** All results that the reports of the last days tell. */
 export function scoresFrom(docs: Article[], at: number): Match[] {
   const by = new Map<string, Seen[]>(), tennis: Match[] = [];
   for (const d of docs) {
-    if (at - d.published > 50 * 3.6e6 || YOUNG.test(d.title) || (LIVE.test(d.title) && !/as it happened/i.test(d.title))) continue;
-    const english = !d.lang || d.lang === 'en', sports = english ? sportsOf(d) : (['football'] as Sport[]), text = `${d.title}. ${d.summary.slice(0, 700)}`;
+    const age = (at - d.published) / HOUR;
+    if (age > 200 || YOUNG.test(d.title) || PICKS.test(d.title) || (LIVE.test(d.title) && !/as it happened/i.test(d.title))) continue;
+    const english = !d.lang || d.lang === 'en', sports = (english ? sportsOf(d) : (['football'] as Sport[])).filter((s) => age <= (BACK[s] ?? 52)), text = `${d.title}. ${d.summary.slice(0, 700)}`;
     const lines = [d.title, ...sentences(d.summary).slice(0, 3)];
     if (sports.includes('tennis')) {
       const i = lines.findIndex((l, k) => TENNIS.test(l) && (!k || (new RegExp(`\\b(${DAYS.join('|')})\\b`).test(l) && dayOf(l, d.published) !== undefined))), m = i < 0 ? null : TENNIS.exec(lines[i]);
@@ -155,19 +186,49 @@ export function scoresFrom(docs: Article[], at: number): Match[] {
       }
     }
   }
-  const out: (Match & { w: number })[] = [];
+  const out: Match[] = [];
   for (const [key, all] of by) {
-    // The same two teams can meet twice in two days, and a paper can be wrong. The score with the most reports stands.
-    const votes = new Map<string, Seen[]>(), tell = (x: Seen) => (x.m.x === undefined ? `${x.m.a.name} ${x.m.how}` : [x.m.a.name, x.m.b.name].sort().map((n) => (n === x.m.a.name ? x.m.x : x.m.y)).join('-'));
+    // The same two teams can meet twice in a few days, and a paper can be wrong. The score with the most reports stands.
+    const votes = new Map<string, Seen[]>(), tell = (x: Seen) => (x.m.x === undefined ? (x.m.how === 'draw' ? 'draw' : x.m.a.name) : [x.m.a.name, x.m.b.name].sort().map((n) => (n === x.m.a.name ? x.m.x : x.m.y)).join('-'));
     for (const x of all) votes.set(tell(x), [...(votes.get(tell(x)) ?? []), x]);
-    const [best, next] = [...votes.values()].map((l) => ({ l, p: l.reduce((n, x) => n + x.points, 0) })).sort((a, b) => b.p - a.p);
-    // One sentence deep in one report is not enough.
-    if (best.p < 4 || (next && next.p > best.p * 0.7)) continue;
-    const list = best.l.sort((a, b) => b.points - a.points || a.d.published - b.d.published), top = list.find((x) => x.m.home) ?? list[0], video = (x: Seen) => (/\/videos?\//.test(x.d.url) ? 1 : 0), report = [...list].sort((a, b) => video(a) - video(b) || b.points - a.points || a.d.depth - b.d.depth)[0];
-    const leagues = new Map<string, number>(); for (const x of list) if (x.league) leagues.set(x.league, (leagues.get(x.league) ?? 0) + (Object.values(LAND).includes(x.league) || x.league === 'Europe' ? 0.1 : 1));
-    const league = [...leagues].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '', papers = new Set(list.map((x) => x.d.outlet)).size;
-    out.push({ id: hash(key), sport: top.sport, league: top.women && !/women/i.test(league) ? `${league}${league ? ', ' : ''}women` : league, a: top.m.a.name, b: top.m.b.name, x: top.m.x, y: top.m.y, how: list.find((x) => x.m.how)?.m.how, at: new Date(Math.min(...list.map((x) => x.at))).toISOString(), url: report.d.url, by: report.d.outlet, n: papers, w: (WEIGHT[league] ?? 2) + Math.min(papers, 8) * 0.8 - (top.women ? 1 : 0) });
+    const near = (DAILY.has(all[0].sport) ? 20 : 34) * HOUR, groups = [...votes.values()].map((l) => ({ l, p: l.reduce((n, x) => n + x.points, 0), t: Math.min(...l.map((x) => x.at)) })).sort((a, b) => b.p - a.p);
+    for (const best of groups) {
+      // One sentence deep in one report is not enough, and nobody knows who is right when two scores have as many reports.
+      if (best.p < 4 || groups.some((g) => g !== best && Math.abs(g.t - best.t) < near && g.p > best.p * 0.7)) continue;
+      const list = best.l.sort((a, b) => b.points - a.points || a.d.published - b.d.published), top = list.find((x) => x.m.home) ?? list[0], video = (x: Seen) => (/\/videos?\//.test(x.d.url) ? 1 : 0), report = [...list].sort((a, b) => video(a) - video(b) || b.points - a.points || a.d.depth - b.d.depth)[0];
+      const leagues = new Map<string, number>(); for (const x of list) if (x.league) leagues.set(x.league, (leagues.get(x.league) ?? 0) + (Object.values(LAND).includes(x.league) || x.league === 'Europe' ? 0.1 : 1));
+      const league = [...leagues].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '', papers = new Set(list.map((x) => x.d.outlet)).size, how = list.find((x) => x.m.how && x.m.how !== 'won')?.m.how ?? list.find((x) => x.m.how)?.m.how;
+      out.push({ id: hash(`${key} ${new Date(best.t).toISOString().slice(0, 10)}`), sport: top.sport, league: top.women && !/women/i.test(league) ? `${league}${league ? ', ' : ''}women` : league, a: top.m.a.name, b: top.m.b.name, x: top.m.x, y: top.m.y, how, at: new Date(best.t).toISOString(), url: report.d.url, by: report.d.outlet, n: papers });
+    }
   }
-  const seen = new Set<string>(), sets = tennis.sort((a, b) => `${b.a}${b.b}`.length - `${a.a}${a.b}`.length).filter((t) => !seen.has(t.id) && seen.add(t.id)).slice(0, 14);
-  return [...out.sort((a, b) => b.w - a.w).map(({ w: _w, ...m }) => m), ...sets].slice(0, 120);
+  const seen = new Set<string>(), sets = tennis.sort((a, b) => `${b.a}${b.b}`.length - `${a.a}${a.b}`.length).filter((t) => !seen.has(t.id) && seen.add(t.id)).slice(0, 20);
+  return [...out, ...sets];
+}
+
+const women = (m: Match) => /women/i.test(m.league), pair = (m: Match) => [m.a, m.b].sort().join('|'), apart = (a: Match, b: Match) => Math.abs(Date.parse(a.at) - Date.parse(b.at));
+/** The list knows the margin and the score, and the report is what people want to read. */
+export function withLists(reports: Match[], lists: Match[]): Match[] {
+  const used = new Set<Match>(), out = lists.map((o) => {
+    const r = reports.filter((x) => x.sport === 'cricket' && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === 'draw') && apart(x, o) < 42 * HOUR).sort((a, b) => apart(a, o) - apart(b, o))[0];
+    if (r) used.add(r);
+    return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
+  });
+  return [...out, ...reports.filter((r) => !used.has(r) && !(r.sport === 'cricket' && (r.how === 'won' || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < 42 * HOUR))))];
+}
+
+/** How many days a result stays. Of a sport that pauses the last ones stay longer, so that its page is not empty. */
+const KEEP: Record<string, number> = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 }, SEASONS = new Set(['f1', 'motogp', 'golf']);
+const worth = (m: Match, at: number) => (WEIGHT[m.league.replace(/, women$/, '')] ?? 2) + Math.min(m.n, 8) * 0.8 - (women(m) ? 1 : 0) - (m.sport === 'cricket' && /^(Test match|T20|One-day match)/.test(m.league) && !(FULL.has(m.a) && FULL.has(m.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m.at)) / DAY) * 1.3;
+export function keepScores(state: State, found: Match[], at: number): Match[] {
+  // Two teams can play again the next day, so what was found together stays as it is. Only what we knew before is compared with it.
+  const same = (a: Match, b: Match) => a.id === b.id || (a.sport === b.sport && women(a) === women(b) && pair(a) === pair(b) && apart(a, b) < (DAILY.has(a.sport) || a.sport === 'cricket' ? 20 : 34) * HOUR), all: Match[] = [...found];
+  // What we know now counts more than what we knew an hour ago, unless most of its reports have left the feeds since.
+  for (const m of state.scores ?? []) { const i = all.findIndex((x) => same(x, m)); if (i < 0) all.push(m); else if (m.n > all[i].n + 1 && !all[i].xs) all[i] = m; }
+  const kept: Match[] = [];
+  for (const sport of new Set(all.map((m) => m.sport))) {
+    const list = all.filter((m) => m.sport === sport && at - Date.parse(m.at) < (SEASONS.has(sport) ? 200 : 16) * DAY).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)), fresh = list.filter((m) => at - Date.parse(m.at) < (KEEP[sport] ?? 2.2) * DAY);
+    kept.push(...(fresh.length > 3 ? fresh : list.slice(0, Math.max(fresh.length, 6))));
+  }
+  state.scores = kept.slice(0, 400);
+  return kept.sort((a, b) => worth(b, at) - worth(a, at)).slice(0, 180);
 }

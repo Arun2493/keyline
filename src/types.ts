@@ -245,7 +245,10 @@ export interface Round { id: string; iso: string; text: string; headline: string
 /** The same five questions for everybody, all day long. */
 export interface Game { day: string; n: number; rounds: Round[] }
 /** One result. `a` stands first: the team at home where the report says so, or else the winner. Cricket and tennis have words instead of two numbers. */
-export interface Match { id: string; sport: string; league: string; a: string; b: string; x?: number; y?: number; how?: string; at: string; url: string; by: string; /** How many papers report it. */ n: number }
+export interface Match { id: string; sport: string; league: string; a: string; b: string; x?: number; y?: number; how?: string; /** The runs of both sides in cricket, as "167/7". */ xs?: string; ys?: string; at: string; url: string; by: string; /** How many papers report it. */ n: number }
+
+/** The table of a league, or of one of its groups: the place, the team, and the numbers under `cols`. */
+export interface League { key: string; sport: string; name: string; group?: string; cols: string[]; rows: { pos: number; team: string; vals: string[] }[]; at: string; url: string }
 
 /** One number of the markets. `pct` is the change since the day before. Money tells what one US dollar costs, with the last weeks in `line`. */
 export interface Quote { key: string; name: string; land: string; kind: 'index' | 'goods' | 'money'; unit?: string; value?: number; pct?: number; at: string; by: string; url: string; line?: number[] }
@@ -274,6 +277,8 @@ export interface Edition {
   game?: Game;
   /** Results of the last two days, each with the report that tells it. The most important first. */
   scores?: Match[];
+  /** The tables of the big leagues. */
+  tables?: League[];
   /** What the stock markets, oil, gold and the exchange rates did. */
   markets?: Quote[];
   /** The days around today, so that every time zone finds its own. */
