@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tokens } from '../../src/lib/cluster';
-import { pickKeyline, reports } from '../../src/lib/compose';
+import { reports } from '../../src/lib/compose';
 import { COUNTRIES, countryName, placesIn } from '../../src/lib/geo';
 import { hardWords } from '../../src/lib/glossary';
 import { hash, sentences, shorten, tidyText, wordCount } from '../../src/lib/text';
@@ -194,12 +194,22 @@ export async function tell(server: string, j: Job, check: Checker['ask'], note?:
 /** With another number here, all texts are written again. */
 const RULE = 1;
 interface Kept { at: number; /** Without it the writer could not do it. */ w?: Written }
+/** The sentence that adds the most to the headline gets the highlighter. What the headline says already needs none, and names and days tell little. */
+export function keyOf(w: Written): string {
+  const words = (x: string) => x.match(/[\p{L}\p{N}][\p{L}\p{N}.,’'-]*/gu) ?? [], stem = (x: string) => plain(x).slice(0, 5), head = new Set(words(w.headline).map(stem)), parts = sentences(w.summary), dull = new RegExp(`^(?:said|says|stated|told|this|that|these|with|from|have|been|will|were|they|their|also|about|after|when|happened|${[...DAYS, ...MONTHS].join('|')})$`, 'i');
+  const worth = parts.map((s, i) => {
+    const seen = new Set<string>();
+    const sum = words(s).reduce((n, x, k) => (head.has(stem(x)) || seen.has(stem(x)) || dull.test(x) || (x.length < 4 && !/\d/.test(x)) ? n : (seen.add(stem(x)), n + (/^\d/.test(x) ? 1.6 : k && /^\p{Lu}/u.test(x) ? 0.4 : 1))), 0);
+    return ((sum + 0.4) / Math.sqrt(wordCount(s) + 4)) * (1.06 - i * 0.06) * (/^(?:this|it|the (?:event|agreement|change|rule|new role)) (?:happen|took|takes|is about|start|began|begins|was for)/i.test(s) ? 0.5 : PRONOUN.test(s) ? 0.85 : 1);
+  });
+  return (parts[worth.indexOf(Math.max(...worth))] ?? '').replace(/[.!?…]+$/, '');
+}
 /** Puts our words into a story. What was taken from its old words is taken from the new ones. */
 function put(s: Story, w: Written) {
   const was = s.headline.replace(/[.!]$/, ''), what = s.ws?.what;
   if (what && what.text.replace(/[.!]$/, '') === was) s.ws = { ...s.ws, what: { ...what, text: `${w.headline}.` } };
   s.headline = w.headline; s.summary = w.summary; s.ours = true;
-  s.keyline = pickKeyline(w.summary, new Map(tokens(`${w.headline} ${w.summary}`).map((x) => [x, 1] as const)), w.headline);
+  s.keyline = keyOf(w);
   s.words = hardWords([s.headline, s.summary, s.known?.why?.text, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), ...s.points].filter(Boolean).join(' '));
 }
 /**

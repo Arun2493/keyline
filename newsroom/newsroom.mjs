@@ -42028,7 +42028,7 @@ function dayRecap(stories, now2) {
     }
   }
   lines.sort((a, b3) => weight(pool.find((s2) => s2.id === b3.storyId)) - weight(pool.find((s2) => s2.id === a.storyId)));
-  return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : "", lines, numbers: numbersIn(pool, taken2) };
+  return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : top2.ours ? lineOf(top2).replace(/[.!?]$/, "") : "", lines, numbers: numbersIn(pool, taken2) };
 }
 function weekRecap(stories, now2) {
   const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
@@ -43829,7 +43829,7 @@ function factsIn(html2) {
 }
 async function dailyFor(state, at, log3) {
   if (!settings.daily) return void 0;
-  const kept = state.daily ??= {}, keyOf = (t2) => new Date(t2).toISOString().slice(0, 10), days = [at - DAY6, at, at + DAY6].map(keyOf), part = async (what, get) => {
+  const kept = state.daily ??= {}, keyOf2 = (t2) => new Date(t2).toISOString().slice(0, 10), days = [at - DAY6, at, at + DAY6].map(keyOf2), part = async (what, get) => {
     try {
       return await get();
     } catch (e) {
@@ -72802,13 +72802,22 @@ async function tell(server, j, check, note) {
   return { why };
 }
 var RULE3 = 1;
+function keyOf(w) {
+  const words2 = (x) => x.match(/[\p{L}\p{N}][\p{L}\p{N}.,’'-]*/gu) ?? [], stem2 = (x) => plain6(x).slice(0, 5), head = new Set(words2(w.headline).map(stem2)), parts4 = sentences(w.summary), dull = new RegExp(`^(?:said|says|stated|told|this|that|these|with|from|have|been|will|were|they|their|also|about|after|when|happened|${[...DAYS, ...MONTHS3].join("|")})$`, "i");
+  const worth3 = parts4.map((s2, i3) => {
+    const seen = /* @__PURE__ */ new Set();
+    const sum = words2(s2).reduce((n2, x, k2) => head.has(stem2(x)) || seen.has(stem2(x)) || dull.test(x) || x.length < 4 && !/\d/.test(x) ? n2 : (seen.add(stem2(x)), n2 + (/^\d/.test(x) ? 1.6 : k2 && new RegExp("^\\p{Lu}", "u").test(x) ? 0.4 : 1)), 0);
+    return (sum + 0.4) / Math.sqrt(wordCount(s2) + 4) * (1.06 - i3 * 0.06) * (/^(?:this|it|the (?:event|agreement|change|rule|new role)) (?:happen|took|takes|is about|start|began|begins|was for)/i.test(s2) ? 0.5 : PRONOUN.test(s2) ? 0.85 : 1);
+  });
+  return (parts4[worth3.indexOf(Math.max(...worth3))] ?? "").replace(/[.!?…]+$/, "");
+}
 function put(s2, w) {
   const was = s2.headline.replace(/[.!]$/, ""), what = s2.ws?.what;
   if (what && what.text.replace(/[.!]$/, "") === was) s2.ws = { ...s2.ws, what: { ...what, text: `${w.headline}.` } };
   s2.headline = w.headline;
   s2.summary = w.summary;
   s2.ours = true;
-  s2.keyline = pickKeyline(w.summary, new Map(tokens(`${w.headline} ${w.summary}`).map((x) => [x, 1])), w.headline);
+  s2.keyline = keyOf(w);
   s2.words = hardWords([s2.headline, s2.summary, s2.known?.why?.text, ...(s2.known?.context ?? []).map((x) => x.text), ...(s2.known?.facts ?? []).map((x) => x.text), ...s2.points].filter(Boolean).join(" "));
 }
 async function ownWords(stories, at, log3) {

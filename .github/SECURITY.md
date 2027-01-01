@@ -14,6 +14,7 @@ Please tell us before you tell others. The address stands on the page "Help and 
 | The edition on its way to a phone | Everything is checked before the app keeps it (`src/lib/guard.ts`). A broken story is left out |
 | Reading the feeds | Only over https, never into a private network, with a limit on size and time (`newsroom/src/net.ts`) |
 | The newsroom on GitHub | No rights by default. Every building block has a fixed version or checksum. Keys are GitHub secrets and only one step sees them |
+| The writer | A small AI model on the newsroom's own machine. It runs as a user of its own, who sees no keys and has no way out to the internet (`newsroom/pen.sh`). It can only change the words of a story, and every text has to pass checks (`newsroom/src/pen.ts`) |
 | The phone app | Asks for internet, rough location (only when the reader wants it) and notifications. No open connections, and no links that let another app start it |
 
 ## What the owner of the project has to do

@@ -2043,13 +2043,22 @@ async function tell(server, j, check, note) {
   return { why };
 }
 var RULE = 1;
+function keyOf(w) {
+  const words = (x) => x.match(/[\p{L}\p{N}][\p{L}\p{N}.,’'-]*/gu) ?? [], stem2 = (x) => plain2(x).slice(0, 5), head = new Set(words(w.headline).map(stem2)), parts = sentences(w.summary), dull = new RegExp(`^(?:said|says|stated|told|this|that|these|with|from|have|been|will|were|they|their|also|about|after|when|happened|${[...DAYS, ...MONTHS].join("|")})$`, "i");
+  const worth = parts.map((s, i) => {
+    const seen = /* @__PURE__ */ new Set();
+    const sum = words(s).reduce((n, x, k) => head.has(stem2(x)) || seen.has(stem2(x)) || dull.test(x) || x.length < 4 && !/\d/.test(x) ? n : (seen.add(stem2(x)), n + (/^\d/.test(x) ? 1.6 : k && new RegExp("^\\p{Lu}", "u").test(x) ? 0.4 : 1)), 0);
+    return (sum + 0.4) / Math.sqrt(wordCount(s) + 4) * (1.06 - i * 0.06) * (/^(?:this|it|the (?:event|agreement|change|rule|new role)) (?:happen|took|takes|is about|start|began|begins|was for)/i.test(s) ? 0.5 : PRONOUN.test(s) ? 0.85 : 1);
+  });
+  return (parts[worth.indexOf(Math.max(...worth))] ?? "").replace(/[.!?…]+$/, "");
+}
 function put(s, w) {
   const was = s.headline.replace(/[.!]$/, ""), what = s.ws?.what;
   if (what && what.text.replace(/[.!]$/, "") === was) s.ws = { ...s.ws, what: { ...what, text: `${w.headline}.` } };
   s.headline = w.headline;
   s.summary = w.summary;
   s.ours = true;
-  s.keyline = pickKeyline(w.summary, new Map(tokens(`${w.headline} ${w.summary}`).map((x) => [x, 1])), w.headline);
+  s.keyline = keyOf(w);
   s.words = hardWords([s.headline, s.summary, s.known?.why?.text, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), ...s.points].filter(Boolean).join(" "));
 }
 async function ownWords(stories, at, log) {
@@ -2155,6 +2164,7 @@ export {
   ask,
   jobsFor,
   judge,
+  keyOf,
   mend,
   ownWords,
   strangeNames,

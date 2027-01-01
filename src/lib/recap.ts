@@ -51,7 +51,7 @@ export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
     if (s) { taken.add(s.id); lines.push({ region: key, text: lineOf(s), storyId: s.id }); }
   }
   lines.sort((a, b) => weight(pool.find((s) => s.id === b.storyId)!) - weight(pool.find((s) => s.id === a.storyId)!));
-  return { date: new Date(now).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : '', lines, numbers: numbersIn(pool, taken) };
+  return { date: new Date(now).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : top.ours ? lineOf(top).replace(/[.!?]$/, '') : '', lines, numbers: numbersIn(pool, taken) };
 }
 
 /** Follows each big story through the week, day by day. */
