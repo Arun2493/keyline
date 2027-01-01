@@ -1,8 +1,13 @@
+import nlp from 'compromise';
+import { implies, sameThing, whole } from '../../src/lib/explain';
+import { placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { claimOf, cleanStart, pointIn, quotable, standsAlone } from '../../src/lib/takeaway';
-import { sentences } from '../../src/lib/text';
-import type { Opinion } from '../../src/types';
+import { sentences, tidyText, wordCount } from '../../src/lib/text';
+import type { Opinion, Said, Story } from '../../src/types';
 import { readArticles, Pages } from './article';
+import { nearby } from './behind';
+import { ofMine } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
@@ -35,11 +40,26 @@ export function weigh(c: Candidate[], v: Float32Array[], about: Float32Array): n
   });
 }
 
-/** Every piece gets its point. `state` remembers it, so each page is read only once. */
-export async function addPoints(opinions: Opinion[], state: State, at: number, log: (s: string) => void, reader: (urls: string[], seconds: number) => Promise<Pages> = readArticles): Promise<void> {
-  const known = (state.points ??= {}), need = opinions.filter((o) => !o.takeaway && !known[o.id] && !isPaid(o.outlet));
+/** What could follow from it all, in the author's own words: one sentence that looks further than the point itself. */
+export function meansOf(c: Candidate[], v: Float32Array[], about: Float32Array, point: { text: string; v: Float32Array }, shown: string): string | undefined {
+  const cover = bare(shown);
+  let best: string | undefined, top = 0.34;
+  c.forEach((x, i) => {
+    const follows = implies(x.text), near = alike(v[i], about), same = alike(v[i], point.v);
+    if (follows < 2 || near < 0.33 || same > 0.8 || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
+    // A question, a voice of somebody else or a sentence that leans on the one before it cannot stand alone.
+    const n = near * 0.6 + Math.min(7, follows) * 0.035 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 0.002;
+    if (n > top) { top = n; best = x.text; }
+  });
+  return best;
+}
+
+const RULE = 2;
+/** Every piece gets its point, and what could follow. `state` remembers both, so each page is read only once. */
+export async function addPoints(opinions: Opinion[], state: State, at: number, log: (s: string) => void, reader: (urls: string[], seconds: number) => Promise<Pages> = readArticles, stories: Story[] = []): Promise<void> {
+  const known = (state.points ??= {}), need = opinions.filter((o) => known[o.id]?.rule !== RULE && !isPaid(o.outlet));
   const pages = await reader(need.map((o) => o.url), 100), read = new Map(need.flatMap((o) => { const l = pages.read.get(o.url); return l ? [[o.id, l] as const] : []; }));
-  for (const o of need) if (pages.no.has(o.url)) known[o.id] = { at };
+  for (const o of need) if (pages.no.has(o.url)) known[o.id] = { ...known[o.id], at, rule: RULE };
   // Compare everything in one go, because starting the model takes the longest.
   const work = opinions.filter((o) => read.has(o.id)).map((o) => {
     const first = pointIn(o.summary, o.headline), list = candidates(read.get(o.id)!, o.headline);
@@ -47,28 +67,79 @@ export async function addPoints(opinions: Opinion[], state: State, at: number, l
     const start = bare(read.get(o.id)!.slice(0, 3).join(' ')), own = !start.includes(bare(o.summary).slice(0, 60));
     return { o, list, first, own };
   }).filter((x) => x.list.length > 3);
-  const texts = work.flatMap(({ o, list, first }) => [`${o.headline}. ${o.summary}`.slice(0, 500), cleanStart(first), ...list.map((c) => c.text)]);
-  const v = await meanings(texts, log);
+  const about = (o: Opinion) => `${o.headline}. ${o.summary}`.slice(0, 500);
+  const texts = work.flatMap(({ o, list, first }) => [about(o), cleanStart(o.takeaway ?? first), ...list.map((c) => c.text)]);
+  // Free reports that may say what follows, for the pieces that do not say it themselves.
+  const by = new Map(stories.map((s) => [s.id, s])), others = opinions.map((o) => ({ o, list: reportsOn(o, by) })).filter((x) => x.list.length);
+  const v = await meanings([...texts, ...others.flatMap(({ o, list }) => [about(o), ...list.map((x) => x.text)])], log);
   let i = 0, quoted = 0;
   for (const { o, list, first, own } of work) {
-    const about = v?.[i], mine = v?.[i + 1], theirs = v?.slice(i + 2, i + 2 + list.length);
+    const centre = v?.[i], mine = v?.[i + 1], theirs = v?.slice(i + 2, i + 2 + list.length);
     i += 2 + list.length;
-    if (!v || !about || !mine || !theirs) continue;
-    const all: Candidate[] = [...list, { text: cleanStart(first), place: 0.5, whole: claimOf(cleanStart(first)) }], points = weigh(all, [...theirs, mine], about);
+    if (!v || !centre || !mine || !theirs) continue;
+    const lead = cleanStart(o.takeaway ?? first), all: Candidate[] = [...list, { text: lead, place: 0.5, whole: claimOf(lead) }], points = weigh(all, [...theirs, mine], centre);
     // What the editors wrote stands closest to itself, so that part does not count for it.
     // A long feature tells a story, and there the editors know best what it is about.
-    points[points.length - 1] = (own ? 0.5 : 0.3) + (o.kind === 'Magazine' ? 0.12 : 0) + claimOf(cleanStart(first)) * 0.17 + (alike(mine, about) - 0.7) * 0.2;
+    points[points.length - 1] = o.takeaway ? 9 : (own ? 0.5 : 0.3) + (o.kind === 'Magazine' ? 0.12 : 0) + claimOf(lead) * 0.17 + (alike(mine, centre) - 0.7) * 0.2;
     const order = points.map((p, k) => [p, k] as const).sort((a, b) => b[0] - a[0]), best = order[0][1], isOwn = best === all.length - 1;
-    known[o.id] = isOwn ? { at } : { at, t: all[best].text };
+    const means = meansOf(list, theirs, centre, { text: all[best].text, v: isOwn ? mine : theirs[best] }, `${o.headline} ${o.summary}`);
+    known[o.id] = { at, rule: RULE, ...(isOwn ? {} : { t: all[best].text }), ...(means ? { m: means } : {}) };
     if (!isOwn) quoted++;
-    if (settings.show) log(`Point | ${o.outlet} | ${o.headline} | ${order.slice(0, 3).map(([p, k]) => `${p.toFixed(2)}${k === all.length - 1 ? ' (editors)' : ''} ${all[k].text.split(' ').slice(0, 30).join(' ')}`).join(' || ')}`);
+    if (settings.show) log(`Point | ${o.outlet} | ${o.headline} | MEANS ${means ?? '-'} | ${order.slice(0, 3).map(([p, k]) => `${p.toFixed(2)}${k === all.length - 1 ? ' (editors)' : ''} ${all[k].text.split(' ').slice(0, 30).join(' ')}`).join(' || ')}`);
   }
+  const found = new Map<string, { x: Said; near: number }[]>();
+  if (v) for (const { o, list } of others) { found.set(o.id, list.map((x, k) => ({ x, near: alike(v[i], v[i + 1 + k]) }))); i += 1 + list.length; }
+  for (const o of need) { const p = pages.pictures?.get(o.url); if (p && known[o.id]) known[o.id].p = p; }
   for (const o of opinions) {
     if (o.takeaway) continue;
     const mine = known[o.id]?.t, first = pointIn(o.summary, o.headline);
     if (mine) { o.takeaway = mine; o.quoted = true; } else if (first) o.takeaway = cleanStart(first);
   }
+  const from = addMeans(opinions, state, found);
+  if (settings.show) for (const o of opinions) log(`Means | ${o.outlet} | ${o.headline} | ${o.means ? `${o.means.text} (${o.means.by})` : '-'} | ${(found.get(o.id) ?? []).map((y) => `${y.near.toFixed(2)} ${y.x.text}`).slice(0, 3).join(' || ')}`);
   for (const [id, x] of Object.entries(known)) if (at - x.at > 25 * 24 * 3.6e6) delete known[id];
-  log(`Key takeaways: ${opinions.filter((o) => o.takeaway).length} of ${opinions.length} pieces. Read ${read.size} free pages now, ${quoted} of them bring a sentence of their own, ${pages.no.size} may not be read or show little, ${pages.late.size} did not answer`);
+  log(`Key takeaways: ${opinions.filter((o) => o.takeaway).length} of ${opinions.length} pieces. Read ${read.size} free pages now, ${quoted} of them bring a sentence of their own, ${pages.no.size} may not be read or show little, ${pages.late.size} did not answer. What could follow: ${from.own} from the authors, ${from.reports} from free reports`);
 }
 
+/** What free reports on the same subject say about what may follow: the story of this edition first, then the reports of the last weeks. */
+export function reportsOn(o: Opinion, stories: Map<string, Story>): Said[] {
+  const s = o.story ? stories.get(o.story) : undefined, seen = new Set<string>(), lands = new Set([o.country, ...placesIn(o.headline, o.summary)]);
+  // What another country's budget may bring has nothing to do with this one.
+  const here = (t: string) => { const l = placesIn(t); return !l.length || l.some((iso) => lands.has(iso)); };
+  return [...(s?.known?.why ? [s.known.why] : []), ...(s?.known?.facts ?? []), ...(o.reads ?? []).flatMap((r) => sentences(r.text ?? '').map((text) => ({ text, by: r.outlet, url: r.url }))), ...(nearby.get(o.id) ?? []).flatMap((d) => sentences(tidyText(d.summary.slice(0, 900))).map((text) => ({ text, by: d.outlet, url: d.url })))]
+    .filter((x) => x.by !== 'Wikipedia' && implies(x.text) > 1 && whole(x.text) && !/^["“‘']/.test(x.text) && !ofMine(x.text) && here(x.text) && nlp(x.text).verbs().found && !seen.has(x.text) && !!seen.add(x.text)).slice(0, 12);
+}
+/**
+ * Gives every piece the line on what could follow. Of one that is for sale nothing is read, so there a free report says it, with its name.
+ * No sentence comes twice: when many pieces speak of the same news, each of them gets another one.
+ */
+export function addMeans(opinions: Opinion[], state: State, found: Map<string, { x: Said; near: number }[]>): { own: number; reports: number } {
+  const used: string[] = [], n = { own: 0, reports: 0 };
+  const good = (t: string, o: Opinion) => !bare(`${o.headline} ${o.summary} ${o.takeaway ?? ''}`).includes(bare(t).slice(0, 60)) && !sameThing(t, o.takeaway ?? o.headline) && used.every((u) => u !== t && !sameThing(u, t));
+  for (const o of opinions) { const m = state.points?.[o.id]?.m; if (m && good(m, o)) { o.means = { text: m, by: o.outlet, url: o.url }; used.push(m); n.own++; } }
+  for (const o of opinions) {
+    if (o.means) continue;
+    const m = (found.get(o.id) ?? []).filter((y) => y.near >= 0.45).sort((a, b) => b.near + Math.min(7, implies(b.x.text)) * 0.02 - a.near - Math.min(7, implies(a.x.text)) * 0.02).find((y) => good(y.x.text, o))?.x;
+    if (m) { o.means = m; used.push(m.text); n.reports++; }
+  }
+  return n;
+}
+
+/** A logo, the face of the author, or the one picture that a site puts on everything: none of them shows what a piece is about. */
+const GENERIC = /(?:^|[/_.-])(?:logos?|default|avatars?|placeholder|profiles?|headshots?|authors?|bylines?|social|sharing|fallback|generic|og[_-]?image|icons?|masthead|no[_-]?image|blank|favicon|columnists?|contributors?)(?:[/_.-]|\d|$)/i;
+/** The photo of a piece comes from its own publication, with its name and the way to the piece. */
+export function addViewPictures(opinions: Opinion[], docs: { url: string; title: string; picture?: string }[], state: State, log: (s: string) => void): void {
+  const file = (u: string) => u.replace(/[?#].*$/, ''), by = new Map<string, Set<string>>(), feed = new Map<string, string>();
+  for (const d of docs) if (d.picture) { feed.set(d.url, d.picture); by.set(file(d.picture), (by.get(file(d.picture)) ?? new Set()).add(bare(d.title))); }
+  for (const o of opinions) { const p = state.points?.[o.id]?.p; if (p && !feed.has(o.url)) by.set(file(p), (by.get(file(p)) ?? new Set()).add(bare(o.headline))); }
+  const ok = (u: string | undefined): u is string => !!u && !GENERIC.test(file(u)) && !/\.(?:svg|gif)$/i.test(file(u)) && (by.get(file(u))?.size ?? 0) < 2;
+  const n = { feed: 0, page: 0 };
+  for (const o of opinions) {
+    if (o.picture) continue;
+    const a = feed.get(o.url), b = state.points?.[o.id]?.p, url = ok(a) ? a : ok(b) ? b : undefined;
+    if (!url) continue;
+    o.picture = { url, credit: o.outlet, link: o.url };
+    if (url === a) n.feed++; else n.page++;
+  }
+  log(`Photos of editorials and magazine pieces: ${n.feed + n.page} of ${opinions.length}, ${n.feed} from the feeds, ${n.page} from the pages themselves`);
+}

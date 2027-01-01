@@ -2,14 +2,23 @@ import type { Said } from '../types';
 import { Doc, tokens } from './cluster';
 import { CAPTION, noPlace, sentences, withStops, wordCount } from './text';
 
+/** What may come of it, and for whom. */
+const COMES: [RegExp, number][] = [
+  [/\b(could|may|might|would) (also |now |soon |further |effectively |eventually |still )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face|shut|harm|hurt|damage|destabili[sz]e|escalate|expand|increase|reduce|cut|boost|drive|encourage|discourage|set|complicate|strain|squeeze|ease|shape|divide|unite|isolate|foreshadow|herald|signal|reignite|revive|jeopardi[sz]e|hamper|hinder|block|derail|stall|slow|speed|accelerate|redraw|reverse|erode|embolden|provoke|inflame|stoke|fuel|benefit|drag|plunge|send|turn|mark|create|protect|save|prolong|repeat|replace|wipe|upend|overwhelm|exacerbate|aggravate|dent|hobble|cripple)\b/i, 3],
+  [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
+  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost(?! (?:\p{Sc}|\d|about|around|up|between|just|only|\p{Lu}\p{L}{0,2}\.?\s?\d))|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/iu, 2],
+  [/\b(consequences?|implications?|ripple effects?|knock-on|sets? a precedent|opens? the door|in the long (?:run|term)|for (?:years|decades|generations) to come|livelihoods?|a lifeline|turning point|marks? (?:a|the) (?:new|dramatic|significant|major|historic) (?:era|chapter|shift|change|phase)|(?:big|biggest|heavy|major|serious|severe|fresh|new) (?:blow|setback|test) (?:to|for)|a (?:blow|setback|test) (?:to|for))\b/i, 2],
+];
+/** How rare it is. That is a fact, and by itself it does not say what follows. */
+const RARE: [RegExp, number] = [/\b(first (?!(?:\w+ed|came|was|seen|held) )\w+ (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3];
 /** Words that give a reason away: what may come of it, what changes, how rare it is. */
 export const REASON: [RegExp, number][] = [
-  [/\b(could|may|might|would) (also |now |soon |further )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face)\b/i, 3],
-  [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
-  [/\b(first (?!(?:\w+ed|came|was|seen|held) )\w+ (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
-  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost(?! (?:\p{Sc}|\d|about|around|up|between|just|only|\p{Lu}\p{L}{0,2}\.?\s?\d))|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/iu, 2],
+  ...COMES, RARE,
   [/\b(could|may|might|risks?|warn(s|ed|ing)?|pressure|crisis|shortages?|escalat\w+|setback|blow|impact|consequences?|expected to|likely to|worsen\w*|critical|crucial|key|criticism)\b/i, 1],
 ];
+/** A sentence answers "why does it matter" when it says what follows, and not when it only tells one more fact. */
+export const implies = (s: string) => points(s, COMES);
+const rare = (s: string) => (RARE[0].test(s) ? 1 : 0);
 /** How many died changes from hour to hour. The cover has the newest number, so no other one may stand beside it. */
 const TOLL = /\b(killed|dead|died|dies|deaths?|death toll|bodies|perished|lost their lives)\b/i;
 /** Words that tell what came before. */
@@ -105,10 +114,10 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const said = (x: { s: string; d: Doc } | undefined): Said | undefined => (x ? { text: x.s, by: x.d.outlet, url: x.d.url } : undefined);
   // The reason has to speak of this story, so it shares a word with the cover.
   const near = (s: string) => tokens(s).some((t) => cover.has(t));
-  const why = said(take((s) => (QUOTE.test(s) || !near(s) ? 0 : points(s, REASON)), 2));
+  const why = said(take((s) => (QUOTE.test(s) || !near(s) || implies(s) < 2 ? 0 : points(s, REASON)), 2));
   const before = said(take((s) => (QUOTE.test(s) ? 0 : points(s, BEFORE)), 3));
   const facts: Said[] = [];
-  for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) ? 0 : numbers(s)), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2)); if (f) facts.push(f); }
+  for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) ? 0 : numbers(s) + rare(s)), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2)); if (f) facts.push(f); }
   // Then the voices that have not been heard yet, one sentence each.
   const heard = new Set([lead.outlet, why?.by, before?.by, ...facts.map((f) => f.by)]), more: string[] = [];
   for (let i = 0; i < 3; i++) { const x = take(() => 1, 1, (d) => !heard.has(d.outlet)); if (!x) break; heard.add(x.d.outlet); more.push(`${x.d.outlet}: ${x.s}`); }

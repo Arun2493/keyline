@@ -322,7 +322,7 @@ function linesOf(e, more = []) {
     const k = s.known, ws = s.ws ?? {};
     add(ws.what?.text, ws.who?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(": ").slice(1).join(": ") || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => "text" in x ? [x.text] : [x.label]));
   };
-  const behind = (o) => add(...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
+  const behind = (o) => add(o.means?.text, ...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
   for (const r of e.game?.rounds ?? []) add(r.text, r.headline);
   for (const d of e.daily ?? []) add(d.word?.meaning, d.fact?.text, ...d.then.map((t) => t.text));

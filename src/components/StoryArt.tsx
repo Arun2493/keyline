@@ -2,11 +2,13 @@ import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Polygon, Rect } from 'react-native-svg';
 import { allOf } from '../lib/all';
+import { regionOf } from '../lib/geo';
 import { DRAWINGS, guessScene } from '../lib/scenes';
 import { hash } from '../lib/text';
 import { useStore } from '../store';
 import { MARKER } from '../theme';
 import type { Edition, Scene, Show, Story } from '../types';
+import { PlaceMap } from './DotMap';
 
 const INK = '#000000';
 /** `m` is the marker colour of the topic, `p` the same colour mixed with white. */
@@ -204,6 +206,8 @@ function turn(edition: Edition | null | undefined, s: Story): number {
 
 /** Stands in when no photo fits a story: a drawing of what the story is about. */
 export function StoryArt({ story: s, width, height }: { story: Story; width: number; height: number }) {
-  const edition = useStore((x) => x.edition);
+  const edition = useStore((x) => x.edition), kind = kindOf(s), marker = MARKER[s.topic], lit = s.countries.filter((iso) => regionOf(iso)).slice(0, 2);
+  // A globe says nothing about a story. The part of the world where it happened does.
+  if (kind === 'world' && lit.length && s.show !== 'people') return <View style={{ width, height, backgroundColor: marker, overflow: 'hidden' }}>{width > 9 && height > 9 ? <PlaceMap lit={lit} width={width} height={height} ink={INK} dim="rgba(0,0,0,0.3)" far="rgba(0,0,0,0.12)" /> : null}</View>;
   return <Drawing art={s.show === 'people' ? 'stars' : kindOf(s)} marker={MARKER[s.topic]} width={width} height={height} n={turn(edition, s)} />;
 }

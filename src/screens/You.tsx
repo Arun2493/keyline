@@ -7,10 +7,9 @@ import { LanguageRow } from '../components/Language';
 import { Where } from '../components/Where';
 import { DotMap, QUIET } from '../components/DotMap';
 import { Shade } from '../components/Me';
-import { sceneFor } from '../components/OpinionCard';
+import { ViewThumb } from '../components/ViewArt';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { HAS_FRAME } from '../components/StockFrame';
-import { Drawing } from '../components/StoryArt';
 import { StoryThumb } from '../components/StoryPicture';
 import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
@@ -218,7 +217,7 @@ function SavedRow({ x, onOpen }: { x: Story | Opinion; onOpen?: () => void }) {
     <View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Press onPress={story ? open : undefined} href={story ? undefined : (x as Opinion).url} label={x.headline} style={{ flex: 1, paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          {story ? <StoryThumb story={x} width={74} height={66} /> : <View style={{ borderRadius: 8, overflow: 'hidden' }}><Drawing art={sceneFor(x as Opinion, x.headline, x.summary)} marker={(x as Opinion).kind === 'Magazine' ? MARKER[x.topic] : '#1B3BD6'} width={74} height={66} chalk={(x as Opinion).kind !== 'Magazine'} /></View>}
+          {story ? <StoryThumb story={x} width={74} height={66} /> : <View style={{ borderRadius: 8, overflow: 'hidden' }}><ViewThumb item={x as Opinion} width={74} height={66} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
             <Txt size={17} lh={23} font="semi">{x.headline}</Txt>
             <Txt size={14} lh={19} color={c.soft}>{story ? x.place : `${(x as Opinion).kind}, ${(x as Opinion).outlet}`}</Txt>

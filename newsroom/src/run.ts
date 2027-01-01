@@ -28,7 +28,7 @@ import { localRows, readTowns } from './local';
 import { ownNews } from './own';
 import { markets } from './markets';
 import { addPictures, copyPictures } from './pictures';
-import { addPoints } from './point';
+import { addPoints, addViewPictures } from './point';
 import { Article, FeedReport, readAll, SourceRow } from './read';
 import { HOMES } from '../../src/lib/lang';
 import { makeDay, makeWeek } from './recaps';
@@ -112,7 +112,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   }
   // Many magazines sell their articles. This is for readers who do not buy them.
   await addBehind(edition.opinions, [...english(reading.news), ...reading.older, ...english(reading.opinion)], [...edition.stories, ...(edition.lands ?? [])], state, at, log);
-  await addPoints(edition.opinions, state, at, log);
+  await addPoints(edition.opinions, state, at, log, undefined, [...edition.stories, ...(edition.lands ?? [])]);
+  addViewPictures(edition.opinions, reading.opinion, state, log);
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   const winners = await lastWinners(state, at, log), tables = await leagueTables(state, at, log), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log))], at), tables);

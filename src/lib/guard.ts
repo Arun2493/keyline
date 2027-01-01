@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, League, Line, Match, Opinion, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, League, Line, Match, Opinion, Picture, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -18,6 +18,7 @@ const knownOf = (k: Story['known']): Story['known'] => {
   const why = said(k?.why), context = list<Said>(k?.context, (x) => !!said(x)), facts = list<Said>(k?.facts, (x) => !!said(x));
   return why || context.length || facts.length ? { ...(why ? { why } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) } : undefined;
 };
+const pictureOf = (p: Picture | undefined): Picture | undefined => (p && photo(p.url) ? { ...p, credit: is(p.credit) ? p.credit : '', caption: is(p.caption) ? p.caption : undefined, small: photo(p.small) ? p.small : undefined, back: photo(p.back) ? p.back : undefined, link: webLink(p.link) } : undefined);
 const ref = (r: SourceRef) => is(r.outlet) && is(r.title) && !!webLink(r.url) && (r.text === undefined || is(r.text));
 
 const lineOf = (x: Line | undefined): Line | undefined => (x && words(x.text) ? { text: x.text, ...(is(x.by) && webLink(x.url) ? { by: x.by, url: x.url } : {}), ...(words(x.ask) ? { ask: x.ask } : {}), ...(x.old === true ? { old: true } : {}) } : undefined);
@@ -25,14 +26,13 @@ const wsOf = (w: Story['ws']): Story['ws'] => (w && typeof w === 'object' ? { wh
 
 function story(s: Story): Story | undefined {
   if (!words(s.id) || !TOPIC.has(s.topic) || !words(s.headline) || !is(s.summary) || !day(s.publishedAt)) return undefined;
-  const p = s.picture;
   return {
     ...s,
     countries: lands(s.countries), place: is(s.place) ? s.place : '', keyline: is(s.keyline) ? s.keyline : '', why: is(s.why) ? s.why : '',
     points: list<string>(s.points, is), words: list(s.words, (w) => is(w.term) && is(w.meaning)),
     sources: list<SourceRef>(s.sources, (r) => is(r.outlet) && !!webLink(r.url)),
     outlets: number(s.outlets, 1), nations: number(s.nations, 1), updatedAt: day(s.updatedAt) ? s.updatedAt : undefined,
-    picture: p && photo(p.url) ? { ...p, credit: is(p.credit) ? p.credit : '', small: photo(p.small) ? p.small : undefined, back: photo(p.back) ? p.back : undefined, link: webLink(p.link) } : undefined,
+    picture: pictureOf(s.picture),
     known: knownOf(s.known),
     ws: wsOf(s.ws),
     whys: s.whys ? list<Line>(s.whys, (x) => !!lineOf(x)).map((x) => lineOf(x)!).slice(0, 5) : undefined,
@@ -86,7 +86,7 @@ export function soundEdition(raw: unknown): Edition {
     ...e, stories,
     counts: { outlets: number(c?.outlets, 0), countries: number(c?.countries, 0), articles: number(c?.articles, 0) },
     ...(e.lands ? { lands: list<Story>(e.lands, () => true).flatMap((s) => story(s) ?? []) } : {}),
-    opinions: list(e.opinions, view).map((o) => ({ ...o, takeaway: words(o.takeaway) ? o.takeaway : undefined, quoted: o.quoted === true || undefined, known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
+    opinions: list(e.opinions, view).map((o) => ({ ...o, takeaway: words(o.takeaway) ? o.takeaway : undefined, quoted: o.quoted === true || undefined, means: said(o.means), picture: pictureOf(o.picture), known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
     ...(e.facts ? { facts: list(e.facts, check) } : {}),
     day: d && is(d.lead) && Array.isArray(d.lines) && Array.isArray(d.numbers) ? d : undefined,
     week: w && is(w.lead) && Array.isArray(w.threads) && Array.isArray(w.more) && Array.isArray(w.numbers) && w.threads.every((t) => TOPIC.has(t?.topic) && Array.isArray(t.steps) && Array.isArray(t.storyIds)) ? w : undefined,

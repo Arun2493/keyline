@@ -113,6 +113,10 @@ export interface Opinion {
   /** The one point to remember. A sentence of the piece itself is marked as a quotation. */
   takeaway?: string;
   quoted?: boolean;
+  /** What could follow from it: the author's own sentence, or one from a free report on the same subject. */
+  means?: Said;
+  /** The photo that the publication itself puts on top of the piece. */
+  picture?: Picture;
   /** What stands behind it, for readers without a subscription: what it is about, and what free news sites report on the subject. */
   known?: Story['known'];
   /** Free reports on the same subject, and the story of this edition that it speaks of. */

@@ -2,14 +2,18 @@ import React from 'react';
 import { View } from 'react-native';
 import { storyOf } from '../lib/all';
 import { fit, lines, textWidth } from '../lib/fit';
+import { tr } from '../lib/lang';
 import { isPaid } from '../lib/paid';
+import { without } from '../lib/takeaway';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Opinion, SourceRef } from '../types';
 import { Icon, IconName, Press, Swatch, tick, Txt } from './ui';
 
 const SIDE = 22;
-export const hasBehind = (o: Opinion) => !!(o.known?.context?.length || o.reads?.length || o.same || o.story);
+/** What the first page has already told does not come again. */
+const left = (o: Opinion, shown: Set<string>) => ({ means: shown.has('means') ? undefined : o.means, about: shown.has('about') ? undefined : o.known?.context?.[0], reads: (o.reads ?? []).filter((r) => !shown.has(r.url)) });
+export const hasBehind = (o: Opinion, shown: Set<string> = new Set()) => { const x = left(o, shown); return !!(x.means || x.about || x.reads.length || o.same || o.story); };
 
 interface Part { key: string; /** The parts with the highest number go first when there is not enough room. */ last: number; height: (b: number) => number; view: (b: number) => React.ReactElement }
 
@@ -17,7 +21,7 @@ interface Part { key: string; /** The parts with the highest number go first whe
  * What stands behind a view, for readers who cannot open the article: what it is about, what free news sites report on the
  * subject, and where to read on without paying. The text is as large as the screen allows, and the least important part gives way first.
  */
-export function Behind({ item: o, width, height, bg, chip }: { item: Opinion; width: number; height: number; bg: string; chip: string }) {
+export function Behind({ item: o, shown, width, height, bg, chip }: { item: Opinion; shown: Set<string>; width: number; height: number; bg: string; chip: string }) {
   const { c, k } = useTheme();
   const mag = o.kind === 'Magazine', ink = mag ? '#000000' : c.ink, soft = mag ? '#2B2B2B' : c.softView, room = width - 2 * SIDE;
   const story = useStore((s) => (o.story ? storyOf(s.edition, o.story) : undefined));
@@ -27,12 +31,16 @@ export function Behind({ item: o, width, height, bg, chip }: { item: Opinion; wi
       <Txt size={14} lh={20} font="semi" color={soft} numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt><Icon name={icon} size={13} color={soft} />
     </Press>
   );
-  const said = (key: string, last: number, title: string | undefined, x: { text: string; by: string; url: string }): Part => ({
-    key, last,
-    height: (b) => (title ? HEAD(b) : 0) + lines(x.text, b * k, room, 'medium') * b * 1.4 * k + 3 + 20 * k,
-    view: (b) => <View key={key} style={{ gap: title ? 7 : 0 }}>{title ? head(title, b) : null}<View style={{ gap: 3 }}><Txt size={b} lh={b * 1.4} font="medium" color={ink}>{x.text}</Txt>{link(x.url, `Read it at ${x.by}`, x.by)}</View></View>,
-  });
-  const reads = o.reads ?? [], context = o.known?.context?.[0];
+  const said = (key: string, last: number, title: string, x: { text: string; by: string; url: string }): Part => {
+    // The author's own sentence stands in quotation marks. Whose it is says the page already.
+    const own = x.by === o.outlet, words = own ? `“${tr(x.text)}”` : x.text;
+    return {
+      key, last,
+      height: (b) => HEAD(b) + lines(words, b * k, room, 'medium') * b * 1.4 * k + (own ? 0 : 3 + 20 * k),
+      view: (b) => <View key={key} style={{ gap: 7 }}>{head(title, b)}<View style={{ gap: 3 }}><Txt size={b} lh={b * 1.4} font="medium" color={ink} asIs={own}>{words}</Txt>{own ? null : link(x.url, `Read it at ${x.by}`, x.by)}</View></View>,
+    };
+  };
+  const { means, about, reads: all } = left(o, shown), reads = all.map((r) => (o.means && r.text?.includes(o.means.text) ? { ...r, text: without(r.text, o.means.text) || undefined } : r));
   const TITLE = (r: { title: string }, b: number) => Math.min(2.3, lines(r.title, b * 1.06 * k, room, 'bold')) * b * 1.36 * k;
   const report = (r: SourceRef, i: number): Part => ({
     key: r.url, last: i ? 2 + i * 2 : 0,
@@ -50,7 +58,8 @@ export function Behind({ item: o, width, height, bg, chip }: { item: Opinion; wi
   });
   let parts: Part[] = [
     ...(o.same ? [{ key: 'same', last: 1, height: (b: number) => HEAD(b) + 22 * k, view: (b: number) => <View key="same" style={{ gap: 7 }}>{head('The same article in another paper', b)}{link(o.same!.url, `Read it at ${o.same!.outlet}`, isPaid(o.same!.outlet) ? `${o.same!.outlet}, may ask for a subscription` : o.same!.outlet)}</View> }] : []),
-    ...(context ? [said('about', 1, 'What it is about', context)] : []),
+    ...(means ? [said('means', 1, 'What it could mean', means)] : []),
+    ...(about ? [said('about', 2, 'What it is about', about)] : []),
     ...reads.map(report),
     ...(story ? [{ key: 'story', last: 5, height: (b: number) => HEAD(b) + lines(story.headline, b * 1.08 * k, room - 30, 'bold') * b * 1.42 * k + 4, view: (b: number) => (
       <View key="story" style={{ gap: 7 }}>{head('The story in Keyline', b)}

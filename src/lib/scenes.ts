@@ -300,16 +300,16 @@ const RULES: [Scene, RegExp][] = [
   ['fire', /\b(wildfires?|bushfires?|blazes?|firefighters?|fires? (kill|in|at|on|destroy|rip|break|sweep|tear)\w*)\b/i],
   ['snow', /\b(snow\w*|blizzards?|cold snap|ice storm|avalanches?|freezing)\b/i],
   ['nuclear', /\b(nuclear (power|plant|reactor|energy)|reactors?|uranium|chernobyl|fukushima)\b/i],
-  ['strike', /\b(air ?strikes?|missiles?|drones?|bomb(s|ed|ing|ings|er)?|shelling|rockets? (hit|fire|attack)\w*|explosions?|blasts?|strikes (on|in|hit|kill)|bombard\w*|air raids?)\b/i],
+  ['strike', /\b(air ?strikes?|missiles?|drones?|bomb(s|ed|ing|ings|er)?|warplanes?|shelling|rockets? (hit|fire|attack)\w*|explosions?|blasts?|strikes (on|in|hit|kill)|bombard\w*|air raids?)\b/i],
   ['vote', /\b(elections?|votes?|voters?|voting|ballots?|polling|polls|referendums?|run-?offs?)\b/i],
   ['protest', /\b(protest\w*|demonstrat(ors?|ions?)|marches|rall(y|ies)|riots?|unrest|walkouts?|on strike|general strike|strikers|unions?)\b/i],
   ['virus', /\b(virus\w*|outbreaks?|epidemics?|pandemics?|ebola|measles|cholera|covid\w*|flu|mpox|malaria|dengue|bird flu)\b/i],
   ['medicine', /\b(drugs? (trial|approv|maker|price|for)\w*|vaccin\w*|medicines?|pills?|treatments?|antibiotics?|obesity|insulin)\b/i],
   ['hospital', /\b(hospitals?|surgeons?|surger(y|ies)|patients?|clinics?|nurses?|doctors?)\b/i],
   ['space', /\b(space\w*|nasa|rockets?|satellites?|astronauts?|moon|mars|telescopes?|galax(y|ies)|asteroids?|orbit|planets?)\b/i],
-  ['soldiers', /\b(soldiers?|troops|army|armies|military|war|ceasefire|truce|militants?|rebels?|fighters|offensive|nato|peacekeep\w*|jihadist\w*|junta|boko haram|prisoners of war)\b/i],
+  ['soldiers', /\b(soldiers?|troops|army|armies|military|war|wars|warfare|weapons?|arsenals?|invasions?|invade\w*|interventions?|arms (?:race|control|deals?)|deterrence|ceasefire|truce|militants?|rebels?|fighters|offensive|nato|peacekeep\w*|jihadist\w*|junta|boko haram|prisoners of war)\b/i],
   ['court', /\b(courts?|on trial|trials?|judges?|verdicts?|sentenced?|lawsuits?|sues?|sued|prosecut\w*|convict\w*|jail\w*|prisons?|guilty|appeals?|charged)\b/i],
-  ['police', /\b(police|arrest\w*|murder\w*|shootings?|gunm[ae]n|robber\w*|smuggl\w*|cartels?|crimes?|gangs?|kidnap\w*|fraud|cocaine)\b/i],
+  ['police', /\b(police|policing|repression|informers?|informants?|snitch\w*|surveillance|entrapment|secret services?|security services?|arrest\w*|murder\w*|shootings?|gunm[ae]n|robber\w*|smuggl\w*|cartels?|crimes?|gangs?|kidnap\w*|fraud|cocaine)\b/i],
   ['border', /\b(borders?|migrants?|migration|refugees?|asylum|deport\w*|visas?|immigration|customs)\b/i],
   ['cricket', /\b(cricket\w*|wickets?|innings|t20|test match|ipl)\b/i],
   ['football', /\b(football\w*|soccer|premier league|la liga|bundesliga|champions league|world cup|goalkeeper|striker|fifa|uefa|afcon)\b/i],
@@ -326,11 +326,11 @@ const RULES: [Scene, RegExp][] = [
   ['car', /\b(cars?|autos|automotive|automakers?|carmakers?|vehicles?|electric vehicles?|evs?|tesla|toyota|road|highway|bus(es)?|driverless|robotaxis?)\b/i],
   ['ship', /\b(ships?|shipping|vessels?|tankers?|ports?|ferr(y|ies)|boats?|navy|naval|cargo|strait|canal|trade|tariffs?|exports?|imports?)\b/i],
   ['mine', /\b(min(es?|ers?|ing)|gold|copper|lithium|cobalt|coal|rare earths?|diamonds?)\b/i],
-  ['farm', /\b(farm\w*|crops?|harvests?|wheat|rice|grain|cocoa|coffee|livestock|agricultur\w*)\b/i],
+  ['farm', /\b(farm\w*|cattle|cows?|soils?|fertili[sz]ers?|crops?|harvests?|wheat|rice|grain|cocoa|coffee|livestock|agricultur\w*)\b/i],
   ['food', /\b(food|hunger|famine|restaurants?|meals?|cuisine|chefs?|eat(ing)?|diet)\b/i],
   ['shop', /\b(shops?|shopping|retail\w*|supermarkets?|consumers?|stores?|cost of living|prices)\b/i],
   ['house', /\b(hous(e|es|ing)|homes?|rents?|property|tenants?|mortgages?|residence)\b/i],
-  ['money', /\b(banks?|banking|money|currenc(y|ies)|dollars?|loans?|debt|tax(es)?|budget|bitcoin|crypto\w*|wages?|pensions?|remittances?)\b/i],
+  ['money', /\b(banks?|banking|money|currenc(y|ies)|dollars?|loans?|debt|tax(es|ing|ation|payers?)?|subsid(y|ies)|budget|bitcoin|crypto\w*|wages?|pensions?|remittances?)\b/i],
   ['market', /\b(stocks?|shares|markets?|inflation|interest rates?|economy|economic|gdp|growth|profits?|earnings|investors?)\b/i],
   ['factory', /\b(factor(y|ies)|manufactur\w*|industr(y|ial)|jobs?|workers?|layoffs?|plant)\b/i],
   ['forest', /\b(forests?|deforestation|trees?|amazon rainforest|rainforests?|logging)\b/i],
@@ -342,11 +342,11 @@ const RULES: [Scene, RegExp][] = [
   ['school', /\b(schools?|students?|universit(y|ies)|teachers?|pupils?|education|exams?|college)\b/i],
   ['faith', /\b(church(es)?|mosques?|temples?|pope|bishops?|imams?|monks?|buddhis\w*|hindu\w*|islam\w*|christian\w*|christmas|ramadan|easter|pilgrim\w*|religio\w*|spiritual)\b/i],
   ['museum', /\b(museums?|paint(ings?|ers?)|art|artworks?|artists?|galler(y|ies)|exhibitions?|sculptures?|heritage|archaeolog\w*|ancient)\b/i],
-  ['book', /\b(books?|novels?|authors?|writers?|poets?|poems?|librar(y|ies)|literature|language)\b/i],
-  ['paper', /\b(journalists?|newspapers?|media|press freedom|broadcasters?|reporters?|censorship)\b/i],
+  ['book', /\b(books?|novels?|harry potter|philosoph\w*|essays?|authors?|writers?|poets?|poems?|librar(y|ies)|literature|language)\b/i],
+  ['paper', /\b(journalists?|journalism|newspapers?|newsrooms?|(?:biggest|fake|breaking) news|headlines|media|press freedom|broadcasters?|reporters?|censorship)\b/i],
   ['trophy', /\b(champions?|championships?|medals?|olympic\w*|titles?|tournaments?|finals?|tennis|rugby|nba|nfl|golf|boxing|athletics|chess|records?)\b/i],
   ['lab', /\b(scientists?|researchers?|stud(y|ies)|experiments?|laborator(y|ies)|physics|chemistry|biology|dna|genes?|genetic)\b/i],
-  ['health', /\b(health|disease|cancer|heart|mental|doctors?|births?|deaths?)\b/i],
+  ['health', /\b(health|healthcare|disease|cancer|heart|mental|depression|anxiety|loneliness|exercises?|fitness|workouts?|sleep|smok(ing|ers?)|tobacco|medicaid|medicare|doctors?|births?|deaths?)\b/i],
   ['talks', /\b(talks|summits?|treat(y|ies)|deals?|agreements?|negotiat\w*|diploma\w*|ambassadors?|visits?|pact|meet(s|ing)?|security council|united nations|un)\b/i],
   ['government', /\b(presidents?|presidency|prime ministers?|ministers?|parliament\w*|senat(e|ors?)|congress|governments?|cabinet|laws?|bills?|coup|kings?|queens?|chancellor|leaders?|part(y|ies)|resign\w*)\b/i],
   ['people', /\b(famil(y|ies)|children|women|men|population|communit(y|ies)|villagers?|residents|workers|people)\b/i],
@@ -356,7 +356,8 @@ const FALLBACK: Record<Topic, Scene> = { world: 'world', politics: 'government',
 
 /** A trade war has no soldiers, and a war of words has no rockets. */
 const literal = (s: string) => s.replace(/\b(trade|tariff|price|bidding|culture|turf|talent|ratings) wars?\b/gi, '$1').replace(/\b(?:war of words|tug[- ]of[- ]war|star wars|war chest|cold war)\b/gi, ' ');
-export function guessScene(headline: string, text: string, topic: Topic): Scene {
+/** The drawing that these words ask for. Nothing when none of them fits well. */
+export function matchScene(headline: string, text: string): Scene | undefined {
   const title = literal(headline), body = literal(text);
   const inTitle = RULES.find(([, re]) => re.test(title));
   if (inTitle) return inTitle[0];
@@ -365,5 +366,6 @@ export function guessScene(headline: string, text: string, topic: Topic): Scene 
     const hits = body.match(new RegExp(re.source, 'gi'))?.length ?? 0;
     if (hits > most) { most = hits; best = s; }
   }
-  return best ?? FALLBACK[topic];
+  return best;
 }
+export const guessScene = (headline: string, text: string, topic: Topic): Scene => matchScene(headline, text) ?? FALLBACK[topic];

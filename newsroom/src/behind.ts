@@ -80,6 +80,8 @@ function firstLines(d: Doc): string | undefined {
 const WALL = /^(the )?(economist|financial times|wall street journal|new york times|washington post|times|telegraph|bloomberg|athletic)$/i;
 const text = (x: { headline?: string; title?: string; summary: string }) => `${x.headline ?? x.title}. ${x.summary.slice(0, 260)}`;
 
+/** The free reports closest to each piece, more of them than a page can show. One of them may say what could follow. */
+export const nearby = new Map<string, Doc[]>();
 export async function addBehind(opinions: Opinion[], docs: Doc[], stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
   const shelf = shelve(docs.filter((d) => at - d.published < 3 * WEEK)), told = stories.map((s) => ({ id: s.id, title: s.headline, summary: s.summary, outlet: '', country: '', url: `story:${s.id}`, published: at, depth: 0 }) as Doc), own = shelve(told);
   const v = await meanings([...opinions.map(text), ...shelf.docs.map((k) => text(k.d)), ...told.map(text)], log), n = opinions.length;
@@ -99,6 +101,7 @@ export async function addBehind(opinions: Opinion[], docs: Doc[], stories: Story
       free.push(d); titles.push(t);
       if (free.length === 6) break;
     }
+    nearby.set(o.id, mine.filter((x) => !isPaid(x.d.outlet)).slice(0, 16).map((x) => x.d));
     const wiki = about.get(o.id)?.[0];
     o.known = wiki ? { context: [{ text: wiki.text, by: 'Wikipedia', url: wiki.url }] } : undefined;
     const ref = (d: Doc, text?: string): SourceRef => ({ outlet: d.outlet, country: d.country, title: tidyTitle(d.title, d.outlet), url: d.url, ...(text ? { text } : {}) });

@@ -1,7 +1,7 @@
 import { hash, sentences } from '../../src/lib/text';
 import type { League, Match } from '../../src/types';
 import { FULL } from './cricket';
-import type { Article } from './read';
+import { Article, HOME_ONLY } from './read';
 import type { State } from './state';
 import { Club, CLUBS, Sport } from './teams';
 
@@ -159,6 +159,8 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 /** The day of the match, when a sentence names the weekday. Nothing when that is long ago, because then the report looks back. */
 const dayOf = (text: string, published: number): number | undefined => { const m = new RegExp(`\\b(${DAYS.join('|')})\\b`).exec(text); if (!m) return published; const back = (new Date(published).getUTCDay() - DAYS.indexOf(m[1]) + 7) % 7; return back > 3 ? undefined : published - back * 864e5; };
 
+/** Readers outside Britain get a search for the match when only a video of the BBC reports it. */
+const elsewhere = (m: Match): Match => (HOME_ONLY.test(m.url) ? { ...m, url: `https://news.google.com/search?q=${encodeURIComponent(`${m.a} ${m.b}`)}`, by: 'Google News' } : m);
 interface Seen { m: Found; d: Article; sport: Sport; points: number; league: string; women: boolean; at: number }
 const HOUR = 3.6e6, DAY = 24 * HOUR;
 /** How many hours back a report counts. A league that plays once a week needs its last round. */
@@ -252,5 +254,5 @@ export function keepScores(state: State, found: Match[], at: number): Match[] {
     kept.push(...(fresh.length > 3 ? fresh : list.slice(0, Math.max(fresh.length, 6))));
   }
   state.scores = kept.slice(0, 400);
-  return kept.sort((a, b) => worth(b, at) - worth(a, at)).slice(0, 180);
+  return kept.sort((a, b) => worth(b, at) - worth(a, at)).slice(0, 180).map(elsewhere);
 }

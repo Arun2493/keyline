@@ -15,7 +15,7 @@ import { Reel } from './src/components/Reel';
 import { Root } from './src/components/Root';
 import { Safe } from './src/components/Safe';
 import { MAX_WIDTH } from './src/components/Sheet';
-import { Mark } from './src/components/Mark';
+import { Mark, Word } from './src/components/Mark';
 import { StorySheet } from './src/components/StorySheet';
 import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
@@ -137,6 +137,7 @@ function Start() {
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6', alignItems: 'center', justifyContent: 'center', gap: 14 }]}>
       <Mark size={116} />
+      <Word size={44} ink="#FFFFFF" />
       <Txt asIs size={19} lh={28} font="medium" color="#FFFFFF">{(want && tongueOf(want)?.own) || ' '}</Txt>
     </View>
   );
@@ -155,7 +156,8 @@ function TabBar() {
         const on = t.key === tab;
         return (
           <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 48, gap: 2 }}>
-            <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />
+            {/* The first tab carries the logo, so the name of the app is in sight on every page. */}
+            {t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={23} radius={6} /></View> : <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />}
             <Txt size={size} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{named(t.name)}</Txt>
           </Press>
         );

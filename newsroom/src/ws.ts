@@ -285,7 +285,14 @@ const LINKS: { re: RegExp; force: number; turned?: boolean }[] = [
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following|amid)\s+/i, force: 1.4 },
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 },
 ];
-export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true }
+/** "… to protect its embassy" tells what somebody wants with it. After "plans", "agreed" or "asked him" comes only what they do. */
+const NO_AIM = '(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|time|something|nothing|anything|one|enough|too|order|so|as|not|never)';
+const AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|celebrate|honou?r|commemorate|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace|mark)\\b)`, 'i');
+/** Nobody makes an accident happen in order to reach something. */
+const MISHAP = /\b(avalanches?|earthquakes?|quakes?|floods?|flooding|storms?|cyclone|hurricane|typhoon|wildfires?|blaze|fire|crash(?:es|ed)?|collision|collapse[sd]?|explosions?|accident|derail\w*|capsiz\w*|sinks?|sank|drown\w*|outbreak|epidemic|dies|died|death|landslide|eruption|heatwave|cold)\b/i;
+/** That nobody knows why yet is an answer too, as long as a report says it. */
+const UNKNOWN = /\b(?:cause|motive|reasons?|circumstances)\b[^.;]{0,70}\b(?:not (?:yet |immediately |been |publicly |officially )*(?:known|clear|determined|established|identified|disclosed|released|announced|given|made public|confirmed|specified)|unknown|unclear|under (?:investigation|review)|being investigated|remains? (?:unclear|unknown|under investigation|a mystery))\b|\b(?:investigat\w+|probe|inquiry|determin\w+|establish\w*|find out|looking into|working to)\b[^.;]{0,60}\b(?:the (?:exact )?(?:cause|motive|reason)|what caused|what led to|what happened|circumstances)\b|\b(?:gave|given|giving|with|there (?:was|is)|offered) no (?:immediate |official |further )?(?:explanation|reasons?|motive|claim of responsibility)\b|\bno (?:group|one) (?:has |had )?(?:immediately )?claimed responsibility\b|\b(?:not (?:immediately |yet )?clear|unclear) (?:why|what (?:caused|led))\b/i;
+export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true }
 /** Nobody wanted to comment, or the sentence only goes on from the one before it: that explains nothing. */
 const EMPTY = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
 /** "The move comes after weeks of protests", near the top of a report, speaks of the news itself. */
@@ -311,9 +318,12 @@ export function reasonsIn(list: Piece[]): Reason[] {
       const effect = (turned ? a : lastPart(a)).replace(/[.,]+$/, '');
       return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(news ? { points: true as const } : {}) }];
     }
-    return [];
+    const m = AIM.exec(p.s), a = m ? lastPart(p.s.slice(0, m.index)).replace(/[.,]+$/, '') : '', b = m ? p.s.slice(m.index + m[0].length).replace(/[.,]+$/, '') : '';
+    return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 ? [{ ...p, effect: a, cause: b, force: 2.05, aim: true as const }] : [];
   });
 }
+/** The sentence of a report that says the cause is not known yet. */
+export const openIn = (list: Piece[]): Piece[] => list.filter((p) => UNKNOWN.test(p.s) && wordCount(p.s) <= SHORT + 4 && !ofMine(p.s) && !LEANING.test(p.s) && !BIO.test(p.s)).slice(0, 6);
 const line = (p: Piece): Line => ({ text: p.s, by: p.outlet, url: p.url, ...(p.old ? { old: true } : {}) });
 
 /** Everything that has to be compared by meaning, in one list, so that the model starts only once. */
@@ -337,20 +347,24 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
   const event = v[0], out: { p: Piece; whole: Float32Array; cause: Float32Array }[] = [], vec = reasons.map((_, i) => ({ effect: v[1 + i * 3], cause: v[2 + i * 3], whole: v[3 + i * 3] }));
   const old = older(list), from = v.length - old.length, paper = (o: string) => out.filter((x) => x.p.outlet === o).length;
   const fresh = (x: Float32Array) => alike(x, event) < 0.9 && out.every((y) => alike(x, y.whole) < 0.7);
-  while (out.length < 5) {
-    const last = out[out.length - 1];
+  const mishap = MISHAP.test(s.headline);
+  // When no report gives a clear reason, the second look takes one that is less close, as long as it speaks of this news.
+  for (let wide = false; out.length < 5;) {
+    const last = out[out.length - 1], open = wide && !last;
     let best = -1, top = -Infinity;
     reasons.forEach((r, i) => {
       if (gone.has(r.s) || out.some((x) => x.p === r || x.p.s === r.s) || !fresh(vec[i].whole)) return;
       const weak = r.force < 2, again = alike(vec[i].cause, event);
       const link = last ? alike(vec[i].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike(vec[i].effect, event) * 0.85 + alike(vec[i].whole, event) * 0.15);
       // The first step has to be about this very news, and each further one about the reason before it. A reason that only says the news again explains nothing.
-      if (link < (last ? (weak ? 0.6 : 0.47) : 0.5) || again > (weak ? 0.66 : 0.78) || alike(vec[i].whole, event) < (r.points ? 0.34 : 0.3)) return;
+      if (link < (last ? (weak ? 0.6 : 0.47) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || alike(vec[i].whole, event) < (r.points ? 0.34 : 0.3)) return;
+      // An aim is the reason of an act, never of an accident, and only for this very act.
+      if (r.aim && (mishap || (!last && link < (open ? 0.48 : 0.56)))) return;
       if (out.some((x) => alike(vec[i].cause, x.cause) > 0.76)) return;
       const points = link + r.force * 0.09 - Math.max(0, again - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s.headline} ${s.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 0.002;
       if (points > top) { top = points; best = i; }
     });
-    if (best < 0) break;
+    if (best < 0) { if (wide || last) break; wide = true; continue; }
     out.push({ p: reasons[best], whole: vec[best].whole, cause: vec[best].cause });
   }
   // What came long before is the root that the reports know. It stands last.
@@ -393,14 +407,18 @@ export function whatIn(s: Story, docs: Pick<Doc, 'title' | 'outlet' | 'url' | 's
 }
 /** The best answer to "how": it speaks of this very news, and it is not what we already said. */
 export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, used: string[], shown = ''): Piece | undefined {
-  let best: Piece | undefined, top = 0.5;
-  hows.forEach((p, i) => { if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown)) return; const x = alike(v[i], event); if (x > 0.93 || x < 0.52) return; const n = x + points(p.s, HOW) * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
-  return best;
+  // The second look takes one that is less close, when its words say clearly in what way it happened.
+  for (const least of [0.52, 0.44]) {
+    let best: Piece | undefined, top = least - 0.02;
+    hows.forEach((p, i) => { const way = points(p.s, HOW); if (!v[i] || used.includes(p.s) || said.test(p.s) || clashes(p.s, shown) || (least < 0.5 && way < 3)) return; const x = alike(v[i], event); if (x > 0.93 || x < least) return; const n = x + way * 0.035 - wordCount(p.s) * 0.003; if (n > top) { top = n; best = p; } });
+    if (best) return best;
+  }
+  return undefined;
 }
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 7;
+const REASONS = 40, RULE = 8;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }
@@ -417,17 +435,19 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const wiki = s.known?.context?.find((x) => x.by === 'Wikipedia');
     const pieces = piecesOf([...docs, ...(wiki ? [{ title: '', summary: wiki.text, outlet: 'Wikipedia', url: wiki.url, published: at }] : [])], pages.read);
     const reasons = reasonsIn(pieces).sort((a, b) => b.force - a.force || a.at - b.at).slice(0, REASONS), hows = howsIn(pieces);
-    const deeper = deeperIn(s, pieces), texts = toCompare(s, pieces, reasons, hows);
-    return { s, docs, pieces, reasons, hows, deeper, own: texts.length, texts: [...texts, ...textsOf(deeper)] };
+    const deeper = deeperIn(s, pieces), open = openIn(pieces), texts = toCompare(s, pieces, reasons, hows);
+    return { s, docs, pieces, reasons, hows, deeper, open, own: texts.length, texts: [...texts, ...open.map((p) => p.s), ...textsOf(deeper)] };
   });
   const v = await meanings(work.flatMap((w) => w.texts), log), n = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0 };
   let i = 0;
   for (const w of work) {
-    const { s, docs } = w, mine = v?.slice(i, i + w.own), deep = v?.slice(i + w.own, i + w.texts.length), after = 1 + w.reasons.length * 3;
+    const { s, docs } = w, mine = v?.slice(i, i + w.own), unknown = v?.slice(i + w.own, i + w.own + w.open.length), deep = v?.slice(i + w.own + w.open.length, i + w.texts.length), after = 1 + w.reasons.length * 3;
     i += w.texts.length;
     // Words of the cover get second place here, and what stands on another page of the card does not come again.
     const shown = new Set(sentences(s.summary)), gone = new Set([...(s.known?.context ?? []), ...(s.known?.facts ?? []), ...(s.known?.why ? [s.known.why] : [])].flatMap((x) => sentences(x.text)));
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown, gone) : [];
+    // Nobody knows why yet, and a report says so.
+    if (!whys.length && mine && unknown) { let best = -1, top = 0.36; w.open.forEach((p, k) => { const near = unknown[k] ? alike(unknown[k], mine[0]) : 0; if (near > top && !gone.has(p.s)) { top = near; best = k; } }); if (best >= 0) whys.push(w.open[best]); }
     const what = whatIn(s, docs), how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s.headline}. ${s.summary}`) : undefined;
     const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = whenIn(docs, { summary: s.summary, published: Date.parse(s.publishedAt) }) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
     kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
@@ -435,6 +455,7 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     if (Object.keys(more).length) now.more = more;
     if (how) n.how++; if (whys.length) n.why++; n.steps[whys.length]++; if (more.why) n.matters++; if (more.context) n.before++; if (more.facts) n.facts++;
     if (settings.show && Object.keys(more).length) log(`More | ${s.headline} | MATTERS ${more.why ? `${more.why.text} (${more.why.by})` : '-'} | BEFORE ${more.context?.map((x) => `${x.text} (${x.by})`).join(' ') ?? '-'} | FACTS ${more.facts?.map((x) => `${x.text} (${x.by})`).join(' ') ?? '-'}`);
+    if (settings.show && mine && !whys.length) log(`Near | ${s.headline} | ${w.reasons.map((r, k) => ({ r, near: alike(mine[1 + k * 3], mine[0]) * 0.85 + alike(mine[3 + k * 3], mine[0]) * 0.15, again: alike(mine[2 + k * 3], mine[0]) })).sort((a, b) => b.near - a.near).slice(0, 3).map(({ r, near, again }) => `${near.toFixed(2)} ${again.toFixed(2)} ${r.force} ${r.s}`).join(' || ')}`);
     if (settings.show) log(`Whys | ${s.headline} | WHO ${who ?? '-'} | WHEN ${when} | WHERE ${where ?? '-'} | HOW ${how ? `${how.s} (${how.outlet})` : '-'} | ${whys.map((x, k) => `${k + 1}. ${x.s} (${x.outlet})`).join(' ')}`);
   }
   let given = 0;

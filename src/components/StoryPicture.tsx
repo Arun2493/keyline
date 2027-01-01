@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { APP_NAME, SITE_URL } from '../config';
 import { useStore } from '../store';
 import { MARKER } from '../theme';
-import type { Story } from '../types';
+import type { Picture, Story } from '../types';
 import { StoryArt } from './StoryArt';
 import { Press, Txt } from './ui';
 
@@ -15,7 +15,7 @@ const HELLO = { 'User-Agent': `${APP_NAME}/1.0 (+${SITE_URL}/support.html)` };
 export const from = (uri: string) => (Platform.OS !== 'web' && /wikimedia\.org/.test(uri) ? { uri, headers: HELLO } : { uri });
 
 /** The address to load now. When one fails, the next is tried, and after the last one there is a drawing. */
-function useAddress(list: (string | undefined)[]): [string | undefined, () => void] {
+export function useAddress(list: (string | undefined)[]): [string | undefined, () => void] {
   const all = list.filter((x): x is string => !!x), key = all.join(' ');
   const [tried, setTried] = useState(0);
   useEffect(() => setTried(0), [key]);
@@ -50,10 +50,15 @@ export function StoryPicture({ story: s, width, height, side = 20, credits = tru
   const [uri, failed] = useAddress([p?.url, p?.back]);
   if (width < 10 || height < 10) return null;
   if (!p || !uri) return <StoryArt story={s} width={width} height={height} />;
+  return <Framed picture={p} uri={uri} onError={failed} width={width} height={height} side={side} credits={credits} label={p.caption ?? `Picture: ${s.place}`} />;
+}
+
+/** A photo with what it shows and where it comes from. */
+export function Framed({ picture: p, uri, onError, width, height, side = 20, credits = true, label }: { picture: Picture; uri: string; onError: () => void; width: number; height: number; side?: number; credits?: boolean; label: string }) {
   const credit = [p.credit, p.license].filter(Boolean).join(', '), shade = Math.min(height, p.caption ? 84 : 52);
   return (
     <View style={{ width, height }}>
-      <Image source={from(uri)} style={{ flex: 1 }} contentFit="cover" contentPosition={focus(p.focusY)} transition={180} onError={failed} accessibilityLabel={p.caption ?? `Picture: ${s.place}`} />
+      <Image source={from(uri)} style={{ flex: 1 }} contentFit="cover" contentPosition={focus(p.focusY)} transition={180} onError={onError} accessibilityLabel={label} />
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
         <Svg width={width} height={shade}>
           <Defs><LinearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#000000" stopOpacity={0} /><Stop offset="0.55" stopColor="#000000" stopOpacity={0.55} /><Stop offset="1" stopColor="#000000" stopOpacity={0.82} /></LinearGradient></Defs>

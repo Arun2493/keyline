@@ -88,10 +88,10 @@ export function Marked({ text: raw, keyline: key, marker, ...rest }: TxtProps & 
 }
 
 /** A word swiped with the highlighter. Used for topics and terms. */
-export function Swatch({ children, color, size = 14, font = 'bold' }: { children: React.ReactNode; color: string; size?: number; font?: keyof typeof F }) {
+export function Swatch({ children, color, ink = '#000000', size = 14, font = 'bold' }: { children: React.ReactNode; color: string; /** Black, unless the field is no marker colour. */ ink?: string; size?: number; font?: keyof typeof F }) {
   return (
     <View style={{ backgroundColor: color, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start' }}>
-      <Txt size={size} lh={Math.round(size * 1.35)} font={font} color="#000000">{children}</Txt>
+      <Txt size={size} lh={Math.round(size * 1.35)} font={font} color={ink}>{children}</Txt>
     </View>
   );
 }

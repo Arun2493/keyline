@@ -65,7 +65,7 @@ export interface State {
   /** The five Ws and the five whys of each story. */
   ws?: Record<string, KeptWs>;
   /** The sentence that carries the point of a view, by the id of the view. Without `t` the page has none, or may not be read. */
-  points?: Record<string, { at: number; t?: string }>;
+  points?: Record<string, { at: number; t?: string; /** What could follow, in the author's words. */ m?: string; /** The photo that the page offers. */ p?: string; rule?: number }>;
   /** When we first saw an article of a town that carries no date. */
   townSeen?: Record<string, number>;
 }

@@ -88,6 +88,38 @@ export function RegionMap({ region, lit, wrong, width, height, middle, onCountry
   return <Pressable onPress={tap} accessibilityLabel="Map. Tap a country for its news, or use the list below.">{map}</Pressable>;
 }
 
+/** Overseas land that lies far from the rest of its country would make the map of it far too large. */
+const middleOf = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+/**
+ * The part of the world around one or a few countries, as the picture of a story that has none. It fills its field from edge to edge.
+ * Countries that lie in different parts of the world are shown on the map of the whole world.
+ */
+export function PlaceMap({ lit, width, height, ink, dim, far }: { lit: string[]; width: number; height: number; /** The countries that it is about, the others around them, and land further away. */ ink: string; dim: string; far: string }) {
+  const key = lit.join(), shape = width / Math.max(1, height);
+  const { l, box } = useMemo(() => {
+    const regions = [...new Set(lit.map(regionOf))], here = new Set(regions), set = new Set(lit);
+    /** The piece of a map that shows all of it, with enough of the land around it to see where it is. */
+    const look = (m: Grid, least: number) => {
+      const mine = dotsOf(m).filter((d) => d.of.some((iso) => set.has(iso))), mx = middleOf(mine.map((d) => d.x)) ?? m.cols / 2, my = middleOf(mine.map((d) => d.y)) ?? m.rows / 2;
+      const near = mine.filter((d) => lit.length > 1 || Math.hypot(d.x - mx, d.y - my) < m.cols * 0.3), all = near.length ? near : mine, xs = [...all.map((d) => d.x), mx], ys = [...all.map((d) => d.y), my];
+      const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1, rows = Math.max(least, (y1 - y0) * 1.3, ((x1 - x0) * 1.3) / shape);
+      return { m, rows, cols: rows * shape, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+    };
+    // The map of one part of the world is finer, but a wide field soon looks over its edge. Then the map of the whole world comes.
+    const fine = regions.length === 1 && regions[0] ? look(maps.parts[regions[0]], 13) : undefined, { m, x, y, ...whole } = fine && fine.cols <= fine.m.cols && fine.rows <= fine.m.rows ? fine : look(W, 10);
+    const fit = Math.min(1, m.cols / whole.cols, m.rows / whole.rows), cols = whole.cols * fit, rows = whole.rows * fit;
+    const left = Math.min(m.cols - cols, Math.max(0, x - cols / 2)), top = Math.min(m.rows - rows, Math.max(0, y - rows / 2));
+    return { l: layers(m, (d) => d.of.some((iso) => set.has(iso)), (d) => m === W || d.of.some((iso) => here.has(regionOf(iso)))), box: [left, top, cols, rows].map((x) => +x.toFixed(2)).join(' ') };
+  }, [key, shape]);
+  return (
+    <Svg width={width} height={height} viewBox={box} preserveAspectRatio="xMidYMid slice">
+      <Dots d={l.far} color={far} size={0.76} />
+      <Dots d={l.off} color={dim} size={0.76} />
+      <Dots d={l.on} color={ink} size={0.96} />
+    </Svg>
+  );
+}
+
 /** The world in dots. Countries in `lit` stand out. With `only`, the other parts of the world step back. `pins` mark exact places. */
 export function DotMap({ lit, width, color, dim, only, onCountry, pins, around }: { lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[]; /** Shows only the part of the world around this place. */ around?: { lat: number; lng: number } }) {
   const key = lit.join(), parts = only?.join();

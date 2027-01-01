@@ -1,4 +1,4 @@
-import { BEFORE, clashes, numbers, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
+import { BEFORE, clashes, implies, numbers, points, QUOTE, REASON, saidBy, sameThing } from '../../src/lib/explain';
 import { tokens } from '../../src/lib/cluster';
 import { sentences, wordCount } from '../../src/lib/text';
 import type { Said, Story } from '../../src/types';
@@ -31,7 +31,8 @@ export function deeperIn(s: Story, list: Piece[]): Deeper {
   const good = list.filter((p) => p.outlet !== 'Wikipedia' && room(p.s) && !QUOTE.test(p.s) && !TALK.test(p.s) && !PAGE.test(p.s) && !ADDRESS.test(p.s) && !LEANING.test(p.s) && !ofMine(p.s) && !again(p.s) && !clashes(p.s, shown));
   const best = (score: (p: Piece) => number, least: number, most: number) => good.map((p) => ({ p, n: score(p) })).filter((x) => x.n >= least).sort((a, b) => b.n - a.n || a.p.at - b.p.at).slice(0, most).map((x) => x.p);
   return {
-    why: s.known?.why ? [] : best((p) => points(p.s, REASON) + (p.sign === 'why' ? 9 : 0), 3, 12),
+    // What follows from the news, and not one more fact about it.
+    why: s.known?.why ? [] : best((p) => (implies(p.s) > 1 || p.sign === 'why' ? points(p.s, REASON) + (p.sign === 'why' ? 9 : 0) : 0), 3, 12),
     before: (s.known?.context?.length ?? 0) > 1 ? [] : best((p) => points(p.s, BEFORE) + (p.sign === 'before' ? 9 : 0), 3, 10),
     facts: (s.known?.facts?.length ?? 0) > 1 ? [] : best((p) => numbers(p.s) + (p.sign === 'facts' ? 9 : 0), 2, 10),
   };

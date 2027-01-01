@@ -6,8 +6,7 @@ import { countryName } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { shareItem } from '../lib/links';
 import { isPaid } from '../lib/paid';
-import { DRAWINGS, guessScene } from '../lib/scenes';
-import { cleanStart, pointIn, without } from '../lib/takeaway';
+import { claimOf, cleanStart, pointIn, without } from '../lib/takeaway';
 import { shorten } from '../lib/text';
 import { ago } from '../lib/time';
 import { markOf, useStore } from '../store';
@@ -16,12 +15,28 @@ import type { Opinion } from '../types';
 import { Behind, hasBehind } from './Behind';
 import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
-import { Drawing, paler } from './StoryArt';
+import { paler } from './StoryArt';
 import { ReadMark } from './StoryCard';
+import { Framed, useAddress } from './StoryPicture';
+import { ViewArt } from './ViewArt';
 import { ACROSS, along, Icon, Press, Swatch, tick, Txt } from './ui';
 
 const SIDE = 22, HEAD = 66, FOOT = 64;
-export const sceneFor = (x: { scene?: Opinion['scene']; topic: Opinion['topic'] }, title: string, body: string) => (x.scene && DRAWINGS[x.scene] ? x.scene : guessScene(title, body, x.topic));
+
+/** What stands below a view: what could follow from it, what it is about, or what somebody else says. */
+interface Note { key: string; title: string; text: string; /** In the author's own words. */ own?: boolean; by?: { name: string; url: string }; /** A hard word with its meaning. */ word?: boolean }
+const notesOf = (o: Opinion): Note[] => {
+  const about = o.known?.context?.[0], report = o.reads?.find((r) => r.text && !(o.means && r.text.includes(o.means.text))), word = o.words[0], m = o.means;
+  return [
+    ...(m ? [{ key: 'means', title: 'What it could mean', text: m.text, ...(m.by === o.outlet ? { own: true } : { by: { name: m.by, url: m.url } }) }] : []),
+    ...(about ? [{ key: 'about', title: 'What it is about', text: about.text, by: { name: about.by, url: about.url } }] : []),
+    ...(report ? [{ key: report.url, title: `${report.outlet} reports:`, text: report.text!, by: { name: report.outlet, url: report.url } }] : []),
+    ...(o.points[0] ? [{ key: 'point', title: 'Good to know', text: o.points[0] }] : []),
+    ...(word ? [{ key: 'word', title: word.term, text: word.meaning, word: true }] : []),
+  ];
+};
+/** A sentence that wants something is an argument. One that only tells something is not. */
+const argues = (t: string) => claimOf(t) > 0.5;
 
 /** Someone's view. The serif typeface and a drawing in one colour show that it is no news. Editorials stand on light blue paper with black letters. */
 export const OpinionCard = memo(function OpinionCard({ item, active, height, onNext }: { item: Opinion; active: boolean; height: number; onNext?: () => void }) {
@@ -31,7 +46,8 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
   const saved = useStore((s) => s.saved.some((x) => x.id === item.id));
   const { markRead, toggleSaved } = useStore.getState();
   const [art, setArt] = useState(0), [panel, setPanel] = useState(0);
-  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null), more = hasBehind(item);
+  const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pictures = useStore((s) => s.settings.pictures), [uri, failed] = useAddress(pictures ? [item.picture?.url, item.picture?.back] : []);
   useEffect(() => {
     if (!active) return;
     const t = setTimeout(() => markRead(item.id), 3000);
@@ -39,27 +55,34 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
   }, [active, item.id]);
   const mag = item.kind === 'Magazine';
   const bg = mag ? MARKER[item.topic] : c.view, fg = mag ? '#000000' : c.ink, soft = mag ? '#2B2B2B' : c.softView, field = mag ? bg : c.field;
-  const word = item.words[0], point = item.points[0];
-  // What stands under the view: the answer of someone else, or else a fact or a word that helps.
-  // Most readers cannot open the article of a magazine, so its background comes before that.
-  const about = item.known?.context?.[0], report = item.reads?.find((r) => r.text);
-  const foot = item.other?.text ?? about?.text ?? report?.text ?? point ?? word?.meaning;
   // The one thing to remember stands right under the headline. A sentence of the piece itself stands in quotation marks.
   const main = item.takeaway ?? cleanStart(pointIn(item.summary, item.headline)), say = item.quoted ? `“${tr(main)}”` : main;
-  const whole = without(item.summary, main), brief = shorten(whole, 26);
+  const whole = without(item.summary, main), brief = shorten(whole, 26), notes = notesOf(item), other = item.other;
   const text = (x: number, body: string) => lines(item.headline, x * 1.72 * k, width, 'serifMedium', true) * x * 1.88 * k + (main ? lines(say, x * 1.04 * k, width - 34, 'semi') * x * 1.42 * k + x * 1.36 * k + 36 : 0) + (body ? lines(body, x * k, width, 'serif') * x * 1.42 * k + 10 : 0) + 30;
-  const under = (x: number) => (foot ? lines(foot, x * k, width - 32, 'semi') * x * 1.36 * k + x * 1.4 * k + 38 + (item.other ? x * 1.5 * k + 10 : 0) : 0);
-  const sizes = [20.5, 19.5, 18.5, 17.5, 16.5, 15.5, 14.5, 13.5, 12.5, 11.8], room = height - HEAD - FOOT;
-  // The drawing gives way first. On very short screens the note below goes too, so the view itself always fits.
+  const noteTall = (n: Note, x: number) => lines(n.own ? `“${n.text}”` : n.text, x * k, width - 32, 'medium') * x * 1.36 * k + x * 1.4 * k + 30 + (n.by ? 22 * k : 0);
+  const otherTall = (x: number) => (other ? lines(other.text, x * k, width - 32, 'semi') * x * 1.36 * k + x * 2.9 * k + 58 : 0);
+  // The answer of the other side comes before everything else, so that nobody hears only one of them.
+  const under = (x: number, n: number) => (n && other ? otherTall(x) : 0) + notes.slice(0, Math.max(0, other ? n - 1 : n)).reduce((h, y) => h + noteTall(y, x) + 9, 0);
+  const sizes = [22, 21, 20, 19, 18, 17, 16.5, 16, 15.5, 15, 14.5, 13.5, 12.5, 11.8], room = height - HEAD - FOOT - 8;
   const small = (x: number) => Math.max(13, Math.min(16.5, x * 0.9));
-  const plans: [number, boolean, string, number][] = [[Math.max(118, height * 0.22), true, whole, 16.5], [Math.max(84, height * 0.13), true, whole, 16], [Math.max(84, height * 0.13), true, brief, 15.5], [Math.max(84, height * 0.13), false, whole, 15.5], [0, true, brief, 15], [0, false, whole, 15], [0, false, brief, 13], [0, false, '', 11.8]];
-  let size = 11.8, note = false, body = '';
-  for (const [picture, withNote, words, least] of plans) {
-    const rest = (s: number) => picture + (withNote ? under(small(s)) : item.other ? 38 : 0);
-    const x = fit(sizes, (s) => text(s, words) + rest(s), room);
-    if (text(x, words) + rest(x) <= room && x >= least) { size = x; note = withNote; body = words; break; }
+  // A photo shows something, so it gets room. A drawing is only a sign of the subject and stays small. The words come before both.
+  const shape = uri ? { best: Math.min(full * 0.52, height * 0.34), good: Math.max(120, full * 0.36), most: full * 0.64 } : { best: Math.min(132, height * 0.2), good: 92, most: 150 };
+  const most = Math.min(2, notes.length + (other ? 1 : 0)), one = Math.min(1, most);
+  const plans: { art: number; notes: number; body: string; least: number }[] = [
+    { art: shape.best, notes: most, body: whole, least: 17 }, { art: shape.best, notes: one, body: whole, least: 17 }, { art: shape.good, notes: one, body: whole, least: 16 }, { art: shape.good, notes: one, body: brief, least: 15.5 },
+    { art: shape.good, notes: 0, body: whole, least: 15.5 }, { art: 0, notes: one, body: brief, least: 15 }, { art: 0, notes: 0, body: whole, least: 15 }, { art: 0, notes: 0, body: brief, least: 13 }, { art: 0, notes: 0, body: '', least: 11.8 },
+  ];
+  // The drawing gives way first. On very short screens the notes below go too, so the view itself always fits.
+  let size = 11.8, shown = 0, body = '', top = 0;
+  for (const p of plans) {
+    const rest = (s: number) => p.art + under(small(s), p.notes) + (other && !p.notes ? 38 : 0), x = fit(sizes, (s) => text(s, p.body) + rest(s), room);
+    if (text(x, p.body) + rest(x) > room || x < p.least) continue;
+    // What is left goes to the picture, as far as that helps it.
+    size = x; shown = p.notes; body = p.body; top = p.art ? Math.min(Math.max(p.art, shape.most), p.art + room - text(x, p.body) - rest(x)) : 0;
+    break;
   }
-  const b = size, n = small(b), answer = !!item.other && note;
+  const b = size, n = small(b), answer = !!other && shown > 0, below = notes.slice(0, Math.max(0, other ? shown - 1 : shown));
+  const told = new Set(below.map((x) => x.key)), more = hasBehind(item, told);
   const go = (i: number) => {
     pager.current?.scrollTo({ x: i * full, animated: true });
     if (Platform.OS === 'web') setPanel(i);
@@ -74,19 +97,22 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         </View>
         <ReadMark id={item.id} mark={mark} on={fg} />
       </View>
-      <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', backgroundColor: art > 60 ? field : undefined }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {art > 60 ? <Drawing art={sceneFor(item, item.headline, item.summary)} marker={field} width={full} height={art} chalk={!mag} /> : null}
-      </View>
+      {top > 60 ? (
+        <View style={{ flexGrow: 0, flexShrink: 1, flexBasis: top, minHeight: 0, marginHorizontal: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: field }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))}>
+          {art > 9 && uri && item.picture ? <Framed picture={item.picture} uri={uri} onError={failed} width={full - 12} height={art} side={SIDE - 6} label={`Picture: ${item.headline}`} /> : art > 9 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ViewArt item={item} field={field} width={full - 12} height={art} chalk={!mag} /></View> : null}
+        </View>
+      ) : null}
       <View style={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 14, gap: 10 }}>
         <Txt size={b * 1.72} lh={b * 1.88} font="serifMedium" tight color={fg} accessibilityRole="header">{item.headline}</Txt>
         {main ? (
           <View style={{ backgroundColor: mag ? '#FFFFFF' : MARKER.world, borderRadius: 14, marginHorizontal: 6 - SIDE, paddingHorizontal: SIDE - 5, paddingTop: 10, paddingBottom: 13, marginVertical: 2 }}>
-            <Txt size={b * 0.86} lh={b * 1.36} font="extra" color="#000000">{item.kind === 'Magazine' ? 'The big idea' : 'The argument'}</Txt>
+            <Txt size={b * 0.86} lh={b * 1.36} font="extra" color="#000000">{!argues(main) ? 'In one line' : mag ? 'The big idea' : 'The argument'}</Txt>
             <Txt size={b * 1.04} lh={b * 1.42} font="semi" color="#000000" asIs={item.quoted}>{say}</Txt>
           </View>
         ) : null}
         {body ? <Txt size={b} lh={b * 1.42} font="serif" color={fg}>{body}</Txt> : null}
       </View>
+      <View style={{ flex: 1 }} />
       {answer ? (
         <Rise on={active} after={420} style={{ marginHorizontal: SIDE - 6, marginTop: 6 }}>
           <Svg width={28} height={14} viewBox="0 0 28 14" style={{ marginLeft: 22, marginBottom: -1 }}><Path d="M2 14L8 0L26 14Z" fill={mag ? '#FFFFFF' : MARKER.world} /></Svg>
@@ -99,33 +125,37 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
             </Press>
           </View>
         </Rise>
-      ) : foot && note ? (
-        <View style={{ marginHorizontal: SIDE - 6, backgroundColor: mag ? paler(bg) : c.onView, borderRadius: 14, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 14, gap: 4 }}>
-          {about || report || point ? <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>{about ? 'What it is about' : report ? `${report.outlet} reports:` : 'Good to know'}</Txt> : <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{word.term}</Swatch>}
-          <Txt size={n} lh={n * 1.36} font="medium" color={fg}>{foot}</Txt>
-        </View>
       ) : item.other ? (
         <Press href={item.other.url} label={`The other side: read ${item.other.outlet}`} style={{ height: 38, marginHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Txt size={14.5} lh={20} font="bold" color={fg} numberOfLines={1} style={{ textDecorationLine: 'underline', flexShrink: 1 }}>The other side: {item.other.outlet}</Txt>
           <Icon name="external-link" size={14} color={fg} />
         </Press>
       ) : null}
+      {below.map((x) => (
+        <View key={x.key} style={{ marginHorizontal: SIDE - 6, marginTop: 9, backgroundColor: mag ? paler(bg) : c.onView, borderRadius: 14, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, gap: 3 }}>
+          {x.word ? <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{x.title}</Swatch> : <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>{x.title}</Txt>}
+          <Txt size={n} lh={n * 1.36} font="medium" color={fg} asIs={x.own}>{x.own ? `“${tr(x.text)}”` : x.text}</Txt>
+          {x.by ? <Press href={x.by.url} hit={8} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Icon name="external-link" size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
+        </View>
+      ))}
     </View>
   );
-  const paid = isPaid(item.outlet);
+  const paid = isPaid(item.outlet), btn = { width: full < 350 ? 36 : 42, height: 46, alignItems: 'center', justifyContent: 'center' } as const, go1 = panel ? 'Next' : 'Context';
+  // The word on the button is as large as the row allows, also on the narrowest phones and in languages with long words.
+  const go1Size = fit([15, 14, 13, 12, 11], (x) => textWidth(go1, x * k, 'bold'), full - 2 * SIDE - 3 * btn.width - 39 - 54);
   return (
     <View style={{ height, backgroundColor: bg }}>
       {more ? (
         <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} style={[{ flex: 1 }, SIDEWAYS]}
           onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / full); if (i !== panel && (i === 0 || i === 1)) { setPanel(i); if (i) markRead(item.id); } }}>
           {view}
-          <View style={[{ width: full, height: height - FOOT }, along()]}><Behind item={item} width={full} height={height - FOOT} bg={mag ? paler(bg) : c.view} chip={mag ? bg : MARKER.world} /></View>
+          <View style={[{ width: full, height: height - FOOT }, along()]}><Behind item={item} shown={told} width={full} height={height - FOOT} bg={mag ? paler(bg) : c.view} chip={mag ? bg : MARKER.world} /></View>
         </ScrollView>
       ) : view}
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: SIDE }}>
         {more ? (
-          <Press label={panel ? 'Next' : 'Context'} onPress={() => { tick(); if (!panel) go(1); else if (onNext) onNext(); else go(0); }} style={{ backgroundColor: fg, borderRadius: 8, height: 42, paddingLeft: 16, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-            <Txt size={15} lh={20} font="bold" color={bg} numberOfLines={1}>{panel ? 'Next' : 'Context'}</Txt>
+          <Press label={go1} onPress={() => { tick(); if (!panel) go(1); else if (onNext) onNext(); else go(0); }} style={{ backgroundColor: fg, borderRadius: 8, height: 42, paddingLeft: 16, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
+            <Txt size={go1Size} lh={20} font="bold" color={bg} numberOfLines={1} style={{ flexShrink: 1 }}>{go1}</Txt>
             <Icon name={panel ? 'chevron-down' : 'chevron-right'} size={19} color={bg} weight={2.4} />
           </Press>
         ) : (
@@ -145,4 +175,3 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
 });
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
 const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
-const btn = { width: 42, height: 46, alignItems: 'center', justifyContent: 'center' } as const;

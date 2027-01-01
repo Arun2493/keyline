@@ -5,6 +5,7 @@ import { Bell, hasNews } from '../components/Bell';
 import { Choose } from '../components/Choose';
 import { Deck, DeckHandle } from '../components/Deck';
 import { LanguageButton, useTongues } from '../components/Language';
+import { Mark, Word, wordWide } from '../components/Mark';
 import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
 import { DailyCard } from '../components/DailyPage';
@@ -19,7 +20,7 @@ import { Safe } from '../components/Safe';
 import { StoryCard } from '../components/StoryCard';
 import { Button, Icon, Line1, Press, tick, Txt } from '../components/ui';
 import { StoryTag } from '../components/StoryTag';
-import { PREVIEW } from '../config';
+import { APP_NAME, PREVIEW } from '../config';
 import { allOf } from '../lib/all';
 import { refresh } from '../lib/edition';
 import { finished } from '../lib/game';
@@ -54,8 +55,8 @@ export function Today({ visible }: { visible: boolean }) {
   const inset = useSafeAreaInsets();
   const s = useStore();
   const { edition, load, read, fresh, jump } = s;
-  // The first page is the newspaper of the day, so it has the date for a title. The tab under it says "Top".
-  const key = keyOf(s), first = !s.visit && !s.picks.length && !s.unread, name = first && !PREVIEW ? `${weekday(now()).slice(0, 3)}, ${dayMonth(now())}` : lookName(s);
+  // The first page is the newspaper of the day, so it has the name of the paper for a title, and the date below it. The tab under it says "Top".
+  const key = keyOf(s), first = !s.visit && !s.picks.length && !s.unread, name = lookName(s);
   const player = usePlayer();
   const deck = useRef<DeckHandle>(null);
   const [at, setAt] = useState(0);
@@ -120,24 +121,29 @@ export function Today({ visible }: { visible: boolean }) {
 
   // On a small phone, or with large letters, the name gets smaller before it is cut off.
   const nameSize = room ? fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => textWidth(name, x * k, 'extra', true) + 27, room) : 21;
+  // The name of the app, with its logo where both fit, and below it the day and how much is read, in the longest words that fit.
+  const logo = first && room > 128, word = room ? Math.min(21.5, (room - 24 - (logo ? 32 : 0)) / wordWide(1)) : 20;
+  const today = dayMonth(now()), days = [`${weekday(now()).slice(0, 3)}, ${today}`, today, ...(tongue() === 'en' ? [today.replace(/^(\S+ \S{3}).*$/, '$1')] : [])], tiny = `${done}/${list.length}`;
+  const calm = first && !PREVIEW && !pulling && load !== 'offline' && !!edition, both = (d: string, n: string) => textWidth(d, 13.5 * k, 'regular') + 9 + textWidth(n, 13.5 * k, 'bold') <= room;
+  const [day, short] = (calm && count ? [...days.map((d) => [d, count]), ...days.map((d) => [d, tiny])].find(([d, n]) => both(d, n)) : undefined) ?? [calm && !count ? days[days.length - 1] : undefined, count];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
       <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: narrow ? 6 : 11, gap: narrow ? 0 : 4 }}>
         <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
           <Press label={`Showing ${s.visit ? lookName(s) : choiceList(s.picks)}. Change`} onPress={() => { tick(); setSheet('choose'); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%' }}>
-            <Txt size={nameSize} lh={26} font="extra" tight numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>
+            {first ? <View accessible accessibilityLabel={APP_NAME} style={{ height: 26, flexDirection: 'row', alignItems: 'center', gap: 7 }}>{logo ? <Mark size={25} radius={6} /> : null}<Word size={word} ink={c.ink} /></View>
+              : <Txt size={nameSize} lh={26} font="extra" tight numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>}
             <Icon name="chevron-down" size={20} weight={2.6} />
           </Press>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+            {day ? <Txt size={13.5} lh={18} color={c.soft} numberOfLines={1}>{day}</Txt> : null}
             {list.length ? (
               <Press label={`${done} of ${list.length} read. See the list`} hit={8} onPress={() => { tick(); setSheet('list'); }}>
-                <Txt size={13.5} lh={18} font="bold" color={c.pen}>{count}</Txt>
+                <Txt size={13.5} lh={18} font="bold" color={c.pen}>{short}</Txt>
               </Press>
             ) : null}
-            <Txt size={13.5} lh={18} color={c.soft} numberOfLines={1} style={{ flex: 1 }}>
-              {state}
-            </Txt>
+            {day ? null : <Txt size={13.5} lh={18} color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{state}</Txt>}
           </View>
         </View>
         <Outside narrow={wide < 380} />
@@ -312,6 +318,7 @@ function Empty({ onChoose }: { onChoose: () => void }) {
   }
   return (
     <View style={{ flex: 1, padding: 28, justifyContent: 'center', gap: 14 }}>
+      {waiting ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 10 }}><Mark size={42} /><Word size={38} ink={c.ink} /></View> : null}
       <Txt size={32} lh={36} font="extra" tight>{title}</Txt>
       <Txt size={18} lh={26} color={c.soft}>{text}</Txt>
       {progress.total && load === 'loading' ? <View style={{ height: 12, backgroundColor: c.surface }}><View style={{ height: 12, width: `${(progress.done / progress.total) * 100}%`, backgroundColor: MARKER.world }} /></View> : null}

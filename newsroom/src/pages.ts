@@ -1,4 +1,4 @@
-import { without } from '../../src/lib/takeaway';
+import { claimOf, without } from '../../src/lib/takeaway';
 import { countryName } from '../../src/lib/geo';
 import { webLink } from '../../src/lib/address';
 import type { Edition, Opinion, Story } from '../../src/types';
@@ -168,10 +168,10 @@ export function viewPage(o: Opinion, ours: boolean): string {
 ${top}
 <p class="tag"><i style="background:${MARK[o.topic] ?? MARK.world}">${esc(o.kind)}</i>${esc([o.outlet, o.author].filter(Boolean).join(', '))}</p>
 <h1 class="story">${esc(o.headline)}</h1>
-${o.takeaway ? `<h2>${o.kind === 'Magazine' ? 'The big idea' : 'The argument'}</h2>\n<p class="big"><mark>${esc(o.quoted ? `“${o.takeaway}”` : o.takeaway)}</mark></p>\n` : ''}${!o.takeaway || without(o.summary, o.takeaway) ? `<p class="big">${esc(o.takeaway ? without(o.summary, o.takeaway) : o.summary)}</p>` : ''}
+${o.takeaway ? `<h2>${claimOf(o.takeaway) <= 0.5 ? 'In one line' : o.kind === 'Magazine' ? 'The big idea' : 'The argument'}</h2>\n<p class="big"><mark>${esc(o.quoted ? `“${o.takeaway}”` : o.takeaway)}</mark></p>\n` : ''}${!o.takeaway || without(o.summary, o.takeaway) ? `<p class="big">${esc(o.takeaway ? without(o.summary, o.takeaway) : o.summary)}</p>` : ''}
 <p><a class="open" href="${esc(webLink(o.url) ?? '../app/')}" rel="noopener">Read it at ${esc(o.outlet)}</a></p>
 <p><a href="../app/">More editorials and magazines in ${esc(settings.app)}</a></p>
-<p class="small">${esc(day(o.publishedAt))}</p>`, { up: '../', head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut(o.summary), undefined, ours) });
+<p class="small">${esc(day(o.publishedAt))}</p>`, { up: '../', head: preview(`s/${o.id}.html`, `${o.outlet}: ${o.headline}`, cut(o.summary), webLink(o.picture?.url), ours) });
 }
 
 /** Shared stories stay for about a week. After that the link leads here. */

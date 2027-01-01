@@ -1,3 +1,4 @@
+import { webLink } from '../../src/lib/address';
 import { wordCount } from '../../src/lib/text';
 import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
@@ -101,13 +102,27 @@ export function paragraphs(html: string): string[] {
   return out;
 }
 
-// ---- Reading many of them, politely ----
+/** The photo that a page offers to everybody who links to it. */
+export function sharePicture(html: string): string | undefined {
+  for (let i = html.search(/<meta\b/i), n = 0; i >= 0 && n < 300; n++) {
+    const end = html.indexOf('>', i), tag = html.slice(i, Math.min(end < 0 ? i + 2000 : end, i + 2000));
+    if (/\b(?:property|name)\s*=\s*["']?og:image(?::(?:secure_)?url)?["'\s>/]/i.test(`${tag} `)) { const m = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag), to = webLink(plain(m?.[1] ?? m?.[2] ?? '').replace(/^\/\//, 'https://').replace(/^http:/, 'https:')); if (to) return to; }
+    const next = html.slice(i + 5).search(/<meta\b/i);
+    if (next < 0) break;
+    i += 5 + next;
+  }
+  return undefined;
+}
 
-async function readPage(url: string): Promise<string[] | undefined> {
+// ---- Reading many of them, politely ----
+/** The paragraphs of a page, and the photo that it offers for links to it. */
+export type Text = string[] & { picture?: string };
+
+async function readPage(url: string): Promise<Text | undefined> {
   const res = await getPublic(url, { headers: { 'User-Agent': AGENT, Accept: 'text/html', 'Accept-Language': 'en' }, signal: AbortSignal.timeout(12000) });
   if (!res.ok || !/html/i.test(res.headers.get('content-type') ?? 'text/html')) { await res.body?.cancel().catch(() => {}); if (res.status >= 500 || res.status === 429) throw new Error(`HTTP ${res.status}`); return undefined; }
   const html = (await bodyOf(res, 4e6)).toString('utf8');
-  return saysNo(html, res.headers) ? undefined : paragraphs(html);
+  return saysNo(html, res.headers) ? undefined : Object.assign(paragraphs(html), { picture: sharePicture(html) });
 }
 async function askRules(host: string): Promise<Rule[] | null> {
   try {
@@ -116,14 +131,14 @@ async function askRules(host: string): Promise<Rule[] | null> {
     return res.ok ? rulesFor((await bodyOf(res, 1e6)).toString('utf8'), NAME) : null;
   } catch { return null; }
 }
-export interface Pages { read: Map<string, string[]>; no: Set<string>; late: Set<string> }
+export interface Pages { read: Map<string, string[]>; no: Set<string>; late: Set<string>; pictures?: Map<string, string> }
 const rules = new Map<string, Promise<Rule[] | null>>();
 /**
  * Reads the articles behind these addresses, never more than two at a time from one site. `no` are those that may not be read or show
  * little, `late` those that did not answer in time. A site is asked for its rules once in a run.
  */
-export async function readArticles(urls: string[], seconds: number, get = readPage, robots: (host: string) => Promise<Rule[] | null> = askRules): Promise<Pages> {
-  const out: Pages = { read: new Map(), no: new Set(), late: new Set() }, stopAt = Date.now() + seconds * 1000, busy = new Map<string, number>(), queue = [...new Set(urls)].filter((u) => /^https:/.test(u));
+export async function readArticles(urls: string[], seconds: number, get: (url: string) => Promise<Text | undefined> = readPage, robots: (host: string) => Promise<Rule[] | null> = askRules): Promise<Pages> {
+  const out: Pages & { pictures: Map<string, string> } = { read: new Map(), no: new Set(), late: new Set(), pictures: new Map() }, stopAt = Date.now() + seconds * 1000, busy = new Map<string, number>(), queue = [...new Set(urls)].filter((u) => /^https:/.test(u));
   const one = async (url: string) => {
     const host = new URL(url).host;
     if (!rules.has(host)) rules.set(host, robots(host));
@@ -131,6 +146,7 @@ export async function readArticles(urls: string[], seconds: number, get = readPa
     if (!r || !mayRead(r, url)) { out.no.add(url); return; }
     try {
       const list = await get(url);
+      if (list?.picture) out.pictures.set(url, list.picture);
       if (list && list.length > 3 && list.join(' ').length > 900) out.read.set(url, list); else out.no.add(url);
     } catch { out.late.add(url); }
   };

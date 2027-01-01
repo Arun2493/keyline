@@ -21,7 +21,8 @@ writeFileSync(join(to, 'start.js'), start);
 cpSync('src/data/places.json', join(to, 'places.json'));
 for (const n of ['icon-192.png', 'icon-512.png', 'icon.png']) cpSync(join('store/web', n), join(to, n));
 const preview = readFileSync('tools/make-preview.mjs', 'utf8');
-const mark = /<svg viewBox="0 0 1024 1024" width="116"[\s\S]*?<\/svg>/.exec(preview)[0];
+// The logo and the name below it
+const mark = /<svg viewBox="0 0 1024 1024" width="116"[\s\S]*?<\/svg>(?:<svg [\s\S]*?<\/svg>)?/.exec(preview)[0];
 const css = /<style>([\s\S]*?)<\/style>/.exec(preview)[1];
 writeFileSync(join(to, 'manifest.webmanifest'), JSON.stringify({ name: 'Keyline', short_name: 'Keyline', description: 'World news in plain words, with the key line highlighted.', start_url: './', scope: './', display: 'standalone', background_color: '#1B3BD6', theme_color: '#1B3BD6', icons: [192, 512].map((n) => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any maskable' })) }));
 writeFileSync(join(to, 'index.html'), `<!doctype html>

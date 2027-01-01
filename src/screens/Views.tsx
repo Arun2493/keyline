@@ -7,13 +7,14 @@ import { Deck, DeckHandle } from '../components/Deck';
 import { DotMap, QUIET } from '../components/DotMap';
 import { Me } from '../components/Me';
 import { Safe } from '../components/Safe';
-import { OpinionCard, sceneFor } from '../components/OpinionCard';
+import { OpinionCard } from '../components/OpinionCard';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
 import { Button, Icon, IconName, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
 import { fit, textWidth } from '../lib/fit';
 import { countryName } from '../lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
+import { DRAWINGS, matchScene } from '../lib/scenes';
 import { ago } from '../lib/time';
 import { piecesOf, useStore, viewName, ViewPart, viewsFor } from '../store';
 import { MARKER, useTheme } from '../theme';
@@ -167,7 +168,7 @@ function Checked({ fact: f, width, n, seen }: { fact: FactCheck; width: number; 
   return (
     <View onLayout={(e) => setTop(e.nativeEvent.layout.y)} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.surface }}>
       <View>
-        <Drawing art={sceneFor(f, f.claim, f.truth)} marker={color} width={width} height={height} n={n} />
+        <Drawing art={(f.scene && DRAWINGS[f.scene] ? f.scene : matchScene(f.claim, f.truth)) ?? 'phone'} marker={color} width={width} height={height} n={n} />
         <Stamp on={top + height + 90 < seen} turn={n % 2 ? 3 : -3}>
           <Icon name={icon} size={25} weight={4} color="#000000" />
           <Txt size={27} lh={34} font="extra" tight color="#000000">{f.verdict}</Txt>

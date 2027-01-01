@@ -6,13 +6,13 @@ export const SPORT: Record<string, string> = { football: 'Football', cricket: 'C
 const ORDER = Object.keys(SPORT);
 /** Where a match can be followed while it is played. */
 export const LIVE: { name: string; note: string; url: string }[] = [
-  { name: 'BBC Sport', note: 'Football, cricket, tennis, rugby and more', url: 'https://www.bbc.com/sport/scores-fixtures' },
+  { name: 'Sky Sports', note: 'Today’s football, minute by minute', url: 'https://www.skysports.com/football-scores-fixtures' },
   { name: 'ESPN', note: 'NFL, NBA, NHL, baseball and football', url: 'https://www.espn.com/' },
   { name: 'ESPNcricinfo', note: 'Cricket, ball by ball', url: 'https://www.espncricinfo.com/live-cricket-score' },
   { name: 'ATP Tour', note: 'Men’s tennis, point by point', url: 'https://www.atptour.com/en/scores/current' },
   { name: 'WTA', note: 'Women’s tennis, point by point', url: 'https://www.wtatennis.com/scores' },
-  { name: 'Formula 1', note: 'Every lap, and the calendar', url: 'https://www.formula1.com/' },
-  { name: 'MotoGP', note: 'Every lap, and the calendar', url: 'https://www.motogp.com/' },
+  { name: 'Formula 1', note: 'Results, standings and the calendar', url: 'https://www.formula1.com/' },
+  { name: 'MotoGP', note: 'Results, standings and the calendar', url: 'https://www.motogp.com/' },
   { name: 'PGA Tour', note: 'The leaderboard of the week', url: 'https://www.pgatour.com/leaderboard' },
   { name: 'Flashscore', note: 'Nearly every sport in the world', url: 'https://www.flashscore.com/' },
 ];

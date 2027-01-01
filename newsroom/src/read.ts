@@ -74,6 +74,8 @@ const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').jo
 
 export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[]; /** English news of the last three weeks that is too old for the edition. It stands in for a country without any news. */ older: Article[]; /** Reports of matches and of the markets, for the results. Most of them do not stand among the news. */ results: Article[]; markets: Article[] }
 const THREE_WEEKS = 21 * 24;
+/** What the BBC plays in Britain alone: its programmes, and the videos of its sports pages. Everybody else only sees an error there. */
+export const HOME_ONLY = /\bbbc\.(?:co\.uk|com)\/(?:iplayer|sounds|sport\/(?:[^?#]*\/)?(?:videos?|av))\//i;
 
 /** Reads every feed: many at once, but never more than two at a time from the same site. */
 export async function readAll(sources: SourceRow[], state: State, at: number, log: (s: string) => void): Promise<Reading> {
@@ -103,6 +105,8 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i) => {
+        // Of a match it still tells the result, and the link then goes to somebody else.
+        if (s.kind !== 'score' && HOME_ONLY.test(it.link)) return;
         const id = hash(it.link);
         let published = it.published;
         if (!published) {
