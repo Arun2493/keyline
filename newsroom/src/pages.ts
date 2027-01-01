@@ -118,7 +118,7 @@ export function privacyPage(): string {
 <h2>Reminders</h2>
 <p>Reminders are made on your phone. We do not send them, and we cannot see whether you open them.</p>
 <h2>AI</h2>
-<p>AI helps to write the stories, and computer voices read them aloud. Both get news reports only. Nothing about you is sent to them.</p>
+<p>Computers choose the stories, translate them and read them aloud, and AI may help to write them. They get news reports only. Nothing about you is sent to them.</p>
 <h2>Children</h2>
 <p>The app is made for a general audience. It does not knowingly collect data from anyone, and that includes children.</p>
 <h2>Changes and questions</h2>
