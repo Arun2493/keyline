@@ -34,7 +34,7 @@ Rules
 3. Keep the words that limit what is said, such as "nearly", "planned", "could", "not yet", "accused of", "alleged" or "imminent".
 4. Keep who did it, whom it happened to, and who says so, for example "Cuba says" or "according to the police". A company and its owner are not the same.
 5. Use other words and another order than the text. Never take more than five words in a row from it, except names.
-6. Every sentence tells something new. Put a day or a place into the sentence that it belongs to, and never write "This happened on Friday".
+6. Every sentence tells something new. A day stays with the thing that the text puts on it: when people searched on Friday after an avalanche, the avalanche was not on Friday. Never write "This happened on Friday".
 7. Do not write "the text", "the report" or "the article".`;
 const SCHEMA = { type: 'object', properties: { headline: { type: 'string', maxLength: 110 }, summary: { type: 'string', maxLength: 520 } }, required: ['headline', 'summary'], additionalProperties: false };
 /** One invented example shows more than ten rules. */
@@ -44,7 +44,9 @@ const EXAMPLE = [
 ];
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const ask = (j: Job) => `${j.headline}\n${uncut(j.summary)}`;
+/** "NBC News’ Andres Gutierrez has the latest details" stands below a film and tells nothing. */
+const PROMO = /\b(?:News|correspondent|reporter|CNN|BBC|NBC|CBS|ABC|MSNBC|PBS|NPR|Sky|France 24|DW|Al Jazeera|Euronews)\b.{0,60}\b(?:has|have|with|reports?|brings?|explains?|takes? a (?:closer )?look|looks at|joins?)\b/;
+export const ask = (j: Job) => `${j.headline}\n${told(j.summary)}`;
 
 export interface Speed { read: number; readSpeed: number; wrote: number; writeSpeed: number }
 interface Turn { role: string; content: string }
@@ -58,6 +60,8 @@ async function talk(server: string, messages: Turn[], more: object): Promise<Ans
 export const mend = (text: string, from: string) => text.replace(/\b(\p{Lu}[\p{L}-]{2,})['’]s\b/gu, (all, x: string) => (new RegExp(`\\b${x}s\\b`).test(from) && !new RegExp(`\\b${x}\\b`).test(from) ? `${x}s` : all));
 /** A text that its site cut off: "its ruling on a legal challenge to…". The writer would guess how it goes on, so the sentence without an end goes. */
 export const uncut = (t: string) => (/(?:…|\.\.\.)["”’)]*$/.test(t) ? sentences(t).slice(0, -1).join(' ') : t);
+/** What the writer gets to read. */
+export const told = (t: string) => { const l = sentences(uncut(t)), left = l.filter((s, i) => !(i && wordCount(s) < 17 && PROMO.test(s))); return left.join(' '); };
 /** One question to the model on this computer. */
 export async function write(server: string, j: Job, more: Turn[] = []): Promise<Written & { speed?: Speed }> {
   const a = await talk(server, [{ role: 'system', content: SYSTEM }, ...EXAMPLE, { role: 'user', content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: 'json_schema', json_schema: { name: 'story', strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
@@ -93,9 +97,9 @@ export function strangeNames(text: string, given: string): string[] {
 }
 
 const plain = (w: string) => w.toLowerCase().normalize('NFKC').replace(/['’]/g, '');
-/** The first run of words that comes straight from the paper. Names and numbers have to stay as they are, so they do not count. */
+/** The first run of words that comes straight from the paper. Names, numbers and what somebody said have to stay as they are, so they do not count. */
 export function taken(text: string, from: string, most: number): string | undefined {
-  const seen: string[] = plain(from).match(/[\p{L}\p{N}]+/gu) ?? [], mine = [...text.replace(/['’]/g, '').matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ w: m[0].toLowerCase(), counts: !/^[\p{Lu}\d]/u.test(m[0]) }));
+  const seen: string[] = plain(from).match(/[\p{L}\p{N}]+/gu) ?? [], words = text.replace(/(?<=\p{L})['’](?=\p{L})/gu, ''), quoted = [...words.matchAll(/[“"][^”"]*[”"]/g)].map((m) => [m.index, m.index + m[0].length]), mine = [...words.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => ({ w: m[0].toLowerCase(), counts: !/^[\p{Lu}\d]/u.test(m[0]) && !quoted.some(([a, b]) => m.index > a && m.index < b) }));
   for (let i = 0; i < mine.length; i++) for (let k = seen.indexOf(mine[i].w); k >= 0; k = seen.indexOf(mine[i].w, k + 1)) {
     let n = 0, c = 0;
     while (i + n < mine.length && mine[i + n].w === seen[k + n]) c += Number(mine[i + n++].counts);
@@ -122,6 +126,7 @@ const CAREFUL: [RegExp, RegExp][] = [
   [/\b(?:alleg\w*|accus\w*|suspect(?:s|ed|edly)?|charged with)\b/i, /\b(?:alleg\w*|accus\w*|suspect\w*|possibl[ey]|charge[sd]?|claim\w*|believ\w*|blam\w*|says?|said|according to)\b/i],
   [/\b(?:feared|presumed|believed|thought) (?:to|dead|missing|killed|trapped|drowned|lost)\b/i, /\b(?:fear\w*|presum\w*|believ\w*|thought|think\w*|probably|likely|may|might|could)\b/i],
   [/\bimminent(?:ly)?\b/i, /\b(?:imminent(?:ly)?|immediate(?:ly)?|soon|right now|at the moment|for now|at this time|yet)\b/i],
+  [/\bblamed on\b/i, /\b(?:blam\w*|accus\w*|alleg\w*|suspect\w*|believ\w*)\b/i],
   [/\bunconfirmed\b/i, /\b(?:unconfirmed|not (?:yet )?(?:been )?confirmed|may|might|could)\b/i],
   [/\bon or (?:after|before)\b/i, /\bon or (?:after|before)\b|\b(?:since|from) (?:\d|\p{Lu})|\bor (?:later|earlier)\b/iu],
 ];
@@ -129,10 +134,31 @@ const OFFICE = 'CEO|chief executive|boss|chief|president|head|leader|owner|found
 /** "Gucci CEO" where the paper speaks of the chief of the company that owns Gucci. */
 function strangeOffices(text: string, from: string): string[] {
   return [...text.matchAll(new RegExp(`\\b(\\p{Lu}[\\p{L}-]{2,})(?:['’]s?)? (?:new |former |acting |deputy )?(${OFFICE})\\b`, 'gu'))].filter(([, name, office]) => {
-    if (placesIn(name).length) return false;
+    if (placesIn(name).length || USUAL.has(fold(name))) return false;
     const x = name.slice(0, 5), same = new RegExp(`^(?:${TOP})$`).test(office) ? TOP : office;
     return !new RegExp(`\\b${x}\\w*(?:['’]s?)?,? (?:[\\w-]+ ){0,3}(?:${same})\\b`, 'i').test(from) && !new RegExp(`\\b(?:${same})(?:,| of| for| at| in)?(?: officer)?(?:,| of| for| at| in)? (?:[\\w’'-]+ ){0,3}${x}\\w*(?!\\w|['’]s)`, 'i').test(from);
   }).map((m) => m[0]);
+}
+const DAY = DAYS.join('|'), TELLS = /\b(?:said|says|announced|told|reported|published|confirmed|stated|warned)\b/i;
+/** The parts of a sentence, each up to the next "after" or "which". "Until Saturday" and "on Monday, ..." belong to the part beside them. */
+function partsOf(s: string): string[] {
+  const out: string[] = []; let from = 0;
+  for (const m of s.matchAll(new RegExp(`[,;:–—]\\s|\\b(?:after|before|when|as|while|because|since|until|that|which|who|whose|where|amid|following)\\s(?!(?:last |late |early |next )?(?:${DAY})\\b)`, 'gi'))) { if (m.index > from) out.push(s.slice(from, m.index)); from = m.index; }
+  out.push(s.slice(from));
+  for (let i = 0; i < out.length - 1; i++) if (new RegExp(`^\\W*(?:late |early )?(?:on |last |this )?(?:${DAY})\\W*$`, 'i').test(out[i])) { out[i + 1] = out[i] + out[i + 1]; out.splice(i--, 1); }
+  return out;
+}
+/** "Searched on Friday after an avalanche buried villages" does not say that the avalanche was on Friday. */
+function strayDays(text: string, from: string): string[] {
+  const stems = (x: string) => new Set((plain(x).match(/\p{L}{4,}/gu) ?? []).filter((w) => !new RegExp(`^(?:${DAY})$`, 'i').test(w)).map((w) => w.slice(0, 5))), share = (a: Set<string>, b: Set<string>) => [...a].filter((w) => b.has(w)).length, theirs = sentences(from).flatMap(partsOf), out: string[] = [];
+  for (const s of sentences(text)) for (const part of partsOf(s)) for (const m of part.matchAll(new RegExp(`\\b(${DAY})\\b`, 'g'))) {
+    const mine = stems(part), has = new RegExp(`\\b${m[1].slice(0, 3)}[a-z]*\\b`), on = theirs.filter((x) => has.test(x)), off = theirs.filter((x) => !has.test(x));
+    if (!on.length) continue;
+    // Our day stands beside what the paper tells without a day. Or only the telling was on that day.
+    const moved = !on.some((x) => share(mine, stems(x))) && off.some((x) => share(mine, stems(x)) > 1), empty = /^\W*(?:this|it|that) (?:happened|took place|was)\b/i.test(part) && on.every((x) => TELLS.test(x));
+    if (moved || empty) out.push(`The text does not say that this was on ${m[1]}: “${s}”`);
+  }
+  return [...new Set(out)];
 }
 /** What is wrong with a text. Nothing, when it may go out. `last`: a short headline may also be the one of the paper. */
 export function judge(w: Written, j: Job, last = false): string[] {
@@ -149,6 +175,7 @@ export function judge(w: Written, j: Job, last = false): string[] {
   if (offices.length) out.push(`The text does not speak of a ${offices.join(' or a ')}.`);
   const days = [...new Set(text.match(new RegExp(`\\b(?:${[...DAYS, ...MONTHS.filter((m) => m !== 'May' && m !== 'March')].join('|')})\\b`, 'g')) ?? [])].filter((d) => !new RegExp(`\\b${d.slice(0, 3)}`, 'i').test(from));
   if (days.length) out.push(`The text does not speak of ${days.join(' or ')}.`);
+  out.push(...strayDays(w.summary, j.summary));
   // "Born after January 1 2009" is not "born after 2009".
   for (const m of text.matchAll(/\b(?:after|before|since|until|by|from)\s((?:19|20)\d\d)\b/gi)) if (!new RegExp(`\\b(?:after|before|since|until|by|from|in|of|early|late|mid)[ -]${m[1]}\\b`, 'i').test(from) && new RegExp(`\\b(?:${MONTHS.map((x) => x.slice(0, 3)).join('|')})[a-z]*\\.?,? (?:\\d{1,2}(?:st|nd|rd|th)?,? )?${m[1]}\\b`, 'i').test(from)) out.push(`Give the whole date with ${m[1]}.`);
   const mine = limits(w.summary);
@@ -166,17 +193,17 @@ export function judge(w: Written, j: Job, last = false): string[] {
 }
 
 /** A sentence goes out when the checker is at least this sure that the news says it too. */
-const SURE = 0.6, PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
+const SURE = 0.72, PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
 /** Writes one story, looks at it, and writes it once more when something is wrong. */
 export async function tell(server: string, j: Job, check: Checker['ask'], note?: (w: Written, bad: string[], sure: number[]) => void): Promise<{ w?: Written; low?: number; why?: string }> {
   let more: Turn[] = [], why = '';
-  if (wordCount(uncut(j.summary)) < 9) return { why: 'The text was cut off.' };
+  if (wordCount(told(j.summary)) < 9) return { why: 'The text was cut off.' };
   for (let i = 0; i < 2; i++) {
     const w = await write(server, j, more), bad = judge(w, j, i > 0);
     let p: number[] = [];
     if (!bad.length) {
       const parts = sentences(w.summary);
-      p = await check(`${j.headline}. ${uncut(j.summary)}`, [`${w.headline}.`, ...parts]);
+      p = await check(`${j.headline}. ${told(j.summary)}`, [`${w.headline}.`, ...parts]);
       const ok = p.map((x) => x >= SURE);
       if (ok.every(Boolean)) { note?.(w, bad, p); return { w, low: Math.min(...p) }; }
       // One wrong sentence can go, when enough is left and the next one does not lean on it.
@@ -191,9 +218,9 @@ export async function tell(server: string, j: Job, check: Checker['ask'], note?:
   return { why };
 }
 
-/** With another number here, all texts are written again. */
-const RULE = 1;
-interface Kept { at: number; /** Without it the writer could not do it. */ w?: Written }
+/** With another number here, what the writer could not do before is tried again. */
+const RULE = 2;
+interface Kept { at: number; rule?: number; /** Without it the writer could not do it. */ w?: Written; /** How sure the checker was about its weakest sentence. */ low?: number }
 /** The sentence that adds the most to the headline gets the highlighter. What the headline says already needs none, and names and days tell little. */
 export function keyOf(w: Written): string {
   const words = (x: string) => x.match(/[\p{L}\p{N}][\p{L}\p{N}.,’'-]*/gu) ?? [], stem = (x: string) => plain(x).slice(0, 5), head = new Set(words(w.headline).map(stem)), parts = sentences(w.summary), dull = new RegExp(`^(?:said|says|stated|told|this|that|these|with|from|have|been|will|were|they|their|also|about|after|when|happened|${[...DAYS, ...MONTHS].join('|')})$`, 'i');
@@ -227,13 +254,14 @@ export async function ownWords(stories: Story[], at: number, log: (s: string) =>
   try { kept = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Kept>; } catch { /* The first time. */ }
   const show: string[] = [], n = { old: 0, made: 0, not: 0, late: 0, broken: 0 };
   const one = async (s: Story) => {
-    const key = hash(`${RULE} ${s.headline}\n${s.summary}`), k = kept[key];
-    if (k) { k.at = at; if (k.w) { put(s, k.w); n.old++; } else n.not++; return; }
+    const key = hash(`1 ${s.headline}\n${s.summary}`), k = kept[key], j: Job = { id: s.id, at, reports: [], headline: s.headline, summary: s.summary, countries: s.countries };
+    // The rules get better, so what passed yesterday has to pass them again.
+    if (k && !k.w && k.rule === RULE) { k.at = at; n.not++; return; }
+    if (k?.w && !judge(k.w, j, true).length && (k.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k.w.headline}.`, ...sentences(k.w.summary)]).catch(() => [0]))) >= SURE) { k.at = at; put(s, k.w); n.old++; return; }
     if (Date.now() - began > minutes * 60000 || n.broken > 4) { n.late++; return; }
-    const j: Job = { id: s.id, at, reports: [], headline: s.headline, summary: s.summary, countries: s.countries };
     try {
       const { w, low, why } = await tell(server, j, checker.ask);
-      kept[key] = { at, ...(w ? { w } : {}) };
+      kept[key] = { at, rule: RULE, ...(w ? { w, low } : {}) };
       show.push(`PAPER | ${s.headline} | ${s.summary}\n${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${why}`}`);
       if (w) { put(s, w); n.made++; } else n.not++;
     } catch (e) { n.broken++; n.late++; if (n.broken < 4) log(`Own words: ${(e as Error).message}`); }

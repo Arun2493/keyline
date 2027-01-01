@@ -195,7 +195,7 @@ async function finish(edition: Edition, state: State, at: number) {
   }
   // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
   edition.day = dayRecap(edition.stories, at);
-  edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
+  edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story).filter((s) => !NO_NEWS.test(s.headline))]), at);
 }
 
 /** A country keeps its last story until a newer one comes, for a week at most. So a paper that does not answer leaves no gap. */
