@@ -2032,8 +2032,8 @@ function defaultLogger() {
   if (!cachedDefaultLogger || envLevel !== lastEnvLevel) {
     lastEnvLevel = envLevel;
     const logger = filterLogger(console, defaultLogLevel);
-    const level = parseLogLevel(envLevel, "process.env['ANTHROPIC_LOG']", logger);
-    cachedDefaultLogger = filterLogger(console, level ?? defaultLogLevel);
+    const level2 = parseLogLevel(envLevel, "process.env['ANTHROPIC_LOG']", logger);
+    cachedDefaultLogger = filterLogger(console, level2 ?? defaultLogLevel);
   }
   return cachedDefaultLogger;
 }
@@ -8144,7 +8144,7 @@ function toSessionContent(content) {
 }
 function sessionLog({ client, sessionId }) {
   const logger = loggerFor(client);
-  return (level, message, fields) => logger[level](message, { component: "session-tool-runner", session_id: sessionId, ...fields });
+  return (level2, message, fields) => logger[level2](message, { component: "session-tool-runner", session_id: sessionId, ...fields });
 }
 var _SessionToolRunner_instances, _SessionToolRunner_consumed, _SessionToolRunner_maxConcurrentCalls, _SessionToolRunner_controller, _SessionToolRunner_detachExternal, _SessionToolRunner_requestOptions, _SessionToolRunner_closeTools, _SessionRun_instances, _SessionRun_options, _SessionRun_log, _SessionRun_tools, _SessionRun_running, _SessionRun_countdown, _SessionRun_threadSignals, _SessionRun_stopping, _SessionRun_view, _SessionRun_connected, _SessionRun_reconnectDelayMs, _SessionRun_readAttempts, _SessionRun_handled, _SessionRun_held, _SessionRun_otelContext, _SessionRun_readConnection, _SessionRun_readStream, _SessionRun_reportIdle, _SessionRun_stop, _SessionRun_actOnView, _SessionRun_runCall, _SessionRun_execute, _SessionRun_callTool, _SessionRun_post, _SessionRun_yield, _SessionRun_requestOptions, _SessionView_instances, _SessionView_terminated, _SessionView_seenBefore, _SessionView_seenAt, _SessionView_calls, _SessionView_asyncTools, _SessionView_applyCall, _SessionView_applyResult, _SessionView_applySessionIdle, _SessionView_sendsStatus, _SessionView_applyThreadStatus, _SessionView_applyThreadIdleOrTerminated, _SessionView_applyListed, _SessionView_callsAmong, _RunningCalls_limit, _RunningCalls_hooks, _RunningCalls_calls, _ThreadSignals_byThread, _IdleCountdown_maxIdleMs, _IdleCountdown_activeAt, _IdleCountdown_endsAt, _IdleCountdown_timer, _IdleCountdown_connection, _ResultPoster_instances, _ResultPoster_options, _ResultPoster_beganAt, _ResultPoster_attempts, _ResultPoster_send, _ResultPoster_waitToRetry, STREAM_BACKOFF_START_MS, STREAM_BACKOFF_CAP_MS, TOOL_TIMEOUT_MS, TOOL_RETURN_TIMEOUT_MS, STOPPED_TOOL_TIMEOUT_MS, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_CAP_MS, SEND_BACKOFF_START_MS, SEND_BACKOFF_CAP_MS, SEND_RETRY_WINDOW_MS, DRAIN_TIMEOUT_MS, HISTORY_EVENT_TYPES, DEFAULT_MAX_IDLE_MS, SessionToolRunner, SessionRun, SessionView, TrackedCall, RunningCalls, ThreadSignals, IdleCountdown, ResultPoster;
 var init_SessionToolRunner = __esm({
@@ -41519,7 +41519,7 @@ function readGdacs(j) {
     const p4 = f2?.properties ?? {}, kind = FROM_GDACS[p4.eventtype], sev = p4.severitydata ?? {};
     if (!kind || kind === "quake") return [];
     const n2 = Number(sev.severity), at = timeOf(p4.todate), since = timeOf(p4.fromdate);
-    const level = p4.alertlevel === "Red" ? 3 : p4.alertlevel === "Orange" ? 2 : void 0;
+    const level2 = p4.alertlevel === "Red" ? 3 : p4.alertlevel === "Orange" ? 2 : void 0;
     const countries = [...new Set((p4.affectedcountries ?? []).map((c2) => String(c2.iso2 ?? "")).filter((c2) => /^[A-Z]{2}$/.test(c2)))];
     return [{
       id: `${p4.eventtype}${p4.eventid}`,
@@ -41531,7 +41531,7 @@ function readGdacs(j) {
       title: kind === "storm" ? stormName(String(p4.eventname ?? ""), String(sev.severitytext ?? ""), Number(f2.geometry?.coordinates?.[1]), Number(f2.geometry?.coordinates?.[0])) : String(kind === "volcano" && p4.eventname || p4.name || ""),
       ...n2 > 0 ? { size: Math.round(kind === "fire" ? n2 / 100 : n2) } : {},
       ...countries.length ? { countries } : {},
-      ...level ? { level } : {},
+      ...level2 ? { level: level2 } : {},
       url: String(p4.url?.report ?? "https://www.gdacs.org/")
     }];
   }).filter(sound);
@@ -46473,16 +46473,16 @@ var Matcher = class {
       this.path[this.path.length - 1].values = void 0;
     }
     const currentLevel = this.path.length;
-    let level = this.siblingStacks[currentLevel];
-    if (!level) {
-      level = { counts: /* @__PURE__ */ new Map(), total: 0 };
-      this.siblingStacks[currentLevel] = level;
+    let level2 = this.siblingStacks[currentLevel];
+    if (!level2) {
+      level2 = { counts: /* @__PURE__ */ new Map(), total: 0 };
+      this.siblingStacks[currentLevel] = level2;
     }
     const siblingKey = namespace ? `${namespace}:${tagName2}` : tagName2;
-    const counter = level.counts.get(siblingKey) || 0;
-    const position = level.total;
-    level.counts.set(siblingKey, counter + 1);
-    level.total++;
+    const counter = level2.counts.get(siblingKey) || 0;
+    const position = level2.total;
+    level2.counts.set(siblingKey, counter + 1);
+    level2.total++;
     const node = {
       tag: tagName2,
       position,
@@ -46791,7 +46791,7 @@ var Matcher = class {
   snapshot() {
     return {
       path: this.path.map((node) => ({ ...node })),
-      siblingStacks: this.siblingStacks.map((level) => level ? { counts: new Map(level.counts), total: level.total } : level),
+      siblingStacks: this.siblingStacks.map((level2) => level2 ? { counts: new Map(level2.counts), total: level2.total } : level2),
       keptAttrs: this._keptAttrs.map((entry) => ({ ...entry }))
     };
   }
@@ -46802,7 +46802,7 @@ var Matcher = class {
   restore(snapshot) {
     this._pathStringCache = null;
     this.path = snapshot.path.map((node) => ({ ...node }));
-    this.siblingStacks = snapshot.siblingStacks.map((level) => level ? { counts: new Map(level.counts), total: level.total } : level);
+    this.siblingStacks = snapshot.siblingStacks.map((level2) => level2 ? { counts: new Map(level2.counts), total: level2.total } : level2);
     this._keptAttrs = (snapshot.keptAttrs || []).map((entry) => ({ ...entry }));
   }
   /**
@@ -72078,12 +72078,12 @@ var updated = (html2) => {
   const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS2}) \\d{4})|(?:(?:${MONTHS2}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
   return Number.isFinite(n2) ? new Date(n2).toISOString() : void 0;
 };
-var RULE2 = 2;
+var RULE2 = 3;
 async function leagueTables(state, at, log3) {
   if (!settings.daily) return [];
   if (state.sportRule !== RULE2) {
     for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR7);
-    state.scores = state.scores?.filter((x) => x.sport !== "cricket");
+    state.scores = state.scores?.filter((x) => x.sport !== "cricket" && !(x.x !== void 0 && x.x === x.y && x.sport !== "football" && x.sport !== "rugby"));
     state.sportRule = RULE2;
   }
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, kept = state.tables ??= {}, plans = PLANS.filter((p4) => !p4.months || p4.months.includes(m3)), none = [];
@@ -72433,6 +72433,9 @@ var HOUR8 = 36e5;
 var DAY9 = 24 * HOUR8;
 var BACK = { nfl: 200, cfb: 200, rugby: 200, cricket: 130, football: 80, tennis: 60 };
 var DAILY = /* @__PURE__ */ new Set(["nba", "nhl", "mlb"]);
+var HALFWAY = /\bhalf-?time\b|\bat the (?:half|break|interval|turn)\b|\b(?:after|through|entering|heading into|going into|at the end of|early in|late in|midway through) (?:the )?(?:(?:one|two|three|1|2|3|1st|2nd|3rd|4th|first|second|third|fourth|final|opening) )?(?:quarters?|periods?|half|innings?|sets?|frames?|day)\b|\b(?:1Q|2Q|3Q|4Q|Q[1-4])\b|\bin progress\b|\bstumps\b/i;
+var NO_DRAW = /* @__PURE__ */ new Set(["nba", "nhl", "mlb", "cfb"]);
+var level = (sport, x, y, text4 = "") => x !== void 0 && x === y && (NO_DRAW.has(sport) || sport === "nfl" && !/\b(?:ends?|ended|finish(?:es|ed)?|final) in (?:a |an )?(?:\w+ )?tie\b|\bovertime tie\b|\btie after overtime\b/i.test(text4));
 function scoresFrom(docs, at) {
   const by = /* @__PURE__ */ new Map(), tennis = [];
   for (const d of docs) {
@@ -72453,9 +72456,14 @@ function scoresFrom(docs, at) {
       if (sport === "tennis") continue;
       for (const [i3, l] of lines.entries()) {
         if (l.length > 420 || i3 && (OTHER.test(l) || BEFORE2.test(l) || ASIDE2.test(d.title))) continue;
+        if (sport !== "cricket" && sport !== "football" && HALFWAY.test(l)) {
+          if (!i3) break;
+          continue;
+        }
+        if (sport === "football" && !i3 && /\b(?:half-?time|at the break|at the interval)\b/i.test(l)) break;
         const m3 = matchIn(l.replace(/[‘’]/g, "\u2019").replace(/\s+/g, " ").replace(d.lang === "de" ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, "$1-$2"), sport, !english);
         const when2 = i3 ? dayOf2(l, d.published) : d.published;
-        if (!m3 || when2 === void 0) continue;
+        if (!m3 || when2 === void 0 || level(sport, m3.x, m3.y, text4)) continue;
         const women2 = WOMEN.test(`${d.title} ${d.url} ${l}`), key = [sport, women2, ...[m3.a.name, m3.b.name].sort()].join("|");
         by.set(key, [...by.get(key) ?? [], { m: m3, d, sport, points: m3.sure * (i3 ? 1 : 2), league: leagueOf(`${text4} ${d.url.replace(/[-/]/g, " ")}`, sport, m3.a, m3.b), women: women2, at: when2 }]);
         break sports;

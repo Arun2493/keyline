@@ -163,6 +163,11 @@ const HOUR = 3.6e6, DAY = 24 * HOUR;
 const BACK: Partial<Record<Sport, number>> = { nfl: 200, cfb: 200, rugby: 200, cricket: 130, football: 80, tennis: 60 };
 /** In these leagues two teams can meet again the next day. */
 const DAILY = new Set<string>(['nba', 'nhl', 'mlb']);
+/** "Tied 17-17 at halftime": the match is still played, or the sentence tells of its middle. */
+const HALFWAY = /\bhalf-?time\b|\bat the (?:half|break|interval|turn)\b|\b(?:after|through|entering|heading into|going into|at the end of|early in|late in|midway through) (?:the )?(?:(?:one|two|three|1|2|3|1st|2nd|3rd|4th|first|second|third|fourth|final|opening) )?(?:quarters?|periods?|half|innings?|sets?|frames?|day)\b|\b(?:1Q|2Q|3Q|4Q|Q[1-4])\b|\bin progress\b|\bstumps\b/i;
+/** In these leagues somebody always wins. In the NFL a draw happens about once a year, and its reports call it a tie. */
+const NO_DRAW = new Set<string>(['nba', 'nhl', 'mlb', 'cfb']);
+const level = (sport: string, x?: number, y?: number, text = '') => x !== undefined && x === y && (NO_DRAW.has(sport) || (sport === 'nfl' && !/\b(?:ends?|ended|finish(?:es|ed)?|final) in (?:a |an )?(?:\w+ )?tie\b|\bovertime tie\b|\btie after overtime\b/i.test(text)));
 /** All results that the reports of the last days tell. */
 export function scoresFrom(docs: Article[], at: number): Match[] {
   const by = new Map<string, Seen[]>(), tennis: Match[] = [];
@@ -179,10 +184,12 @@ export function scoresFrom(docs: Article[], at: number): Match[] {
       if (sport === 'tennis') continue;
       for (const [i, l] of lines.entries()) {
         if (l.length > 420 || (i && (OTHER.test(l) || BEFORE.test(l) || ASIDE.test(d.title)))) continue;
+        if (sport !== 'cricket' && sport !== 'football' && HALFWAY.test(l)) { if (!i) break; continue; }
+        if (sport === 'football' && !i && /\b(?:half-?time|at the break|at the interval)\b/i.test(l)) break;
         const m = matchIn(l.replace(/[‘’]/g, '’').replace(/\s+/g, ' ').replace(d.lang === 'de' ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, '$1-$2'), sport, !english);
         // A headline tells the result of today. A sentence further down can look back to another day.
         const when = i ? dayOf(l, d.published) : d.published;
-        if (!m || when === undefined) continue;
+        if (!m || when === undefined || level(sport, m.x, m.y, text)) continue;
         const women = WOMEN.test(`${d.title} ${d.url} ${l}`), key = [sport, women, ...[m.a.name, m.b.name].sort()].join('|');
         by.set(key, [...(by.get(key) ?? []), { m, d, sport, points: m.sure * (i ? 1 : 2), league: leagueOf(`${text} ${d.url.replace(/[-/]/g, ' ')}`, sport, m.a, m.b), women, at: when }]);
         break sports;
