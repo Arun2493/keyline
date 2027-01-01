@@ -918,5 +918,20 @@
  "Mecca": "メッカ",
  "Medina": "メディナ",
  "Kuwait City": "クウェート市",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "ヘッドホンをタップすると聞けます。スマートフォンの音声が、あなたの言語でニュースを読み上げます。"
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "ヘッドホンをタップすると聞けます。スマートフォンの音声が、あなたの言語でニュースを読み上げます。",
+ "{#} km north of {}": "{2}の北{1}km",
+ "{#} km south of {}": "{2}の南{1}km",
+ "{#} km east of {}": "{2}の東{1}km",
+ "{#} km west of {}": "{2}の西{1}km",
+ "{#} km north-east of {}": "{2}の北東{1}km",
+ "{#} km north-west of {}": "{2}の北西{1}km",
+ "{#} km south-east of {}": "{2}の南東{1}km",
+ "{#} km south-west of {}": "{2}の南西{1}km",
+ "public broadcaster": "公共放送",
+ "government-funded": "政府が出資",
+ "non-profit": "非営利",
+ "privately owned": "民間",
+ "Show the original in English": "英語の原文を表示",
+ "Hide the original": "原文を隠す",
+ "{#} percent chance of rain or snow": "雨か雪の確率{1}%"
 }

@@ -28,7 +28,7 @@ export function Table({ t, rows, title }: { t: League; rows?: number; /** "Easte
         {cols.map((i) => <Txt key={i} size={13} lh={18} color={c.soft} numberOfLines={1} style={{ width: width(i), textAlign: 'right' }}>{HEAD[t.cols[i]] ?? t.cols[i]}</Txt>)}
       </View>
       {list.map((r, n) => (
-        <View key={`${r.team} ${n}`} accessible accessibilityLabel={`${r.pos}. ${r.team}, ${cols.map((i) => `${HEAD[t.cols[i]] ?? t.cols[i]} ${r.vals[i]}`).join(', ')}`} style={{ height: ROW * k, flexDirection: 'row', alignItems: 'center', borderBottomWidth: n === list.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
+        <View key={`${r.team} ${n}`} accessible accessibilityLabel={`${r.pos}. ${tr(r.team)}, ${cols.map((i) => `${tr(HEAD[t.cols[i]] ?? t.cols[i])} ${r.vals[i]}`).join(', ')}`} style={{ height: ROW * k, flexDirection: 'row', alignItems: 'center', borderBottomWidth: n === list.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
           <Txt asIs size={15} lh={20} color={c.soft} style={{ width: 27 * k }}>{String(r.pos)}</Txt>
           {flags ? <Txt asIs size={16} lh={22} style={{ width: 27 * k }}>{teamFlag(r.team)}</Txt> : null}
           <Txt size={fit([16.5, 15.5, 14.5, 13.5], (x) => textWidth(tr(r.team), x * k, n < 1 ? 'bold' : 'medium'), room - (flags ? 27 * k : 0))} lh={22} font={n < 1 ? 'bold' : 'medium'} numberOfLines={1} style={{ flex: 1 }}>{r.team}</Txt>

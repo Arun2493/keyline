@@ -485,6 +485,9 @@ function mend(raw, code) {
   return code === "ml" ? malayalam(s) : s;
 }
 
+// newsroom/src/money.ts
+var MONEY = [["EUR", "Euro"], ["GBP", "British pound"], ["INR", "Indian rupee"], ["JPY", "Japanese yen"], ["CNY", "Chinese yuan"], ["CAD", "Canadian dollar"], ["AUD", "Australian dollar"], ["CHF", "Swiss franc"], ["BRL", "Brazilian real"], ["MXN", "Mexican peso"], ["KRW", "South Korean won"], ["IDR", "Indonesian rupiah"], ["ZAR", "South African rand"], ["TRY", "Turkish lira"], ["SGD", "Singapore dollar"]];
+
 // newsroom/src/translate.ts
 var HOME = process.env.TONGUES_DIR || `${process.env.HOME}/keyline-tongues`;
 var SITE = process.env.SITE_DIR || "site";
@@ -616,6 +619,7 @@ function linesOf(e, more = []) {
   e.opinions.forEach(behind);
   (e.lands ?? []).forEach(rest);
   more.forEach(lead);
+  for (const s of e.stories.slice(0, 60)) add(...s.sources.slice(0, 4).map((x) => x.title), ...(s.more ?? []).map((x) => x.title));
   return [...out];
 }
 var WHO = /^(?:ministers?|governments?|police|courts?|presidents?|premier|officials|parliament|airlines?|company|companies|regulators?|council|authorities|lawmakers|senators?|troops|forces|army|navy|leaders?|states?|city|schools?|banks?|party|parties|firms?|clubs?|coach|teachers|doctors|nurses|workers|unions?|farmers|students|scientists|astronauts|families|voters|judges?|prosecutors?|king|queen|prince|pope|actor|singer|star|striker|captain|owner|owners|boss|chief|head|mayor|governor|envoys?|ambassador|team|teams|foreign|prime|central|supreme|high|health|finance|defen[cs]e|interior|and|of|the)$/i;
@@ -820,6 +824,11 @@ function namesFor(code) {
     if (!name || name === iso) continue;
     out[countryName(iso)] = name;
     out[inCountry(iso)] = name;
+  }
+  const money = new Intl.DisplayNames([code], { type: "currency" });
+  for (const [iso, name] of MONEY) {
+    const own = money.of(iso);
+    if (own && own !== iso) out[name] = own;
   }
   const at = (m, d) => new Date(Date.UTC(2026, m, d, 12)), day = (o, t) => new Intl.DateTimeFormat(code === "ar" ? "ar-EG-u-nu-latn" : `${code}-u-nu-latn`, { timeZone: "UTC", ...o }).format(t);
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

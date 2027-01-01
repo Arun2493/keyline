@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { allOf } from '../lib/all';
-import { tongue, tr } from '../lib/lang';
+import { said, tongue, tr } from '../lib/lang';
 import { dayOf } from '../lib/scores';
 import { flag } from '../lib/sections';
 import { chartPage, findStocks, isSymbol, speaksOf, Stock, stockOf, stockPage } from '../lib/stocks';
@@ -49,7 +49,7 @@ function Spark({ line, color }: { line: number[]; color: string }) {
 function Line({ q, last }: { q: Quote; last?: boolean }) {
   const { c, k } = useTheme();
   return (
-    <Press href={q.url} hit={0} label={`${q.name}${q.value === undefined ? '' : ` ${figure(q)}`}${q.pct === undefined ? '' : `, ${change(q.pct)}`}. Read it at ${q.by}`} style={{ height: ROW * k, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
+    <Press href={q.url} hit={0} label={said(`${tr(q.name)}${q.value === undefined ? '' : ` ${figure(q)}`}${q.pct === undefined ? '' : `, ${change(q.pct)}`}`, `Read it at ${q.by}`)} style={{ height: ROW * k, flexDirection: 'row', alignItems: 'center', gap: 9, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.line }}>
       {q.land && q.land !== 'EU' ? <Txt asIs size={17} lh={22}>{flag(q.land)}</Txt> : null}
       <Txt size={17} lh={22} font="bold" numberOfLines={1} style={{ flex: 1 }}>{q.name}</Txt>
       {q.line && q.line.length > 8 ? <Spark line={q.line} color={c.soft} /> : null}

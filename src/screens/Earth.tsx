@@ -8,6 +8,7 @@ import { useFindMe } from '../components/Where';
 import { Drawing } from '../components/StoryArt';
 import { ACROSS, Button, Icon, Line1, Marked, Option, Options, Press, tick, Txt } from '../components/ui';
 import { PREVIEW } from '../config';
+import { tr } from '../lib/lang';
 import { earthNow, eventName, eventNote, eventPlace, KINDS, mixEarth } from '../lib/earth';
 import { kmBetween, placeNote } from '../lib/places';
 import { ago, dayMonth } from '../lib/time';
@@ -185,7 +186,7 @@ function Hours({ w, f }: { w: Weather; f: boolean }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ACROSS} contentContainerStyle={{ paddingHorizontal: 12 }}>
       {list.map((h, i) => (
-        <View key={h.at} accessible accessibilityLabel={`${i ? clock(h.at) : 'Now'}: ${degrees(h.temp, f)}, ${skyName(h.sky, h.day)}`} style={{ width: 58, alignItems: 'center', gap: 5 }}>
+        <View key={h.at} accessible accessibilityLabel={`${i ? clock(h.at) : tr('Now')}: ${degrees(h.temp, f)}, ${tr(skyName(h.sky, h.day))}`} style={{ width: 58, alignItems: 'center', gap: 5 }}>
           <Txt size={14} lh={19} color={c.soft}>{i ? clock(h.at) : 'Now'}</Txt>
           <Icon name={iconOf(h.sky, h.day)} size={24} />
           <Txt size={16.5} lh={22} font="bold">{degrees(h.temp, f)}</Txt>
@@ -207,7 +208,7 @@ function Days({ w, f }: { w: Weather; f: boolean }) {
   return (
     <View style={{ paddingHorizontal: 18 }}>
       {list.map((d) => (
-        <View key={d.date} accessible accessibilityLabel={`${dayName(d.date, localTime(w.offset).slice(0, 10))}: ${skyName(d.sky)}, ${degrees(d.low, f)} to ${degrees(d.high, f)}${(d.chance ?? 0) >= 15 ? `, ${Math.round(d.chance!)} percent chance of rain or snow` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View key={d.date} accessible accessibilityLabel={`${tr(dayName(d.date, localTime(w.offset).slice(0, 10)))}: ${tr(skyName(d.sky))}, ${tr(`${degrees(d.low, f)} to ${degrees(d.high, f)}`)}${(d.chance ?? 0) >= 15 ? `, ${tr(`${Math.round(d.chance!)} percent chance of rain or snow`)}` : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42, borderTopWidth: 1, borderTopColor: c.line }}>
           <Txt size={16} lh={21} font="medium" numberOfLines={1} style={{ width: small ? 48 : 92 }}>{name(d.date)}</Txt>
           <Icon name={iconOf(d.sky, true)} size={22} />
           <Txt size={13.5} lh={18} font="medium" color={c.pen} style={{ width: 36 }}>{(d.chance ?? 0) >= 15 ? `${Math.round(d.chance! / 5) * 5}%` : ''}</Txt>

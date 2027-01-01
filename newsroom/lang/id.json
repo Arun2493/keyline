@@ -918,5 +918,20 @@
  "Mecca": "Makkah",
  "Medina": "Madinah",
  "Kuwait City": "Kota Kuwait",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Ketuk ikon headphone untuk mendengarkan. Ponsel Anda membacakan berita dalam bahasa Anda dengan suaranya sendiri."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Ketuk ikon headphone untuk mendengarkan. Ponsel Anda membacakan berita dalam bahasa Anda dengan suaranya sendiri.",
+ "{#} km north of {}": "{1} km di utara {2}",
+ "{#} km south of {}": "{1} km di selatan {2}",
+ "{#} km east of {}": "{1} km di timur {2}",
+ "{#} km west of {}": "{1} km di barat {2}",
+ "{#} km north-east of {}": "{1} km di timur laut {2}",
+ "{#} km north-west of {}": "{1} km di barat laut {2}",
+ "{#} km south-east of {}": "{1} km di tenggara {2}",
+ "{#} km south-west of {}": "{1} km di barat daya {2}",
+ "public broadcaster": "lembaga penyiaran publik",
+ "government-funded": "didanai pemerintah",
+ "non-profit": "nirlaba",
+ "privately owned": "milik swasta",
+ "Show the original in English": "Tampilkan teks asli dalam bahasa Inggris",
+ "Hide the original": "Sembunyikan teks asli",
+ "{#} percent chance of rain or snow": "kemungkinan hujan atau salju {1} persen"
 }

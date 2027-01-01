@@ -918,5 +918,20 @@
  "Mecca": "麦加",
  "Medina": "麦地那",
  "Kuwait City": "科威特城",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "点一下耳机即可收听。手机会用自带的声音以您的语言朗读新闻。"
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "点一下耳机即可收听。手机会用自带的声音以您的语言朗读新闻。",
+ "{#} km north of {}": "{2}以北{1}公里",
+ "{#} km south of {}": "{2}以南{1}公里",
+ "{#} km east of {}": "{2}以东{1}公里",
+ "{#} km west of {}": "{2}以西{1}公里",
+ "{#} km north-east of {}": "{2}东北{1}公里",
+ "{#} km north-west of {}": "{2}西北{1}公里",
+ "{#} km south-east of {}": "{2}东南{1}公里",
+ "{#} km south-west of {}": "{2}西南{1}公里",
+ "public broadcaster": "公共媒体",
+ "government-funded": "政府资助",
+ "non-profit": "非营利",
+ "privately owned": "私营",
+ "Show the original in English": "显示英文原文",
+ "Hide the original": "隐藏原文",
+ "{#} percent chance of rain or snow": "降雨或降雪概率{1}%"
 }

@@ -1,0 +1,2 @@
+/** The currencies on the page of the markets, with their English names. A computer knows these names in every language. */
+export const MONEY: [string, string][] = [['EUR', 'Euro'], ['GBP', 'British pound'], ['INR', 'Indian rupee'], ['JPY', 'Japanese yen'], ['CNY', 'Chinese yuan'], ['CAD', 'Canadian dollar'], ['AUD', 'Australian dollar'], ['CHF', 'Swiss franc'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso'], ['KRW', 'South Korean won'], ['IDR', 'Indonesian rupiah'], ['ZAR', 'South African rand'], ['TRY', 'Turkish lira'], ['SGD', 'Singapore dollar']];

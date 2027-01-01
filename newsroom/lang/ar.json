@@ -918,5 +918,20 @@
  "Mecca": "مكة المكرمة",
  "Medina": "المدينة المنورة",
  "Kuwait City": "مدينة الكويت",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "اضغط على سماعة الرأس للاستماع. يقرأ هاتفك الأخبار بلغتك وبصوته."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "اضغط على سماعة الرأس للاستماع. يقرأ هاتفك الأخبار بلغتك وبصوته.",
+ "{#} km north of {}": "على بعد {1} كم شمال {2}",
+ "{#} km south of {}": "على بعد {1} كم جنوب {2}",
+ "{#} km east of {}": "على بعد {1} كم شرق {2}",
+ "{#} km west of {}": "على بعد {1} كم غرب {2}",
+ "{#} km north-east of {}": "على بعد {1} كم شمال شرق {2}",
+ "{#} km north-west of {}": "على بعد {1} كم شمال غرب {2}",
+ "{#} km south-east of {}": "على بعد {1} كم جنوب شرق {2}",
+ "{#} km south-west of {}": "على بعد {1} كم جنوب غرب {2}",
+ "public broadcaster": "هيئة بث عامة",
+ "government-funded": "بتمويل حكومي",
+ "non-profit": "غير ربحي",
+ "privately owned": "ملكية خاصة",
+ "Show the original in English": "إظهار النص الأصلي بالإنجليزية",
+ "Hide the original": "إخفاء النص الأصلي",
+ "{#} percent chance of rain or snow": "احتمال المطر أو الثلج {1} بالمئة"
 }

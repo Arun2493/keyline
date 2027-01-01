@@ -918,5 +918,20 @@
  "Mecca": "மெக்கா",
  "Medina": "மதீனா",
  "Kuwait City": "குவைத் நகரம்",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "கேட்க ஹெட்ஃபோனைத் தொடுங்கள். உங்கள் தொலைபேசி தன் குரலில் உங்கள் மொழியில் செய்திகளை வாசிக்கும்."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "கேட்க ஹெட்ஃபோனைத் தொடுங்கள். உங்கள் தொலைபேசி தன் குரலில் உங்கள் மொழியில் செய்திகளை வாசிக்கும்.",
+ "{#} km north of {}": "{2}-க்கு வடக்கே {1} கி.மீ.",
+ "{#} km south of {}": "{2}-க்கு தெற்கே {1} கி.மீ.",
+ "{#} km east of {}": "{2}-க்கு கிழக்கே {1} கி.மீ.",
+ "{#} km west of {}": "{2}-க்கு மேற்கே {1} கி.மீ.",
+ "{#} km north-east of {}": "{2}-க்கு வடகிழக்கே {1} கி.மீ.",
+ "{#} km north-west of {}": "{2}-க்கு வடமேற்கே {1} கி.மீ.",
+ "{#} km south-east of {}": "{2}-க்கு தென்கிழக்கே {1} கி.மீ.",
+ "{#} km south-west of {}": "{2}-க்கு தென்மேற்கே {1} கி.மீ.",
+ "public broadcaster": "பொது ஒளிபரப்பு நிறுவனம்",
+ "government-funded": "அரசு நிதியில் இயங்குவது",
+ "non-profit": "இலாப நோக்கற்றது",
+ "privately owned": "தனியார் உடைமை",
+ "Show the original in English": "ஆங்கில மூலத்தைக் காட்டு",
+ "Hide the original": "மூலத்தை மறை",
+ "{#} percent chance of rain or snow": "மழை அல்லது பனிக்கு {1} சதவீதம் வாய்ப்பு"
 }

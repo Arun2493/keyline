@@ -19,6 +19,7 @@ import type { Edition, Opinion, Story } from '../../src/types';
 import { comparer, Told, toldBy, where } from './alike';
 import { calm, isWord } from './case';
 import { mend } from './mend';
+import { MONEY } from './money';
 
 interface NpmModel { npm: string; version: string; sum: string }
 /** `mozilla` is the folder with the files. Each has the checksum of the packed file, and where we know it also of what is in it. */
@@ -129,6 +130,8 @@ export function linesOf(e: Edition, more: Story[] = []): string[] {
   e.opinions.forEach(behind);
   (e.lands ?? []).forEach(rest);
   more.forEach(lead);
+  // What the papers wrote above their own reports, for the sheet with the sources.
+  for (const s of e.stories.slice(0, 60)) add(...s.sources.slice(0, 4).map((x) => x.title), ...(s.more ?? []).map((x) => x.title));
   return [...out];
 }
 
@@ -299,6 +302,8 @@ export function namesFor(code: string): Record<string, string> {
     out[countryName(iso)] = name;
     out[inCountry(iso)] = name;
   }
+  const money = new Intl.DisplayNames([code], { type: 'currency' });
+  for (const [iso, name] of MONEY) { const own = money.of(iso); if (own && own !== iso) out[name] = own; }
   const at = (m: number, d: number) => new Date(Date.UTC(2026, m, d, 12)), day = (o: Intl.DateTimeFormatOptions, t: Date) => new Intl.DateTimeFormat(code === 'ar' ? 'ar-EG-u-nu-latn' : `${code}-u-nu-latn`, { timeZone: 'UTC', ...o }).format(t);
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   MONTHS.forEach((m, i) => {

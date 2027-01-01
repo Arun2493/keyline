@@ -1,6 +1,7 @@
 import { sentences } from '../../src/lib/text';
 import type { Quote } from '../../src/types';
 import type { Article } from './read';
+import { MONEY } from './money';
 import { bodyOf, getPublic } from './net';
 
 /**
@@ -94,7 +95,6 @@ export function quotesFrom(docs: Article[], at: number): Quote[] {
 }
 
 const BANK = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
-const MONEY: [string, string][] = [['EUR', 'Euro'], ['GBP', 'British pound'], ['INR', 'Indian rupee'], ['JPY', 'Japanese yen'], ['CNY', 'Chinese yuan'], ['CAD', 'Canadian dollar'], ['AUD', 'Australian dollar'], ['CHF', 'Swiss franc'], ['BRL', 'Brazilian real'], ['MXN', 'Mexican peso'], ['KRW', 'South Korean won'], ['IDR', 'Indonesian rupiah'], ['ZAR', 'South African rand'], ['TRY', 'Turkish lira'], ['SGD', 'Singapore dollar']];
 /** What one US dollar costs in other money, with the last three months for a line. */
 export function ratesFrom(xml: string): Quote[] {
   const days = [...xml.matchAll(/<Cube time=['"](\d{4}-\d\d-\d\d)['"]>([\s\S]*?)<\/Cube>\s*(?=<Cube time|<\/Cube>)/g)].map((m) => ({ day: m[1], rate: new Map([['EUR', 1], ...[...m[2].matchAll(/currency=['"]([A-Z]{3})['"] rate=['"]([\d.]+)['"]/g)].map((r) => [r[1], +r[2]] as [string, number])]) })).sort((a, b) => (a.day < b.day ? -1 : 1));

@@ -3,14 +3,29 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { storyOf } from '../lib/all';
 import { countryName } from '../lib/geo';
-import { tr } from '../lib/lang';
+import { speaks, tr } from '../lib/lang';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { isStory, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 import { Sheet } from './Sheet';
-import { Button, Icon, Line1, Press, Row, Swatch, Txt } from './ui';
+import { Button, Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+
+/** The English text behind a translation. It only shows when somebody wants to compare, so a page in Hindi stays in Hindi. */
+function Original({ s }: { s: Story }) {
+  const { c } = useTheme(), [open, setOpen] = React.useState(false);
+  return (
+    <View style={{ gap: 7, paddingBottom: 24 }}>
+      <Txt size={14} lh={20} color={c.soft}>Translated by a computer, so mistakes are possible.</Txt>
+      <Press label={open ? 'Hide the original' : 'Show the original in English'} onPress={() => { tick(); setOpen(!open); }} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+        <Txt size={15} lh={21} font="bold" color={c.pen}>{open ? 'Hide the original' : 'Show the original in English'}</Txt>
+      </Press>
+      {open ? <Txt asIs size={17} lh={23} font="bold">{s.headline}</Txt> : null}
+      {open ? <Txt asIs size={15.5} lh={23}>{s.summary}</Txt> : null}
+    </View>
+  );
+}
 
 /** Everyone who reports a story, what people post about it on X, and ways to dig deeper. */
 export function StorySheet() {
@@ -28,13 +43,7 @@ export function StorySheet() {
   const q = searchWords(s), marker = MARKER[s.topic];
   return (
     <Sheet open={!!explain && !!story} onClose={close} title={s.headline} tall>
-      {tr(s.headline) !== s.headline ? (
-        <View style={{ gap: 7, paddingBottom: 24 }}>
-          <Txt size={14} lh={20} color={c.soft}>Translated by a computer, so mistakes are possible. This is the original:</Txt>
-          <Txt asIs size={17} lh={23} font="bold">{s.headline}</Txt>
-          <Txt asIs size={15.5} lh={23}>{s.summary}</Txt>
-        </View>
-      ) : null}
+      {tr(s.headline) !== s.headline ? <Original key={s.id} s={s} /> : null}
       {s.points.length ? (
         <View style={{ gap: 12, paddingBottom: 22 }}>
           <Txt size={18} lh={24} font="bold">More on this</Txt>
@@ -52,7 +61,7 @@ export function StorySheet() {
       {s.sources.map((r, i) => {
         const owner = ownerOf(r.outlet);
         return (
-          <Press key={i} href={r.url} label={`${r.outlet}: ${r.title || 'open the report'}`} style={{ backgroundColor: c.surface, borderRadius: 12 }}>
+          <Press key={i} href={r.url} label={speaks(r.title) && r.title ? `${r.outlet}: ${tr(r.title)}` : `Read it at ${r.outlet}`} style={{ backgroundColor: c.surface, borderRadius: 12 }}>
             <View style={{ paddingTop: 12, paddingBottom: 14, paddingHorizontal: 15, gap: 5 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Txt size={16.5} lh={22} font="extra" tight style={{ flex: 1 }}>{r.outlet}</Txt>
@@ -62,16 +71,17 @@ export function StorySheet() {
                 {r.country ? <Swatch color={marker} size={13}>{countryName(r.country)}</Swatch> : null}
                 <Txt size={13.5} lh={18} color={c.soft}>{[owner && OWNER_LABEL[owner], r.lang && `in ${r.lang}`].filter(Boolean).join(', ')}</Txt>
               </View>
-              <Txt size={19} lh={25} font="serif" style={{ paddingTop: 2 }}>{r.title || 'Open the report'}</Txt>
+              {/* In another language an English headline helps nobody. Then the name of the paper stands alone. */}
+              {speaks(r.title) ? <Txt size={19} lh={25} font="serif" style={{ paddingTop: 2 }}>{r.title || 'Open the report'}</Txt> : null}
             </View>
           </Press>
         );
       })}
       </View>
-      {s.more?.length ? (
+      {s.more?.some((m) => speaks(m.title)) ? (
         <View style={{ paddingTop: 24 }}>
           <Txt size={18} lh={24} font="bold">Learn more</Txt>
-          {s.more.map((m) => <View key={m.url}><Row icon="book-open" title={m.title} note="Wikipedia" href={m.url} /><Line1 /></View>)}
+          {s.more.filter((m) => speaks(m.title)).map((m) => <View key={m.url}><Row icon="book-open" title={m.title} note="Wikipedia" href={m.url} /><Line1 /></View>)}
         </View>
       ) : null}
       <View style={{ paddingTop: 24, gap: 12 }}>

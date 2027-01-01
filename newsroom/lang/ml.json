@@ -918,5 +918,20 @@
  "Mecca": "മക്ക",
  "Medina": "മദീന",
  "Kuwait City": "കുവൈറ്റ് സിറ്റി",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "കേൾക്കാൻ ഹെഡ്ഫോൺ തൊടുക. നിങ്ങളുടെ ഫോൺ സ്വന്തം ശബ്ദത്തിൽ നിങ്ങളുടെ ഭാഷയിൽ വാർത്തകൾ വായിക്കും."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "കേൾക്കാൻ ഹെഡ്ഫോൺ തൊടുക. നിങ്ങളുടെ ഫോൺ സ്വന്തം ശബ്ദത്തിൽ നിങ്ങളുടെ ഭാഷയിൽ വാർത്തകൾ വായിക്കും.",
+ "{#} km north of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. വടക്ക്",
+ "{#} km south of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. തെക്ക്",
+ "{#} km east of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. കിഴക്ക്",
+ "{#} km west of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. പടിഞ്ഞാറ്",
+ "{#} km north-east of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. വടക്കുകിഴക്ക്",
+ "{#} km north-west of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. വടക്കുപടിഞ്ഞാറ്",
+ "{#} km south-east of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. തെക്കുകിഴക്ക്",
+ "{#} km south-west of {}": "{2}-ൽ നിന്ന് {1} കി.മീ. തെക്കുപടിഞ്ഞാറ്",
+ "public broadcaster": "പൊതു പ്രക്ഷേപണ സ്ഥാപനം",
+ "government-funded": "സർക്കാർ ധനസഹായമുള്ളത്",
+ "non-profit": "ലാഭേച്ഛയില്ലാത്തത്",
+ "privately owned": "സ്വകാര്യ ഉടമസ്ഥതയിൽ",
+ "Show the original in English": "ഇംഗ്ലീഷ് മൂലം കാണിക്കുക",
+ "Hide the original": "മൂലം മറയ്ക്കുക",
+ "{#} percent chance of rain or snow": "മഴയ്ക്കോ മഞ്ഞിനോ {1} ശതമാനം സാധ്യത"
 }

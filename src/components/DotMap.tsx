@@ -86,7 +86,7 @@ export function RegionMap({ region, lit, wrong, width, height, middle, onCountry
     const { x, y } = spotOf(e), iso = nearest(m, (x - left) / step, (y - top) / step, (z) => regionOf(z) === region);
     if (iso) onCountry(iso);
   };
-  return <Pressable onPress={tap} accessibilityLabel="Map. Tap a country for its news, or use the list below.">{map}</Pressable>;
+  return <Pressable onPress={tap} accessibilityLabel={tr('Map. Tap a country for its news, or use the list below.')}>{map}</Pressable>;
 }
 
 /** Overseas land that lies far from the rest of its country would make the map of it far too large. */

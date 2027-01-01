@@ -918,5 +918,20 @@
  "Mecca": "Мекка",
  "Medina": "Медина",
  "Kuwait City": "Эль-Кувейт",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Нажмите на наушники, чтобы слушать. Телефон читает новости на вашем языке своим голосом."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Нажмите на наушники, чтобы слушать. Телефон читает новости на вашем языке своим голосом.",
+ "{#} km north of {}": "{1} км к северу от {2}",
+ "{#} km south of {}": "{1} км к югу от {2}",
+ "{#} km east of {}": "{1} км к востоку от {2}",
+ "{#} km west of {}": "{1} км к западу от {2}",
+ "{#} km north-east of {}": "{1} км к северо-востоку от {2}",
+ "{#} km north-west of {}": "{1} км к северо-западу от {2}",
+ "{#} km south-east of {}": "{1} км к юго-востоку от {2}",
+ "{#} km south-west of {}": "{1} км к юго-западу от {2}",
+ "public broadcaster": "общественный вещатель",
+ "government-funded": "на деньги государства",
+ "non-profit": "некоммерческое издание",
+ "privately owned": "частное издание",
+ "Show the original in English": "Показать оригинал на английском",
+ "Hide the original": "Скрыть оригинал",
+ "{#} percent chance of rain or snow": "вероятность дождя или снега {1} процентов"
 }

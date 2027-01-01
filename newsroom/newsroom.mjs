@@ -49502,6 +49502,9 @@ function ownNews(articles2, code, at) {
   return out3;
 }
 
+// newsroom/src/money.ts
+var MONEY2 = [["EUR", "Euro"], ["GBP", "British pound"], ["INR", "Indian rupee"], ["JPY", "Japanese yen"], ["CNY", "Chinese yuan"], ["CAD", "Canadian dollar"], ["AUD", "Australian dollar"], ["CHF", "Swiss franc"], ["BRL", "Brazilian real"], ["MXN", "Mexican peso"], ["KRW", "South Korean won"], ["IDR", "Indonesian rupiah"], ["ZAR", "South African rand"], ["TRY", "Turkish lira"], ["SGD", "Singapore dollar"]];
+
 // newsroom/src/markets.ts
 var INDEXES = [
   { key: "spx", name: "S&P 500", land: "US", kind: "index", re: "S&P ?500|S&amp;P 500", range: [3e3, 15e3] },
@@ -49579,7 +49582,6 @@ function quotesFrom(docs, at) {
   });
 }
 var BANK = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml";
-var MONEY2 = [["EUR", "Euro"], ["GBP", "British pound"], ["INR", "Indian rupee"], ["JPY", "Japanese yen"], ["CNY", "Chinese yuan"], ["CAD", "Canadian dollar"], ["AUD", "Australian dollar"], ["CHF", "Swiss franc"], ["BRL", "Brazilian real"], ["MXN", "Mexican peso"], ["KRW", "South Korean won"], ["IDR", "Indonesian rupiah"], ["ZAR", "South African rand"], ["TRY", "Turkish lira"], ["SGD", "Singapore dollar"]];
 function ratesFrom(xml) {
   const days = [...xml.matchAll(/<Cube time=['"](\d{4}-\d\d-\d\d)['"]>([\s\S]*?)<\/Cube>\s*(?=<Cube time|<\/Cube>)/g)].map((m3) => ({ day: m3[1], rate: new Map([["EUR", 1], ...[...m3[2].matchAll(/currency=['"]([A-Z]{3})['"] rate=['"]([\d.]+)['"]/g)].map((r) => [r[1], +r[2]])]) })).sort((a, b3) => a.day < b3.day ? -1 : 1);
   if (days.length < 2) return [];

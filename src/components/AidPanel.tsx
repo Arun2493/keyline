@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { tr } from '../lib/lang';
 import { fit, lines } from '../lib/fit';
 import { useTheme } from '../theme';
 import type { Aid } from '../types';
@@ -81,7 +82,7 @@ function Bars({ aid, marker, height, on }: { aid: Extract<Aid, { kind: 'bars' }>
   return (
     <View style={{ flex: 1, justifyContent: 'center', gap: Math.max(12, each - thick - 44 * k) }}>
       {aid.items.map((b, i) => (
-        <View key={i} style={{ gap: 6 }} accessible accessibilityLabel={`${b.label}: ${b.shown}`}>
+        <View key={i} style={{ gap: 6 }} accessible accessibilityLabel={`${tr(b.label)}: ${tr(b.shown)}`}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
             <Txt size={18} lh={24} font="semi" color="#FFFFFF" style={{ flex: 1 }}>{b.label}</Txt>
             <Txt size={n > 4 ? 21 : 26} lh={30} font="extra" tight color={marker}>{b.shown}</Txt>

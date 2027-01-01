@@ -918,5 +918,20 @@
  "Mecca": "La Meca",
  "Medina": "Medina",
  "Kuwait City": "Ciudad de Kuwait",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Toque los auriculares para escuchar. Su teléfono lee las noticias en su idioma, con su propia voz."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "Toque los auriculares para escuchar. Su teléfono lee las noticias en su idioma, con su propia voz.",
+ "{#} km north of {}": "a {1} km al norte de {2}",
+ "{#} km south of {}": "a {1} km al sur de {2}",
+ "{#} km east of {}": "a {1} km al este de {2}",
+ "{#} km west of {}": "a {1} km al oeste de {2}",
+ "{#} km north-east of {}": "a {1} km al noreste de {2}",
+ "{#} km north-west of {}": "a {1} km al noroeste de {2}",
+ "{#} km south-east of {}": "a {1} km al sureste de {2}",
+ "{#} km south-west of {}": "a {1} km al suroeste de {2}",
+ "public broadcaster": "emisora pública",
+ "government-funded": "financiado por el gobierno",
+ "non-profit": "sin ánimo de lucro",
+ "privately owned": "de propiedad privada",
+ "Show the original in English": "Mostrar el original en inglés",
+ "Hide the original": "Ocultar el original",
+ "{#} percent chance of rain or snow": "{1} % de probabilidad de lluvia o nieve"
 }

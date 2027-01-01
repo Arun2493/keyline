@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { said } from '../lib/lang';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from '../lib/move';
 import { fit, lines, textWidth } from '../lib/fit';
 import { guessOf } from '../lib/guess';
@@ -57,7 +58,7 @@ function Shift({ before, now, marker, size, on, back }: { before: string; now: s
   const dot = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   const box = { flex: 1, borderRadius: 10, padding: PAD } as const;
   return (
-    <View style={{ flexDirection: 'row', gap: GAP }} accessible accessibilityLabel={`Before: ${before} Now: ${now}`}>
+    <View style={{ flexDirection: 'row', gap: GAP }} accessible accessibilityLabel={said('Before', before, 'Now', now)}>
       <View style={[box, { backgroundColor: back }]}>
         <Txt size={14} lh={22} font="bold" color={c.soft}>Before</Txt>
         <Txt size={size} lh={size * 1.34} font="medium">{before}</Txt>

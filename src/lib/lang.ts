@@ -48,7 +48,7 @@ export function speak(t?: Table) {
     const parts = key.split(SLOT);
     if (parts.length < 2) continue;
     const kinds = key.match(SLOT)!;
-    slots.push({ re: new RegExp(`^${parts.map((p, i) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (i < kinds.length ? (kinds[i] === '{#}' ? NUMBER : NAME) : '')).join('')}$`), to, keys: parts.join(''), loose: kinds.includes('{}') && parts.join('').replace(/[^A-Za-z]/g, '').length < 9 });
+    slots.push({ re: new RegExp(`^${parts.map((p, i) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (i < kinds.length ? (kinds[i] === '{#}' ? NUMBER : NAME) : '')).join('')}$`), to, keys: parts.join(''), loose: kinds.includes('{}') && !/“$/.test(parts[0]) && parts.join('').replace(/[^A-Za-z]/g, '').length < 9 });
   }
   // The one with the most words of its own comes first.
   slots.sort((a, b) => b.keys.length - a.keys.length);
@@ -89,13 +89,23 @@ function look(text: string): string | undefined {
   const list = sentences(text);
   if (list.length > 1) {
     // "Man Utd 2, Sunderland 0." is the same in every language.
-    const out = list.map((x) => (LETTERS.test(x) ? look(x) ?? (nameLike(x) ? x : undefined) : x));
-    if (out.every(Boolean)) return out.join(gap());
+    // Two sentences that belong together are often one text of the app: "Strong. Can do damage near the centre."
+    const out: string[] = [];
+    for (let i = 0; i < list.length;) {
+      let n = Math.min(3, list.length - i), got: string | undefined;
+      for (; n > 0 && !got; n--) { const t = list.slice(i, i + n).join(' '); got = n > 1 ? (n < list.length ? known(t) : undefined) : LETTERS.test(t) ? look(t) ?? (nameLike(t) ? t : undefined) : t; if (got) i += n; }
+      if (!got) break;
+      out.push(got);
+      if (i >= list.length) return out.join(gap());
+    }
   }
   // "Nairobi, Kenya", "Australia and the Pacific, 24 stories" and "Opinion, Kenya, 2 h ago"
   const parts = text.split(', '), comma = w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ';
   const bits = parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40) ? parts.map((p) => w.ui.get(p) ?? fill(p)) : [];
   if (bits.length && bits.every(Boolean)) return bits.join(comma);
+  // "Asia: the headline.", as the pages of the recap say it. The part of the world must be known, or it is the beginning of a sentence.
+  const region = /^([^:.]{3,34}): (.+)$/.exec(text), part = region && w.ui.get(region[1]), rest1 = part && look(region![2]);
+  if (rest1) return `${part}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${rest1}`;
   const slot = fill(text);
   if (slot) return slot;
   // "Ukraine and Russia" and "Africa, Asia or the Middle East", when all of them are known.

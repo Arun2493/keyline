@@ -918,5 +918,20 @@
  "Mecca": "मक्का",
  "Medina": "मदीना",
  "Kuwait City": "कुवैत सिटी",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "सुनने के लिए हेडफ़ोन पर टैप करें। आपका फ़ोन अपनी आवाज़ में आपकी भाषा में ख़बरें पढ़ता है।"
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "सुनने के लिए हेडफ़ोन पर टैप करें। आपका फ़ोन अपनी आवाज़ में आपकी भाषा में ख़बरें पढ़ता है।",
+ "{#} km north of {}": "{2} से {1} किमी उत्तर में",
+ "{#} km south of {}": "{2} से {1} किमी दक्षिण में",
+ "{#} km east of {}": "{2} से {1} किमी पूर्व में",
+ "{#} km west of {}": "{2} से {1} किमी पश्चिम में",
+ "{#} km north-east of {}": "{2} से {1} किमी उत्तर-पूर्व में",
+ "{#} km north-west of {}": "{2} से {1} किमी उत्तर-पश्चिम में",
+ "{#} km south-east of {}": "{2} से {1} किमी दक्षिण-पूर्व में",
+ "{#} km south-west of {}": "{2} से {1} किमी दक्षिण-पश्चिम में",
+ "public broadcaster": "सार्वजनिक प्रसारक",
+ "government-funded": "सरकार से वित्तपोषित",
+ "non-profit": "गैर-लाभकारी",
+ "privately owned": "निजी स्वामित्व",
+ "Show the original in English": "अंग्रेज़ी में मूल देखें",
+ "Hide the original": "मूल छिपाएँ",
+ "{#} percent chance of rain or snow": "बारिश या बर्फ की संभावना {1} प्रतिशत"
 }

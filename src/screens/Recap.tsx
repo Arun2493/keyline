@@ -12,6 +12,7 @@ import { MAX_WIDTH } from '../components/Sheet';
 import { Drawing, kindOf, StoryArt } from '../components/StoryArt';
 import { Photo, StoryThumb } from '../components/StoryPicture';
 import { along, Button, Icon, Line1, Marked, Press, Swatch, tick, TopicTag, Txt } from '../components/ui';
+import { tr } from '../lib/lang';
 import { tokens } from '../lib/cluster';
 import { timeText } from '../lib/weather';
 import { fit, textWidth } from '../lib/fit';
@@ -143,7 +144,7 @@ function DateTile({ date, when, color, today }: { date: string; when?: string; c
   const t = Date.parse(`${date}T12:00:00`), month = dayMonth(t).split(' ')[1].slice(0, 3);
   const rough = when ? /mid/i.test(when) ? 'Mid' : /late|end/i.test(when) ? 'Late' : 'In' : undefined;
   return (
-    <View style={{ width: 62, height: 62, borderRadius: 10, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={when ?? dayMonth(t)}>
+    <View style={{ width: 62, height: 62, borderRadius: 10, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={tr(when ?? dayMonth(t))}>
       <Txt size={rough ? 19 : 27} lh={rough ? 23 : 29} font="extra" tight color="#000000" maxFontSizeMultiplier={1.05}>{rough ?? new Date(t).getDate()}</Txt>
       <Txt size={13.5} lh={16} font="bold" color="#000000" maxFontSizeMultiplier={1.05}>{today ? 'Today' : month}</Txt>
     </View>
@@ -271,7 +272,7 @@ function WeekTop() {
       <Watch kind="week" />
       {total ? <View style={{ gap: 8 }}>
         <Txt size={16.5} lh={23} font="bold" color="#000000">{`You read ${total} ${total === 1 ? 'piece' : 'pieces'} this week`}</Txt>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', height: 74 }} accessibilityLabel={days.map((d) => `${weekday(d.from)} ${d.n}`).join(', ')}>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end', height: 74 }} accessibilityLabel={days.map((d) => `${tr(weekday(d.from))} ${d.n}`).join(', ')}>
           {days.map((d) => (
             <View key={d.from} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
               <View style={{ width: '100%', height: 4 + (d.n / max) * 44, backgroundColor: d.n ? '#000000' : 'rgba(0,0,0,0.2)' }} />
@@ -404,7 +405,7 @@ function Quiz({ list }: { list: Question[] }) {
     <>
       <H>How well do you know the week?</H>
       <View style={{ backgroundColor: MARKER.world, borderRadius: 14, padding: 18, gap: 14, marginTop: 6 }}>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={over ? 'Finished' : `Question ${at + 1} of ${list.length}`}>
+        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={tr(over ? 'Finished' : `Question ${at + 1} of ${list.length}`)}>
           {list.map((x, i) => <View key={i} style={{ flex: 1, height: 7, borderRadius: 4, backgroundColor: picked[i] === undefined ? 'rgba(0,0,0,0.18)' : picked[i] === x.answer ? '#000000' : 'rgba(0,0,0,0.45)' }} />)}
         </View>
         {over ? (

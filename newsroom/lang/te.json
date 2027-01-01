@@ -918,5 +918,20 @@
  "Mecca": "మక్కా",
  "Medina": "మదీనా",
  "Kuwait City": "కువైట్ సిటీ",
- "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "వినడానికి హెడ్‌ఫోన్స్‌ను నొక్కండి. మీ ఫోన్ తన గొంతుతో మీ భాషలో వార్తలు చదువుతుంది."
+ "Tap the headphones to listen. Your phone reads the news in your language, with its own voice.": "వినడానికి హెడ్‌ఫోన్స్‌ను నొక్కండి. మీ ఫోన్ తన గొంతుతో మీ భాషలో వార్తలు చదువుతుంది.",
+ "{#} km north of {}": "{2}కు {1} కి.మీ. ఉత్తరాన",
+ "{#} km south of {}": "{2}కు {1} కి.మీ. దక్షిణాన",
+ "{#} km east of {}": "{2}కు {1} కి.మీ. తూర్పున",
+ "{#} km west of {}": "{2}కు {1} కి.మీ. పశ్చిమాన",
+ "{#} km north-east of {}": "{2}కు {1} కి.మీ. ఈశాన్యాన",
+ "{#} km north-west of {}": "{2}కు {1} కి.మీ. వాయవ్యాన",
+ "{#} km south-east of {}": "{2}కు {1} కి.మీ. ఆగ్నేయాన",
+ "{#} km south-west of {}": "{2}కు {1} కి.మీ. నైరుతిన",
+ "public broadcaster": "ప్రజా ప్రసార సంస్థ",
+ "government-funded": "ప్రభుత్వ నిధులతో నడిచేది",
+ "non-profit": "లాభాపేక్ష లేనిది",
+ "privately owned": "ప్రైవేటు యాజమాన్యం",
+ "Show the original in English": "ఆంగ్ల మూలాన్ని చూపించు",
+ "Hide the original": "మూలాన్ని దాచు",
+ "{#} percent chance of rain or snow": "వర్షం లేదా మంచు కురిసే అవకాశం {1} శాతం"
 }

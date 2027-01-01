@@ -51,6 +51,11 @@ export function Game() {
   return playing && g ? <Play key={g.day} game={g} /> : null;
 }
 
+/** On a phone that lies on its side the question, the map and the answers do not fit at once. Then they stand one below the other, and the page moves. */
+function Tall({ children }: { children: React.ReactNode }) {
+  return useWindowDimensions().height < 480 ? <ScrollView contentContainerStyle={{ height: 520 }}>{children}</ScrollView> : <>{children}</>;
+}
+
 /** "this country" stands out, because it is what the question is about. */
 function Clue({ text, size }: { text: string; size: number }) {
   const at = tongue() === 'en' ? /this country(?:'s)?/i.exec(text) : null;
@@ -97,7 +102,7 @@ function Play({ game }: { game: Day }) {
         <Press label="Close" onPress={close} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 6 }}><Icon name="x" size={24} color="#000000" weight={2.4} /></Press>
       </View>
       {r ? (
-        <>
+        <Tall>
           <View style={{ paddingHorizontal: 22, gap: 8, paddingBottom: 6 }}>
             <Txt size={15} lh={20} font="semi" color="#000000">Where did it happen?</Txt>
             <Clue text={done ? r.headline : r.text} size={size} />
@@ -145,7 +150,7 @@ function Play({ game }: { game: Day }) {
               </>
             )}
           </View>
-        </>
+        </Tall>
       ) : <Done game={game} played={{ day: game.day, tries }} onRead={read} />}
     </View>
   );
