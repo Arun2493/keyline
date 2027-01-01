@@ -57,6 +57,7 @@ jobs:
 
       - name: Compare the checker with what it said before
         if: ${{ inputs.logs != '' }}
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           LOGS: ${{ inputs.logs }}

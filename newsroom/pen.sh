@@ -1,7 +1,7 @@
 #!/bin/bash
 # Gets the two small free models that tell the news in our own words, and starts the writer. Only the workflows use this.
 # Every file has its exact version and its checksum, so nobody can swap it for another one.
-#   model.gguf      Gemma 4 E4B by Google (Apache 2.0), made small by ggml-org. It writes.
+#   model.gguf      Gemma 4 E4B by Google (Apache 2.0), in the small form that Google itself has trained. It writes.
 #   program.tar.gz  llama.cpp (MIT), the program that runs it.
 #   model.onnx, tokenizer.json  ModernBERT-base-nli by tasksource (Apache 2.0), from onnx-community. It checks every sentence.
 set -euo pipefail
@@ -10,7 +10,7 @@ hub=https://huggingface.co
 
 real() {
   sha256sum -c - <<'LIST'
-a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2  model.gguf
+676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee  model.gguf
 8122add46729d4a5a0a0f88cdcc8342d54bb48aa4c15ff851c673cc8b73da227  program.tar.gz
 3377aac8fc0976d8a089c5032e74474e67b0675b16791134d5ea3051f7e4c0fb  model.onnx
 05c5c40d6a7c23400de4486f6cb365b9a858de6da81bdcbfe1aff016d2a2cc23  tokenizer.json
@@ -18,7 +18,7 @@ LIST
 }
 get() { curl -fsSL --retry 3 -o "$1" "$2"; }
 if ! real 2> /dev/null; then
-  get model.gguf "$hub/ggml-org/gemma-4-E4B-it-GGUF/resolve/8903cb408c7df39cde2ed15fac397e6d7be92951/gemma-4-E4B-it-Q4_0.gguf"
+  get model.gguf "$hub/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf"
   get program.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13893/llama-b13893-bin-ubuntu-x64.tar.gz
   agree="$hub/onnx-community/ModernBERT-base-nli-ONNX/resolve/257f45d1807508f060b054de8bd22ce03640ddd3"
   get model.onnx "$agree/onnx/model.onnx"

@@ -189,7 +189,7 @@ SOFTWARE.
 
 ## Translations
 
-The newsroom tells the stories in our own words with [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), in the form that [ggml-org](https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF) publishes. The program that runs it is [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT). It downloads both when it runs. They are not in this repository.
+The newsroom tells the stories in our own words with [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), in its [small form](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf). The program that runs it is [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT). [ModernBERT-base-nli](https://huggingface.co/tasksource/ModernBERT-base-nli) by tasksource (Apache 2.0), in the [form for ONNX](https://huggingface.co/onnx-community/ModernBERT-base-nli-ONNX), checks every sentence. It downloads all of them when it runs. They are not in this repository.
 
 The newsroom translates with the [Bergamot translator](https://github.com/browsermt/bergamot-translator) and the [models of Firefox](https://github.com/mozilla/firefox-translations-models), both by Mozilla and its partners, under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). It downloads them when it runs. They are not in this repository. `newsroom/lang/models.json` says which ones, with a checksum for each.
 
