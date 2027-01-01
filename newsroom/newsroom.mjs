@@ -72078,12 +72078,12 @@ var updated = (html2) => {
   const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS2}) \\d{4})|(?:(?:${MONTHS2}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
   return Number.isFinite(n2) ? new Date(n2).toISOString() : void 0;
 };
-var RULE2 = 3;
+var RULE2 = 4;
 async function leagueTables(state, at, log3) {
   if (!settings.daily) return [];
   if (state.sportRule !== RULE2) {
     for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR7);
-    state.scores = state.scores?.filter((x) => x.sport !== "cricket" && !(x.x !== void 0 && x.x === x.y && x.sport !== "football" && x.sport !== "rugby"));
+    state.scores = state.scores?.filter((x) => x.sport !== "cricket" && !(x.x !== void 0 && x.x === x.y && x.sport !== "football" && x.sport !== "rugby") && !(x.sport === "football" && /^(?:Championship|)$/.test(x.league)));
     state.sportRule = RULE2;
   }
   const now2 = new Date(at), y = now2.getUTCFullYear(), m3 = now2.getUTCMonth() + 1, kept = state.tables ??= {}, plans = PLANS.filter((p4) => !p4.months || p4.months.includes(m3)), none = [];
@@ -72263,10 +72263,11 @@ var SIGNS = [
   ["tennis", /\b(tennis|ATP|WTA|Grand Slam|United Cup|Davis Cup|Australian Open|Wimbledon|Roland Garros)\b|\/tennis\//i],
   ["football", /\b(football|soccer|Premier League|La ?Liga|Serie A|Bundesliga|Ligue 1|Champions League|Europa League|goals?|striker|midfielder|goalkeeper|FC|Cup of Nations|AFCON|FA Cup|Carabao|Championship|MLS|ISL)\b|\/football\/|\/soccer\//i]
 ];
+var OTHER_GAME = /\b(?:hockey|IIHF|world[ -]juniors?|NHL|basketball|handball|volleyball|water polo|softball|baseball|lacrosse|netball|kabaddi|futsal|floorball|curling|bandy|hurling|camogie|AFL|puck|NBA|WNBA|MLB|NFL|quarterback|darts|snooker|esports)\b/i;
 var sportsOf = (d) => {
   if (d.part && d.part in CLUBS) return [d.part];
   const text4 = `${d.url} ${d.title}. ${d.summary.slice(0, 500)}`;
-  return SIGNS.filter(([, re2]) => re2.test(text4)).map(([s2]) => s2);
+  return SIGNS.filter(([s2, re2]) => re2.test(text4) && !(s2 === "football" && OTHER_GAME.test(text4) && !/\b(?:football|soccer|premier league)\b/i.test(text4))).map(([s2]) => s2);
 };
 var WIN = /\b(beat(?:s|ing)?|defeat(?:s|ed|ing)?|thrash\w*|crush\w*|hammer\w*|rout(?:s|ed)?|down(?:s|ed)|edg(?:e|es|ed|ing)|sees? off|saw off|seeing off|overc[ao]m(?:e|es|ing)|top(?:s|ped|ping)?|stun(?:s|ned|ning)?|upsets?|outlast(?:s|ed)?|holds? off|held off|holding off|past|over|knock(?:s|ed)? out|dump(?:s|ed)? out|sinks?|sank|shuts? out|blank(?:s|ed)|demoli\w+|cruis\w+|swat\w*|humbl\w+|outclass\w*|outscor\w+|wins?|winning|won|victor(?:y|ies)|triumph\w*|winners?|too (?:good|strong|much) for|dispatch\w*|maul(?:s|ed)|batter(?:s|ed)|pip(?:s|ped)?|roll(?:s|ed)? by|drub\w*|whip(?:s|ped)|smash\w*|destroy\w*|silenc\w+|downing|ease[sd]? by|trounc\w+|slip(?:s|ped)? by|turns? back)\b/i;
 var LOSE = /\b(los(?:e|es|t|ing)\b|loss(?:es)?\b|falls? (?:to|at|short)|fell (?:to|at|short)|falling to|beaten (?:by|at)|defeat(?:ed)? (?:by|at|to|against)|(?:go|goes|went|going) down|slump\w*|(?:knocked out|thrashed|humbled|stunned|upset|crushed|edged|routed|held off|hammered|edged out|dumped out) by|crash\w* (?:out|to)|succumb\w*)/i;

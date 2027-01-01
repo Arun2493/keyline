@@ -125,10 +125,10 @@ const updated = (html: string) => { const t = new RegExp(`(?:Updated to|Last upd
 
 /** All leagues that play now. A page is read again after three hours, and a table stays when its page does not answer. */
 /** Goes up whenever tables or results are read in another way, so that all of them are read again at once. */
-const RULE = 3;
+const RULE = 4;
 export async function leagueTables(state: State, at: number, log: (s: string) => void): Promise<League[]> {
   if (!settings.daily) return [];
-  if (state.sportRule !== RULE) { for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR); state.scores = state.scores?.filter((x) => x.sport !== 'cricket' && !(x.x !== undefined && x.x === x.y && x.sport !== 'football' && x.sport !== 'rugby')); state.sportRule = RULE; }
+  if (state.sportRule !== RULE) { for (const x of Object.values(state.tables ?? {})) x.read = Math.min(x.read, at - 4 * HOUR); state.scores = state.scores?.filter((x) => x.sport !== 'cricket' && !(x.x !== undefined && x.x === x.y && x.sport !== 'football' && x.sport !== 'rugby') && !(x.sport === 'football' && /^(?:Championship|)$/.test(x.league))); state.sportRule = RULE; }
   const now = new Date(at), y = now.getUTCFullYear(), m = now.getUTCMonth() + 1, kept = (state.tables ??= {}), plans = PLANS.filter((p) => !p.months || p.months.includes(m)), none: string[] = [];
   for (const p of plans) {
     if (kept[p.key] && at - kept[p.key].read < 3 * HOUR) continue;

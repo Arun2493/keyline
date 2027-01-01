@@ -27,10 +27,12 @@ const SIGNS: [Sport, RegExp][] = [
   ['tennis', /\b(tennis|ATP|WTA|Grand Slam|United Cup|Davis Cup|Australian Open|Wimbledon|Roland Garros)\b|\/tennis\//i],
   ['football', /\b(football|soccer|Premier League|La ?Liga|Serie A|Bundesliga|Ligue 1|Champions League|Europa League|goals?|striker|midfielder|goalkeeper|FC|Cup of Nations|AFCON|FA Cup|Carabao|Championship|MLS|ISL)\b|\/football\/|\/soccer\//i],
 ];
+/** Goals fall in many games, and nearly all of them have a championship. */
+const OTHER_GAME = /\b(?:hockey|IIHF|world[ -]juniors?|NHL|basketball|handball|volleyball|water polo|softball|baseball|lacrosse|netball|kabaddi|futsal|floorball|curling|bandy|hurling|camogie|AFL|puck|NBA|WNBA|MLB|NFL|quarterback|darts|snooker|esports)\b/i;
 const sportsOf = (d: Article): Sport[] => {
   if (d.part && d.part in CLUBS) return [d.part as Sport];
   const text = `${d.url} ${d.title}. ${d.summary.slice(0, 500)}`;
-  return SIGNS.filter(([, re]) => re.test(text)).map(([s]) => s);
+  return SIGNS.filter(([s, re]) => re.test(text) && !(s === 'football' && OTHER_GAME.test(text) && !/\b(?:football|soccer|premier league)\b/i.test(text))).map(([s]) => s);
 };
 
 const WIN = /\b(beat(?:s|ing)?|defeat(?:s|ed|ing)?|thrash\w*|crush\w*|hammer\w*|rout(?:s|ed)?|down(?:s|ed)|edg(?:e|es|ed|ing)|sees? off|saw off|seeing off|overc[ao]m(?:e|es|ing)|top(?:s|ped|ping)?|stun(?:s|ned|ning)?|upsets?|outlast(?:s|ed)?|holds? off|held off|holding off|past|over|knock(?:s|ed)? out|dump(?:s|ed)? out|sinks?|sank|shuts? out|blank(?:s|ed)|demoli\w+|cruis\w+|swat\w*|humbl\w+|outclass\w*|outscor\w+|wins?|winning|won|victor(?:y|ies)|triumph\w*|winners?|too (?:good|strong|much) for|dispatch\w*|maul(?:s|ed)|batter(?:s|ed)|pip(?:s|ped)?|roll(?:s|ed)? by|drub\w*|whip(?:s|ped)|smash\w*|destroy\w*|silenc\w+|downing|ease[sd]? by|trounc\w+|slip(?:s|ped)? by|turns? back)\b/i;
