@@ -222,16 +222,20 @@ export const useStore = create<State>()(
       storage: disk as PersistStorage<Partial<State>>,
       partialize: (s) => ({
         edition: s.full?.part ? undefined : s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
+        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, full: k.edition, edition: k.edition && pureEdition(k.edition), been: k.been ?? {}, told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, full: k.edition, edition: k.edition && pureEdition(k.edition), been: k.been ?? {}, more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
 );
 
+/** The news from home in the language of the reader is kept, so that it is there without internet too. The news of single countries is not. */
+function homeNews(more: unknown): State['more'] {
+  return Object.fromEntries(Object.entries((more && typeof more === 'object' ? more : {}) as State['more']).filter(([k, x]) => /^~[a-z]{2}$/.test(k) && Array.isArray(x?.stories) && x.stories.every((y) => typeof y?.id === 'string' && typeof y.headline === 'string')).slice(-2));
+}
 /** Forgets read marks after a month, so the list never grows for ever. */
 function trim(read: Record<string, number>) {
   const old = now() - 31 * 864e5;

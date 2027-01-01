@@ -68,13 +68,16 @@ function fill(text: string, whole = false): string | undefined {
     if (whole && !/[.!?] |, /.test(s.keys)) continue;
     const m = s.re.exec(text);
     // "From {}" would also fit a whole English sentence. Half of it in another language is worse than none.
-    if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || nameLike(x) || tr(x) !== x))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
+    if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || (!/: /.test(x) && (nameLike(x) || tr(x) !== x))))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
   }
   return undefined;
 }
 function look(text: string): string | undefined {
   const w = words!, whole = known(text);
   if (whole) return whole;
+  // "Asia: the headline.", as the pages of the recap say it. The part of the world must be known, or it is the beginning of a sentence.
+  const region = /^([^:.]{3,34}): (.+)$/.exec(text), part = region && w.ui.get(region[1]), rest1 = part && look(region![2]);
+  if (rest1) return `${part}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${rest1}`;
   // "The headline." when only "The headline" is known.
   if (/\.$/.test(text)) { const bare = known(text.slice(0, -1)) ?? (/[^.]\.$/.test(text) ? fill(text.slice(0, -1)) : undefined); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
   // "Trump bans money transfers from U.S", when a page cut off the stop
@@ -103,9 +106,6 @@ function look(text: string): string | undefined {
   const parts = text.split(', '), comma = w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ';
   const bits = parts.length > 1 && parts.length < 12 && parts.every((p) => p.length < 40) ? parts.map((p) => w.ui.get(p) ?? fill(p)) : [];
   if (bits.length && bits.every(Boolean)) return bits.join(comma);
-  // "Asia: the headline.", as the pages of the recap say it. The part of the world must be known, or it is the beginning of a sentence.
-  const region = /^([^:.]{3,34}): (.+)$/.exec(text), part = region && w.ui.get(region[1]), rest1 = part && look(region![2]);
-  if (rest1) return `${part}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${rest1}`;
   const slot = fill(text);
   if (slot) return slot;
   // "Ukraine and Russia" and "Africa, Asia or the Middle East", when all of them are known.

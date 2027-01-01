@@ -10,8 +10,8 @@ import { MAX_WIDTH } from '../components/Sheet';
 import { ACROSS, along, Button, Icon, Line1, Option, Options, Press, Row, tick, Txt, typing } from '../components/ui';
 import { allOf } from '../lib/all';
 import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
-import { fit, textWidth } from '../lib/fit';
-import { said, tr } from '../lib/lang';
+import { fit, lines, textWidth } from '../lib/fit';
+import { FOREIGN, said, tr } from '../lib/lang';
 import { ago, now } from '../lib/time';
 import { newsSearch, xSearch } from '../lib/links';
 import { isSoft } from '../lib/topics';
@@ -114,7 +114,8 @@ function Continent({ region, name, list, width, many, alone, onOpen }: { region:
   const { c, k } = useTheme();
   const { read, set } = useStore();
   // No word of the name may break in two, also with very large letters.
-  const big = fit(name.length > 14 ? [23, 21, 19, 17, 15] : [30, 27, 24, 21, 18], (x) => Math.max(...tr(name).split(' ').map((w) => textWidth(w, x * k, 'extra', true))), width - 165);
+  const field = width - 165, over = /[\u0400-\u06ff]/.test(tr(name)) ? 1.16 : FOREIGN.test(tr(name)) ? 0.9 : 1;
+  const big = fit([30, 27, 25, 23, 21, 19, 17, 15, 13], (x) => (Math.max(...tr(name).split(' ').map((w) => textWidth(w, x * k, 'extra', true))) * over > field ? 999 : lines(name, x * k * over, field, 'extra', true) * x * 1.08 * k + 20 * k + 12), 98);
   const lead = list.slice(0, 3).find((s) => s.picture) ?? list[0];
   const rows = list.filter((s) => s !== lead).slice(0, many ? 3 : 7);
   const left = list.filter((s) => !read[s.id]).length;
@@ -127,9 +128,9 @@ function Continent({ region, name, list, width, many, alone, onOpen }: { region:
           {list.length ? <Txt size={14.5} lh={20} font="bold" color={c.soft}>{left ? `${left} to read` : 'All read'}</Txt> : null}
         </View>
       ) : (
-        <View style={{ height: 104, borderRadius: 14, backgroundColor: REGION_COLOR[region], overflow: 'hidden', marginBottom: 12 }}>
+        <View style={{ minHeight: 104, borderRadius: 14, backgroundColor: REGION_COLOR[region], overflow: 'hidden', marginBottom: 12 }}>
           <View style={{ position: 'absolute', right: 10, top: 6, bottom: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><RegionMap region={region} lit={EVERYWHERE} width={168} height={92} /></View>
-          <View style={{ flex: 1, justifyContent: 'flex-end', paddingHorizontal: 15, paddingBottom: 12, paddingRight: 150 }}>
+          <View style={{ flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 15, paddingTop: 8, paddingBottom: 12, paddingRight: 150 }}>
             <Txt size={big} lh={big * 1.08} font="extra" tight color="#000000" accessibilityRole="header">{name}</Txt>
             {list.length ? <Txt size={14.5} lh={20} font="bold" color="#000000">{left ? `${left} to read` : 'All read'}</Txt> : null}
           </View>
