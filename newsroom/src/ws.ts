@@ -286,9 +286,9 @@ export function whereIn(docs: Pick<Doc, 'title' | 'summary'>[], lands: string[])
 // ---- Why ----
 
 /** How papers give a reason. What comes before the word is what happened, what comes after it is why, or the other way round. */
-const LINKS: { re: RegExp; force: number; turned?: boolean }[] = [
+const LINKS: { re: RegExp; force: number; turned?: boolean; /** So close to the news has the first half to be. */ least?: number }[] = [
   // "The move comes amid growing tension", "Xi's remarks came as concerns grew", "The decision follows weeks of protests".
-  { re: /(?<=^.{3,90})\s+(?:comes?|came|coming)\s+(?:(?:just |only |barely |less than |more than |about |nearly |almost )?(?:an? |\w+ )?(?:minutes?|hours?|days?|weeks?|months?|years?) )?(?:after|as|amid|amidst|following|in the wake of|in response to|against the backdrop of|against a backdrop of|at a time when|on the heels of|on the back of)\s+/i, force: 2.3 },
+  { re: /(?<=^.{3,90})\s+(?:comes?|came|coming)\s+(?:(?:just |only |barely |less than |more than |about |nearly |almost )?(?:an? |\w+ )?(?:minutes?|hours?|days?|weeks?) )?(?:after|as|amid|amidst|following|in the wake of|in response to|against the backdrop of|against a backdrop of|at a time when|on the heels of|on the back of)\s+/i, force: 2.3 },
   { re: /(?<=^.{3,70})\s+(?:follows|followed)\s+(?!(?:by|up|suit|through|them|him|her|it|me|us|in|on|with|the (?:rules|law|example|advice|orders?|instructions?))\b)/i, force: 2.1 },
   { re: /,?\s+(?:largely |mainly |partly |simply |in part |mostly )?because(?: of)?\s+/i, force: 3 },
   // "He is due to arrive on Friday" gives a date and no reason.
@@ -296,16 +296,16 @@ const LINKS: { re: RegExp; force: number; turned?: boolean }[] = [
   { re: /,?\s+as a (?:direct )?(?:result|consequence) of\s+/i, force: 3 },
   { re: /,?\s+(?:in (?:response|reaction|retaliation|revenge|protest|opposition)(?: to| for| against| at| over)?)\s+/i, force: 3 },
   { re: /,?\s+(?:is |was |are |were |being |been )?(?:caused|triggered|sparked|prompted|driven|fuell?ed|blamed|brought) (?:by|on|about by)\s+/i, force: 3 },
-  { re: /,?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
+  { re: /(?<!\bthrough),?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
   { re: /,?\s+(?:in (?:a|an) (?:bid|effort|attempt|move|push)|in order|as part of (?:a|an|its|his|her|their) (?:bid|effort|attempt|push|plan|campaign)|so as|aimed at|with the aim of|designed|intended|meant|seeking|hoping|vowing) (?:to |at |of )?/i, force: 2.4 },
   // "Citing officials" only names who said it.
-  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2 },
+  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2, least: 0.64 },
   { re: /,?\s+(?:for|after) (?=(?:\w+ly )?(?:failing|refusing|violating|breaking|ignoring|accusing|allegedly|attacking|killing|blocking|supporting|helping|years of|months of|weeks of|decades of|days of)\b)/i, force: 2.2 },
-  { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
+  { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced(?! (?:displacements?|labou?r|marriages?|entry|landing|evictions?|removals?|returns?|disappearances?|conversions?|recruitment|relocations?|to|out)\b)|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
   // "Saying it would not comment" gives no reason, "saying the threat had grown" does.
   { re: /,\s+saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)/i, force: 1.6 },
   // "Hours after" only tells the time. "After the heaviest snow in decades" tells why.
-  { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following|amid)\s+/i, force: 1.4 },
+  { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following(?! through| up| on)|amid)\s+/i, force: 1.4 },
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 },
 ];
 /** "… to protect its embassy" tells what somebody wants with it. After "plans", "agreed" or "asked him" comes only what they do. */
@@ -315,7 +315,7 @@ const AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|prot
 const MISHAP = /\b(avalanches?|earthquakes?|quakes?|floods?|flooding|storms?|cyclone|hurricane|typhoon|wildfires?|blaze|fire|crash(?:es|ed)?|collision|collapse[sd]?|explosions?|accident|derail\w*|capsiz\w*|sinks?|sank|drown\w*|outbreak|epidemic|dies|died|death|landslide|eruption|heatwave|cold)\b/i;
 /** That nobody knows why yet is an answer too, as long as a report says it. */
 const UNKNOWN = /\b(?:cause|motive|reasons?|circumstances)\b[^.;]{0,70}\b(?:not (?:yet |immediately |been |publicly |officially )*(?:known|clear|determined|established|identified|disclosed|released|announced|given|made public|confirmed|specified)|unknown|unclear|under (?:investigation|review)|being investigated|remains? (?:unclear|unknown|under investigation|a mystery))\b|\b(?:investigat\w+|probe|inquiry|determin\w+|establish\w*|find out|looking into|working to)\b[^.;]{0,60}\b(?:the (?:exact )?(?:cause|motive|reason)|what caused|what led to|what happened|circumstances)\b|\b(?:gave|given|giving|with|there (?:was|is)|offered) no (?:immediate |official |further )?(?:explanation|reasons?|motive|claim of responsibility)\b|\bno (?:group|one) (?:has |had )?(?:immediately )?claimed responsibility\b|\b(?:not (?:immediately |yet )?clear|unclear) (?:why|what (?:caused|led))\b/i;
-export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true; /** The sentence names the reason first: "The storm has closed the schools". */ turned?: true }
+export interface Reason extends Piece { effect: string; cause: string; force: number; /** So close to the news has the first half to be. */ least?: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true; /** The sentence names the reason first: "The storm has closed the schools". */ turned?: true }
 /** Nobody wanted to comment, or the sentence only goes on from the one before it: that explains nothing. */
 const EMPTY = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
 /** "The move comes after weeks of protests", near the top of a report, speaks of the news itself. */
@@ -323,11 +323,28 @@ const NEWS = '(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(
 const POINTS = new RegExp(`^(?:The|This|These|His|Her|Their|Its|Today['’]s|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day['’]s) ${NEWS}(?: on \\w+day)?(?: (?:comes?|came|follows?|followed|is|was|were|are|has|have|had)\\b.{0,24})?$`, 'i'), ITSELF = new RegExp(`^(?:The|This|That|These|Those) (?:\\w+ )?${NEWS}$`, 'i');
 /** Of "They swapped prisoners, but many celebrated amid power cuts" only the second half has to do with the power cuts. */
 const lastPart = (t: string) => { const at = Math.max(...[', but ', '; ', ', while ', ', whereas '].map((x) => { const i = t.lastIndexOf(x); return i < 0 ? -1 : i + x.length; })); return at > 0 && wordCount(t.slice(at)) > 2 ? t.slice(at) : t; };
+/** "After several months of house arrest" only says how long it took. */
+const NO_CAUSE = /^(?:the |a |an |his |her |their |its |more than |about |nearly |almost |over )?(?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|decades?) (?:of|in|under|behind) (?:house arrest|detention|custody|prison|jail|bars|hospital|treatment|absence|silence|retirement|exile|negotiations?|talks|waiting|service|marriage)\b/i;
+/** "Amid reports of explosions" only says what else is heard. */
+const HEARD = /^(?:unconfirmed |multiple |several |media |new |fresh )*(?:reports?|rumou?rs|speculation|suggestions)\b/i;
+/** In "despite a ruling that he could not be sent back because he is in danger" the reason belongs to the ruling. */
+const CONTRAST = /\b(?:despite|although|even though|in spite of|regardless of|unlike)\b/i;
+/** "He once backed a bill to cut the money" is about another time. */
+const LONG_AGO = /\b(?:once|previously|formerly|years? ago|last (?:year|month)|in (?:19|20)\d\d)\b/i;
+/** Somebody else did it: the sentence begins with a name that this news does not know, and leaves out everybody whom its headline names. */
+export function another(s: Pick<Story, 'headline' | 'summary'>, effect: string): boolean {
+  const name = /^(?:The |In [^,]{3,40}, |On \w+, )?((?:\p{Lu}[\p{L}'’.-]+\s+){1,4})(?=\p{Ll})/u.exec(`${effect} `)?.[1].trim();
+  if (!name || name.split(/\s+/).length < 2) return false;
+  const words = (t: string) => flat(t).split(' ').filter((w) => w.length > 2), known = new Set(words(`${s.headline} ${s.summary}`)), here = new Set(words(effect));
+  return !words(name).some((w) => known.has(w)) && !(s.headline.match(/\p{Lu}[\p{L}'’-]{2,}/gu) ?? []).some((w) => here.has(flat(w)));
+}
+/** Nearly all of it stands in the headline already. */
+const repeats = (headline: string, t: string) => { const h = [...new Set(tokens(headline))], x = new Set(tokens(t)); return h.length > 3 && h.filter((w) => x.has(w)).length >= h.length * 0.85 && x.size <= h.length + 5; };
 /** The sentences that give a reason, taken apart into what happened and why. */
 export function reasonsIn(list: Piece[]): Reason[] {
   return list.flatMap((p) => {
     if (wordCount(p.s) > SHORT || BIO.test(p.s) || EMPTY.test(p.s) || ofMine(p.s)) return [];
-    for (const { re, force, turned } of LINKS) {
+    for (const { re, force, turned, least } of LINKS) {
       const m = re.exec(p.s);
       if (!m) continue;
       let a = p.s.slice(0, m.index), b = p.s.slice(m.index + m[0].length);
@@ -339,14 +356,15 @@ export function reasonsIn(list: Piece[]): Reason[] {
       // "The storm has forced many events to close" tells what the news does, not why it came.
       if (turned && ITSELF.test(b.trim().replace(/(?:\s+(?:also|has|have|had|already|now|since|then|later|quickly|immediately|which|that))+$/i, ''))) return [];
       const effect = (turned ? a : lastPart(a)).replace(/[.,]+$/, '');
-      return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(news ? { points: true as const } : {}), ...(turned ? { turned: true as const } : {}) }];
+      if (NO_CAUSE.test(b.trim()) || (/\bamid/i.test(m[0]) && HEARD.test(b.trim())) || CONTRAST.test(effect)) return [];
+      return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(least ? { least } : {}), ...(news ? { points: true as const } : {}), ...(turned ? { turned: true as const } : {}) }];
     }
     const m = AIM.exec(p.s), a = m ? lastPart(p.s.slice(0, m.index)).replace(/[.,]+$/, '') : '', b = m ? p.s.slice(m.index + m[0].length).replace(/[.,]+$/, '') : '';
-    return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 ? [{ ...p, effect: a, cause: b, force: 2.05, aim: true as const }] : [];
+    return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 && !CONTRAST.test(a) && !LONG_AGO.test(a) ? [{ ...p, effect: a, cause: b, force: 2.05, aim: true as const }] : [];
   });
 }
 /** The sentence of a report that says the cause is not known yet. */
-export const openIn = (list: Piece[]): Piece[] => list.filter((p) => UNKNOWN.test(p.s) && wordCount(p.s) <= SHORT + 4 && !ofMine(p.s) && !LEANING.test(p.s) && !BIO.test(p.s)).slice(0, 6);
+export const openIn = (list: Piece[]): Piece[] => list.filter((p) => UNKNOWN.test(p.s) && !/^(?:Despite|Although|While|Though|Even)\b/.test(p.s) && wordCount(p.s) <= SHORT + 4 && !ofMine(p.s) && !LEANING.test(p.s) && !BIO.test(p.s)).slice(0, 6);
 const line = (p: Piece): Line => ({ text: p.s, by: p.outlet, url: p.url, ...(p.old ? { old: true } : {}) });
 
 /** Everything that has to be compared by meaning, in one list, so that the model starts only once. */
@@ -376,12 +394,14 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
     const last = out[out.length - 1], open = wide && !last;
     let best = -1, top = -Infinity;
     reasons.forEach((r, i) => {
-      if (gone.has(r.s) || out.some((x) => x.p === r || x.p.s === r.s) || !fresh(vec[i].whole)) return;
+      // The cover may say the clear reason already. Then the row "why" says it too, instead of "the reports do not say why".
+      if (gone.has(r.s) || out.some((x) => x.p === r || x.p.s === r.s) || !(fresh(vec[i].whole) || (!last && r.force > 2))) return;
       const weak = r.force < 2, again = alike(vec[i].cause, event);
       const link = last ? alike(vec[i].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike(vec[i].effect, event) * 0.85 + alike(vec[i].whole, event) * 0.15);
       // The first step has to be about this very news, and each further one about the reason before it. A reason that only says the news again explains nothing.
       const whole = alike(vec[i].whole, event);
       if (link < (last ? (weak ? 0.6 : 0.52) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole < (last ? 0.34 : r.points ? 0.4 : open ? (weak ? 0.55 : 0.53) : 0.48)) return;
+      if (!last && (link < (r.least ?? 0) || (!r.points && another(s, r.effect)) || repeats(s.headline, r.s))) return;
       // "The killing has led to protests" says why people protest, and not why it happened.
       if (r.turned && !last && again > link + 0.05) return;
       // An aim is the reason of an act, never of an accident, and only for this very act. Nobody's own words lead on to the next step.
@@ -444,7 +464,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 8;
+const REASONS = 40, RULE = 9;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; /** The day on which it happened. */ day?: number; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }

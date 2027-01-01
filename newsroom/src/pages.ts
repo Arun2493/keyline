@@ -143,7 +143,7 @@ const top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** The page behind a shared story: its picture, what happened, who reports it, and the way into the app. `now` says if the app has it. */
-export function storyPage(s: Story, now: boolean, ours: boolean): string {
+export function storyPage(s: Story, now: string | undefined, ours: boolean): string {
   const picture = webLink(s.picture?.url), why = s.why ? { text: s.why, by: '' } : s.known?.why, i = s.keyline ? s.summary.indexOf(s.keyline) : -1;
   const text = i < 0 ? esc(s.summary) : `${esc(s.summary.slice(0, i))}<mark>${esc(s.keyline)}</mark>${esc(s.summary.slice(i + s.keyline.length))}`;
   const from = s.sources.filter((r) => webLink(r.url)).slice(0, 6);
@@ -154,7 +154,7 @@ ${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption
 <h1 class="story">${esc(s.headline)}</h1>
 <p class="big">${text}</p>
 ${why ? `<h2>Why it matters</h2>\n<p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ''}</p>` : ''}
-<p><a class="open" href="../app/${now ? `?s=${esc(s.id)}` : ''}">${now ? 'Open the story in the app' : 'See the news of today'}</a></p>
+<p><a class="open" href="../app/${now ? `?s=${esc(now)}` : ''}">${now ? 'Open the story in the app' : 'See the news of today'}</a></p>
 <h2>Who reports it</h2>
 <ul class="from">
 ${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || 'Read the report')}</a></li>`).join('\n')}

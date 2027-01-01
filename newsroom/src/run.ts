@@ -11,6 +11,7 @@ import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { TONGUES } from '../../src/lib/lang';
 import { dayRecap, weekRecap } from '../../src/lib/recap';
+import { hash } from '../../src/lib/text';
 import { isSoft } from '../../src/lib/topics';
 import { coverWorld } from '../../src/lib/world';
 import type { ComingUp, EarthEvent, Edition, Story } from '../../src/types';
@@ -31,6 +32,7 @@ import { addPictures, copyPictures } from './pictures';
 import { addPoints, addViewPictures } from './point';
 import { Article, FeedReport, readAll, SourceRow } from './read';
 import { HOMES } from '../../src/lib/lang';
+import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { gameFor } from './game';
@@ -41,6 +43,7 @@ import { Brief, loadState, Own, saveState, State } from './state';
 import { cricketResults } from './cricket';
 import { lastWinners } from './races';
 import { leagueTables } from './tables';
+import { tellOnce } from './twice';
 import { addWs } from './ws';
 import { addPosts } from './xposts';
 
@@ -93,7 +96,9 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     await addPosts(stories, claude, state, at, log);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: 'newsroom', counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f) => !gone.has(f.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log), week: await makeWeek(state, claude, at, log, gone) };
     // The other countries come in the words of their own papers.
-    edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older), stories, state, at, gone, log);
+    const beside = landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older);
+    keepNames(beside, state, at, new Set(stories.map((s) => s.id)));
+    edition.lands = everyCountry(beside, stories, state, at, gone, log);
     await addWs(edition.lands, state, at, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
@@ -101,11 +106,18 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
     edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older), counts };
+    Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log));
+    log(`Stories that got their old name back: ${keepNames([...edition.stories, ...(edition.lands ?? [])], state, at)}`);
     edition.stories = edition.stories.filter((s) => !gone.has(s.id));
     edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log);
     await addBackground([...edition.stories, ...edition.lands], state, at, log);
     await addWs([...edition.stories, ...edition.lands], state, at, log);
-    for (const s of edition.stories) state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+    for (const s of edition.stories) {
+      // What the same story said on another day is a step of its own in the week.
+      const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
+      if (was && was.story.headline !== s.headline && on(was.story).slice(0, 10) !== on(s).slice(0, 10)) { const id = hash(`${s.id} ${on(was.story).slice(0, 10)}`); state.briefs[id] = { ...was, story: { ...was.story, id } }; }
+      state.briefs[s.id] = { story: s, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+    }
     // The day comes from this edition, so every line opens its story. The week also needs what came before, but every story once.
     edition.day = dayRecap(edition.stories, at);
     edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b) => b.story)]), at);
@@ -130,9 +142,12 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
+  const taken = new Set([...edition.stories, ...(edition.lands ?? [])].map((s) => s.id));
+  keepNames([...lands.values()].flat(), state, at, taken);
   log(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
   // What each language's own papers talk about, in their own words.
   const homes = new Map(TONGUES.filter((t) => t.code !== 'en').map((t) => [t.code, ownNews(reading.news, t.code, at)] as const));
+  for (const l of homes.values()) keepNames(l, state, at, taken);
   log(`Own news by language: ${[...homes].map(([code, l]) => `${code} ${l.length}`).join(', ')}`);
   if (settings.show) for (const [code, l] of homes) for (const s of l.slice(0, 8)) log(`Own | ${code} | ${s.countries[0]} | ${s.outlets} | ${s.sources[0].outlet} | ${s.headline} | ${s.summary.slice(0, 160)} | ${s.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...(towns.news ?? [])], at);
@@ -295,7 +310,16 @@ function sharedPages(edition: Edition, stories: Story[], state: State, put: (nam
   mkdirSync(join(settings.out, 's'), { recursive: true });
   const ours = edition.mode === 'newsroom', now = [...stories, ...(edition.lands ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
   const add = (id: string, make: () => string) => { if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try { put(`s/${id}.html`, make()); done.add(id); } catch (e) { log(`Page for ${id}: ${(e as Error).message}`); } };
-  for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, here.has(s.id), ours));
+  // A story from yesterday leads to what it says today.
+  const by = new Map(now.flatMap((s) => s.sources.map((x) => [x.url, s.id] as const)));
+  const today = (s: Story) => {
+    if (here.has(s.id)) return s.id;
+    const n = new Map<string, number>();
+    for (const x of s.sources) { const id = by.get(x.url); if (id) n.set(id, (n.get(id) ?? 0) + 1); }
+    const best = [...n].sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] * 3 >= s.sources.length ? best[0] : undefined;
+  };
+  for (const s of [...now, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b) => b.story)]) add(s.id, () => storyPage(s, today(s), ours));
   for (const o of edition.opinions) add(o.id, () => viewPage(o, ours));
   log(`Pages for shared stories: ${done.size}`);
 }

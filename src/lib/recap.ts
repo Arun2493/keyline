@@ -18,13 +18,22 @@ export const dayKey = (t: number) => {
 };
 
 const WEEKDAY = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec', DATE = new RegExp(`\\b(?:(${MONTHS})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTHS})[a-z]*)\\b(?!,? (?:19|20)\\d\\d)`);
+/** What stands before a day that is not the one on which it happened, or that still lies ahead. */
+const OTHER_DAY = /\b(next|until|till|by|from|since|before|after|through|every|each|coming)\s+(the\s+|on\s+|this\s+|last\s+)?$/i, AHEAD = /\b(will|due|expected|scheduled|set to|plans? to|planned|ahead of|to (be|meet|hold|start|begin|open|take))\b[^.!?]{0,60}$/i;
 /**
  * The day a sentence speaks of. "Swapped 350 prisoners on Thursday" happened on Thursday, also in a story that began on Tuesday.
  * What is planned does not count. The time is one at which it is the same day nearly everywhere on earth.
  */
 export function dayIn(text: string, at: number): number {
-  const m = new RegExp(`\\b(${WEEKDAY.join('|')})\\b`, 'i').exec(text), before = m ? text.slice(0, m.index) : '';
-  if (!m || /\b(next|until|till|by|from|since|before|after|through|every|each|coming)\s+(the\s+|on\s+|this\s+|last\s+)?$/i.test(before) || /\b(will|due|expected|scheduled|set to|plans? to|planned|ahead of|to (be|meet|hold|start|begin|open|take))\b[^.!?]{0,60}$/i.test(before)) return at;
+  const m = new RegExp(`\\b(${WEEKDAY.join('|')})\\b`, 'i').exec(text), d = m ? null : DATE.exec(text), before = text.slice(0, (m ?? d)?.index ?? 0);
+  if ((!m && !d) || OTHER_DAY.test(before) || AHEAD.test(before)) return at;
+  // "Freed prisoners returned on December 30", told on the day after.
+  if (d) {
+    const year = new Date(at).getUTCFullYear(), month = MONTHS.split('|').indexOf(d[1] ?? d[4]), noon = (y: number) => Date.UTC(y, month, +(d[2] ?? d[3]), 10, 30), on = [year, year - 1].map(noon).find((t) => at - t > -DAY / 2 && at - t < 7 * DAY);
+    return on ?? at;
+  }
+  if (!m) return at;
   const back = (new Date(at).getUTCDay() - WEEKDAY.indexOf(m[1].toLowerCase()) + 7) % 7;
   // "Early Friday in Sydney" while it is still Thursday in London is not last week.
   return back > 4 ? at : Date.parse(`${new Date(at - back * DAY).toISOString().slice(0, 10)}T10:30:00Z`);

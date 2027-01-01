@@ -60,6 +60,8 @@ export interface State {
   about?: Record<string, { at: number; pages: { title: string; text: string; url: string }[] }>;
   /** The last story of every country, for hours in which its papers are silent. */
   lands?: Record<string, Story>;
+  /** The articles of each story by its id, so that it keeps this id from hour to hour. See keep.ts. */
+  names?: Record<string, { at: number; head: string; of: string[] }>;
   /** Feeds of local news sites that are gone. */
   local?: { gone: string[]; at: number };
   /** The five Ws and the five whys of each story. */

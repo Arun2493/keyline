@@ -126,7 +126,7 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
     .slice(0, 12)
     .map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
   const withPicture = lead.picture ? lead : docs.find((d) => d.picture);
-  const oldest = Math.min(...docs.map((d) => d.published)), id = storyId(c);
+  const oldest = Math.min(...docs.map((d) => d.published)), id = storyId({ ...c, docs });
   reports.set(id, docs);
   return {
     id,

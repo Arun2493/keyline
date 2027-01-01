@@ -40220,7 +40220,7 @@ var init_sdk = __esm({
 
 // newsroom/src/run.ts
 import { appendFileSync, cpSync, existsSync as existsSync3, mkdirSync as mkdirSync4, readFileSync as readFileSync7, rmSync as rmSync3, writeFileSync as writeFileSync5 } from "node:fs";
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 import { gzipSync } from "node:zlib";
 
 // src/lib/cluster.ts
@@ -40284,7 +40284,7 @@ function teller() {
   };
 }
 var once = (list7) => list7.filter(teller());
-function group(docs, { join: join8 = 0.3, merge: merge2 = 0.36, hours = 72 } = {}) {
+function group(docs, { join: join9 = 0.3, merge: merge2 = 0.36, hours = 72 } = {}) {
   const df = /* @__PURE__ */ new Map();
   const raw = docs.map((d) => {
     const tf = /* @__PURE__ */ new Map();
@@ -40336,7 +40336,7 @@ function group(docs, { join: join8 = 0.3, merge: merge2 = 0.36, hours = 72 } = {
       const set = index3.get(t2);
       if (set) for (const k2 of set) hits.set(k2, (hits.get(k2) ?? 0) + x);
     }
-    let best = -1, bestSim = join8;
+    let best = -1, bestSim = join9;
     for (const k2 of hits.keys()) {
       const w = work2[k2];
       if (Math.abs(w.newest - docs[i3].published) > hours * 36e5) continue;
@@ -41257,7 +41257,7 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
   const seen = /* @__PURE__ */ new Set();
   const sources = [lead, ...docs.filter((d) => d !== lead)].filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 12).map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
   const withPicture = lead.picture ? lead : docs.find((d) => d.picture);
-  const oldest = Math.min(...docs.map((d) => d.published)), id = storyId(c2);
+  const oldest = Math.min(...docs.map((d) => d.published)), id = storyId({ ...c2, docs });
   reports.set(id, docs);
   return {
     id,
@@ -41632,9 +41632,18 @@ var dayKey = (t2) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 var WEEKDAY = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+var DATE = new RegExp(`\\b(?:(${MONTHS})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTHS})[a-z]*)\\b(?!,? (?:19|20)\\d\\d)`);
+var OTHER_DAY = /\b(next|until|till|by|from|since|before|after|through|every|each|coming)\s+(the\s+|on\s+|this\s+|last\s+)?$/i;
+var AHEAD = /\b(will|due|expected|scheduled|set to|plans? to|planned|ahead of|to (be|meet|hold|start|begin|open|take))\b[^.!?]{0,60}$/i;
 function dayIn(text4, at) {
-  const m3 = new RegExp(`\\b(${WEEKDAY.join("|")})\\b`, "i").exec(text4), before3 = m3 ? text4.slice(0, m3.index) : "";
-  if (!m3 || /\b(next|until|till|by|from|since|before|after|through|every|each|coming)\s+(the\s+|on\s+|this\s+|last\s+)?$/i.test(before3) || /\b(will|due|expected|scheduled|set to|plans? to|planned|ahead of|to (be|meet|hold|start|begin|open|take))\b[^.!?]{0,60}$/i.test(before3)) return at;
+  const m3 = new RegExp(`\\b(${WEEKDAY.join("|")})\\b`, "i").exec(text4), d = m3 ? null : DATE.exec(text4), before3 = text4.slice(0, (m3 ?? d)?.index ?? 0);
+  if (!m3 && !d || OTHER_DAY.test(before3) || AHEAD.test(before3)) return at;
+  if (d) {
+    const year = new Date(at).getUTCFullYear(), month2 = MONTHS.split("|").indexOf(d[1] ?? d[4]), noon = (y) => Date.UTC(y, month2, +(d[2] ?? d[3]), 10, 30), on = [year, year - 1].map(noon).find((t2) => at - t2 > -DAY2 / 2 && at - t2 < 7 * DAY2);
+    return on ?? at;
+  }
+  if (!m3) return at;
   const back = (new Date(at).getUTCDay() - WEEKDAY.indexOf(m3[1].toLowerCase()) + 7) % 7;
   return back > 4 ? at : Date.parse(`${new Date(at - back * DAY2).toISOString().slice(0, 10)}T10:30:00Z`);
 }
@@ -44165,7 +44174,7 @@ ${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption
 <p class="big">${text4}</p>
 ${why ? `<h2>Why it matters</h2>
 <p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ""}</p>` : ""}
-<p><a class="open" href="../app/${now2 ? `?s=${esc(s2.id)}` : ""}">${now2 ? "Open the story in the app" : "See the news of today"}</a></p>
+<p><a class="open" href="../app/${now2 ? `?s=${esc(now2)}` : ""}">${now2 ? "Open the story in the app" : "See the news of today"}</a></p>
 <h2>Who reports it</h2>
 <ul class="from">
 ${from.map((r) => `<li><b>${esc(r.outlet)}</b><a href="${esc(r.url)}" rel="noopener">${esc(r.title || "Read the report")}</a></li>`).join("\n")}
@@ -48428,19 +48437,19 @@ var text3 = (v2) => {
   if (typeof v2 === "object") return text3(v2["#"] ?? "");
   return String(v2);
 };
-var MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+var MONTHS2 = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 var ZONES = { ut: 0, gmt: 0, utc: 0, z: 0, est: -300, edt: -240, cst: -360, cdt: -300, mst: -420, mdt: -360, pst: -480, pdt: -420, bst: 60, cet: 60, cest: 120, eet: 120, msk: 180, ist: 330, sgt: 480, hkt: 480, jst: 540, kst: 540, aest: 600, aedt: 660, nzst: 720, nzdt: 780, sast: 120, eat: 180, wat: 60 };
 function parseDate(raw) {
   const s2 = raw.trim();
   if (!s2) return void 0;
   const m3 = /^(?:[a-z]{3,9},?\s*)?(\d{1,2})[\s-]+([a-z]{3})[a-z]*[\s-]+(\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?\s*([a-z]{1,4}|[+-]\d{2}:?\d{2})?/i.exec(s2);
-  if (m3 && MONTHS[m3[2].toLowerCase()] !== void 0) {
+  if (m3 && MONTHS2[m3[2].toLowerCase()] !== void 0) {
     let year = +m3[3];
     if (year < 100) year += 2e3;
     const zone = (m3[7] ?? "gmt").toLowerCase();
     const sign = /^[+-]/.test(zone) ? zone[0] === "-" ? -1 : 1 : 0;
     const off = sign ? sign * (+zone.slice(1, 3) * 60 + +zone.slice(-2)) : ZONES[zone] ?? 0;
-    return Date.UTC(year, MONTHS[m3[2].toLowerCase()], +m3[1], +(m3[4] ?? 0), +(m3[5] ?? 0), +(m3[6] ?? 0)) - off * 6e4;
+    return Date.UTC(year, MONTHS2[m3[2].toLowerCase()], +m3[1], +(m3[4] ?? 0), +(m3[5] ?? 0), +(m3[6] ?? 0)) - off * 6e4;
   }
   const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(z|[+-]\d{2}:?\d{2})?)?/i.exec(s2);
   if (iso) {
@@ -71721,7 +71730,7 @@ function weigh(c2, v2, about2) {
     return near4 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near4 > 0.93 ? 0.2 : 0) - (/\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) ? 0.12 : 0);
   });
 }
-var AHEAD = [
+var AHEAD2 = [
   [/(?<!\b(?:see|ask(?:ed|s)?|know|knew|wonder(?:ed|s)?|check|doubt|find out|as|even|what) )\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|or else)\b|(?:^|[.;,] )otherwise\b,? \w+ \w+|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
   [/\b(?:the (?:result|consequences?|outcome|cost|price|danger|risk|stakes|prize|challenge) (?:is|are|will|would|could|may)|means? that|this means|will mean|would mean|the lesson|sends? a (?:signal|message|warning)|sets? (?:a|the) (?:stage|tone|precedent)|at stake|in the (?:years|decades|months) (?:ahead|to come)|(?:the )?next (?:decade|generation|crisis|election|war)|in the long (?:run|term)|future generations|by 20[3-9]\d)\b/i, 2],
   [/\b(?:will|would|could|may|might)\b/i, 1],
@@ -71731,7 +71740,7 @@ function meansOf(c2, v2, about2, point, shown) {
   const cover = bare(shown);
   let best, top2 = 0.3;
   c2.forEach((x, i3) => {
-    const follows = Math.max(implies(x.text), AHEAD.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about2), same3 = alike2(v2[i3], point.v);
+    const follows = Math.max(implies(x.text), AHEAD2.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about2), same3 = alike2(v2[i3], point.v);
     if (follows < 2 || near4 < 0.27 || same3 > 0.8 || claimOf(x.text) < -0.25 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
     const n2 = near4 * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 2e-3;
     if (n2 > top2) {
@@ -71856,6 +71865,48 @@ function addViewPictures(opinions, docs, state, log3) {
     else n2.page++;
   }
   log3(`Photos of editorials and magazine pieces: ${n2.feed + n2.page} of ${opinions.length}, ${n2.feed} from the feeds, ${n2.page} from the pages themselves`);
+}
+
+// newsroom/src/keep.ts
+var MOST5 = 80;
+var LONG3 = 4 * 864e5;
+function keepNames(stories, state, at, taken = /* @__PURE__ */ new Set()) {
+  const names2 = state.names ??= {}, docs = stories.map((s2) => reports.get(s2.id)), when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt);
+  for (const s2 of [...Object.values(state.briefs).map((b3) => b3.story), ...Object.values(state.lands ?? {})]) if (!names2[s2.id] && at - when2(s2) < LONG3) names2[s2.id] = { at: Math.min(at, when2(s2)), head: s2.headline, of: [...new Set(s2.sources.map((x) => hash(x.url)))] };
+  const mine = stories.map((s2, i3) => [...new Set((docs[i3] ?? s2.sources).map((d) => hash(d.url)))].slice(0, MOST5)), by = /* @__PURE__ */ new Map();
+  for (const [id, n2] of Object.entries(names2)) if (!taken.has(id)) for (const k2 of n2.of) {
+    const l = by.get(k2);
+    if (l) l.push(id);
+    else by.set(k2, [id]);
+  }
+  const pairs3 = stories.flatMap((s2, i3) => {
+    const n2 = /* @__PURE__ */ new Map();
+    for (const k2 of mine[i3]) for (const id of by.get(k2) ?? []) n2.set(id, (n2.get(id) ?? 0) + 1);
+    return [...n2].filter(([id, both2]) => both2 * 2 >= Math.min(mine[i3].length, names2[id].of.length) || both2 > 1 && sameNews(s2.headline, names2[id].head)).map(([id, both2]) => ({ i: i3, id, both: both2 }));
+  }).sort((a, b3) => b3.both - a.both || names2[b3.id].at - names2[a.id].at || a.i - b3.i);
+  const given = /* @__PURE__ */ new Map();
+  for (const { i: i3, id } of pairs3) if (!given.has(i3) && !taken.has(id)) {
+    given.set(i3, id);
+    taken.add(id);
+  }
+  stories.forEach((s2, i3) => {
+    if (given.has(i3)) return;
+    let id = s2.id;
+    while (taken.has(id)) id = hash(`${id} ${at}`);
+    given.set(i3, id);
+    taken.add(id);
+  });
+  let back = 0;
+  for (const s2 of stories) reports.delete(s2.id);
+  stories.forEach((s2, i3) => {
+    const id = given.get(i3);
+    if (id !== s2.id) back++;
+    s2.id = id;
+    if (docs[i3]) reports.set(id, docs[i3]);
+    names2[id] = { at, head: s2.headline, of: mine[i3] };
+  });
+  for (const [id, n2] of Object.entries(names2)) if (at - n2.at > LONG3) delete names2[id];
+  return back;
 }
 
 // newsroom/src/recaps.ts
@@ -72287,9 +72338,9 @@ function shortName(sport, name) {
   }
   return of.get(name) ?? of.get(name.replace(/^(?:FC|AFC|SC|AC|AS|SSC|VfB|VfL|TSG|1\. FC) | (?:FC|AFC|SC|CF|BC)$/g, "")) ?? name;
 }
-var MONTHS2 = "January|February|March|April|May|June|July|August|September|October|November|December";
+var MONTHS3 = "January|February|March|April|May|June|July|August|September|October|November|December";
 var updated = (html2) => {
-  const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS2}) \\d{4})|(?:(?:${MONTHS2}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
+  const t2 = new RegExp(`(?:Updated to|Last updated|[Aa]s of)[^.<]{0,40}?((?:\\d{1,2} (?:${MONTHS3}) \\d{4})|(?:(?:${MONTHS3}) \\d{1,2}, \\d{4}))`).exec(html2.replace(/<[^>]+>/g, "").replace(/&#160;|&nbsp;/g, " "))?.[1], n2 = t2 ? Date.parse(`${t2} 12:00 UTC`) : NaN;
   return Number.isFinite(n2) ? new Date(n2).toISOString() : void 0;
 };
 var RULE3 = 4;
@@ -72331,12 +72382,12 @@ async function leagueTables(state, at, log3) {
 
 // newsroom/src/cricket.ts
 var DAY9 = 864e5;
-var MONTHS3 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var MONTHS4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var FULL = /* @__PURE__ */ new Set(["Australia", "England", "India", "Pakistan", "South Africa", "New Zealand", "Sri Lanka", "West Indies", "Bangladesh", "Afghanistan", "Ireland", "Zimbabwe"]);
 function lastDay(text4, year) {
-  const m3 = new RegExp(`(\\d{1,2})\\s+(${MONTHS3.join("|")})(?:\\s+(\\d{4}))?\\s*$`).exec(text4.trim());
+  const m3 = new RegExp(`(\\d{1,2})\\s+(${MONTHS4.join("|")})(?:\\s+(\\d{4}))?\\s*$`).exec(text4.trim());
   if (!m3) return NaN;
-  const month2 = MONTHS3.indexOf(m3[2]);
+  const month2 = MONTHS4.indexOf(m3[2]);
   return Date.UTC(m3[3] ? +m3[3] : year(month2 + 1), month2, +m3[1], 10);
 }
 function outcome(text4, one, two) {
@@ -72743,7 +72794,7 @@ function keepScores(state, found, at) {
 }
 
 // newsroom/src/sites.ts
-var MOST5 = 12;
+var MOST6 = 12;
 function single(a) {
   const english = a.lang === "en", code = a.lang.slice(0, 2), headline = english ? tidyTitle(a.title, a.outlet) : headOf3(a), summary2 = english ? tidyText(shortOwn(a.summary, code)) : shortOwn(a.summary, code);
   if (headline.length < 8 || english && NO_NEWS.test(headline)) return null;
@@ -72770,7 +72821,7 @@ function sitesOf(articles2, at) {
   const by = /* @__PURE__ */ new Map(), index3 = [], files = /* @__PURE__ */ new Map();
   for (const a of articles2) by.set(a.outlet, [...by.get(a.outlet) ?? [], a]);
   for (const [outlet, list7] of by) {
-    const stories = [...new Map(list7.map((a) => [a.id, a])).values()].sort((a, b3) => b3.published - a.published).slice(0, MOST5 * 2).flatMap((a) => single(a) ?? []).slice(0, MOST5);
+    const stories = [...new Map(list7.map((a) => [a.id, a])).values()].sort((a, b3) => b3.published - a.published).slice(0, MOST6 * 2).flatMap((a) => single(a) ?? []).slice(0, MOST6);
     if (stories.length < 2 || outlet.length > 60) continue;
     const hosts = /* @__PURE__ */ new Map();
     for (const a of list7) {
@@ -72787,6 +72838,36 @@ function sitesOf(articles2, at) {
     files.set(id, JSON.stringify({ at: new Date(at).toISOString(), outlet, stories }));
   }
   return { index: index3.sort((a, b3) => a[0].localeCompare(b3[0])), files };
+}
+
+// newsroom/src/twice.ts
+async function tellOnce(stories, lands, log3) {
+  const all4 = [...stories, ...lands], v2 = await meanings(all4.map((s2) => `${s2.headline}. ${s2.summary.slice(0, 220)}`), log3);
+  if (!v2) return { stories, lands };
+  const pairs3 = [], gone = /* @__PURE__ */ new Set(), said2 = [];
+  for (let a = 0; a < all4.length; a++) for (let b3 = a + 1; b3 < all4.length; b3++) {
+    const near4 = alike2(v2[a], v2[b3]);
+    if (near4 >= 0.745 || near4 >= 0.67 && all4[a].topic !== "business" && all4[a].countries.some((x) => all4[b3].countries.includes(x))) pairs3.push({ near: near4, a, b: b3 });
+  }
+  for (const { near: near4, a, b: b3 } of pairs3.sort((x, y) => y.near - x.near)) {
+    if (gone.has(a) || gone.has(b3)) continue;
+    const [stays, goes] = all4[b3].outlets > all4[a].outlets && b3 < stories.length ? [b3, a] : [a, b3], land2 = all4[goes].countries[0];
+    if (land2 && !all4.some((s2, i3) => i3 !== goes && !gone.has(i3) && s2.countries[0] === land2)) continue;
+    gone.add(goes);
+    join7(all4[stays], all4[goes]);
+    said2.push(`${near4.toFixed(2)} "${all4[goes].headline}" is told by "${all4[stays].headline}"`);
+  }
+  log3(`The same event in other words: ${said2.length}${said2.length ? `. ${said2.join(" | ")}` : ""}`);
+  return { stories: stories.filter((_, i3) => !gone.has(i3)), lands: lands.filter((_, i3) => !gone.has(stories.length + i3)) };
+}
+function join7(s2, other) {
+  const mine = reports.get(s2.id) ?? [], more = (reports.get(other.id) ?? []).filter((d) => !mine.some((x) => x.url === d.url)), seen = new Set(s2.sources.map((x) => x.outlet));
+  s2.sources = [...s2.sources, ...other.sources.filter((x) => !seen.has(x.outlet) && seen.add(x.outlet))].slice(0, 12);
+  if (!mine.length || !more.length) return;
+  const docs = [...mine, ...more];
+  reports.set(s2.id, docs);
+  s2.outlets = Math.max(s2.outlets, new Set(docs.map((d) => d.outlet)).size);
+  s2.nations = Math.max(s2.nations, new Set(docs.map((d) => d.country).filter(Boolean)).size);
 }
 
 // newsroom/src/ws.ts
@@ -72947,12 +73028,12 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   return line2.charAt(0).toUpperCase() + line2.slice(1);
 }
 var DAYS2 = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var MONTHS4 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var MONTHS5 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var long = (t2) => {
   const d = new Date(t2);
-  return `${DAYS2[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS4[d.getUTCMonth()]}`;
+  return `${DAYS2[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS5[d.getUTCMonth()]}`;
 };
-var AHEAD2 = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
+var AHEAD3 = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
 var EVENT2 = /\b(kill|dead|die[sd]?|death|shot|shoot|attack|strike|bomb|blast|explo|crash|arrest|detain|jail|sentenc|charge|court|trial|sue[sd]?|war|truce|ceasefire|troops|police|protest|riot|coup|elect|vote|resign|sack|fire[sd]?|appoint|name[sd]?|ban(s|ned)?|law|sign(s|ed)?|order|tariff|sanction|deal|agree|talks|summit|earthquake|quake|flood|storm|cyclone|hurricane|wildfire|avalanche|landslide|outbreak|epidemic|rescue|evacuat|hack|cyber|leak|launch|recall|strike|merg|acqui|buys?|bankrupt|layoff|cut[s]?)/i;
 var PLAIN2 = /\?$|\b(how|why|what|guide|tips|review|preview|predictions?|best|top \d+|ranking|in pictures|photos?|quiz|explained|explainer|analysis|history of|look(ing)? back|year in|things to|ways to|recipe|horoscope|celebrat\w*|fireworks|favou?rite)\b/i;
 function relevant(s2, ws) {
@@ -72961,11 +73042,11 @@ function relevant(s2, ws) {
   return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
 }
 var MON = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
-var DATE = new RegExp(`\\b(?:(${MON})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})[a-z]*)\\b(?:,? ((?:19|20)\\d\\d))?`, "g");
+var DATE2 = new RegExp(`\\b(?:(${MON})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})[a-z]*)\\b(?:,? ((?:19|20)\\d\\d))?`, "g");
 function daysIn2(t2, published) {
   const day4 = new Date(published), out3 = [];
   for (const m3 of t2.matchAll(new RegExp(`\\b(${DAY11})\\b`, "g"))) out3.push(Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - (day4.getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7));
-  for (const m3 of t2.matchAll(DATE)) {
+  for (const m3 of t2.matchAll(DATE2)) {
     const month2 = MON.split("|").indexOf(m3[1] ?? m3[4]), n2 = +(m3[2] ?? m3[3]), years = m3[5] ? [+m3[5]] : [-1, 0, 1].map((x) => day4.getUTCFullYear() + x);
     if (n2 > 0 && n2 < 32) out3.push(years.map((y) => Date.UTC(y, month2, n2)).sort((a, b3) => Math.abs(a - published) - Math.abs(b3 - published))[0]);
   }
@@ -72986,16 +73067,16 @@ function dayIn3(docs, own2) {
     first.forEach((s2, i3) => {
       for (const m3 of s2.matchAll(new RegExp(`\\b(${DAY11})\\b`, "g"))) {
         const near4 = s2.slice(Math.max(0, m3.index - 34), m3.index);
-        if (AHEAD2.test(near4)) continue;
+        if (AHEAD3.test(near4)) continue;
         const day4 = new Date(d.published), back = (day4.getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7;
         if (back > 4 && !/\b(last|since)\s*$/i.test(near4)) continue;
         const at = Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - back), weight2 = (i3 ? 0.5 : 1) * (/^['’]s\b/.test(s2.slice(m3.index + m3[0].length)) ? 0.6 : 1);
         votes.set(at, (votes.get(at) ?? 0) + weight2);
         all4 += weight2;
       }
-      for (const m3 of s2.matchAll(DATE)) {
+      for (const m3 of s2.matchAll(DATE2)) {
         const [at] = daysIn2(m3[0], d.published), back = (d.published - (at ?? 0)) / 864e5;
-        if (at === void 0 || back < 0 || back > 6 || AHEAD2.test(s2.slice(Math.max(0, m3.index - 34), m3.index))) continue;
+        if (at === void 0 || back < 0 || back > 6 || AHEAD3.test(s2.slice(Math.max(0, m3.index - 34), m3.index))) continue;
         const weight2 = i3 ? 0.5 : 1;
         votes.set(at, (votes.get(at) ?? 0) + weight2);
         all4 += weight2;
@@ -73048,7 +73129,7 @@ function whereIn(docs, lands) {
 }
 var LINKS = [
   // "The move comes amid growing tension", "Xi's remarks came as concerns grew", "The decision follows weeks of protests".
-  { re: /(?<=^.{3,90})\s+(?:comes?|came|coming)\s+(?:(?:just |only |barely |less than |more than |about |nearly |almost )?(?:an? |\w+ )?(?:minutes?|hours?|days?|weeks?|months?|years?) )?(?:after|as|amid|amidst|following|in the wake of|in response to|against the backdrop of|against a backdrop of|at a time when|on the heels of|on the back of)\s+/i, force: 2.3 },
+  { re: /(?<=^.{3,90})\s+(?:comes?|came|coming)\s+(?:(?:just |only |barely |less than |more than |about |nearly |almost )?(?:an? |\w+ )?(?:minutes?|hours?|days?|weeks?) )?(?:after|as|amid|amidst|following|in the wake of|in response to|against the backdrop of|against a backdrop of|at a time when|on the heels of|on the back of)\s+/i, force: 2.3 },
   { re: /(?<=^.{3,70})\s+(?:follows|followed)\s+(?!(?:by|up|suit|through|them|him|her|it|me|us|in|on|with|the (?:rules|law|example|advice|orders?|instructions?))\b)/i, force: 2.1 },
   { re: /,?\s+(?:largely |mainly |partly |simply |in part |mostly )?because(?: of)?\s+/i, force: 3 },
   // "He is due to arrive on Friday" gives a date and no reason.
@@ -73056,16 +73137,16 @@ var LINKS = [
   { re: /,?\s+as a (?:direct )?(?:result|consequence) of\s+/i, force: 3 },
   { re: /,?\s+(?:in (?:response|reaction|retaliation|revenge|protest|opposition)(?: to| for| against| at| over)?)\s+/i, force: 3 },
   { re: /,?\s+(?:is |was |are |were |being |been )?(?:caused|triggered|sparked|prompted|driven|fuell?ed|blamed|brought) (?:by|on|about by)\s+/i, force: 3 },
-  { re: /,?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
+  { re: /(?<!\bthrough),?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
   { re: /,?\s+(?:in (?:a|an) (?:bid|effort|attempt|move|push)|in order|as part of (?:a|an|its|his|her|their) (?:bid|effort|attempt|push|plan|campaign)|so as|aimed at|with the aim of|designed|intended|meant|seeking|hoping|vowing) (?:to |at |of )?/i, force: 2.4 },
   // "Citing officials" only names who said it.
-  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2 },
+  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2, least: 0.64 },
   { re: /,?\s+(?:for|after) (?=(?:\w+ly )?(?:failing|refusing|violating|breaking|ignoring|accusing|allegedly|attacking|killing|blocking|supporting|helping|years of|months of|weeks of|decades of|days of)\b)/i, force: 2.2 },
-  { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
+  { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced(?! (?:displacements?|labou?r|marriages?|entry|landing|evictions?|removals?|returns?|disappearances?|conversions?|recruitment|relocations?|to|out)\b)|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
   // "Saying it would not comment" gives no reason, "saying the threat had grown" does.
   { re: /,\s+saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)/i, force: 1.6 },
   // "Hours after" only tells the time. "After the heaviest snow in decades" tells why.
-  { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following|amid)\s+/i, force: 1.4 },
+  { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following(?! through| up| on)|amid)\s+/i, force: 1.4 },
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 }
 ];
 var NO_AIM = "(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|needs|opportunit(?:y|ies)|works?|worked|working|use|involv(?:es|ed|ing)|backed|sued|moves?|moved|steps?|funds?|money|time|something|nothing|anything|one|enough|too|order|so|as|not|never)";
@@ -73083,10 +73164,24 @@ var lastPart = (t2) => {
   }));
   return at > 0 && wordCount(t2.slice(at)) > 2 ? t2.slice(at) : t2;
 };
+var NO_CAUSE = /^(?:the |a |an |his |her |their |its |more than |about |nearly |almost |over )?(?:[\w-]+ ){0,2}(?:days?|weeks?|months?|years?|decades?) (?:of|in|under|behind) (?:house arrest|detention|custody|prison|jail|bars|hospital|treatment|absence|silence|retirement|exile|negotiations?|talks|waiting|service|marriage)\b/i;
+var HEARD = /^(?:unconfirmed |multiple |several |media |new |fresh )*(?:reports?|rumou?rs|speculation|suggestions)\b/i;
+var CONTRAST = /\b(?:despite|although|even though|in spite of|regardless of|unlike)\b/i;
+var LONG_AGO = /\b(?:once|previously|formerly|years? ago|last (?:year|month)|in (?:19|20)\d\d)\b/i;
+function another(s2, effect) {
+  const name = new RegExp("^(?:The |In [^,]{3,40}, |On \\w+, )?((?:\\p{Lu}[\\p{L}'\u2019.-]+\\s+){1,4})(?=\\p{Ll})", "u").exec(`${effect} `)?.[1].trim();
+  if (!name || name.split(/\s+/).length < 2) return false;
+  const words2 = (t2) => flat2(t2).split(" ").filter((w) => w.length > 2), known3 = new Set(words2(`${s2.headline} ${s2.summary}`)), here = new Set(words2(effect));
+  return !words2(name).some((w) => known3.has(w)) && !(s2.headline.match(new RegExp("\\p{Lu}[\\p{L}'\u2019-]{2,}", "gu")) ?? []).some((w) => here.has(flat2(w)));
+}
+var repeats = (headline, t2) => {
+  const h = [...new Set(tokens(headline))], x = new Set(tokens(t2));
+  return h.length > 3 && h.filter((w) => x.has(w)).length >= h.length * 0.85 && x.size <= h.length + 5;
+};
 function reasonsIn(list7) {
   return list7.flatMap((p4) => {
     if (wordCount(p4.s) > SHORT3 || BIO.test(p4.s) || EMPTY3.test(p4.s) || ofMine(p4.s)) return [];
-    for (const { re: re2, force, turned: turned2 } of LINKS) {
+    for (const { re: re2, force, turned: turned2, least } of LINKS) {
       const m4 = re2.exec(p4.s);
       if (!m4) continue;
       let a2 = p4.s.slice(0, m4.index), b4 = p4.s.slice(m4.index + m4[0].length);
@@ -73100,13 +73195,14 @@ function reasonsIn(list7) {
       if (wordCount(a2) < 3 && !news || wordCount(b4) < (force > 2.9 ? 1 : 2) || /^(?:it|this|that|him|her|them|us|me)[.,]?$/i.test(b4.trim()) || force < 2 && !CAUSE.test(b4)) continue;
       if (turned2 && ITSELF.test(b4.trim().replace(/(?:\s+(?:also|has|have|had|already|now|since|then|later|quickly|immediately|which|that))+$/i, ""))) return [];
       const effect = (turned2 ? a2 : lastPart(a2)).replace(/[.,]+$/, "");
-      return [{ ...p4, effect, cause: b4.replace(/[.,]+$/, ""), force, ...news ? { points: true } : {}, ...turned2 ? { turned: true } : {} }];
+      if (NO_CAUSE.test(b4.trim()) || /\bamid/i.test(m4[0]) && HEARD.test(b4.trim()) || CONTRAST.test(effect)) return [];
+      return [{ ...p4, effect, cause: b4.replace(/[.,]+$/, ""), force, ...least ? { least } : {}, ...news ? { points: true } : {}, ...turned2 ? { turned: true } : {} }];
     }
     const m3 = AIM.exec(p4.s), a = m3 ? lastPart(p4.s.slice(0, m3.index)).replace(/[.,]+$/, "") : "", b3 = m3 ? p4.s.slice(m3.index + m3[0].length).replace(/[.,]+$/, "") : "";
-    return m3 && wordCount(a) > 3 && wordCount(b3) > 2 && wordCount(b3) < 24 ? [{ ...p4, effect: a, cause: b3, force: 2.05, aim: true }] : [];
+    return m3 && wordCount(a) > 3 && wordCount(b3) > 2 && wordCount(b3) < 24 && !CONTRAST.test(a) && !LONG_AGO.test(a) ? [{ ...p4, effect: a, cause: b3, force: 2.05, aim: true }] : [];
   });
 }
-var openIn = (list7) => list7.filter((p4) => UNKNOWN.test(p4.s) && wordCount(p4.s) <= SHORT3 + 4 && !ofMine(p4.s) && !LEANING.test(p4.s) && !BIO.test(p4.s)).slice(0, 6);
+var openIn = (list7) => list7.filter((p4) => UNKNOWN.test(p4.s) && !/^(?:Despite|Although|While|Though|Even)\b/.test(p4.s) && wordCount(p4.s) <= SHORT3 + 4 && !ofMine(p4.s) && !LEANING.test(p4.s) && !BIO.test(p4.s)).slice(0, 6);
 var line = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url, ...p4.old ? { old: true } : {} });
 function toCompare(s2, list7, reasons, hows) {
   return [`${s2.headline}. ${s2.summary.slice(0, 220)}`, ...reasons.flatMap((r) => [r.effect, r.cause, r.s]), ...hows.map((h) => h.s), ...older(list7).map((p4) => p4.s)];
@@ -73126,11 +73222,12 @@ function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone =
     const last = out3[out3.length - 1], open = wide && !last;
     let best = -1, top2 = -Infinity;
     reasons.forEach((r, i3) => {
-      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !fresh2(vec[i3].whole)) return;
+      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh2(vec[i3].whole) || !last && r.force > 2)) return;
       const weak = r.force < 2, again = alike2(vec[i3].cause, event);
       const link2 = last ? alike2(vec[i3].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike2(vec[i3].effect, event) * 0.85 + alike2(vec[i3].whole, event) * 0.15);
       const whole2 = alike2(vec[i3].whole, event);
       if (link2 < (last ? weak ? 0.6 : 0.52 : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole2 < (last ? 0.34 : r.points ? 0.4 : open ? weak ? 0.55 : 0.53 : 0.48)) return;
+      if (!last && (link2 < (r.least ?? 0) || !r.points && another(s2, r.effect) || repeats(s2.headline, r.s))) return;
       if (r.turned && !last && again > link2 + 0.05) return;
       if (r.aim && (mishap || !last && (link2 < 0.62 || whole2 < 0.69)) || last && said.test(r.s)) return;
       if (out3.some((x) => alike2(vec[i3].cause, x.cause) > 0.76)) return;
@@ -73203,7 +73300,7 @@ function pickHow(hows, v2, event, used, shown = "") {
   return void 0;
 }
 var REASONS = 40;
-var RULE4 = 8;
+var RULE4 = 9;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);
@@ -73382,18 +73479,29 @@ async function work(state, at, started) {
     await addPictures(stories, claude, at, log2);
     await addPosts(stories, claude, state, at, log2);
     edition = { version: 1, generatedAt: new Date(at).toISOString(), mode: "newsroom", counts, stories, opinions: opinions.filter((o) => !gone.has(o.id)), facts: facts.filter((f2) => !gone.has(f2.id)), coming: comingUp(stories, at), day: await makeDay(stories, claude, state, at, log2), week: await makeWeek(state, claude, at, log2, gone) };
-    edition.lands = everyCountry(landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older), stories, state, at, gone, log2);
+    const beside2 = landsFrom(rank(group(english(reading.news)), at), stories, at, reading.older);
+    keepNames(beside2, state, at, new Set(stories.map((s2) => s2.id)));
+    edition.lands = everyCountry(beside2, stories, state, at, gone, log2);
     await addWs(edition.lands, state, at, log2);
     if (claude.reasonStopped) log2(`Writing stopped: ${claude.reasonStopped}`);
     log2(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     log2("No ANTHROPIC_API_KEY, so stories use the outlets\u2019 own words");
     edition = { ...editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older), counts };
+    Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log2));
+    log2(`Stories that got their old name back: ${keepNames([...edition.stories, ...edition.lands ?? []], state, at)}`);
     edition.stories = edition.stories.filter((s2) => !gone.has(s2.id));
     edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log2);
     await addBackground([...edition.stories, ...edition.lands], state, at, log2);
     await addWs([...edition.stories, ...edition.lands], state, at, log2);
-    for (const s2 of edition.stories) state.briefs[s2.id] = { story: s2, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+    for (const s2 of edition.stories) {
+      const was = state.briefs[s2.id], on = (x) => x.toldAt ?? x.updatedAt ?? x.publishedAt;
+      if (was && was.story.headline !== s2.headline && on(was.story).slice(0, 10) !== on(s2).slice(0, 10)) {
+        const id = hash(`${s2.id} ${on(was.story).slice(0, 10)}`);
+        state.briefs[id] = { ...was, story: { ...was.story, id } };
+      }
+      state.briefs[s2.id] = { story: s2, articles: [], wroteFrom: 0, wroteAt: at, score: 0 };
+    }
     edition.day = dayRecap(edition.stories, at);
     edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b3) => b3.story)]), at);
   }
@@ -73415,8 +73523,11 @@ async function work(state, at, started) {
   const skip = [...by.skipSites, ...towns.gone];
   if (skip.length) edition.skip = skip;
   const lands = moreFrom(english(reading.news), edition, at, reading.older);
+  const taken = new Set([...edition.stories, ...edition.lands ?? []].map((s2) => s2.id));
+  keepNames([...lands.values()].flat(), state, at, taken);
   log2(`More from ${lands.size} countries, ${[...lands.values()].flat().length} stories`);
   const homes = new Map(TONGUES.filter((t2) => t2.code !== "en").map((t2) => [t2.code, ownNews(reading.news, t2.code, at)]));
+  for (const l of homes.values()) keepNames(l, state, at, taken);
   log2(`Own news by language: ${[...homes].map(([code, l]) => `${code} ${l.length}`).join(", ")}`);
   if (settings.show) for (const [code, l] of homes) for (const s2 of l.slice(0, 8)) log2(`Own | ${code} | ${s2.countries[0]} | ${s2.outlets} | ${s2.sources[0].outlet} | ${s2.headline} | ${s2.summary.slice(0, 160)} | ${s2.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...towns.news ?? []], at);
@@ -73553,19 +73664,19 @@ async function publish(edition, state, reports2, at, lands, towns, homes, sites)
   const { out: out3 } = settings;
   rmSync3(out3, { recursive: true, force: true });
   mkdirSync4(out3, { recursive: true });
-  const put = (name, text4) => writeFileSync5(join7(out3, name), text4);
+  const put = (name, text4) => writeFileSync5(join8(out3, name), text4);
   const { files, stories } = await copyPictures(edition.stories, log2);
-  if (files.size) mkdirSync4(join7(out3, "pictures"), { recursive: true });
-  for (const [name, data] of files) writeFileSync5(join7(out3, "pictures", name), data);
+  if (files.size) mkdirSync4(join8(out3, "pictures"), { recursive: true });
+  for (const [name, data] of files) writeFileSync5(join8(out3, "pictures", name), data);
   put("edition.json", JSON.stringify({ ...edition, stories: stories.map(({ photos: _p, looked: _k, lookup: _l, dates: _d, ...s2 }) => s2) }));
-  mkdirSync4(join7(out3, "land"), { recursive: true });
+  mkdirSync4(join8(out3, "land"), { recursive: true });
   for (const [iso, list7] of lands) if (/^[A-Z]{2}$/.test(iso)) put(`land/${iso}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
-  mkdirSync4(join7(out3, "own"), { recursive: true });
+  mkdirSync4(join8(out3, "own"), { recursive: true });
   for (const [code, list7] of homes) if (list7.length) put(`own/${code}.json`, JSON.stringify({ at: edition.generatedAt, stories: list7 }));
-  mkdirSync4(join7(out3, "site"), { recursive: true });
+  mkdirSync4(join8(out3, "site"), { recursive: true });
   for (const [id, text4] of sites.files) put(`site/${id}.json`, text4);
   put("sites.json", JSON.stringify({ at: edition.generatedAt, list: sites.index }));
-  mkdirSync4(join7(out3, "near"), { recursive: true });
+  mkdirSync4(join8(out3, "near"), { recursive: true });
   for (const [id, text4] of towns) if (/^[a-z0-9]{3,40}$/i.test(id)) put(`near/${id}.json`, text4);
   put("big.json", JSON.stringify({ at: edition.generatedAt, big: (edition.big ?? []).slice(0, 6) }));
   saveState(state, at);
@@ -73578,12 +73689,12 @@ async function publish(edition, state, reports2, at, lands, towns, homes, sites)
   put("page.css", pageCss);
   sharedPages(edition, stories, state, put);
   if (!existsSync3(settings.web)) return;
-  cpSync(settings.web, join7(out3, "app"), { recursive: true });
-  const start2 = join7(out3, "app", "index.html");
+  cpSync(settings.web, join8(out3, "app"), { recursive: true });
+  const start2 = join8(out3, "app", "index.html");
   writeFileSync5(start2, readFileSync7(start2, "utf8").replace("</head>", () => `${appPreview()}</head>`));
 }
 function sharedPages(edition, stories, state, put) {
-  mkdirSync4(join7(settings.out, "s"), { recursive: true });
+  mkdirSync4(join8(settings.out, "s"), { recursive: true });
   const ours = edition.mode === "newsroom", now2 = [...stories, ...edition.lands ?? []], here = new Set(now2.map((s2) => s2.id)), done = /* @__PURE__ */ new Set();
   const add2 = (id, make) => {
     if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try {
@@ -73593,7 +73704,18 @@ function sharedPages(edition, stories, state, put) {
       log2(`Page for ${id}: ${e.message}`);
     }
   };
-  for (const s2 of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b3) => b3.story)]) add2(s2.id, () => storyPage(s2, here.has(s2.id), ours));
+  const by = new Map(now2.flatMap((s2) => s2.sources.map((x) => [x.url, s2.id])));
+  const today = (s2) => {
+    if (here.has(s2.id)) return s2.id;
+    const n2 = /* @__PURE__ */ new Map();
+    for (const x of s2.sources) {
+      const id = by.get(x.url);
+      if (id) n2.set(id, (n2.get(id) ?? 0) + 1);
+    }
+    const best = [...n2].sort((a, b3) => b3[1] - a[1])[0];
+    return best && best[1] * 3 >= s2.sources.length ? best[0] : void 0;
+  };
+  for (const s2 of [...now2, ...Object.values(state.lands ?? {}), ...Object.values(state.briefs).map((b3) => b3.story)]) add2(s2.id, () => storyPage(s2, today(s2), ours));
   for (const o of edition.opinions) add2(o.id, () => viewPage(o, ours));
   log2(`Pages for shared stories: ${done.size}`);
 }
