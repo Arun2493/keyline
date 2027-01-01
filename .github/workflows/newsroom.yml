@@ -196,9 +196,9 @@ jobs:
       - name: Read the stories aloud
         if: ${{ !inputs.try }}
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
-          python newsroom/voice/record.py --minutes 15
+          python newsroom/voice/record.py --minutes 22
 
       # The news and the app in fourteen more languages, with the free translators of Firefox. They run right here, and no text is sent anywhere.
       # If any of this fails, the edition goes out in English, and a language that is not ready is not offered.

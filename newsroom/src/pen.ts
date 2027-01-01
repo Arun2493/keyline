@@ -56,12 +56,12 @@ async function talk(server: string, messages: Turn[], more: object): Promise<Ans
 }
 /** "Godknow’s Igali" for a man called Godknows: the writer takes the end of some names for an ending. */
 export const mend = (text: string, from: string) => text.replace(/\b(\p{Lu}[\p{L}-]{2,})['’]s\b/gu, (all, x: string) => (new RegExp(`\\b${x}s\\b`).test(from) && !new RegExp(`\\b${x}\\b`).test(from) ? `${x}s` : all));
-/** A text that its site cut off: "met his Egyptian counterpart Badr…". The last word may be half a name. */
-export const uncut = (t: string) => (/(?:…|\.\.\.)["”’)]*$/.test(t) ? t.replace(/[\s,;:–—-]*\S*(?:…|\.\.\.)["”’)]*$/, '').replace(/(?:[\s,;:–—-]+(?:an?|the|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|his|her|its|their))+$/i, '') : t);
+/** A text that its site cut off: "its ruling on a legal challenge to…". The writer would guess how it goes on, so the sentence without an end goes. */
+export const uncut = (t: string) => (/(?:…|\.\.\.)["”’)]*$/.test(t) ? sentences(t).slice(0, -1).join(' ') : t);
 /** One question to the model on this computer. */
 export async function write(server: string, j: Job, more: Turn[] = []): Promise<Written & { speed?: Speed }> {
   const a = await talk(server, [{ role: 'system', content: SYSTEM }, ...EXAMPLE, { role: 'user', content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: 'json_schema', json_schema: { name: 'story', strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
-  const w = JSON.parse(a.choices[0].message.content) as Written, summary = mend(tidy(w.summary), from);
+  const w = JSON.parse(a.choices[0].message.content) as Written, summary = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, '$1.');
   return { headline: mend(calm(tidy(w.headline).replace(/[.\s]+$/, ''), `${j.summary} ${summary}`), from), summary, ...(t ? { speed: { read: t.prompt_n, readSpeed: t.prompt_per_second, wrote: t.predicted_n, writeSpeed: t.predicted_per_second } } : {}) };
 }
 const own = (w: Written): Turn => ({ role: 'assistant', content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
@@ -166,10 +166,11 @@ export function judge(w: Written, j: Job, last = false): string[] {
 }
 
 /** A sentence goes out when the checker is at least this sure that the news says it too. */
-const SURE = 0.5, PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
+const SURE = 0.6, PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
 /** Writes one story, looks at it, and writes it once more when something is wrong. */
 export async function tell(server: string, j: Job, check: Checker['ask'], note?: (w: Written, bad: string[], sure: number[]) => void): Promise<{ w?: Written; low?: number; why?: string }> {
   let more: Turn[] = [], why = '';
+  if (wordCount(uncut(j.summary)) < 9) return { why: 'The text was cut off.' };
   for (let i = 0; i < 2; i++) {
     const w = await write(server, j, more), bad = judge(w, j, i > 0);
     let p: number[] = [];

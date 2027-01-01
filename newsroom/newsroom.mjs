@@ -72674,10 +72674,10 @@ async function talk(server, messages, more2) {
   return await res.json();
 }
 var mend = (text4, from) => text4.replace(new RegExp("\\b(\\p{Lu}[\\p{L}-]{2,})['\u2019]s\\b", "gu"), (all4, x) => new RegExp(`\\b${x}s\\b`).test(from) && !new RegExp(`\\b${x}\\b`).test(from) ? `${x}s` : all4);
-var uncut = (t2) => /(?:…|\.\.\.)["”’)]*$/.test(t2) ? t2.replace(/[\s,;:–—-]*\S*(?:…|\.\.\.)["”’)]*$/, "").replace(/(?:[\s,;:–—-]+(?:an?|the|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|his|her|its|their))+$/i, "") : t2;
+var uncut = (t2) => /(?:…|\.\.\.)["”’)]*$/.test(t2) ? sentences(t2).slice(0, -1).join(" ") : t2;
 async function write2(server, j, more2 = []) {
   const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings, from = `${j.headline} ${j.summary}`;
-  const w = JSON.parse(a.choices[0].message.content), summary2 = mend(tidy(w.summary), from);
+  const w = JSON.parse(a.choices[0].message.content), summary2 = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, "$1.");
   return { headline: mend(calm2(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), from), summary: summary2, ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
 }
 var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
@@ -72772,10 +72772,11 @@ ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text4 = `${w.headlin
   if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out3.push("The first sentence has to say who or what it is about.");
   return out3;
 }
-var SURE = 0.5;
+var SURE = 0.6;
 var PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
 async function tell(server, j, check, note) {
   let more2 = [], why = "";
+  if (wordCount(uncut(j.summary)) < 9) return { why: "The text was cut off." };
   for (let i3 = 0; i3 < 2; i3++) {
     const w = await write2(server, j, more2), bad = judge(w, j, i3 > 0);
     let p4 = [];

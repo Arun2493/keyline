@@ -41,7 +41,6 @@ export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string
 
 const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'Country by country': 'Countries', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const BY_AI = 'Told by AI';
 export const coverage = (s: Story) => {
   const n = s.nations > 1 ? ` in ${s.nations} countries` : '';
   // Only one paper tells it. Then the reader should know at once when a government owns that one.
@@ -149,8 +148,8 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
   const { c, k } = useTheme();
   const [box, setBox] = useState(0);
   const marker = MARKER[story.topic], from = `${coverage(story)}, ${ago(story.updatedAt ?? story.publishedAt)}`;
-  // Who reports it, and that an AI tells it. In long languages or with large text these two need a line each.
-  const foot = lines(from, 14 * k, width - 40, 'regular') + (story.ours && textWidth(from, 14 * k, 'regular') + 12 + textWidth(BY_AI, 14 * k, 'semi') > width - 42 ? 1 : 0);
+  // In long languages or with large text, this needs two lines.
+  const foot = lines(from, 14 * k, width - 40, 'regular');
   // The largest text that still leaves room for the picture.
   const need = (b: number) => lines(story.headline, b * 1.55 * k, width - 40, 'extra', true) * b * 1.78 * k + lines(story.summary, b * k, width - 40, 'medium') * b * 1.47 * k + 58 + 24 * k + foot * 19 * k;
   const easy = fit([18.5, 17.5, 16.5, 15.5, 14.5], need, height - Math.max(110, height * 0.27));
@@ -172,9 +171,8 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
         </View>
         <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
         <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} />
-        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={story.ours ? `${tr(coverage(story))}. ${tr(BY_AI)}` : coverage(story)} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}>
           <Txt size={14} lh={19} color={c.soft}>{from}</Txt>
-          {story.ours ? <Txt size={14} lh={19} font="semi" color={c.soft}>{BY_AI}</Txt> : null}
         </Press>
       </View>
     </View>
