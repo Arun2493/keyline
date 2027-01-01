@@ -35,5 +35,5 @@ export function ViewArt({ item, width, height, field, chalk }: { item: Opinion; 
 /** The same, small, for a list. */
 export function ViewThumb({ item, width, height }: { item: Opinion; width: number; height: number }) {
   const mag = item.kind === 'Magazine', field = mag ? MARKER[item.topic] : '#1B3BD6', pictures = useStore((s) => s.settings.pictures), [uri, failed] = useAddress(pictures ? [item.picture?.url, item.picture?.back] : []);
-  return uri ? <Image source={from(uri)} style={{ width, height }} contentFit="cover" contentPosition={focus(item.picture?.focusY)} transition={120} onError={failed} /> : <ViewArt item={item} width={width} height={height} field={field} chalk={!mag} />;
+  return uri ? <Image source={from(uri)} style={{ width, height }} contentFit="cover" contentPosition={focus(item.picture?.focusY)} transition={120} onError={failed} accessibilityLabel="" /> : <ViewArt item={item} width={width} height={height} field={field} chalk={!mag} />;
 }

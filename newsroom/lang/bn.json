@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "ফলাফল, পয়েন্ট তালিকা ও সূচি",
  "And before that?": "আর তার আগে?",
  "Only when most of the world covers a story. Three a day at most.": "শুধু তখনই, যখন বিশ্বের বেশির ভাগ দেশ কোনো খবর জানায়। দিনে সর্বোচ্চ তিনটি।",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "কম্পিউটার ইংরেজি থেকে খবর অনুবাদ করে, তাই ভুল হতে পারে। যার অনুবাদ নেই, তা দেখানো হয় না। খবরের তালিকা বোতামে মূল লেখা দেখা যায়।"
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "কম্পিউটার ইংরেজি থেকে খবর অনুবাদ করে, তাই ভুল হতে পারে। যার অনুবাদ নেই, তা দেখানো হয় না। খবরের তালিকা বোতামে মূল লেখা দেখা যায়।",
+ "To read ({#})": "পড়া বাকি ({1})",
+ "Read ({#})": "পড়া হয়েছে ({1})",
+ "Move {} up": "{1} উপরে নিন",
+ "Move {} down": "{1} নিচে নিন",
+ "Language: {}": "ভাষা: {1}",
+ "Show an example of the {}": "উদাহরণ দেখুন: {1}",
+ "Keyline is published by {}.": "Keyline প্রকাশ করে {1}।",
+ "You have read about {#} country this month.": "এই মাসে আপনি {1}টি দেশ নিয়ে পড়েছেন।",
+ "Showing {}. Choose topics, places and publications": "দেখানো হচ্ছে: {1}। বিষয়, জায়গা ও প্রকাশনা বেছে নিন",
+ "{}: {}. Open the page about your place": "{1}: {2}। আপনার জায়গার পাতা খুলুন",
+ "Picture: {}": "ছবি: {1}",
+ "{} to {}": "{1} – {2}"
 }

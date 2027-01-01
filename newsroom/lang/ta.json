@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "முடிவுகள், தரவரிசை, நாட்காட்டி",
  "And before that?": "அதற்கு முன்பு?",
  "Only when most of the world covers a story. Three a day at most.": "உலகின் பெரும்பகுதி ஒரு செய்தியைப் பேசும்போது மட்டும். ஒரு நாளைக்கு அதிகபட்சம் மூன்று.",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "கணினி ஆங்கிலத்திலிருந்து செய்திகளை மொழிபெயர்க்கிறது, அதனால் பிழைகள் இருக்கலாம். மொழிபெயர்ப்பு இல்லாதவை காட்டப்படாது. செய்தியிலுள்ள பட்டியல் பொத்தான் மூலத்தைக் காட்டும்."
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "கணினி ஆங்கிலத்திலிருந்து செய்திகளை மொழிபெயர்க்கிறது, அதனால் பிழைகள் இருக்கலாம். மொழிபெயர்ப்பு இல்லாதவை காட்டப்படாது. செய்தியிலுள்ள பட்டியல் பொத்தான் மூலத்தைக் காட்டும்.",
+ "To read ({#})": "படிக்க வேண்டியவை ({1})",
+ "Read ({#})": "படித்தவை ({1})",
+ "Move {} up": "{1} மேலே நகர்த்து",
+ "Move {} down": "{1} கீழே நகர்த்து",
+ "Language: {}": "மொழி: {1}",
+ "Show an example of the {}": "எடுத்துக்காட்டைக் காட்டு: {1}",
+ "Keyline is published by {}.": "Keyline-ஐ {1} வெளியிடுகிறது.",
+ "You have read about {#} country this month.": "இந்த மாதம் {1} நாட்டைப் பற்றிப் படித்தீர்கள்.",
+ "Showing {}. Choose topics, places and publications": "காட்டப்படுவது: {1}. தலைப்புகள், இடங்கள், வெளியீடுகளைத் தேர்ந்தெடுக்கவும்",
+ "{}: {}. Open the page about your place": "{1}: {2}. உங்கள் இடத்தின் பக்கத்தைத் திற",
+ "Picture: {}": "படம்: {1}",
+ "{} to {}": "{1} – {2}"
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr } from '../lib/lang';
 import { useTheme } from '../theme';
 import { along, Icon, Press, Txt } from './ui';
 
@@ -41,6 +42,9 @@ export function Sheet({ open, onClose, title, children, tall, footer }: { open: 
       },
     }),
   ).current;
+  // In a browser the window itself needs the name, so that a screen reader can say where it is now.
+  const box = useRef<React.ComponentRef<typeof Animated.View>>(null);
+  useEffect(() => { if (shown && Platform.OS === 'web') (box.current as unknown as HTMLElement | null)?.closest?.('[aria-modal]')?.setAttribute('aria-label', tr(title)); }, [shown, title]);
   if (!shown) return null;
   return (
     <Modal transparent visible onRequestClose={onClose} statusBarTranslucent animationType="none">
@@ -49,6 +53,7 @@ export function Sheet({ open, onClose, title, children, tall, footer }: { open: 
           <Pressable accessible={false} focusable={false} importantForAccessibility="no" style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
         <Animated.View
+          ref={box}
           accessibilityViewIsModal
           style={{ width: '100%', maxWidth: MAX_WIDTH, maxHeight: height * 0.9, height: tall ? height * 0.9 : undefined, backgroundColor: c.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18, transform: [{ translateY: y }], overflow: 'hidden' }}
         >

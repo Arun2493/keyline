@@ -11,8 +11,9 @@ mkdirSync(join(to, 'fonts'), { recursive: true });
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
 let code = readFileSync(walk(join(from, '_expo')).find((f) => f.endsWith('.js')), 'utf8');
 for (const f of walk(join(from, 'assets')).filter((x) => x.endsWith('.ttf'))) {
-  const short = basename(f).replace(/\.[0-9a-f]{32}\.ttf$/, '.ttf');
-  cpSync(f, join(to, 'fonts', short));
+  // For browsers there is a version with the Latin letters only, packed, at a third of the size. Made with: pyftsubset --flavor=woff2
+  const name = basename(f).replace(/\.[0-9a-f]{32}\.ttf$/, ''), small = join('tools/web-fonts', `${name}.woff2`), short = `${name}.${existsSync(small) ? 'woff2' : 'ttf'}`;
+  cpSync(existsSync(small) ? small : f, join(to, 'fonts', short));
   code = code.split('/' + f.slice(from.length + 1)).join(`./fonts/${short}`);
 }
 if (/"\/assets\//.test(code)) throw new Error('A file is missing from the web version');
@@ -38,6 +39,9 @@ writeFileSync(join(to, 'index.html'), `<!doctype html>
 <meta name="theme-color" content="#17181C" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Keyline">
+${['400Regular', '500Medium', '600SemiBold', '700Bold', '800ExtraBold'].map((w) => `<link rel="preload" href="fonts/SchibstedGrotesk_${w}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')}
+<!-- The first stories come at the same time as the app, and not after it. -->
+<link rel="preload" href="../start.json" as="fetch" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon-192.png">

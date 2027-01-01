@@ -4,7 +4,7 @@ This file is only about those parts. It says nothing about Keyline's own code.
 
 ## Fonts
 
-Schibsted Grotesk and Newsreader, in `newsroom/web/fonts`. SIL Open Font License 1.1.
+Schibsted Grotesk and Newsreader, in `newsroom/web/fonts` and `tools/web-fonts`, there with the Latin letters only. SIL Open Font License 1.1.
 
 ```
 Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)

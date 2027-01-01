@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { tr } from '../lib/lang';
 import { Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -26,7 +27,7 @@ export function useAddress(list: (string | undefined)[]): [string | undefined, (
 export function Photo({ story: s, width, height, small }: { story: Story; width: number; height: number; small?: boolean }) {
   const pictures = useStore((x) => x.settings.pictures), p = pictures ? s.picture : undefined;
   const [uri, failed] = useAddress([small ? p?.small ?? p?.url : p?.url, p?.back]);
-  return uri ? <Image source={from(uri)} style={{ width, height }} contentFit="cover" contentPosition={focus(p?.focusY)} transition={160} onError={failed} />
+  return uri ? <Image source={from(uri)} style={{ width, height }} contentFit="cover" contentPosition={focus(p?.focusY)} transition={160} onError={failed} accessibilityLabel="" />
     : <View style={{ width, height }}><StoryArt story={s} width={width} height={height} /></View>;
 }
 
@@ -38,7 +39,7 @@ export function StoryThumb({ story: s, width = 92, height = 74, faded }: { story
   if (!pictures) return null;
   return (
     <View style={{ width, height, borderRadius: 8, overflow: 'hidden', backgroundColor: MARKER[s.topic], opacity: faded ? 0.6 : 1 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {uri ? <Image source={from(uri)} style={{ flex: 1 }} contentFit="cover" contentPosition={focus(p?.focusY)} transition={120} onError={failed} /> : <StoryArt story={s} width={width} height={height} />}
+      {uri ? <Image source={from(uri)} style={{ flex: 1 }} contentFit="cover" contentPosition={focus(p?.focusY)} transition={120} onError={failed} accessibilityLabel="" /> : <StoryArt story={s} width={width} height={height} />}
     </View>
   );
 }
@@ -50,7 +51,7 @@ export function StoryPicture({ story: s, width, height, side = 20, credits = tru
   const [uri, failed] = useAddress([p?.url, p?.back]);
   if (width < 10 || height < 10) return null;
   if (!p || !uri) return <StoryArt story={s} width={width} height={height} />;
-  return <Framed picture={p} uri={uri} onError={failed} width={width} height={height} side={side} credits={credits} label={p.caption ?? `Picture: ${s.place}`} />;
+  return <Framed picture={p} uri={uri} onError={failed} width={width} height={height} side={side} credits={credits} label={tr(p.caption ?? (s.place ? `Picture: ${s.place}` : 'Picture'))} />;
 }
 
 /** A photo with what it shows and where it comes from. */

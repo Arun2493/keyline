@@ -49,7 +49,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
         <Sign on={top} color={ink} back={top ? c.pen : c.surface} />
         <View style={{ flex: 1 }}>
           <Txt size={18} lh={23} font="extra" tight color={ink}>Top stories</Txt>
-          <Txt size={14.5} lh={20} font="medium" color={ink} style={{ opacity: 0.85 }}>The {counts.get('top') ?? ''} most important from everywhere</Txt>
+          <Txt size={14.5} lh={20} font="medium" color={ink} style={{ opacity: 0.85 }}>{counts.get('top') ? `The ${counts.get('top')} most important from everywhere` : ' '}</Txt>
         </View>
       </Press>
       {s.follows.length || s.mySources.length ? <View style={{ paddingTop: 10 }}><Options>{s.follows.length ? one('following') : null}{s.mySources.length ? one('mine') : null}</Options></View> : null}

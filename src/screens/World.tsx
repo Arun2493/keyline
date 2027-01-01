@@ -158,7 +158,7 @@ function Lands({ region, list, above, onOpen }: { region: Region; list: Story[];
     const old = !!read[s.id];
     return (
       <React.Fragment key={iso}>
-        <Press onPress={() => onOpen(s.id)} label={`${countryName(iso)}. ${s.headline}. ${old ? 'Read' : 'To read'}`} style={{ paddingVertical: 12, gap: 3 }}>
+        <Press onPress={() => onOpen(s.id)} label={`${countryName(iso)}. ${s.headline.replace(/\.$/, '')}. ${old ? 'Read' : 'To read'}`} style={{ paddingVertical: 12, gap: 3 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Txt size={15} lh={20} font="extra" color={old ? c.soft : c.ink}>{countryName(iso)}</Txt>
             {/* Where little is reported, the last news can be some days old. */}

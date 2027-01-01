@@ -28,7 +28,7 @@ export const phoneTongue = (list: readonly (string | undefined)[]) => list.map((
  * of the news, by the hash of the English sentence. A slot such as {} stands for a name and {#} for a number. The translation
  * says with {1} and {2} where they go.
  */
-export interface Table { code: string; at: string; ui: Record<string, string>; lines: Record<string, string> }
+export interface Table { code: string; at: string; /** Only the words of the app and of the first stories. */ part?: true; ui: Record<string, string>; lines: Record<string, string> }
 interface Words { code: string; at: string; ui: Map<string, string>; lines: Map<string, string>; slots: { re: RegExp; to: string; keys: string; loose: boolean }[] }
 
 const SLOT = /\{#?\}/g;
@@ -75,10 +75,14 @@ function look(text: string): string | undefined {
   const w = words!, whole = known(text);
   if (whole) return whole;
   // "The headline." when only "The headline" is known.
-  if (/[^.]\.$/.test(text)) { const bare = known(text.slice(0, -1)); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
+  if (/[^.]\.$/.test(text)) { const bare = known(text.slice(0, -1)) ?? fill(text.slice(0, -1)); if (bare) return /[.!?。।؟！？]$/.test(bare) ? bare : `${bare}${w.code === 'zh' || w.code === 'ja' ? '。' : /^(hi|bn)$/.test(w.code) ? '।' : '.'}`; }
+  // "The words of somebody" in quotation marks
+  const quote = /^([“"‘])([^“”]{12,})([”"’])$/.exec(text), inside = quote && look(quote[2]);
+  if (inside) return `${quote![1]}${inside}${quote![3]}`;
   const list = sentences(text);
   if (list.length > 1) {
-    const out = list.map((x) => (LETTERS.test(x) ? look(x) : x));
+    // "Man Utd 2, Sunderland 0." is the same in every language.
+    const out = list.map((x) => (LETTERS.test(x) ? look(x) ?? (nameLike(x) ? x : undefined) : x));
     if (out.every(Boolean)) return out.join(gap());
   }
   const slot = fill(text);
@@ -90,7 +94,7 @@ function look(text: string): string | undefined {
     if (two?.[0] && two[1] && both) return both.replace('{1}', () => two[0]!).replace('{2}', () => two[1]!);
   }
   // "Asia: the headline." and "37 flights set to take off", as the pages of the recap say it
-  const named = /^([^:.]{3,34}): (.+)$/.exec(text), before = named && w.ui.get(named[1]), after = before && look(named![2]);
+  const named = /^([^:.]{3,34}): (.+)$/.exec(text), before = named && (w.ui.get(named[1]) ?? (nameLike(named[1]) ? named[1] : undefined)), after = before && look(named![2]);
   if (after) return `${before}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${after}`;
   const sum = /^(\D?[\d.,]+[%°]?) (.{12,})$/.exec(text), rest = sum && known(sum[2]);
   if (rest) return `${sum![1]} ${rest}`;

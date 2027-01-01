@@ -99,7 +99,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
       </View>
       {top > 60 ? (
         <View style={{ flexGrow: 999, flexShrink: 1, flexBasis: top, maxHeight: Math.max(top, shape.most), minHeight: 0, marginHorizontal: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: field }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))}>
-          {art > 9 && uri && item.picture ? <Framed picture={item.picture} uri={uri} onError={failed} width={full - 12} height={art} side={SIDE - 6} label={`Picture: ${item.headline}`} /> : art > 9 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ViewArt item={item} field={field} width={full - 12} height={art} chalk={!mag} /></View> : null}
+          {art > 9 && uri && item.picture ? <Framed picture={item.picture} uri={uri} onError={failed} width={full - 12} height={art} side={SIDE - 6} label={tr(`Picture: ${item.headline}`)} /> : art > 9 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ViewArt item={item} field={field} width={full - 12} height={art} chalk={!mag} /></View> : null}
         </View>
       ) : null}
       <View style={{ paddingHorizontal: SIDE, paddingTop: 16, paddingBottom: 14, gap: 10 }}>
@@ -135,7 +135,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         <View key={x.key} style={{ marginHorizontal: SIDE - 6, marginTop: 9, backgroundColor: mag ? paler(bg) : c.onView, borderRadius: 14, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, gap: 3 }}>
           {x.word ? <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{x.title}</Swatch> : <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>{x.title}</Txt>}
           <Txt size={n} lh={n * 1.36} font="medium" color={fg} asIs={x.own}>{x.own ? `“${tr(x.text)}”` : x.text}</Txt>
-          {x.by ? <Press href={x.by.url} hit={8} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Icon name="external-link" size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
+          {x.by ? <Press href={x.by.url} hit={12} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Icon name="external-link" size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
         </View>
       ))}
     </View>
@@ -164,7 +164,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
             <Icon name={paid ? 'lock' : 'external-link'} size={16} color={bg} />
           </Press>
         )}
-        {more ? <View style={{ flexDirection: 'row', gap: 5, paddingLeft: 8 }} accessibilityLabel={tr(`Panel ${panel + 1} of 2`)}>{[0, 1].map((i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fg, opacity: i === panel ? 1 : 0.3 }} />)}</View> : null}
+        {more ? <View style={{ flexDirection: 'row', gap: 5, paddingLeft: 8 }} role="group" accessibilityLabel={tr(`Panel ${panel + 1} of 2`)}>{[0, 1].map((i) => <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fg, opacity: i === panel ? 1 : 0.3 }} />)}</View> : null}
         <View style={{ flex: 1 }} />
         {more ? <Press href={item.url} onPress={() => markRead(item.id)} label={`Read it at ${item.outlet}`} style={btn}><Icon name={paid ? 'lock' : 'external-link'} size={20} color={fg} /></Press> : null}
         <Press label={saved ? 'Remove from saved' : 'Save'} selected={saved} onPress={() => { tick(); toggleSaved(item); }} style={btn}><Icon name="bookmark" color={fg} fill={saved ? fg : 'none'} /></Press>

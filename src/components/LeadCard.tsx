@@ -13,7 +13,7 @@ export function LeadCard({ story: s, width, onOpen }: { story: Story; width: num
   const { read } = useStore();
   const h = Math.round(width * 0.5);
   return (
-    <Press onPress={onOpen} label={`${s.headline}. ${read[s.id] ? 'Read' : 'To read'}`} style={{ gap: 9, paddingBottom: 14 }}>
+    <Press onPress={onOpen} label={`${s.headline.replace(/\.$/, '')}. ${read[s.id] ? 'Read' : 'To read'}`} style={{ gap: 9, paddingBottom: 14 }}>
       <View style={{ height: h, borderRadius: 12, overflow: 'hidden', backgroundColor: MARKER[s.topic] }}>
         <StoryPicture story={s} width={width} height={h} side={12} credits={false} />
       </View>

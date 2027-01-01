@@ -78,7 +78,7 @@ export function Scores({ open, onClose, tables }: { open: boolean; onClose: () =
   const half = (key: 'results' | 'tables', name: string) => <Press key={key} role="tab" selected={part === key} label={name} onPress={() => { tick(); setPart(key); }} style={{ flex: 1, height: 42, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: part === key ? MARKER.sport : 'transparent' }}><Txt size={16} lh={21} font="bold" color={part === key ? '#000000' : c.ink} numberOfLines={1}>{name}</Txt></Press>;
   return (
     <Sheet open={open} onClose={onClose} title={part === 'tables' ? 'Tables' : 'Scores'} tall>
-      {leagues && sports.length ? <View style={[{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.surface, marginBottom: 12 }, along()]}>{half('results', 'Results')}{half('tables', 'Tables')}</View> : null}
+      {leagues && sports.length ? <View accessibilityRole="tablist" style={[{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 10, backgroundColor: c.surface, marginBottom: 12 }, along()]}>{half('results', 'Results')}{half('tables', 'Tables')}</View> : null}
       {part === 'tables' && leagues ? <TablesPart /> : (
         <>
           {sports.length > 1 ? (

@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 import { EDITION_URL } from '../config';
 import { useStore } from '../store';
 import type { BigNews } from '../types';
+import { flush } from './disk';
 import { refresh } from './edition';
 import { soundNews } from './guard';
 import { getJson } from './json';
@@ -30,6 +31,8 @@ if (Platform.OS !== 'web') {
         await bigNews(useStore.getState().edition?.big);
         await badWeather();
       }
+      // The phone can close the app right after this.
+      await flush();
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch {
       return BackgroundTask.BackgroundTaskResult.Failed;

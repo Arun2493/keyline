@@ -264,6 +264,8 @@ export interface Edition {
   version: 1;
   generatedAt: string;
   mode: 'newsroom' | 'direct' | 'preview';
+  /** Only its first stories. A phone that opens the app for the first time gets them at once, and the whole edition a moment later. */
+  part?: true;
   counts: { outlets: number; countries: number; articles: number };
   stories: Story[];
   /** The top story of every country that has none among `stories`, so that no country is left out. */

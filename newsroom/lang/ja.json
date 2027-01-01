@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "結果、順位、日程",
  "And before that?": "その前は？",
  "Only when most of the world covers a story. Three a day at most.": "世界の大半が報じるニュースだけをお知らせします。1日に最大3件です。",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "ニュースはコンピューターが英語から翻訳しているため、間違いがあるかもしれません。翻訳がない記事は表示されません。ニュースのリストボタンで原文を見られます。"
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "ニュースはコンピューターが英語から翻訳しているため、間違いがあるかもしれません。翻訳がない記事は表示されません。ニュースのリストボタンで原文を見られます。",
+ "To read ({#})": "未読（{1}）",
+ "Read ({#})": "既読（{1}）",
+ "Move {} up": "{1}を上へ",
+ "Move {} down": "{1}を下へ",
+ "Language: {}": "言語：{1}",
+ "Show an example of the {}": "例を見る：{1}",
+ "Keyline is published by {}.": "Keyline は {1} が発行しています。",
+ "You have read about {#} country this month.": "今月は{1}か国のニュースを読みました。",
+ "Showing {}. Choose topics, places and publications": "表示中：{1}。テーマ、地域、媒体を選ぶ",
+ "{}: {}. Open the page about your place": "{1}：{2}。あなたの地域のページを開く",
+ "Picture: {}": "画像：{1}",
+ "{} to {}": "{1}～{2}"
 }

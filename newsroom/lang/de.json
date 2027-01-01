@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "Ergebnisse, Wertung und Kalender",
  "And before that?": "Und davor?",
  "Only when most of the world covers a story. Three a day at most.": "Nur wenn fast die ganze Welt über etwas berichtet. Höchstens drei am Tag.",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Ein Computer übersetzt die Nachrichten aus dem Englischen, Fehler sind also möglich. Was keine Übersetzung hat, fehlt. Die Listen-Taste bei einer Meldung zeigt das Original."
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Ein Computer übersetzt die Nachrichten aus dem Englischen, Fehler sind also möglich. Was keine Übersetzung hat, fehlt. Die Listen-Taste bei einer Meldung zeigt das Original.",
+ "To read ({#})": "Noch zu lesen ({1})",
+ "Read ({#})": "Gelesen ({1})",
+ "Move {} up": "{1} nach oben",
+ "Move {} down": "{1} nach unten",
+ "Language: {}": "Sprache: {1}",
+ "Show an example of the {}": "Beispiel zeigen: {1}",
+ "Keyline is published by {}.": "Keyline wird von {1} herausgegeben.",
+ "You have read about {#} country this month.": "Diesen Monat hast du über {1} Land gelesen.",
+ "Showing {}. Choose topics, places and publications": "Angezeigt: {1}. Themen, Orte und Blätter wählen",
+ "{}: {}. Open the page about your place": "{1}: {2}. Seite über deinen Ort öffnen",
+ "Picture: {}": "Bild: {1}",
+ "{} to {}": "{1} – {2}"
 }

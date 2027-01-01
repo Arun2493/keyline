@@ -222,6 +222,20 @@ var HOMES = {
   ar: ["EG", "SA", "IQ", "MA", "DZ", "SD", "YE", "SY", "AE", "JO", "TN", "LY", "LB", "PS", "OM", "KW", "QA", "BH"]
 };
 
+// src/lib/topics.ts
+var isSoft = (t) => t === "entertainment" || t === "lifestyle";
+var GAME = new RegExp([
+  /\b(EPL|Premier League|La Liga|Serie A|Bundesliga|Ligue 1|Champions League|Europa League|Afcon|FA Cup|Carabao Cup|Super Bowl|World Cup|World Series|Grand Slam|Grand Prix|Formula (1|One)|F1|MotoGP|NBA|NFL|NHL|MLB|WNBA|MLS|UFC|ATP|WTA|IPL|PSL|BBL|ODIs?|T20Is?|T20|Ashes|AFCON|Olympics?|Olympians?|Paralympics?|Wimbledon|Roland Garros|(Australian|French|US) Open)\b/,
+  /\b(Man(chester)? (Utd|United)|Man(chester)? City(?! (Council|centre|center|Hall|police|mayor))|Tottenham|Aston Villa|Newcastle United|West Ham|Crystal Palace|Real Madrid|Atl[eé]tico Madrid|FC Barcelona|Bayern( Munich)?|Ajax|Borussia Dortmund|Juventus|AC Milan|Inter Milan|Inter Miami|Paris Saint-Germain|PSG|Al[- ]Nassr|Al[- ]Hilal|Lakers|Celtics|Yankees|Dodgers|Cowboys|Chiefs|Springboks|All Blacks|Wallabies|Super Eagles|Bafana Bafana|Black Stars|Harambee Stars)\b/,
+  /(?:^|[,:;.!?“"(–—-]\s*|\b(?!(?:nuclear|weapons|missile|military|its|his|their|Nuclear|Weapons|Missile|Military|Its|His|Their)\b)[A-Za-z]{2,} )Arsenal\b/,
+  /\b(Djokovic|Alcaraz|Sinner|Swiatek|Sabalenka|Gauff|Messi|Ronaldo|McIlroy|Scheffler|Tiger Woods|Mbapp[eé]|Haaland|Verstappen|Lewis Hamilton|LeBron|Ohtani|Kohli|Bumrah|Neymar)\b/,
+  /\b([Ff]irst|[Ss]econd|[Tt]hird|[Ff]ourth|[Ff]ifth|[Mm]en[’']?s|[Ww]omen[’']?s|Boxing Day|MCG|SCG) Test\b(?! ([Ff]light|[Ll]aunch|[Oo]f|[Ss]hows?|[Rr]esults?|[Pp]ositive|[Ss]core|[Ss]ite))/,
+  /\b(PGA|LIV Golf|Ryder Cup|golf(?! (?:course|club|resort))|[Gg]olfers?)\b/,
+  /\b(Adelaide Strikers|Sydney (Sixers|Thunder)|Melbourne (Stars|Renegades)|Perth Scorchers|Brisbane Heat|Hobart Hurricanes|Six Kings Slam|Leeds United|Everton|Fulham|Brentford|Sunderland AFC|Musetti|Medvedev|Zverev|Rublev|Rybakina|Osaka Naomi|[Bb]all[- ]tampering|[Aa]ll-round(er|ers| show)|[Ss]trikers? (signs|scores|joins)|signs new (contract|deal) with (high-flying )?(Leeds|Chelsea|Liverpool|Everton|Rangers|Celtic|Spurs))\b/,
+  new RegExp("\\b(Big Bash|[Hh]alf-century|\\p{Lu}[\\p{L}]+ FC|FC \\p{Lu}[\\p{L}]+|(?:[Gg]oal|[Tt]itle|[Tt]rophy|[Ww]inless) (?:drought|streak))\\b", "u"),
+  /\b([Cc]ricket(ers?)?|[Ff]ootball(ers?)?|[Ss]occer|[Rr]ugby|[Tt]ennis|[Hh]at-?tricks?|[Pp]oints clear|[Cc]omeback win|[Ii]njury (blow|time)|[Tt]itle race|[Rr]elegation|[Tt]ransfer window|[Mm]idfielders?|[Gg]oalkeepers?|[Qq]uarterbacks?|[Tt]ouchdowns?|[Hh]ome runs?|[Pp]enalty shoot-?out|[Cc]lean sheet|[Bb]atsm[ae]n|[Bb]owlers?|[Ww]ickets?|[Ii]nnings|[Hh]eavyweight|[Ss]emi-?finals?|[Qq]uarter-?finals?|[Mm]atch(day| report| preview)|[Kk]ick-?off|(MCG|SCG) (draw|fightback|win))\b/
+].map((r) => r.source).join("|"), "u");
+
 // newsroom/src/translate.ts
 var HOME = process.env.TONGUES_DIR || `${process.env.HOME}/keyline-tongues`;
 var SITE = process.env.SITE_DIR || "site";
@@ -414,6 +428,7 @@ function namesFor(code) {
   return out;
 }
 var RULE = 2;
+var startOf = ({ version, generatedAt, mode, counts, tongues, stories }) => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
 async function translate(minutes) {
   const started = Date.now(), until = started + minutes * 6e4, out = SITE, keep = join(CACHE, "lang");
   const e = JSON.parse(readFileSync(join(out, "edition.json"), "utf8")), hour = Math.floor(Date.now() / 36e5);
@@ -439,7 +454,7 @@ async function translate(minutes) {
     const file = join(keep, `${code}.json`), kept = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
     const own = JSON.parse(readFileSync(`newsroom/lang/${code}.json`, "utf8")), ui = { ...namesFor(code), ...own };
     const lines = linesOf(e, (HOMES[code] ?? []).slice(0, 5).flatMap(landOf)), app = keys.filter((k) => !ui[k] && !/\{#?\}/.test(k)).flatMap((k) => sentences(k));
-    const all = [.../* @__PURE__ */ new Set([...app, ...lines])], need = all.filter((t) => {
+    const all2 = [.../* @__PURE__ */ new Set([...app, ...lines])], need = all2.filter((t) => {
       const k = kept[hash(t)];
       return !k || !k[0] && k[2] !== RULE;
     });
@@ -458,7 +473,7 @@ async function translate(minutes) {
       });
     }
     const table2 = {};
-    for (const t of all) {
+    for (const t of all2) {
       const k = kept[hash(t)];
       if (k) {
         k[1] = hour;
@@ -472,6 +487,10 @@ async function translate(minutes) {
     if (process.env.SHOW_LEFT) left.forEach((x) => notes.push(`${code} left: ${x}`));
     if (has < lines.length * 0.5) return;
     writeFileSync(join(out, "lang", `${code}.json`), JSON.stringify({ code, at: e.generatedAt, ui, lines: table2 }));
+    writeFileSync(join(out, "lang", `${code}-start.json`), JSON.stringify({ code, at: e.generatedAt, part: true, ui, lines: Object.fromEntries([...app, ...linesOf(startOf(e))].flatMap((t) => {
+      const h = hash(t);
+      return table2[h] ? [[h, table2[h]]] : [];
+    })) }));
     done.push(code);
   };
   await Promise.all(Array.from({ length: Math.min(cpus().length, queue.length) }, async () => {
@@ -501,7 +520,9 @@ async function translate(minutes) {
     }
     await w.terminate();
   }));
-  writeFileSync(join(out, "edition.json"), JSON.stringify({ ...e, tongues: TONGUES.map((t) => t.code).filter((c) => done.includes(c)) }));
+  const all = { ...e, tongues: TONGUES.map((t) => t.code).filter((c) => done.includes(c)) };
+  writeFileSync(join(out, "edition.json"), JSON.stringify(all));
+  writeFileSync(join(out, "start.json"), JSON.stringify(startOf(all)));
   notes.sort().forEach(log);
   log(`${done.length} languages in ${Math.round((Date.now() - started) / 1e3)} seconds, ${readdirSync(join(out, "lang")).length} files`);
 }
@@ -515,6 +536,7 @@ export {
   linesOf,
   namesFor,
   sound,
+  startOf,
   translate,
   whole
 };

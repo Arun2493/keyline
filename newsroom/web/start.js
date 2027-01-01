@@ -2,6 +2,15 @@
 let own = true;
 try { own = window.top.location.origin === window.location.origin; } catch { own = false; }
 if (own) {
+  // Who was here before needs the whole edition. Who reads in another language also needs its words, and on the first visit only those of the first stories.
+  // All of it comes at the same time as the app.
+  try {
+    const early = (file) => { const k = document.createElement('link'); k.rel = 'preload'; k.as = 'fetch'; k.crossOrigin = 'anonymous'; k.href = `../${file}`; document.head.append(k); };
+    const l = localStorage.getItem('keyline-lang') || navigator.languages.map((x) => x.slice(0, 2).toLowerCase()).find((x) => /^(en|zh|hi|es|ar|fr|bn|pt|ru|id|de|ja|te|ta|ml)$/.test(x));
+    const back = !!localStorage.getItem('keyline-news#');
+    if (back) early('edition.json');
+    if (l && l !== 'en' && /^[a-z]{2}$/.test(l)) early(`lang/${l}${back ? '' : '-start'}.json`);
+  } catch { /* A browser without storage: then they come a little later. */ }
   // Takes the blue start page away as soon as the app is there.
   new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
 } else {

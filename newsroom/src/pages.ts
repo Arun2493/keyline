@@ -10,9 +10,9 @@ const MARK: Record<string, string> = { world: '#FFE84D', politics: '#A9C6FF', li
 const POLICY_DATE = '30 December 2026';
 
 /** The look of every page. It is a file of its own, because there is a page for every story. */
-export const pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.ttf); font-weight: 700; font-display: swap; }
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.ttf); font-weight: 800; font-display: swap; }
+export const pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.woff2); font-weight: 400; font-display: swap; }
+@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.woff2); font-weight: 700; font-display: swap; }
+@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.woff2); font-weight: 800; font-display: swap; }
 :root { color-scheme: light dark; --bg: #fff; --ink: #000; --soft: #5b5f66; --line: #dcdfe4; --pen: #1b3bd6; }
 @media (prefers-color-scheme: dark) { :root { --bg: #17181c; --ink: #f4f5f7; --soft: #a9adb6; --line: #33363d; --pen: #9db0ff; } }
 * { box-sizing: border-box; }

@@ -44,7 +44,7 @@ export function pureStory(s: Story): Story | undefined {
     const ws = s.ws && ok(s.ws.what) ? { ...s.ws, who: ok(s.ws.who), where: ok(s.ws.where), why: ok(s.ws.why), how: ok(s.ws.how) } : undefined;
     const stop = s.whys?.findIndex((w) => !speaks(w.text)) ?? -1, whys = stop < 0 ? s.whys : stop > 1 ? s.whys!.slice(0, stop) : undefined;
     return {
-      ...s, summary, ws, whys, known: known(s.known), points: s.points.filter(point), why: speaks(s.why) ? s.why : '',
+      ...s, summary, ws, whys, picture: s.picture && !speaks(s.picture.caption) ? { ...s.picture, caption: undefined } : s.picture, known: known(s.known), points: s.points.filter(point), why: speaks(s.why) ? s.why : '',
       background: speaks(s.background) ? s.background : undefined, hook: speaks(s.hook) ? s.hook : undefined, next: speaks(s.next) ? s.next : undefined,
       shift: s.shift && speaks(s.shift.before) && speaks(s.shift.now) ? s.shift : undefined, who: some(s.who, (w) => speaks(w.text)), posts: some(s.posts, (p) => speaks(p.text)),
       number: s.number && speaks(s.number.label) ? s.number : undefined, aid: aid(s.aid), words: s.words.filter((w) => speaks(w.meaning)),
@@ -57,7 +57,7 @@ function pureView(o: Opinion): Opinion | undefined {
   const summary = upTo(o.summary);
   if (!speaks(o.headline) || (o.summary && !summary)) return undefined;
   return {
-    ...o, summary, points: o.points.filter((p) => speaks(p)), words: o.words.filter((w) => speaks(w.meaning)), takeaway: speaks(o.takeaway) ? o.takeaway : undefined, means: ok(o.means), known: known(o.known),
+    ...o, summary, points: o.points.filter((p) => speaks(p)), words: o.words.filter((w) => speaks(w.meaning)), ...(speaks(o.takeaway) && o.takeaway ? {} : { takeaway: sentences(summary)[0] ?? o.headline, quoted: undefined }), means: ok(o.means), known: known(o.known),
     reads: some(o.reads, (r) => speaks(r.title) && speaks(r.text)), other: ok(o.other),
   };
 }
@@ -85,7 +85,8 @@ export function pureEdition(e: Edition): Edition {
       ...e, stories, ...(lands ? { lands } : {}), opinions: e.opinions.flatMap((o) => pureView(o) ?? []), day: pureDay(e.day, there), week: pureWeek(e.week),
       facts: some(e.facts, (f) => speaks(f.claim) && speaks(f.truth)), coming: some(e.coming, (c) => speaks(c.text) && speaks(c.when)), big: some(e.big, (b) => speaks(b.headline) && speaks(b.text)),
       game: e.game && rounds && rounds.length > 2 ? { ...e.game, rounds } : undefined,
-      daily: e.daily?.map((d) => ({ ...d, word: d.word && speaks(d.word.meaning) ? d.word : undefined, then: d.then.filter((t) => speaks(t.text)), fact: ok(d.fact) })),
+      // The word of the day is an English word, so it only stands in the English edition.
+      daily: e.daily?.map((d) => ({ ...d, word: undefined, then: d.then.filter((t) => speaks(t.text)), fact: ok(d.fact) })),
     };
   });
 }

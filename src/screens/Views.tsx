@@ -27,7 +27,7 @@ export function Switch2<T extends string>({ value, options, onPick, fg, bg }: { 
   const shown = wide(options, 14) > room ? options.map((o) => (o.name === 'Editorials' ? { ...o, name: 'Opinion' } : o)) : options;
   const size = fit(options.length > 2 ? [18, 17, 16, 15, 14, 13, 12] : [21, 19, 17, 15], (x) => wide(shown, x), room);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={{ gap }}>
       {shown.map((o) => (
         <Press key={o.key} role="tab" selected={value === o.key} label={o.name} onPress={() => { tick(); onPick(o.key); }} style={{ paddingVertical: 8, borderBottomWidth: 4, borderBottomColor: value === o.key ? fg : bg }}>
           <Txt size={size} lh={26} font="extra" tight color={fg} maxFontSizeMultiplier={1.05} style={{ opacity: value === o.key ? 1 : 0.6 }}>{o.name}</Txt>
@@ -119,7 +119,7 @@ function PieceRow({ x, read, onPress }: { x: Opinion; read: boolean; onPress: ()
   const { c } = useTheme();
   return (
     <>
-      <Press onPress={onPress} label={`${x.outlet}: ${x.headline}. ${read ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Press onPress={onPress} label={`${x.outlet}: ${x.headline.replace(/\.$/, '')}. ${read ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <TopicTag topic={x.topic} size={12.5} />

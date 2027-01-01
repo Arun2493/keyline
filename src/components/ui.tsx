@@ -69,6 +69,8 @@ export function Press({ onPress, onPressIn, onPressOut, href: raw, label, childr
       style={({ pressed }) => [style, pressed && { opacity: 0.55 }]}
       {...(link as object)}
     >
+      {/* A browser knows no room around a button, so small ones get a part that cannot be seen. */}
+      {web && hit ? <View aria-hidden style={{ position: 'absolute', top: -hit, bottom: -hit, left: -hit, right: -hit }} /> : null}
       {children}
     </Pressable>
   );

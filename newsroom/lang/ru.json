@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "Результаты, таблица и календарь",
  "And before that?": "А до этого?",
  "Only when most of the world covers a story. Three a day at most.": "Только когда о событии пишет почти весь мир. Не больше трёх в день.",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Новости с английского переводит компьютер, поэтому возможны ошибки. То, что не переведено, не показывается. Кнопка списка у новости показывает оригинал."
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Новости с английского переводит компьютер, поэтому возможны ошибки. То, что не переведено, не показывается. Кнопка списка у новости показывает оригинал.",
+ "To read ({#})": "Не прочитано ({1})",
+ "Read ({#})": "Прочитано ({1})",
+ "Move {} up": "Поднять: {1}",
+ "Move {} down": "Опустить: {1}",
+ "Language: {}": "Язык: {1}",
+ "Show an example of the {}": "Показать пример: {1}",
+ "Keyline is published by {}.": "Keyline издаёт {1}.",
+ "You have read about {#} country this month.": "В этом месяце вы читали о {1} стране.",
+ "Showing {}. Choose topics, places and publications": "Показано: {1}. Выберите темы, места и издания",
+ "{}: {}. Open the page about your place": "{1}: {2}. Открыть страницу о вашем месте",
+ "Picture: {}": "Изображение: {1}",
+ "{} to {}": "{1} – {2}"
 }

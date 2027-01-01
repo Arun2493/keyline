@@ -44130,9 +44130,9 @@ function webLink(raw) {
 var esc = (s2) => s2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 var MARK = { world: "#FFE84D", politics: "#A9C6FF", lifestyle: "#EBD59B", business: "#FFC46B", tech: "#8BE6FF", science: "#CFC3FF", health: "#FFB5D5", climate: "#B6F07A", sport: "#FFAF9B", culture: "#F0B6FF", entertainment: "#86F2C6" };
 var POLICY_DATE = "30 December 2026";
-var pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.ttf); font-weight: 400; font-display: swap; }
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.ttf); font-weight: 700; font-display: swap; }
-@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.ttf); font-weight: 800; font-display: swap; }
+var pageCss = `@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_400Regular.woff2); font-weight: 400; font-display: swap; }
+@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_700Bold.woff2); font-weight: 700; font-display: swap; }
+@font-face { font-family: Schibsted; src: url(app/fonts/SchibstedGrotesk_800ExtraBold.woff2); font-weight: 800; font-display: swap; }
 :root { color-scheme: light dark; --bg: #fff; --ink: #000; --soft: #5b5f66; --line: #dcdfe4; --pen: #1b3bd6; }
 @media (prefers-color-scheme: dark) { :root { --bg: #17181c; --ink: #f4f5f7; --soft: #a9adb6; --line: #33363d; --pen: #9db0ff; } }
 * { box-sizing: border-box; }
@@ -73433,7 +73433,7 @@ function pickHow(hows, v2, event, used, shown = "") {
   return void 0;
 }
 var REASONS = 40;
-var RULE4 = 9;
+var RULE4 = 10;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);

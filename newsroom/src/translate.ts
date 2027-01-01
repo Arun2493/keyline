@@ -14,6 +14,7 @@ import { gunzipSync } from 'node:zlib';
 import { COUNTRIES, countryName, inCountry } from '../../src/lib/geo';
 import { HOMES, TONGUES } from '../../src/lib/lang';
 import { hash, sentences } from '../../src/lib/text';
+import { isSoft } from '../../src/lib/topics';
 import type { Edition, Opinion, Story } from '../../src/types';
 
 interface NpmModel { npm: string; version: string; sum: string }
@@ -202,6 +203,9 @@ type Kept = Record<string, [string, number, number?]>;
 /** Goes up when the check of a translation changes. Then every sentence that failed gets another try. */
 const RULE = 2;
 
+/** The first stories of the front page in a file of their own, thirty times smaller than the edition. */
+export const startOf = ({ version, generatedAt, mode, counts, tongues, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
+
 export async function translate(minutes: number) {
   const started = Date.now(), until = started + minutes * 60000, out = SITE, keep = join(CACHE, 'lang');
   const e = JSON.parse(readFileSync(join(out, 'edition.json'), 'utf8')) as Edition, hour = Math.floor(Date.now() / 3.6e6);
@@ -238,6 +242,8 @@ export async function translate(minutes: number) {
     // Half a translation is worse than none.
     if (has < lines.length * 0.5) return;
     writeFileSync(join(out, 'lang', `${code}.json`), JSON.stringify({ code, at: e.generatedAt, ui, lines: table }));
+    // For the very first visit: the words of the app and of the first stories.
+    writeFileSync(join(out, 'lang', `${code}-start.json`), JSON.stringify({ code, at: e.generatedAt, part: true, ui, lines: Object.fromEntries([...app, ...linesOf(startOf(e))].flatMap((t) => { const h = hash(t); return table[h] ? [[h, table[h]]] : []; })) }));
     done.push(code);
   };
 
@@ -254,7 +260,9 @@ export async function translate(minutes: number) {
     await w.terminate();
   }));
   // Only what is really there is offered to readers.
-  writeFileSync(join(out, 'edition.json'), JSON.stringify({ ...e, tongues: TONGUES.map((t) => t.code).filter((c) => done.includes(c)) }));
+  const all = { ...e, tongues: TONGUES.map((t) => t.code).filter((c) => done.includes(c)) };
+  writeFileSync(join(out, 'edition.json'), JSON.stringify(all));
+  writeFileSync(join(out, 'start.json'), JSON.stringify(startOf(all)));
   notes.sort().forEach(log);
   log(`${done.length} languages in ${Math.round((Date.now() - started) / 1000)} seconds, ${readdirSync(join(out, 'lang')).length} files`);
 }

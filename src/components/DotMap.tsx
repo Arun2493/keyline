@@ -3,6 +3,7 @@ import { GestureResponderEvent, Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import maps from '../data/maps.json';
 import { regionOf } from '../lib/geo';
+import { tr } from '../lib/lang';
 import type { Region } from '../types';
 
 interface Grid { cols: number; rows: number; dots: string }
@@ -147,5 +148,5 @@ export function DotMap({ lit, width, color, dim, only, onCountry, pins, around }
     const { x, y } = spotOf(e), iso = nearest(W, (x / width) * W.cols, (y / height) * W.rows);
     if (iso) onCountry(iso);
   };
-  return <Pressable onPress={tap} accessibilityLabel="World map. Tap a part of the world, or use the list below.">{map}</Pressable>;
+  return <Pressable onPress={tap} accessibilityRole="image" accessibilityLabel={tr('World map. Tap a part of the world, or use the list below.')}>{map}</Pressable>;
 }

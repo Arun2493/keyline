@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "النتائج والترتيب والجدول",
  "And before that?": "وقبل ذلك؟",
  "Only when most of the world covers a story. Three a day at most.": "فقط عندما يتناول معظم العالم الخبر. ثلاثة في اليوم على الأكثر.",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "يترجم الحاسوب الأخبار من الإنجليزية، لذلك قد تحدث أخطاء. ما لا ترجمة له لا يظهر. زر القائمة في كل خبر يعرض الأصل."
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "يترجم الحاسوب الأخبار من الإنجليزية، لذلك قد تحدث أخطاء. ما لا ترجمة له لا يظهر. زر القائمة في كل خبر يعرض الأصل.",
+ "To read ({#})": "للقراءة ({1})",
+ "Read ({#})": "مقروءة ({1})",
+ "Move {} up": "نقل {1} إلى أعلى",
+ "Move {} down": "نقل {1} إلى أسفل",
+ "Language: {}": "اللغة: {1}",
+ "Show an example of the {}": "عرض مثال: {1}",
+ "Keyline is published by {}.": "تنشر {1} تطبيق Keyline.",
+ "You have read about {#} country this month.": "قرأت هذا الشهر عن {1} بلد.",
+ "Showing {}. Choose topics, places and publications": "المعروض: {1}. اختر المواضيع والأماكن والصحف",
+ "{}: {}. Open the page about your place": "{1}: {2}. افتح صفحة مكانك",
+ "Picture: {}": "صورة: {1}",
+ "{} to {}": "{1} – {2}"
 }

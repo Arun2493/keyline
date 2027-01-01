@@ -3,7 +3,7 @@ import { AppState, BackHandler, Platform, StyleSheet, useWindowDimensions, View 
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts } from 'expo-font';
+import { loadAsync, useFonts } from 'expo-font';
 import { SchibstedGrotesk_400Regular } from '@expo-google-fonts/schibsted-grotesk/400Regular';
 import { SchibstedGrotesk_500Medium } from '@expo-google-fonts/schibsted-grotesk/500Medium';
 import { SchibstedGrotesk_600SemiBold } from '@expo-google-fonts/schibsted-grotesk/600SemiBold';
@@ -21,6 +21,7 @@ import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
+import { flush } from './src/lib/disk';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
@@ -52,10 +53,10 @@ const TABS: { key: Tab; name: string; icon: IconName }[] = [
 export default function App() {
   const [fonts, failed] = useFonts({
     SchibstedGrotesk_400Regular, SchibstedGrotesk_500Medium, SchibstedGrotesk_600SemiBold, SchibstedGrotesk_700Bold, SchibstedGrotesk_800ExtraBold,
-    Newsreader_400Regular, Newsreader_500Medium,
   });
   const ready = fonts || !!failed;
-  useEffect(() => { if (ready) void SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+  // Only the editorials have letters with feet. They come a moment later, so the news is there sooner.
+  useEffect(() => { if (!ready) return; void SplashScreen.hideAsync().catch(() => {}); void loadAsync({ Newsreader_400Regular, Newsreader_500Medium }).catch(() => {}); }, [ready]);
   if (!ready) return null;
   return (
     <Root>
@@ -90,7 +91,7 @@ function Shell() {
     void startHourly();
     const stopTaps = listenForTaps();
     const timer = setInterval(update, CHECK_EVERY_MIN * 60000);
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void update(); else if (st === 'background') void plan(); });
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void update(); else if (st === 'background') { void flush(); void plan(); } });
     return () => { clearInterval(timer); sub.remove(); stopTaps(); };
   }, []);
   useEffect(() => {
@@ -110,7 +111,7 @@ function Shell() {
     <View style={{ flex: 1, backgroundColor: wide ? c.surface : c.bg, alignItems: 'center' }}>
       <StatusBar style={dark || reel ? 'light' : 'dark'} />
       <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, backgroundColor: c.bg, overflow: 'hidden' }}>
-        <View style={{ flex: 1 }}>
+        <View role="main" style={{ flex: 1 }}>
           {/* Today stays alive so you come back to the same story. */}
           <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
           {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}

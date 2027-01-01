@@ -15,7 +15,7 @@ import { getJson } from './json';
 import { now, setPreviewClock } from './time';
 import { webLink } from './address';
 import { pureEdition } from './pure';
-import { wordsFor } from './tongue';
+import { speakUp, wordsFor } from './tongue';
 
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5';
 
@@ -59,22 +59,35 @@ async function readOutlets(sources: Source[], step: (done: number, total: number
   return { news: once(news), opinion: once(opinion), checks: once(checks), failed };
 }
 
+/** A browser keeps files by itself and asks whether they are still new. The start page has asked for the edition already, and that answer is used here. */
+const browser = typeof document !== 'undefined';
+let asked = false;
 async function fromNewsroom(): Promise<Edition | 'same'> {
   const tag = await AsyncStorage.getItem('keyline-etag').catch(() => null);
-  const has = useStore.getState().edition?.mode === 'newsroom';
-  const res = await fetch(EDITION_URL, { headers: has && tag ? { 'If-None-Match': tag } : {} });
+  const has = !!useStore.getState().full;
+  const res = await fetch(EDITION_URL, browser ? (asked ? { cache: 'no-cache' } : {}) : { headers: has && tag ? { 'If-None-Match': tag } : {} });
+  asked = true;
   if (res.status === 304) return 'same';
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const e = soundEdition(await res.json());
   const next = res.headers.get('etag');
+  if (browser && has && next && next === tag) return 'same';
+  const e = soundEdition(await res.json());
   if (next) await AsyncStorage.setItem('keyline-etag', next).catch(() => {});
-  return e.generatedAt === useStore.getState().edition?.generatedAt ? 'same' : e;
+  const had = useStore.getState().full;
+  return e.generatedAt === had?.generatedAt && !had.part ? 'same' : e;
+}
+/** The very first time nobody should look at an empty page until all the news is there. Its first stories come in a small file of their own. */
+async function firstStories() {
+  const [raw, words] = await Promise.all([getJson(EDITION_URL.replace(/[^/]*$/, 'start.json'), 9000), speakUp()]), e = soundEdition(raw), st = useStore.getState();
+  if (!st.full && words && e.stories.length > 5) st.set({ edition: { ...e, part: true }, load: 'ready' });
 }
 
+/** What the phone has kept comes first. Otherwise the old news could lay itself over the new. */
+const kept = () => new Promise<void>((go) => { if (useStore.persist.hasHydrated()) return go(); const t = setTimeout(go, 4000); useStore.persist.onFinishHydration(() => { clearTimeout(t); go(); }); });
 let busy: Promise<void> | null = null;
 /** Gets the latest edition. Safe to call often: it does nothing when the current one is still new. */
 export function refresh(force = false): Promise<void> {
-  busy ??= run(force).finally(() => { busy = null; });
+  busy ??= kept().then(() => run(force)).finally(() => { busy = null; });
   return busy;
 }
 
@@ -92,6 +105,7 @@ async function run(force: boolean) {
   if (!force && st.edition && !newsroom && at - st.checkedAt < DIRECT_EVERY_MIN * 60000) return;
   if (!st.edition) st.set({ load: 'loading' });
   let e: Edition | 'same' | null = null;
+  if (newsroom && !st.full) void firstStories().catch(() => {});
   if (newsroom) e = await fromNewsroom().catch(() => null);
   // Without a newsroom, or when it is far behind, the phone reads the outlets itself.
   const old = st.edition ? at - Date.parse(st.edition.generatedAt) : Infinity;
@@ -114,7 +128,8 @@ async function run(force: boolean) {
     const before = new Set((st.full ?? st.edition)?.stories.map((s) => s.id));
     const fresh = before.size ? pureEdition(e).stories.filter((s) => !before.has(s.id)).map((s) => s.id) : [];
     st.set({ edition: e, load: 'ready', checkedAt: at, fresh, ...(words || {}) });
-    if (e.mode !== 'direct') void remember(e);
+    // A browser has little room, and the newsroom sends the week along.
+    if (e.mode !== 'direct' && !browser) void remember(e);
   } else st.set({ load: st.edition ? 'offline' : 'empty' });
   void readMine();
 }

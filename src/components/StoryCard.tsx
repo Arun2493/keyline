@@ -4,7 +4,7 @@ import { fit, lines, textWidth } from '../lib/fit';
 import { tokens } from '../lib/cluster';
 import { countryName } from '../lib/geo';
 import { guessOf } from '../lib/guess';
-import { speaks, tongue } from '../lib/lang';
+import { speaks, tongue, tr } from '../lib/lang';
 import { shareItem } from '../lib/links';
 import { ago } from '../lib/time';
 import { showName, topicName } from '../lib/topics';
@@ -123,7 +123,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
           <Txt size={labelSize} lh={20} font="bold" color={c.bg} numberOfLines={1} style={{ flexShrink: 1 }}>{label}</Txt>
           <Icon name={next ? 'chevron-right' : onNext ? 'chevron-down' : 'rotate-ccw'} size={next || onNext ? 19 : 16} color={c.bg} weight={2.4} />
         </Press>
-        <View style={{ flex: 1, flexDirection: 'row', gap: apart, paddingLeft: 9 }} accessibilityLabel={`Panel ${panel + 1} of ${panels.length}`}>
+        <View style={{ flex: 1, flexDirection: 'row', gap: apart, paddingLeft: 9 }} role="group" accessibilityLabel={tr(`Panel ${panel + 1} of ${panels.length}`)}>
           {panels.map((p, i) => <View key={p.key} style={{ width: dot, height: dot, borderRadius: 4, backgroundColor: i === panel ? c.ink : c.tick }} />)}
         </View>
         <Press label={saved ? 'Remove from saved' : 'Save'} selected={saved} onPress={() => { tick(); toggleSaved(story); }} style={icon}><Icon name="bookmark" fill={saved ? c.ink : 'none'} /></Press>
@@ -162,7 +162,7 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
         </View>
         <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
         <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} />
-        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} label={coverage(story)}>
+        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}>
           <Txt size={14} lh={19} color={c.soft}>{coverage(story)}, {ago(story.updatedAt ?? story.publishedAt)}</Txt>
         </Press>
       </View>

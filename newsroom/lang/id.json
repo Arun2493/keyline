@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "Hasil, klasemen, dan kalender",
  "And before that?": "Dan sebelum itu?",
  "Only when most of the world covers a story. Three a day at most.": "Hanya jika hampir seluruh dunia memberitakannya. Paling banyak tiga kali sehari.",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Komputer menerjemahkan berita dari bahasa Inggris, jadi kesalahan bisa terjadi. Berita tanpa terjemahan tidak ditampilkan. Tombol daftar pada berita menampilkan aslinya."
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "Komputer menerjemahkan berita dari bahasa Inggris, jadi kesalahan bisa terjadi. Berita tanpa terjemahan tidak ditampilkan. Tombol daftar pada berita menampilkan aslinya.",
+ "To read ({#})": "Belum dibaca ({1})",
+ "Read ({#})": "Sudah dibaca ({1})",
+ "Move {} up": "Naikkan {1}",
+ "Move {} down": "Turunkan {1}",
+ "Language: {}": "Bahasa: {1}",
+ "Show an example of the {}": "Tampilkan contoh: {1}",
+ "Keyline is published by {}.": "Keyline diterbitkan oleh {1}.",
+ "You have read about {#} country this month.": "Bulan ini Anda membaca tentang {1} negara.",
+ "Showing {}. Choose topics, places and publications": "Menampilkan: {1}. Pilih topik, tempat, dan media",
+ "{}: {}. Open the page about your place": "{1}: {2}. Buka halaman tentang tempat Anda",
+ "Picture: {}": "Gambar: {1}",
+ "{} to {}": "{1} – {2}"
 }

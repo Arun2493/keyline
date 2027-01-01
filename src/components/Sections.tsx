@@ -20,8 +20,8 @@ export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; o
   const now: Section | undefined = s.visit === undefined ? 'top' : s.visit.length === 1 ? s.visit[0] : undefined;
   // Something from the map or a search that is no section of the reader stands next to "Top" for as long as it is open.
   const all: Section[] = ['top', ...(now && now !== 'top' && !list.includes(now) ? [now] : []), ...list];
-  const row = useRef<React.ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({});
-  useEffect(() => { if (now) row.current?.scrollTo({ x: now === 'top' ? 0 : Math.max(0, (at.current[now] ?? 0) - 70), animated: true }); }, [now]);
+  const row = useRef<React.ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({}), start = useRef(96);
+  useEffect(() => { if (now) row.current?.scrollTo({ x: now === 'top' ? 0 : Math.max(0, start.current + (at.current[now] ?? 0) - 70), animated: true }); }, [now]);
   const open = (t: Section) => {
     tick();
     if (t === 'local') s.set({ tab: 'world', world: 'near' });
@@ -35,6 +35,7 @@ export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; o
         <Icon name="bell" size={20} weight={2.2} />
         {news ? <View style={{ position: 'absolute', top: 7, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5383B', borderWidth: 1.5, borderColor: c.bg }} /> : null}
       </Press>
+      <View accessibilityRole="tablist" onLayout={(e) => { start.current = e.nativeEvent.layout.x; }} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
       {all.map((t) => {
         const on = t === now, top = t === 'top', iso = landIn(t);
         return (
@@ -47,6 +48,7 @@ export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; o
           </View>
         );
       })}
+      </View>
       <Press label="Choose your sections" onPress={() => { tick(); onEdit(); }} hit={2} style={small}><Icon name="pencil" size={18} weight={2.2} /></Press>
     </ScrollView>
   );

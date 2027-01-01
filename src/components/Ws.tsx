@@ -37,7 +37,7 @@ function By({ line, tight }: { line: Line; tight?: boolean }) {
   const { c } = useTheme();
   if (!line.by || !line.url) return null;
   return (
-    <Press href={line.url} label={`Read it at ${line.by}`} hit={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', alignSelf: tight ? 'flex-end' : 'flex-start', paddingTop: tight ? 0 : 3 }}>
+    <Press href={line.url} label={`Read it at ${line.by}`} hit={11} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', alignSelf: tight ? 'flex-end' : 'flex-start', paddingTop: tight ? 0 : 3 }}>
       <Txt size={13.5} lh={BY} font="semi" color={c.soft} numberOfLines={1} style={{ flexShrink: 1 }}>{line.by}</Txt>
       <Icon name="external-link" size={12.5} color={c.soft} />
     </Press>

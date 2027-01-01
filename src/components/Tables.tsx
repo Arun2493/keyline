@@ -49,7 +49,7 @@ export function LeagueChips({ groups, now, pick, edge = 20 }: { groups: Group[];
   // The chosen one stands first, so that it can be seen without moving the row.
   const list = now ? [now, ...groups.filter((g) => g !== now)] : groups;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0, marginHorizontal: -edge }, ACROSS]} contentContainerStyle={{ gap: 8, paddingHorizontal: edge, alignItems: 'center' }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={[{ flexGrow: 0, marginHorizontal: -edge }, ACROSS]} contentContainerStyle={{ gap: 8, paddingHorizontal: edge, alignItems: 'center' }}>
       {list.map((g) => {
         const on = g === now;
         return <Press key={g.name} role="tab" selected={on} label={groupTitle(g.name)} onPress={() => { tick(); pick(g.name); }} style={{ height: 40, borderRadius: 20, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: on ? c.ink : c.surface }}><Txt size={15} lh={20} font="bold" color={on ? c.bg : c.ink}>{groupTitle(g.name)}</Txt></Press>;

@@ -54,7 +54,7 @@ export function LanguageButton() {
   if (!useTongues().length) return null;
   return (
     <>
-      <Press label={`Language: ${now?.name ?? 'English'}`} onPress={() => { tick(); setOpen(true); }} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
+      <Press label={`Language: ${now?.own ?? 'English'}`} onPress={() => { tick(); setOpen(true); }} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="languages" size={22} />
         <Txt asIs size={11} lh={13} font="bold" maxFontSizeMultiplier={1.05}>{(now?.code ?? 'en').toUpperCase()}</Txt>
       </Press>

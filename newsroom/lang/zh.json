@@ -557,5 +557,17 @@
  "Results, standings and the calendar": "成绩、积分榜和赛历",
  "And before that?": "在那之前呢？",
  "Only when most of the world covers a story. Three a day at most.": "只有当世界大多数媒体都在报道时才提醒。每天最多三条。",
- "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "新闻由电脑从英文翻译，可能有错误。没有译文的内容不会显示。点新闻上的列表按钮可查看原文。"
+ "A computer translates the news from English, so mistakes are possible. What has no translation is left out. The list button on a story shows the original.": "新闻由电脑从英文翻译，可能有错误。没有译文的内容不会显示。点新闻上的列表按钮可查看原文。",
+ "To read ({#})": "未读（{1}）",
+ "Read ({#})": "已读（{1}）",
+ "Move {} up": "上移{1}",
+ "Move {} down": "下移{1}",
+ "Language: {}": "语言：{1}",
+ "Show an example of the {}": "显示示例：{1}",
+ "Keyline is published by {}.": "Keyline 由 {1} 发布。",
+ "You have read about {#} country this month.": "本月你读过{1}个国家的新闻。",
+ "Showing {}. Choose topics, places and publications": "正在显示：{1}。选择主题、地区和媒体",
+ "{}: {}. Open the page about your place": "{1}：{2}。打开你所在地的页面",
+ "Picture: {}": "图片：{1}",
+ "{} to {}": "{1}至{2}"
 }

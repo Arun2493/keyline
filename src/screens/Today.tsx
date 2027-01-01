@@ -95,12 +95,17 @@ export function Today({ visible }: { visible: boolean }) {
   useEffect(() => { if (!own || own === '0 0' || built.key !== key) return; if (at === 0) rebuild(); else setPending(true); }, [own]);
   const shown = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!edition || shown.current === edition.generatedAt) return;
-    const first = !shown.current;
-    shown.current = edition.generatedAt;
-    if (first || at === 0) rebuild();
+    const name = edition && `${edition.generatedAt} ${edition.part ? 'part' : 'all'}`;
+    if (!edition || !name || shown.current === name) return;
+    const first = !shown.current, grows = shown.current === `${edition.generatedAt} part`;
+    shown.current = name;
+    // The first stories were there already. The others join them, and nothing moves for somebody who reads.
+    if (grows && built.list.length && built.key === key) {
+      const st = useStore.getState(), have = new Set(built.list.map((x) => x.id)), next = deckFor(st, st.edition, st).filter((x) => !have.has(x.id)), all = [...built.list, ...next];
+      setBuilt({ key, list: all, extras: extrasFor(st, st.edition, all.length).filter((x) => x.at > at) });
+    } else if (first || at === 0) rebuild();
     else if (fresh.length) setPending(true);
-  }, [edition?.generatedAt]);
+  }, [edition?.generatedAt, edition?.part]);
   useEffect(() => {
     if (!jump || !edition || built.key !== key) return;
     const i = list.findIndex((x) => x.id === jump);
@@ -117,7 +122,7 @@ export function Today({ visible }: { visible: boolean }) {
   const pull = useCallback(async () => { setPulling(true); await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); setPulling(false); }, []);
   const goTo = (i: number) => deck.current?.goTo(cardOf(i)), here = cards[at]?.story?.id, now1 = Math.max(0, here ? list.findIndex((x) => x.id === here) : 0);
   // How old the news is, in the longest words that fit next to the count.
-  const count = list.length ? `${done} of ${list.length} read` : '', age = ago(edition?.generatedAt);
+  const count = list.length && !edition?.part ? `${done} of ${list.length} read` : '', age = ago(edition?.generatedAt);
   const words = pulling ? ['Looking for new stories', 'Looking'] : PREVIEW && edition ? [`Preview, ${dayMonth(now())}`, dayMonth(now()), dayMonth(now()).slice(0, 6)] : load === 'offline' ? [`No connection. From ${age}`, 'No connection', 'Offline'] : edition ? [`Updated ${age}`, age] : ['Getting the news'];
   const state = words.find((x) => (count ? textWidth(count, 13.5 * k, 'bold') + 9 : 0) + textWidth(x, 13.5 * k, 'regular') <= room) ?? '';
 
@@ -141,7 +146,7 @@ export function Today({ visible }: { visible: boolean }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
             {day ? <Txt size={13.5} lh={18} color={c.soft} numberOfLines={1}>{day}</Txt> : null}
             {list.length ? (
-              <Press label={`${done} of ${list.length} read. See the list`} hit={8} onPress={() => { tick(); setSheet('list'); }}>
+              <Press label={`${done} of ${list.length} read. See the list`} hit={10} onPress={() => { tick(); setSheet('list'); }}>
                 <Txt size={13.5} lh={18} font="bold" color={c.pen}>{short}</Txt>
               </Press>
             ) : null}
@@ -243,7 +248,7 @@ export function StoryRow({ story, onPress, faded }: { story: Story; onPress: () 
   const { c } = useTheme();
   return (
     <>
-      <Press onPress={onPress} label={`${story.headline}. ${faded ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Press onPress={onPress} label={`${story.headline.replace(/\.$/, '')}. ${faded ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <StoryTag story={story} size={12.5} />
