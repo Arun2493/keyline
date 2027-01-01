@@ -44,6 +44,18 @@ for (const w of Object.keys(WORDS)) { const parts = w.split(' '); LONGEST.set(pa
 
 /** Names of countries that are also something else. `next` and `last` are the words beside them, `all` is the whole text. */
 const MAYBE: Record<string, (x: { word: string; last: string; next: string; all: string; loud: boolean }) => string | undefined> = {
+  birmingham: ({ all }) => (/\b(?:Alabama|Ala\.|UAB)/.test(all) ? 'US' : 'GB'),
+  newcastle: ({ all }) => (/\b(?:NSW|New South Wales|Australian?|Newcastle Jets|Newcastle Knights|Queensland)\b/.test(all) ? 'AU' : /\b(?:KwaZulu|South African?)\b/.test(all) ? 'ZA' : 'GB'),
+  // "At Cambridge University" says who found it out. "In Cambridge" says where it happened.
+  cambridge: ({ all, last, next }) => (!BEFORE_TOWN.test(last) && !/^(?:police|man|woman|residents?|hospital)/i.test(next) ? undefined : /\b(?:Massachusetts|Mass\.|MIT|Harvard)\b/.test(all) ? 'US' : /\bOntario\b/.test(all) ? 'CA' : 'GB'),
+  oxford: ({ all, last, next }) => (!BEFORE_TOWN.test(last) && !/^(?:police|man|woman|residents?|hospital)/i.test(next) ? undefined : /\b(?:Mississippi|Ole Miss)\b/.test(all) ? 'US' : 'GB'),
+  cleveland: ({ last, next, all }) => (/\bCleveland Police\b|\b(?:Middlesbrough|Hartlepool|Teesside|Redcar)\b/.test(all) ? 'GB' : /\b(?:Ohio|Browns|Cavaliers|Cavs|Guardians)\b/.test(all) || BEFORE_TOWN.test(last) || AFTER_TOWN.test(next) ? 'US' : undefined),
+  halifax: ({ all }) => (/\b(?:bank|lender|house prices?|mortgages?|Yorkshire|Calderdale|England)\b/i.test(all) ? 'GB' : 'CA'),
+  windsor: ({ all }) => (/\b(?:Ontario|Detroit|Canad\w+)\b/.test(all) ? 'CA' : /\b(?:Castle|Queen|King|Prince|Berkshire|England)\b/.test(all) ? 'GB' : undefined),
+  surrey: ({ all }) => (/\bB\.?C\.|\b(?:British Columbia|Vancouver|RCMP|Canad\w+)\b/.test(all) ? 'CA' : 'GB'),
+  punjab: ({ all }) => (/\b(?:Pakistan\w*|Lahore|Maryam|Rawalpindi|Multan|Faisalabad|Islamabad|Sheikhupura|Sialkot|Gujranwala|PKR|PML|PTI)\b/.test(all) ? 'PK' : /\b(?:India\w*|Chandigarh|Amritsar|Ludhiana|Jalandhar|Patiala|Bhagwant|AAP|BJP|Delhi|Haryana|Sikhs?|Akali|Punjab Kings)\b/.test(all) ? 'IN' : undefined),
+  portland: ({ last, next, all }) => (/\b(?:Jamaica\w*|Port Antonio|Buff Bay)\b/.test(all) ? 'JM' : /^(?:cement|stone)/i.test(next) ? undefined : /\b(?:Oregon|Maine|Trail Blazers|Timbers)\b/.test(all) || BEFORE_TOWN.test(last) || AFTER_TOWN.test(next) ? 'US' : undefined),
+  pamplona: ({ all }) => (/\b(?:Colombian?|ELN)\b/.test(all) ? 'CO' : 'ES'),
   chad: ({ next, loud }) => (/^(Kelly|Smith|Johnson|Kroeger|Wolf|Daybell|Reed|Michael|Hurley|Boyd|Mendes|Le|Baker|Brown|White|Lindberg|Ochocinco)\b/.test(next) || (!loud && surname(next)) ? undefined : 'TD'),
   jordan: ({ last, next, loud }) => (/^(Love|Clarkson|Thompson|Davis|Walker|Stolz|Ayew|Brown|Smith|Addison|Mailata|Larmour|Cox|Nobbs|Thomas|Neely)\b/.test(next) || /^(Vernon|Barbara|DeAndre|Eddie|Montell|Neil|Kevin|Alexis)$/.test(last) || (!loud && surname(next)) ? undefined : 'JO'),
   georgia: ({ all }) => (/\b(state of georgia|ocmulgee|national parks?|atlanta|savannah|augusta|macon|fulton county|kemp|ossoff|warnock|peach state|bulldogs|alabama|florida|carolina|tennessee|governor|sheriff|counties|state senat\w+|general assembly|republicans?|democrats?|trump|u\.s\.|gop|georgia (tech|state|power|southern|voters?|election board|secretary of state|supreme court|teen|high school|football|runoff))(?![\w])/i.test(all) && !/\b(tbilisi|georgian|turkey|t[uü]rkiye|turkish|erzurum|trabzon|kutaisi|russian?|ukraine|caucasus|abkhazia|ossetia|batumi|armenia|azerbaijan|black sea|european union)\b/i.test(all) ? 'US' : 'GE'),
@@ -56,11 +68,17 @@ const MAYBE: Record<string, (x: { word: string; last: string; next: string; all:
   reunion: ({ word }) => (/é/i.test(word) ? 'RE' : undefined),
   turkey: ({ next }) => (/^(dinner|sandwich|sandwiches|breast|recipes?|trot|farm|farms|farmers?|meat|leg|shoot|bacon)\b/i.test(next) ? undefined : 'TR'),
 };
+/** Towns whose names are also names of people or words: "in Phoenix" and "Phoenix police" are in America, "Princess Charlotte" and "a nice day" are not in Charlotte or Nice. */
+const DOUBT: Record<string, string> = table<string>(Object.fromEntries(Object.entries({
+  US: 'phoenix austin charlotte orlando columbus buffalo brooklyn queens savannah madison aurora arlington syracuse lansing dayton aspen boulder napa', GB: 'kent devon norfolk suffolk stirling hull derby york lancaster bolton preston blackburn dudley slough torquay',
+  FR: 'nice tours angers nancy brest cannes lourdes versailles', DE: 'essen cologne munster', IT: 'florence como', IE: 'cork limerick kerry mayo clare', PT: 'faro', GR: 'rhodes kos', AU: 'darwin', CA: 'regina', JP: 'kobe kawasaki nara', ID: 'java flores', NG: 'jos', BR: 'salvador santos natal', RU: 'samara perm', MX: 'chihuahua guerrero tabasco', EG: 'alexandria', HR: 'split pula', TR: 'van bursa', PS: 'bethlehem jericho', AR: 'patagonia', CO: 'buenaventura', UA: 'chernobyl chornobyl', IL: 'nazareth', RS: 'nis', IN: 'puri', ML: 'gao', PE: 'trujillo', BF: 'djibo', JM: 'clarendon',
+}).flatMap(([iso, l]) => l.split(' ').map((w) => [w, iso]))));
+const BEFORE_TOWN = /^(?:in|near|outside|around|downtown|central|greater|across)$/i, AFTER_TOWN = /^(?:police|mayor|man|woman|teen|teenager|couple|shooting|stabbing|airport|fire|county|zoo|hospital|university|council|sheriff|residents?|suburb|area|metro)[.,]?$/i;
 /** Nathan Lyon, Tom Holland and Mark Cuban are people. The first name in front of them says so. */
 const FAMILY = new Set('butterworth bergen leeds sheffield lyon london berlin houston washington holland ireland england france cuban cuba german lima dallas israel paris milan santiago valencia cordoba medina french english irish brazil perth malta'.split(' '));
 export const GIVEN = new Set('jez candice candace aaron adam adriana alan albert alessandra alex alexander amanda amy anatole andrea andrew angela anna anthony ashley barbara ben benjamin bill billy bob booker brandon brenda brian bruce carl carol charles chris christian christina christopher cynthia daniel david dawn deborah denis dennis denzel diane domingo donald donna douglas edward elizabeth emily emma eric ethan eugene evelyn frank fred gary george gerald gina greg gregory harold harry heather helen henry irving isaiah jack jacob james janet jason jeff jennifer jeremy jerry jessica jim joan joe john johnny jon jonathan jose joseph joshua joyce judith julie justin kamasi karen katherine kathleen kathy keith kelly kenneth kerry kevin kimberly kyle larry laura lauren lawrence linda lisa luke maria mark martha mary matt matthew megan melissa michael michelle mike nathan nicholas nicole olivia pamela patricia patrick paul peter philip phil rachel ralph randy raymond rebecca richard robert rod roger ronald roy ryan sam samantha samuel sandra sarah scott sean sharon shirley simon stephanie stephen steve steven susan theo thomas tim timothy todd tom tyler vincent walter whitney william zachary'.split(' '));
 /** And in "Israel Adesanya" or "Sydney Sweeney" the first name is the place. */
-const FIRST: Record<string, RegExp> = Object.assign(Object.create(null), { israel: /^(Adesanya|Folau|Keyes|Broussard)\b/, sydney: /^(Sweeney|McLaughlin|Pollack|Chandler|Lemmon)/, santiago: /^(Gim[eé]nez|Abascal|Pe[ñn]a|Caputo|Solari|Ca[ñn]izares|Lange|Espinal)\b/, milan: /^(Kundera|Lucic|Momcilovic|[ŠS]kriniar|Baro[sš])\b/, india: /^(Walton|Arie|Royale|Willoughby)\b/, kenya: /^(Moore|Barris)\b/, cairo: /^Santos\b/, ireland: /^Baldwin\b/, dallas: /^(Goedert|Turner|Jenkins)\b/, austin: /^Butler\b/, vienna: /^Teng\b/ });
+const FIRST: Record<string, RegExp> = Object.assign(Object.create(null), { memphis: /^Depay\b/, bari: /^Weiss\b/, aden: /^(?:Duale|Durde|Ridgeway)\b/, cavan: /^(?:Biggio|Sullivan)\b/, samar: /^\p{Lu}\p{Ll}/u, darlington: /^(?:Nagbe|Raceway)\b/, chelsea: /^(?!)/, israel: /^(Adesanya|Folau|Keyes|Broussard)\b/, sydney: /^(Sweeney|McLaughlin|Pollack|Chandler|Lemmon)/, santiago: /^(Gim[eé]nez|Abascal|Pe[ñn]a|Caputo|Solari|Ca[ñn]izares|Lange|Espinal)\b/, milan: /^(Kundera|Lucic|Momcilovic|[ŠS]kriniar|Baro[sš])\b/, india: /^(Walton|Arie|Royale|Willoughby)\b/, kenya: /^(Moore|Barris)\b/, cairo: /^Santos\b/, ireland: /^Baldwin\b/, dallas: /^(Goedert|Turner|Jenkins)\b/, austin: /^Butler\b/, vienna: /^Teng\b/ });
 /** "Jordan Bardella" is a person. "Jordan Valley" and "Chad President" are not. */
 const surname = (w: string) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
 
@@ -108,15 +126,17 @@ export function placesIn(title: string, body = ''): string[] {
       // Not a place but somebody with its name. Then the word counts for nothing.
       const one = w[i].replace(/[.,'-]+$/, '');
       if (iso && n === 1 && ((FAMILY.has(one) && /^\p{Lu}/u.test(text[i]) && (GIVEN.has(w[i - 1] ?? '') || people.has(one))) || (one === w[i] && FIRST[one]?.test(text[i + 1] ?? '')))) continue;
+      // "Two South Koreans released from detention in Cambodia": there it happened. "In Washington" mostly means a government.
+      const there = /^(?:in|near|inside|across)$/i.test(text[i - 1] ?? '') && !/^(?:washington|beijing|moscow|brussels|geneva|new|trump)\b/.test(w[i]) ? 1.6 : 1;
       if (iso) i += n - 1;
       else {
         const word = w[i].replace(/[.,'-]+$/, '');
         // "US strikes on Cuba" happen in Cuba, so the other country comes first.
         if (word === 'us' && /^US\b/.test(text[i]) && !shout) { iso = 'US'; part = 0.2; }
         else if (word === 'nz' && /^NZ\b/.test(text[i])) iso = 'NZ';
-        else iso = Object.prototype.hasOwnProperty.call(MAYBE, word) ? MAYBE[word]({ word: text[i], last: text[i - 1] ?? '', next: /[.,]$/.test(text[i]) ? '' : text[i + 1] ?? '', all, loud }) : undefined;
+        else iso = Object.prototype.hasOwnProperty.call(MAYBE, word) ? MAYBE[word]({ word: text[i], last: text[i - 1] ?? '', next: /[.,]$/.test(text[i]) ? '' : text[i + 1] ?? '', all, loud }) : DOUBT[word] && /^\p{Lu}/u.test(text[i]) && !shout && (BEFORE_TOWN.test(text[i - 1] ?? '') || (!/[.,]$/.test(text[i]) && AFTER_TOWN.test(text[i + 1] ?? ''))) ? DOUBT[word] : undefined;
       }
-      if (iso && iso !== '-') score.set(iso, (score.get(iso) ?? 0) + (weight * part) / (1 + i / 30));
+      if (iso && iso !== '-') score.set(iso, (score.get(iso) ?? 0) + (weight * part * there) / (1 + i / 30));
     }
   };
   scan(title, 3);

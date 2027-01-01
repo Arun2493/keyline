@@ -386,6 +386,8 @@ export function reasonsIn(list: Piece[]): Reason[] {
       // "Blamed on Saudi Arabia" names who did it. "Blamed on a gas leak" says why.
       if (/\bblamed on\b/i.test(m[0]) && /^(?:the )?\p{Lu}/u.test(b.trim())) return [];
       if ((/\b(?:minutes?|hours?|days?|weeks?)\b/i.test(m[0]) && VIOLENT.test(a.trim())) || (/\bafter\s+$/i.test(m[0]) && ONLY_THEN.test(b.trim()))) return [];
+      // "Football has been plunged into mourning following his death": there the news is the reason and not the other way round.
+      if (turned && /\b(?:been|is|was|were|are|be|being|gets?|got)$/i.test(a.trim())) continue;
       // "Heavy snow forced schools to close" says why, "The closure forced some of the traffic to turn round" does not.
       if (turned && wordCount(a) < 3 && (!CAUSE.test(a) || /^(?:The|This|That|These|Those|His|Her|Their|Its|It)\b/.test(a.trim()))) continue;
       // "Whether he intended to name somebody" and "Iran is hoping to" tell what somebody wants to do, and not why it was done.
@@ -427,7 +429,8 @@ const BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|bu
 /** "After a peaceful night" only tells when. "After a deadly attack" tells why. */
 const CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
 /** What came before, for the last steps towards the root. */
-const older = (list: Piece[]) => list.filter((p) => points(p.s, BEFORE) >= 3 && !EMPTY.test(p.s) && !LEANING.test(p.s) && !ofMine(p.s) &&  wordCount(p.s) <= SHORT && !BIO.test(p.s)).slice(0, 24);
+const LONG = /\b(?:since|decades?|years|centur\w+|history|historic\w*)\b/i, CLAIMS = /\b(?:claimed|further (?:said|claimed|added)|went on to|also said)\b/i;
+const older = (list: Piece[]) => list.filter((p) => points(p.s, BEFORE) >= 3 && (earlier(p.s, p.published) || LONG.test(p.s)) && !CLAIMS.test(p.s) && !EMPTY.test(p.s) && !LEANING.test(p.s) && !ofMine(p.s) &&  wordCount(p.s) <= SHORT && !BIO.test(p.s)).slice(0, 24);
 /** Five steps have to fit on one page. */
 const SHORT = 30;
 const said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
@@ -549,7 +552,7 @@ const onFront = (s: Story, t: string) => { const T = new Set(tokens(t)); return 
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 14;
+const REASONS = 40, RULE = 15;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; /** The day on which it happened. */ day?: number; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }

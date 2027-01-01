@@ -213,7 +213,7 @@ export function tidyTitle(title: string, outlet = ''): string {
   // "... Temporarily Suspends Sales | Lovin Malta"
   const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
   if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
-  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, '').trim().replace(/^([^.!?]+(?:\p{Ll}{3}|\d))\.$/u, '$1');
+  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, '').trim().replace(/^([^.!?]+(?:\p{Ll}{3}|\d))\.$/u, '$1').replace(/\s+[—–|-]\s+(?:\p{Lu}[\p{L}]+ ){1,2}(?:News|Times|Post|Media|TV|Radio|Agency)$/u, '');
 }
 
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
@@ -289,4 +289,6 @@ export function hash(s: string): string {
 
 /** Whether every quotation in a piece of a text also ends in it. The mark in "the workers' rights" and in "the '90s" opens and ends nothing. */
 export const even = (t: string): boolean => (t.match(/["“”„«»]/g)?.length ?? 0) % 2 === 0
+  // "… in due course,' the statement concluded": the beginning of what was said is missing.
+  && (t.match(/[\p{L}\d)][,.!?]['’](?=\s|$)/gu)?.length ?? 0) <= (t.match(/(?:^|[\s(“"])['‘’](?=[\p{L}\d])/gu)?.length ?? 0)
   && !/(?:^|[\s(])['‘](?=[\p{L}\d])(?!\d0s\b)(?![^'’]*(?:[^'’]['’]\p{L}[^'’]*)*['’](?!\p{L}))/u.test(t);
