@@ -72797,10 +72797,11 @@ function relevant(s2, ws) {
   if (!ws.what || !cause || n2 < 3 || PLAIN2.test(s2.headline)) return false;
   return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
 }
-function whenIn(reports2, own2) {
+function whenIn(docs, own2) {
   const votes = /* @__PURE__ */ new Map();
   let all4 = 0;
-  const docs = own2 ? [...reports2, ...Array.from({ length: Math.max(1, Math.round(reports2.length / 3)) }, () => own2)] : reports2;
+  const told = own2 && whenIn([own2]);
+  if (told) return told;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s2, i3) => {
@@ -72995,7 +72996,7 @@ function pickHow(hows, v2, event, used, shown = "") {
   return best;
 }
 var REASONS = 40;
-var RULE3 = 6;
+var RULE3 = 7;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);

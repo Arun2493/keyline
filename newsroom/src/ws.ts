@@ -194,11 +194,12 @@ export function relevant(s: Pick<Story, 'topic' | 'headline'>, ws: NonNullable<S
 }
 
 /** The day on which it happened, when the reports agree on one. */
-export function whenIn(reports: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): string | undefined {
+export function whenIn(docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): string | undefined {
   const votes = new Map<number, number>();
   let all = 0;
-  // The text of the story stands on the first page of the card, so its day counts as much as that of a third of the reports.
-  const docs = own ? [...reports, ...Array.from({ length: Math.max(1, Math.round(reports.length / 3)) }, () => own)] : reports;
+  // The text of the story stands on the first page of the card. When it names the day, every page says the same one.
+  const told = own && whenIn([own]);
+  if (told) return told;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s, i) => {
@@ -399,7 +400,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 6;
+const REASONS = 40, RULE = 7;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }
