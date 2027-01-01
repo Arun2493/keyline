@@ -1,4 +1,5 @@
 import nlp from 'compromise';
+import { tokens } from '../../src/lib/cluster';
 import { implies, sameThing, whole } from '../../src/lib/explain';
 import { placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
@@ -46,7 +47,7 @@ export function weigh(c: Candidate[], v: Float32Array[], about: Float32Array): n
 
 /** An author speaks of what follows in many more ways than a report does: with conditions, costs, dangers and a look ahead. */
 const AHEAD: [RegExp, number][] = [
-  [/\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|otherwise|or else)\b|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
+  [/(?<!\b(?:see|ask(?:ed|s)?|know|knew|wonder(?:ed|s)?|check|doubt|find out|as|even|what) )\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|or else)\b|(?:^|[.;,] )otherwise\b,? \w+ \w+|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
   [/\b(?:the (?:result|consequences?|outcome|cost|price|danger|risk|stakes|prize|challenge) (?:is|are|will|would|could|may)|means? that|this means|will mean|would mean|the lesson|sends? a (?:signal|message|warning)|sets? (?:a|the) (?:stage|tone|precedent)|at stake|in the (?:years|decades|months) (?:ahead|to come)|(?:the )?next (?:decade|generation|crisis|election|war)|in the long (?:run|term)|future generations|by 20[3-9]\d)\b/i, 2],
   [/\b(?:will|would|could|may|might)\b/i, 1],
   [/\b(?:future|tomorrow|soon|eventually|inevitably|ultimately|no longer|risks?|threatens?|depends? on)\b/i, 1],
@@ -57,7 +58,7 @@ export function meansOf(c: Candidate[], v: Float32Array[], about: Float32Array, 
   let best: string | undefined, top = 0.3;
   c.forEach((x, i) => {
     const follows = Math.max(implies(x.text), AHEAD.reduce((n, [re, p]) => n + (re.test(x.text) ? p : 0), 0)), near = alike(v[i], about), same = alike(v[i], point.v);
-    if (follows < 2 || near < 0.27 || same > 0.8 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
+    if (follows < 2 || near < 0.27 || same > 0.8 || claimOf(x.text) < -0.25 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
     // A question, a voice of somebody else or a sentence that leans on the one before it cannot stand alone.
     const n = near * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 0.002;
     if (n > top) { top = n; best = x.text; }
@@ -130,7 +131,9 @@ export function addMeans(opinions: Opinion[], state: State, found: Map<string, {
   for (const o of opinions) { const m = state.points?.[o.id]?.m; if (m && good(m, o)) { o.means = { text: m, by: o.outlet, url: o.url }; used.push(m); n.own++; } }
   for (const o of opinions) {
     if (o.means) continue;
-    const m = (found.get(o.id) ?? []).filter((y) => y.near >= 0.45).sort((a, b) => b.near + Math.min(7, implies(b.x.text)) * 0.02 - a.near - Math.min(7, implies(a.x.text)) * 0.02).find((y) => good(y.x.text, o))?.x;
+    // A few words in common make it sure that both speak of the same thing. Short titles are close to nearly everything.
+    const mine = new Set(tokens(`${o.headline} ${o.summary}`));
+    const m = (found.get(o.id) ?? []).filter((y) => y.near >= 0.45 && new Set(tokens(y.x.text).filter((t) => mine.has(t))).size > (y.near > 0.55 ? 0 : 1)).sort((a, b) => b.near + Math.min(7, implies(b.x.text)) * 0.02 - a.near - Math.min(7, implies(a.x.text)) * 0.02).find((y) => good(y.x.text, o))?.x;
     if (m) { o.means = m; used.push(m.text); n.reports++; }
   }
   return n;

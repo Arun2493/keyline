@@ -40910,7 +40910,7 @@ var CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
 var CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
 var withStops = (s2) => s2.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all4, a, word, gap) => /^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all4 : `${a}${word}.${gap}`).replace(new RegExp("(\\p{Lu}\\p{Ll}{2,})(\\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\\b)", "gu"), "$1.$2");
 function tidyText(s2) {
-  let t2 = withStops(noPlace(s2.replace(/<!\[CDATA\[|\]\]>/g, "").trim().replace(new RegExp('([\\p{Ll}\\d]{3}[.!?][\u201D"\u2019)]?)(?=\\p{Lu}\\p{Ll})', "gu"), "$1 ")));
+  let t2 = withStops(noPlace(s2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, " ").replace(/\s{2,}/g, " ").trim().replace(new RegExp('([\\p{Ll}\\d]{3}[.!?][\u201D"\u2019)]?)(?=\\p{Lu}\\p{Ll})', "gu"), "$1 ")));
   const news = sentences(t2).filter((x) => !CAPTION.test(x)).join(" ");
   if (news.length < t2.length - 9 && wordCount(news) >= 12) t2 = noPlace(news);
   const open = !/[.!?…]["”’')\]]*$/.test(t2);
@@ -43962,7 +43962,7 @@ var CLAIMS = [
   [/\b(in short|ultimately|in the end|above all|in other words|what matters|that is why|the (only|best|surest) way|no longer|rather than|not (just|only|because)|depends? on|deserves?|demands?|requires?|responsibility)\b/i, 0.7],
   [/\b(could|may|might|will|would|risks?|threatens?|means|shows?|proves?|suggests?|helps?|because|despite|although|even if|unless|more than|less than|too (much|many|few|little))\b/i, 0.4]
 ];
-var FRAME = /\b(subscri(be|bers?|ption)|sign(ed)? up|log ?in|newsletter|cookies?|copyright|all rights reserved|read more|click here|follow us|whatsapp|advert(isement)?|e-?mail (us|address)|views? expressed|(this|the) (article|essay|piece|column|excerpt|commentary|op-ed|report) (was|is|has|first|originally|appear)|originally (published|appeared)|republish|is (a|an|the) ([\w-]+ ){0,6}(fellow|professor|columnist|writer|journalist|editor|author|lecturer|correspondent|director|analyst|reporter|researcher)\b|the (author|writer) (is|was|of|has)|getty images|photo(graph)? by|illustration by|support our|donat(e|ion))\b|https?:|www\.|@\w/i;
+var FRAME = /^an? (?:[\w-]+ )?interview with\b|\binterviewer:|\b(subscri(be|bers?|ption)|sign(ed)? up|log ?in|newsletter|cookies?|copyright|all rights reserved|read more|click here|follow us|whatsapp|advert(isement)?|e-?mail (us|address)|views? expressed|(this|the) (article|essay|piece|column|excerpt|commentary|op-ed|report) (was|is|has|first|originally|appear)|originally (published|appeared)|republish|is (a|an|the) ([\w-]+ ){0,6}(fellow|professor|columnist|writer|journalist|editor|author|lecturer|correspondent|director|analyst|reporter|researcher)\b|the (author|writer) (is|was|of|has)|getty images|photo(graph)? by|illustration by|support our|donat(e|ion))\b|https?:|www\.|@\w/i;
 var SPOKEN = /\b(said|says|told|asked|asks|added|adds|explained|recalled|according to|he|she) \b|[“"][^“”"]{30,400}[”"]/i;
 var OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|for (example|instance)|in fact|then),? +(?=\S)/i;
 var POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
@@ -71719,7 +71719,7 @@ function weigh(c2, v2, about2) {
   });
 }
 var AHEAD = [
-  [/\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|otherwise|or else)\b|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
+  [/(?<!\b(?:see|ask(?:ed|s)?|know|knew|wonder(?:ed|s)?|check|doubt|find out|as|even|what) )\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|or else)\b|(?:^|[.;,] )otherwise\b,? \w+ \w+|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
   [/\b(?:the (?:result|consequences?|outcome|cost|price|danger|risk|stakes|prize|challenge) (?:is|are|will|would|could|may)|means? that|this means|will mean|would mean|the lesson|sends? a (?:signal|message|warning)|sets? (?:a|the) (?:stage|tone|precedent)|at stake|in the (?:years|decades|months) (?:ahead|to come)|(?:the )?next (?:decade|generation|crisis|election|war)|in the long (?:run|term)|future generations|by 20[3-9]\d)\b/i, 2],
   [/\b(?:will|would|could|may|might)\b/i, 1],
   [/\b(?:future|tomorrow|soon|eventually|inevitably|ultimately|no longer|risks?|threatens?|depends? on)\b/i, 1]
@@ -71729,7 +71729,7 @@ function meansOf(c2, v2, about2, point, shown) {
   let best, top2 = 0.3;
   c2.forEach((x, i3) => {
     const follows = Math.max(implies(x.text), AHEAD.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about2), same3 = alike2(v2[i3], point.v);
-    if (follows < 2 || near4 < 0.27 || same3 > 0.8 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
+    if (follows < 2 || near4 < 0.27 || same3 > 0.8 || claimOf(x.text) < -0.25 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
     const n2 = near4 * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 2e-3;
     if (n2 > top2) {
       top2 = n2;
@@ -71811,7 +71811,8 @@ function addMeans(opinions, state, found) {
   }
   for (const o of opinions) {
     if (o.means) continue;
-    const m3 = (found.get(o.id) ?? []).filter((y) => y.near >= 0.45).sort((a, b3) => b3.near + Math.min(7, implies(b3.x.text)) * 0.02 - a.near - Math.min(7, implies(a.x.text)) * 0.02).find((y) => good(y.x.text, o))?.x;
+    const mine = new Set(tokens(`${o.headline} ${o.summary}`));
+    const m3 = (found.get(o.id) ?? []).filter((y) => y.near >= 0.45 && new Set(tokens(y.x.text).filter((t2) => mine.has(t2))).size > (y.near > 0.55 ? 0 : 1)).sort((a, b3) => b3.near + Math.min(7, implies(b3.x.text)) * 0.02 - a.near - Math.min(7, implies(a.x.text)) * 0.02).find((y) => good(y.x.text, o))?.x;
     if (m3) {
       o.means = m3;
       used.push(m3.text);
@@ -72985,7 +72986,14 @@ function dayIn3(docs, own2) {
         if (AHEAD2.test(near4)) continue;
         const day4 = new Date(d.published), back = (day4.getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7;
         if (back > 4 && !/\b(last|since)\s*$/i.test(near4)) continue;
-        const at = Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - back), weight2 = i3 ? 0.5 : 1;
+        const at = Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - back), weight2 = (i3 ? 0.5 : 1) * (/^['’]s\b/.test(s2.slice(m3.index + m3[0].length)) ? 0.6 : 1);
+        votes.set(at, (votes.get(at) ?? 0) + weight2);
+        all4 += weight2;
+      }
+      for (const m3 of s2.matchAll(DATE)) {
+        const [at] = daysIn2(m3[0], d.published), back = (d.published - (at ?? 0)) / 864e5;
+        if (at === void 0 || back < 0 || back > 6 || AHEAD2.test(s2.slice(Math.max(0, m3.index - 34), m3.index))) continue;
+        const weight2 = i3 ? 0.5 : 1;
         votes.set(at, (votes.get(at) ?? 0) + weight2);
         all4 += weight2;
       }
@@ -73220,7 +73228,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const { s: s2, docs } = w, mine = v2?.slice(i3, i3 + w.own), unknown = v2?.slice(i3 + w.own, i3 + w.own + w.open.length), deep = v2?.slice(i3 + w.own + w.open.length, i3 + w.texts.length), after2 = 1 + w.reasons.length * 3;
     i3 += w.texts.length;
     const shown = new Set(sentences(s2.summary)), gone = new Set([...s2.known?.context ?? [], ...s2.known?.facts ?? [], ...s2.known?.why ? [s2.known.why] : []].flatMap((x) => sentences(x.text)));
-    const day4 = dayIn3(docs, { summary: s2.summary, published: Date.parse(s2.publishedAt) }), otherDay = (t2, published, near4) => strays(t2, published, near4, day4);
+    const day4 = dayIn3(docs, { summary: s2.summary, published: Date.parse(s2.toldAt ?? s2.updatedAt ?? s2.publishedAt) }), otherDay = (t2, published, near4) => strays(t2, published, near4, day4);
     if (mine) {
       w.reasons.forEach((r, k2) => {
         if (otherDay(r.s, r.published, alike2(mine[3 + k2 * 3], mine[0]))) gone.add(r.s);

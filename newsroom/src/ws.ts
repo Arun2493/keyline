@@ -220,7 +220,16 @@ export function dayIn(docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc
         const day = new Date(d.published), back = (day.getUTCDay() - DAYS.indexOf(m[1]) + 7) % 7;
         // "Snow is expected on Friday", written on a Thursday, speaks of tomorrow.
         if (back > 4 && !/\b(last|since)\s*$/i.test(near)) continue;
-        const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - back), weight = i ? 0.5 : 1;
+        // "After Monday's air strike" tells when something else happened.
+        const at = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - back), weight = (i ? 0.5 : 1) * (/^['’]s\b/.test(s.slice(m.index + m[0].length)) ? 0.6 : 1);
+        votes.set(at, (votes.get(at) ?? 0) + weight);
+        all += weight;
+      }
+      // "On December 30", as long as that is not far back and does not lie ahead.
+      for (const m of s.matchAll(DATE)) {
+        const [at] = daysIn(m[0], d.published), back = (d.published - (at ?? 0)) / 864e5;
+        if (at === undefined || back < 0 || back > 6 || AHEAD.test(s.slice(Math.max(0, m.index - 34), m.index))) continue;
+        const weight = i ? 0.5 : 1;
         votes.set(at, (votes.get(at) ?? 0) + weight);
         all += weight;
       }
@@ -463,7 +472,8 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     // Words of the cover get second place here, and what stands on another page of the card does not come again.
     const shown = new Set(sentences(s.summary)), gone = new Set([...(s.known?.context ?? []), ...(s.known?.facts ?? []), ...(s.known?.why ? [s.known.why] : [])].flatMap((x) => sentences(x.text)));
     // The same thing did not happen on two days. What speaks of this very news and names another day is from an older or a wrong report.
-    const day = dayIn(docs, { summary: s.summary, published: Date.parse(s.publishedAt) }), otherDay = (t: string, published: number, near: number) => strays(t, published, near, day);
+    // The day of the report that the text comes from, and not of the first one: "on Thursday" in a text from Friday is yesterday.
+    const day = dayIn(docs, { summary: s.summary, published: Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt) }), otherDay = (t: string, published: number, near: number) => strays(t, published, near, day);
     if (mine) {
       w.reasons.forEach((r, k) => { if (otherDay(r.s, r.published, alike(mine[3 + k * 3], mine[0]))) gone.add(r.s); });
       w.hows.forEach((h, k) => { if (otherDay(h.s, h.published, alike(mine[after + k], mine[0]))) gone.add(h.s); });

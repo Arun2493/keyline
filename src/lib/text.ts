@@ -191,7 +191,8 @@ export const withStops = (s: string) => s.replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
   // Two paragraphs that lost the space between them: "... intelligence.Incoming House ..."
-  let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, '').trim().replace(/([\p{Ll}\d]{3}[.!?][”"’)]?)(?=\p{Lu}\p{Ll})/gu, '$1 ')));
+  // Some feeds wrap their text twice, so the signs of the page itself are still in it.
+  let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, ' ').replace(/\s{2,}/g, ' ').trim().replace(/([\p{Ll}\d]{3}[.!?][”"’)]?)(?=\p{Lu}\p{Ll})/gu, '$1 ')));
   const news = sentences(t).filter((x) => !CAPTION.test(x)).join(' ');
   if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
   const open = !/[.!?…]["”’')\]]*$/.test(t);
