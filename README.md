@@ -15,7 +15,8 @@ This repository has what is needed to run and build the app. The tests, the stor
 | `newsroom/web/` | The app for the browser, ready made |
 | `assets/` | Icons and the start screen |
 | `tools/` | Builds the source list, the local news list, the maps and the icons. Some of them need the full project |
-| `settings.json` | The publisher's name, contact address and web address |
+| `site.json` | The publisher's name and the web address |
+| `settings.json` | The address for readers. It stands only on the support page |
 
 ```
 npm install

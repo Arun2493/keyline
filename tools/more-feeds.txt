@@ -1,0 +1,119 @@
+# Feeds that are read only for results and for the markets. Their articles do not stand among the news.
+# kind|outlet|country|language|sport or market|address
+score|BBC Sport|GB|en|football|https://feeds.bbci.co.uk/sport/football/rss.xml
+score|BBC Sport|GB|en|cricket|https://feeds.bbci.co.uk/sport/cricket/rss.xml
+score|BBC Sport|GB|en|tennis|https://feeds.bbci.co.uk/sport/tennis/rss.xml
+score|BBC Sport|GB|en|rugby|https://feeds.bbci.co.uk/sport/rugby-union/rss.xml
+score|BBC Sport|GB|en|rugbyleague|https://feeds.bbci.co.uk/sport/rugby-league/rss.xml
+score|BBC Sport|GB|en|f1|https://feeds.bbci.co.uk/sport/formula1/rss.xml
+score|BBC Sport|GB|en|nfl|https://feeds.bbci.co.uk/sport/american-football/rss.xml
+score|BBC Sport|GB|en|nba|https://feeds.bbci.co.uk/sport/basketball/rss.xml
+score|BBC Sport|GB|en|darts|https://feeds.bbci.co.uk/sport/darts/rss.xml
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/live/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/premierleague/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/championsleague/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/laligafootball/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/serieafootball/rss
+score|The Guardian|GB|en|football|https://www.theguardian.com/football/bundesligafootball/rss
+score|The Guardian|GB|en|nfl|https://www.theguardian.com/sport/nfl/rss
+score|The Guardian|GB|en|nba|https://www.theguardian.com/sport/nba/rss
+score|The Guardian|GB|en|tennis|https://www.theguardian.com/sport/tennis/rss
+score|The Guardian|GB|en|rugby|https://www.theguardian.com/sport/rugby-union/rss
+score|The Guardian|GB|en|cricket|https://www.theguardian.com/sport/over-by-over-reports/rss
+score|Sky Sports|GB|en|football|https://www.skysports.com/rss/12040
+score|Sky Sports|GB|en|football|https://www.skysports.com/rss/11095
+score|Sky Sports|GB|en|football|https://www.skysports.com/rss/11661
+score|Sky Sports|GB|en|cricket|https://www.skysports.com/rss/12173
+score|Sky Sports|GB|en|nfl|https://www.skysports.com/rss/12118
+score|Sky Sports|GB|en|nba|https://www.skysports.com/rss/36244
+score|The Independent|GB|en|football|https://www.independent.co.uk/sport/football/rss
+score|The Standard|GB|en|football|https://www.standard.co.uk/sport/football/rss
+score|Mirror|GB|en|football|https://www.mirror.co.uk/sport/football/?service=rss
+score|FourFourTwo|GB|en|football|https://www.fourfourtwo.com/feeds.xml
+score|Football365|GB|en|football|https://www.football365.com/feed
+score|Yahoo Sports|US|en|football|https://sports.yahoo.com/soccer/rss/
+score|Yahoo Sports|US|en|nba|https://sports.yahoo.com/nba/rss/
+score|Yahoo Sports|US|en|nfl|https://sports.yahoo.com/nfl/rss/
+score|Yahoo Sports|US|en|nhl|https://sports.yahoo.com/nhl/rss/
+score|Yahoo Sports|US|en|mlb|https://sports.yahoo.com/mlb/rss/
+score|Yahoo Sports|US|en|cfb|https://sports.yahoo.com/college-football/rss/
+score|Yahoo Sports|US|en|cbb|https://sports.yahoo.com/college-basketball/rss/
+score|Yahoo Sports|US|en|tennis|https://sports.yahoo.com/tennis/rss/
+score|ESPN|US|en|nba|https://www.espn.com/espn/rss/nba/news
+score|ESPN|US|en|nfl|https://www.espn.com/espn/rss/nfl/news
+score|ESPN|US|en|nhl|https://www.espn.com/espn/rss/nhl/news
+score|ESPN|US|en|mlb|https://www.espn.com/espn/rss/mlb/news
+score|ESPN|US|en|cfb|https://www.espn.com/espn/rss/ncf/news
+score|ESPN|US|en|cbb|https://www.espn.com/espn/rss/ncb/news
+score|ESPN|US|en|tennis|https://www.espn.com/espn/rss/tennis/news
+score|ESPN|US|en||https://www.espn.com/espn/rss/news
+score|CBS Sports|US|en|nba|https://www.cbssports.com/rss/headlines/nba/
+score|CBS Sports|US|en|nfl|https://www.cbssports.com/rss/headlines/nfl/
+score|CBS Sports|US|en|nhl|https://www.cbssports.com/rss/headlines/nhl/
+score|CBS Sports|US|en|cfb|https://www.cbssports.com/rss/headlines/college-football/
+score|NBC Sports|US|en|nfl|https://www.nbcsports.com/profootballtalk.rss
+score|NBC Sports|US|en|nba|https://www.nbcsports.com/nba.rss
+score|Sportsnet|CA|en|nhl|https://www.sportsnet.ca/hockey/nhl/feed/
+score|Sportsnet|CA|en||https://www.sportsnet.ca/feed/
+score|CBC Sports|CA|en|nhl|https://www.cbc.ca/webfeed/rss/rss-sports-nhl
+score|CBC Sports|CA|en||https://www.cbc.ca/webfeed/rss/rss-sports
+score|TSN|CA|en||https://www.tsn.ca/rss
+score|Sportstar|IN|en|cricket|https://sportstar.thehindu.com/cricket/feeder/default.rss
+score|Sportstar|IN|en|football|https://sportstar.thehindu.com/football/feeder/default.rss
+score|Sportstar|IN|en|tennis|https://sportstar.thehindu.com/tennis/feeder/default.rss
+score|Sportstar|IN|en||https://sportstar.thehindu.com/feeder/default.rss
+score|ESPNcricinfo|IN|en|cricket|https://static.cricinfo.com/rss/livescores.xml
+score|The Times of India|IN|en|cricket|https://timesofindia.indiatimes.com/rssfeeds/54829575.cms
+score|The Times of India|IN|en||https://timesofindia.indiatimes.com/rssfeeds/4719148.cms
+score|News18|IN|en|cricket|https://www.news18.com/commonfeeds/v1/eng/rss/cricket.xml
+score|Cricket Times|IN|en|cricket|https://crickettimes.com/feed/
+score|ABC News|AU|en||https://www.abc.net.au/news/feed/45924/rss.xml
+score|Marca|ES|en|football|https://e00-marca.uecdn.es/rss/en/football.xml
+score|AS|ES|en||https://en.as.com/rss/en/portada.xml
+score|ATP Tour|US|en|tennis|https://www.atptour.com/en/media/rss-feed/xml-feed
+score|Planet Rugby|GB|en|rugby|https://www.planetrugby.com/feed
+score|RugbyPass|NZ|en|rugby|https://www.rugbypass.com/feed
+score|Eurohoops|GR|en|basketball|https://www.eurohoops.net/en/feed/
+score|ScoresPro|CY|en|football|https://www.scorespro.com/rss2/live-soccer.xml
+score|ScoresPro|CY|en|nba|https://www.scorespro.com/rss2/live-basketball.xml
+score|ScoresPro|CY|en|nhl|https://www.scorespro.com/rss2/live-hockey.xml
+score|ScoresPro|CY|en|nfl|https://www.scorespro.com/rss2/live-football.xml
+market|CNBC|US|en|us|https://www.cnbc.com/id/20409666/device/rss/rss.html
+market|CNBC|US|en|us|https://www.cnbc.com/id/15839135/device/rss/rss.html
+market|CNBC|US|en|asia|https://www.cnbc.com/id/19832390/device/rss/rss.html
+market|CNBC|US|en|europe|https://www.cnbc.com/id/19794221/device/rss/rss.html
+market|MarketWatch|US|en|us|https://feeds.content.dowjones.io/public/rss/mw_marketpulse
+market|MarketWatch|US|en|us|https://feeds.content.dowjones.io/public/rss/mw_topstories
+market|Yahoo Finance|US|en|us|https://finance.yahoo.com/news/rssindex
+market|Investing.com|US|en|us|https://www.investing.com/rss/news_25.rss
+market|Investing.com|US|en|fx|https://www.investing.com/rss/news_1.rss
+market|Investing.com|US|en|oil|https://www.investing.com/rss/news_11.rss
+market|The Economic Times|IN|en|india|https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
+market|Mint|IN|en|india|https://www.livemint.com/rss/markets
+market|Moneycontrol|IN|en|india|https://www.moneycontrol.com/rss/marketreports.xml
+market|Business Standard|IN|en|india|https://www.business-standard.com/rss/markets-106.rss
+market|The Hindu BusinessLine|IN|en|india|https://www.thehindubusinessline.com/markets/stock-markets/feeder/default.rss
+market|The Japan Times|JP|en|japan|https://www.japantimes.co.jp/feed/business/
+market|Nikkei Asia|JP|en|asia|https://asia.nikkei.com/rss/feed/nar
+market|Yonhap|KR|en|korea|https://en.yna.co.kr/RSS/market.xml
+market|The Korea Herald|KR|en|korea|https://www.koreaherald.com/rss/newsBusiness
+market|RTHK|HK|en|hongkong|https://rthk.hk/rthk/news/rss/e_expressnews_efinance.xml
+market|The Standard|HK|en|hongkong|https://www.thestandard.com.hk/newsfeed/latest/news.xml
+market|The Straits Times|SG|en|singapore|https://www.straitstimes.com/news/business/rss.xml
+market|The Business Times|SG|en|singapore|https://www.businesstimes.com.sg/rss/companies-markets
+market|The Edge|MY|en|malaysia|https://theedgemalaysia.com/rss
+market|The Standard|GB|en|uk|https://www.standard.co.uk/business/rss
+market|This is Money|GB|en|uk|https://www.thisismoney.co.uk/money/markets/index.rss
+market|Proactive|GB|en|uk|https://www.proactiveinvestors.co.uk/rss/all_news
+market|Sharecast|GB|en|uk|https://www.sharecast.com/rss/market_reports.rss
+market|The Guardian|GB|en|uk|https://www.theguardian.com/business/stock-markets/rss
+market|The Guardian|GB|en|uk|https://www.theguardian.com/business/marketforceslive/rss
+market|RTÉ|IE|en|europe|https://www.rte.ie/feeds/rss/?index=/news/business/
+market|ABC News|AU|en|australia|https://www.abc.net.au/news/feed/51892/rss.xml
+market|RTTNews|US|en|us|https://www.rttnews.com/RSS/GlobalMarkets.xml
+market|RTTNews|US|en|us|https://www.rttnews.com/RSS/USMarketUpdate.xml
+market|RTTNews|US|en|asia|https://www.rttnews.com/RSS/AsianMarketUpdate.xml
+market|RTTNews|US|en|europe|https://www.rttnews.com/RSS/EuropeanMarketUpdate.xml
+market|CBC Business|CA|en|canada|https://www.cbc.ca/webfeed/rss/rss-business
+market|Federal Reserve|US|en|fed|https://www.federalreserve.gov/feeds/press_monetary.xml

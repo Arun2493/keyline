@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppState, BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -26,7 +26,8 @@ import { sharedGame, sharedStory } from './src/lib/entry';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
 import { bigNews, listenForTaps, plan } from './src/lib/reminders';
-import { speakUp } from './src/lib/tongue';
+import { tongueOf } from './src/lib/lang';
+import { speakUp, wanted } from './src/lib/tongue';
 import { refreshWeather } from './src/lib/weather';
 import { followMe } from './src/lib/where';
 import { Recap } from './src/screens/Recap';
@@ -117,6 +118,25 @@ function Shell() {
         <Toast />
       </View>
       <Safe what="extra"><StorySheet /></Safe>
+      <Start />
+    </View>
+  );
+}
+
+/** Who reads in another language sees the blue start page until its words are there, and not a page in English first. */
+function Start() {
+  useStore((s) => s.settings.lang);
+  const now = useStore((s) => s.tongue), [kept, setKept] = useState(useStore.persist.hasHydrated()), [over, setOver] = useState(false);
+  const want = kept ? wanted() : undefined;
+  useEffect(() => useStore.persist.onFinishHydration(() => setKept(true)), []);
+  // Without a good connection English is better than waiting.
+  useEffect(() => { const t = setTimeout(() => setOver(true), 7000); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (want) void speakUp().finally(() => setOver(true)); }, [want]);
+  if (over || (want && now.split(' ')[0] === want)) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6', alignItems: 'center', justifyContent: 'center', gap: 14 }]}>
+      <Mark size={116} />
+      <Txt asIs size={19} lh={28} font="medium" color="#FFFFFF">{(want && tongueOf(want)?.own) || ' '}</Txt>
     </View>
   );
 }

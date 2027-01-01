@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { APP_NAME, PUBLISHER_NAME, SITE_URL, SUPPORT_EMAIL } from '../../src/config';
+import { APP_NAME, PUBLISHER_NAME, SITE_URL } from '../../src/config';
 
-/** settings.json is read at every run, so a change there counts at once. */
+/** The address for readers. It is read at every run, goes only on the support page, and stands in no file that we build. */
 const own = (() => { try { return JSON.parse(readFileSync('settings.json', 'utf8')) as Record<string, string>; } catch { return {}; } })();
 
 const env = process.env;
@@ -10,9 +10,9 @@ const num = (v: string | undefined, or: number) => (v && Number.isFinite(+v) ? +
 /** Everything the newsroom can be told from outside. In GitHub: Settings, Secrets and variables, Actions. */
 export const settings = {
   app: APP_NAME,
-  publisher: env.PUBLISHER_NAME || own.publisher || PUBLISHER_NAME,
-  email: env.SUPPORT_EMAIL || own.supportEmail || SUPPORT_EMAIL,
-  site: (env.SITE_URL || own.site || SITE_URL).replace(/\/+$/, ''),
+  publisher: env.PUBLISHER_NAME || PUBLISHER_NAME,
+  email: env.SUPPORT_EMAIL || own.supportEmail || '',
+  site: (env.SITE_URL || SITE_URL).replace(/\/+$/, ''),
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || 'claude-haiku-5-5',
   /** Writing stops for the day when it has cost this much, and starts again the next day. */

@@ -40776,7 +40776,7 @@ function plain(html2) {
   let s2 = untag(String(html2));
   if (/&lt;\/?[a-z]/i.test(s2)) s2 = untag(decodeEntities(s2));
   s2 = decodeEntities(decodeEntities(s2)).replace(/[\u00ad\u200b-\u200f\u2028\u2029\ufeff]/g, "").replace(/\s+/g, " ").trim();
-  return s2.replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, "").replace(/([^\s.!?…,;:"”’')\]])?[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»:-]*(https?:\/\/\S+)?\s*$/i, (_, last) => last ? `${last}\u2026` : "").replace(/\s*\[(…|\.\.\.)\]/g, "\u2026").replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, "").replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, "$1").trim();
+  return s2.replace(/\s*The post .{3,200} (appeared|first appeared) (first )?on .{2,80}\.?$/i, "").replace(/\s*(?:La entrada|El post|L['’]article|O post|Il post|Der Beitrag)\s.{3,240}?\s(?:se publicó primero en|aparece primero en|apareció primero en|est apparu en premier sur|apareceu primeiro em|proviene da|erschien zuerst auf)\s.{2,80}?\.?$/iu, "").replace(/([^\s.!?…,;:"”’')\]])?[\s,;:]*(Continue reading|Read more|Read the full story|Click here)[ .…>»:-]*(https?:\/\/\S+)?\s*$/i, (_, last) => last ? `${last}\u2026` : "").replace(/\s*\[(…|\.\.\.)\]/g, "\u2026").replace(/^This (article|story|essay|piece|interview) (originally |first )?(appears|appeared|was (originally |first )?published) in [^.!?]{3,120}\.\s+(?=\S)/i, "").replace(/(^|[.!?…]\s+)(To|For) [^.!?…]{3,90}, click here\.\s*/g, "$1").trim();
 }
 var ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Lt|Col|Prof|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
 function sentences(s2) {
@@ -40840,6 +40840,9 @@ var PLACE_FIRST = new RegExp([
   `^FOR IMMEDIATE RELEASE\\s*`,
   // Dec 31 (Reuters) - The UN ...
   `^${DAY}\\s?\\([^)]{2,30}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // Dec 31 (Prensa Latina) Dominican ... and Uganda | THE INDEPENDENT & AGENCIES | The Uganda ...
+  `^${DAY}\\s?\\([^)]{2,30}\\)\\s+(?=\\p{Lu})`,
+  `^(?:\\p{Lu}[\\p{L} ]{2,24} \\| )?[A-Z][A-Z &.'\u2019-]{3,40} \\|\\s+(?=\\p{Lu})`,
   // Kathmandu, December 31 US President ...
   `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, ${DAY}\\s+(?=\\p{Lu})`,
   // Peter Hoskins Business reporter (BBC) – US President ...
@@ -40857,7 +40860,7 @@ function noPlace(s2) {
   }
   return s2;
 }
-var ADS = /\b(stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
+var ADS = /\b(your browser does not support|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
 var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
 var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
 var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{3,20}, [^:!?]{3,40}20\\d\\d: `, "u");
@@ -41097,23 +41100,34 @@ function takeTurns(list6, perOutlet, most, perCountry = Infinity) {
 }
 
 // src/lib/compose.ts
-function pickKeyline(text4, weights) {
-  const pieces = [];
-  for (const s2 of sentences(text4)) {
-    if (wordCount(s2) <= 16) pieces.push(s2.replace(/[.!?…]+["”’]?$/, ""));
-    for (const clause of s2.split(/(?:[,;:]\s|\s[–—-]\s)/)) pieces.push(clause.replace(/[.!?…]+["”’]?$/, ""));
-  }
+var HANGS = /^(including|which|who|whose|whom|but|and|or|nor|so|yet|as|while|whilst|after|before|with|without|where|when|whether|because|since|although|though|even|despite|amid|following|that|than|if|unless|until|a move|a decision|a step|according|especially|particularly|such|like|citing|adding|saying|noting|leaving|making|raising|bringing|among|from|in|on|at|by|for|of|to)\b/i;
+var POINTS = /^(it|its|it[’']s|he|she|they|their|his|her|this|that|these|those|there|here|we|our|i|you|some|others|one|another|both|such|what)\b/i;
+var TELLS = /\b(said|says|told|tells|added|wrote|reported|reports|announced|according to|confirmed)\b/i;
+var BREAKS = /\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|be|been|has|have|had|will|would|its|his|her|their|our|your|this|these|those|than|into|over|about)$/i;
+var STOPS = /\s(?=(?:as|after|because|while|when|amid|following|despite|although|though|before|since|until|where|who|which|whose|but|in what|in a move|as part of|in order to|ahead of|aimed at)\s)/g;
+function pickKeyline(text4, weights, title = "") {
+  const pieces = [], head = new Set(tokens(title));
+  const bare3 = (t2) => t2.trim().replace(/[.!?…]+["”’]?$/, "").replace(/^["“‘']\s*(?=[^"”’']*$)/, "").trim();
+  sentences(text4).forEach((s2, at) => {
+    const place4 = at === 0 ? 1.3 : at === 1 ? 1 : 0.9, whole2 = bare3(s2), clauses2 = s2.split(/(?:[,;:]\s|\s[–—-]\s)/);
+    pieces.push({ t: whole2, worth: place4 * 1.05 });
+    clauses2.forEach((clause, i3) => pieces.push({ t: bare3(clause), worth: place4 * (HANGS.test(clause.trim()) && clauses2.length > 1 ? 0.5 : i3 === 0 ? 1 : 0.85) }));
+    const main = clauses2.length > 1 && HANGS.test(whole2) ? whole2.slice(clauses2[0].length + 1).trim() : whole2;
+    for (const part of main === whole2 ? [whole2] : [whole2, main]) for (const m3 of part.matchAll(STOPS)) {
+      const t2 = bare3(part.slice(0, m3.index)).replace(/,$/, "");
+      if (wordCount(t2) >= 7) pieces.push({ t: t2, worth: place4 * (part === whole2 ? 0.97 : 0.9) });
+    }
+  });
   let best = "", top2 = -1;
-  for (const p4 of pieces) {
-    const clean3 = p4.trim();
-    const n2 = wordCount(clean3);
-    if (n2 < 4 || n2 > 18 || !text4.includes(clean3)) continue;
+  for (const { t: t2, worth: worth2 } of pieces) {
+    const n2 = wordCount(t2);
+    if (n2 < 4 || n2 > 27 || BREAKS.test(t2) || !text4.includes(t2) || (t2.match(/["“”]/g)?.length ?? 0) % 2) continue;
     let sum = 0;
-    for (const t2 of new Set(tokens(clean3))) sum += weights.get(t2) ?? 0.05;
-    const score = sum / Math.pow(n2, 0.55);
+    for (const x of new Set(tokens(t2))) sum += (weights.get(x) ?? 0.05) * (head.has(x) ? 1.6 : 1);
+    const score = worth2 * sum * (POINTS.test(t2) || new RegExp("^\\p{Ll}+ing\\b", "u").test(t2) ? 0.6 : 1) * (TELLS.test(t2) && n2 < 9 ? 0.45 : 1) / Math.pow(n2 + 2, 0.62);
     if (score > top2) {
       top2 = score;
-      best = clean3;
+      best = t2;
     }
   }
   return best;
@@ -41181,7 +41195,7 @@ var storyFrom = careful((c2, used = /* @__PURE__ */ new Map()) => {
     place: places3.slice(0, 2).map(countryName).join(", "),
     headline: headOf(lead),
     summary: summary2,
-    keyline: pickKeyline(summary2, c2.weights),
+    keyline: pickKeyline(summary2, c2.weights, lead.title),
     points: points2,
     why: "",
     ...Object.keys(known3).length ? { known: known3 } : {},
@@ -41228,7 +41242,7 @@ var opinionFrom = careful((d) => {
     author,
     headline: title,
     summary: summary2,
-    keyline: pickKeyline(summary2, w),
+    keyline: pickKeyline(summary2, w, title),
     points: [],
     words: hardWords(`${d.title} ${summary2}`),
     url: d.url,
@@ -41365,18 +41379,16 @@ function editionFrom(news, opinion, now2, want = 45, checks = [], older2 = []) {
   };
 }
 
-// settings.json
-var settings_default = {
+// site.json
+var site_default = {
   publisher: "Keyline Studio",
-  supportEmail: "arunmurali2493@gmail.com",
   site: "https://arun2493.github.io/keyline"
 };
 
 // src/config.ts
 var APP_NAME = "Keyline";
-var SUPPORT_EMAIL = settings_default.supportEmail;
-var PUBLISHER_NAME = settings_default.publisher;
-var SITE_URL = settings_default.site.replace(/\/+$/, "");
+var PUBLISHER_NAME = site_default.publisher;
+var SITE_URL = site_default.site.replace(/\/+$/, "");
 var EDITION_URL = process.env.EXPO_PUBLIC_EDITION_URL ?? (/YOURNAME/i.test(SITE_URL) ? "" : `${SITE_URL}/edition.json`);
 var PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === "1";
 
@@ -41688,9 +41700,9 @@ var env = process.env;
 var num = (v2, or) => v2 && Number.isFinite(+v2) ? +v2 : or;
 var settings = {
   app: APP_NAME,
-  publisher: env.PUBLISHER_NAME || own.publisher || PUBLISHER_NAME,
-  email: env.SUPPORT_EMAIL || own.supportEmail || SUPPORT_EMAIL,
-  site: (env.SITE_URL || own.site || SITE_URL).replace(/\/+$/, ""),
+  publisher: env.PUBLISHER_NAME || PUBLISHER_NAME,
+  email: env.SUPPORT_EMAIL || own.supportEmail || "",
+  site: (env.SITE_URL || SITE_URL).replace(/\/+$/, ""),
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || "claude-haiku-5-5",
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
@@ -48643,10 +48655,10 @@ async function readAll(sources, state, at, log3) {
       if (!feed.items.length) throw new Error("no articles in it");
       const own2 = s2.outlet || outletName(feed.title, s2.url), taken = !s2.outlet && owner.get(letters(own2));
       const outlet = paperName(taken && taken !== siteOf(s2.url) ? siteOf(s2.url) : own2, feed.items[0].link || s2.url);
-      const items = feed.items.slice(0, 30);
+      const plain5 = s2.kind === "score" || s2.kind === "market", items = feed.items.slice(0, plain5 ? 60 : 30);
       const sample = items.slice(0, 12).map((i3) => `${i3.title}. ${i3.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s2.lang);
-      const maxAge = s2.kind === "fact" || s2.kind === "magazine" || s2.slow ? THREE_WEEKS : s2.kind ? 7 * 24 : s2.town ? 96 : !s2.country || isLarge(s2.country) ? 40 : 110;
+      const maxAge = plain5 ? 50 : s2.kind === "fact" || s2.kind === "magazine" || s2.slow ? THREE_WEEKS : s2.kind ? 7 * 24 : s2.town ? 96 : !s2.country || isLarge(s2.country) ? 40 : 110;
       let kept = 0;
       items.forEach((it, i3) => {
         const id = hash(it.link);
@@ -48663,6 +48675,13 @@ async function readAll(sources, state, at, log3) {
         if (old || late && older2.has(id)) {
           if (!old) return;
           old.feeds?.push(s2.url);
+          old.part ??= s2.part;
+          if ((old.kind === "score" || old.kind === "market") && !s2.kind) {
+            old.kind = void 0;
+            old.depth = i3 / items.length;
+            old.topic = s2.topic;
+          }
+          if (plain5) return;
           if (s2.topic !== "world" && old.topic === "world") old.topic = s2.topic;
           return;
         }
@@ -48680,6 +48699,7 @@ async function readAll(sources, state, at, log3) {
           author: it.author,
           lang,
           kind: s2.kind,
+          part: s2.part,
           magazine: s2.kind === "magazine" || void 0,
           home: s2.home,
           ...s2.town ? { feeds: [s2.url] } : {}
@@ -48713,7 +48733,7 @@ async function readAll(sources, state, at, log3) {
   const good = reports2.filter((r) => r.ok);
   log3(`Read ${good.length} of ${reports2.length} feeds${resting ? `, ${resting} resting` : ""}, ${all4.size} recent articles`);
   const list6 = [...all4.values()];
-  return { older: [...older2.values()].filter((a) => !all4.has(a.id)), news: list6.filter((a) => !a.kind), opinion: list6.filter((a) => a.kind === "opinion" || a.kind === "magazine"), facts: list6.filter((a) => a.kind === "fact"), reports: reports2 };
+  return { older: [...older2.values()].filter((a) => !all4.has(a.id)), news: list6.filter((a) => !a.kind), opinion: list6.filter((a) => a.kind === "opinion" || a.kind === "magazine"), facts: list6.filter((a) => a.kind === "fact"), results: list6.filter((a) => a.kind === "score" || a.topic === "sport" && !a.kind), markets: list6.filter((a) => a.kind === "market" || a.topic === "business" && !a.kind), reports: reports2 };
 }
 
 // newsroom/src/local.ts
@@ -71530,7 +71550,7 @@ function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
   }
   return out3;
 }
-var LAND2 = "(?:US|U\\.S\\.|UK|U\\.K\\.|UN|U\\.N\\.|EU|\\p{Lu}\\p{Ll}{2,}(?:an|ian|ese|ish|ch|ic|eli|aqi|ani|udi|emi|ati|aiti|ab))";
+var LAND2 = "(?:US|U\\.S\\.|UK|U\\.K\\.|UN|U\\.N\\.|EU|(?:(?:North|South|Sri|Costa|Puerto|Sierra|Saudi)\\s+)?\\p{Lu}\\p{Ll}{2,}(?:an|ian|ese|ish|ch|ic|eli|aqi|ani|udi|emi|ati|aiti|ab))";
 var RANK = "(?:[Ff]ormer|[Aa]cting|[Dd]eputy|[Vv]ice|[Pp]rime|[Ff]oreign|[Dd]efen[cs]e|[Ii]nterior|[Ff]inance|[Jj]ustice|[Hh]ealth|[Ee]nergy|[Ee]nvironment|[Tt]rade|[Cc]rown|[Ss]upreme|[Oo]pposition|[Mm]ilitary|[Aa]rmy|[Pp]olice|[Cc]oalition|[Rr]ebel|[Pp]arty|[Hh]ouse|[Cc]hief|[Ee]xecutive|[Aa]ttorney|[Ii]nterim|[Oo]utgoing|[Ii]ncoming)";
 var POST = "(?:[Pp]resident|[Mm]inister|[Ss]ecretary(?: of (?:State|Defense|War)|[- ][Gg]eneral)?|[Gg]eneral|[Kk]ing|[Qq]ueen|[Pp]rince(?:ss)?|[Ll]eader|[Cc]hief|[Gg]overnor|[Mm]ayor|[Ss]enator|[Cc]hancellor|[Pp]ope|[Jj]udge|[Jj]ustice|[Ss]peaker|[Cc]oach|[Cc]aptain|[Mm]anager|[Ss]triker|[Ss]inger|[Aa]ctor|[Aa]ctress|[Dd]irector|[Ss]pokes(?:man|woman|person)|CEO|[Bb]illionaire|[Cc]ommander|[Aa]mbassador|[Pp]rosecutor|[Oo]fficer|[Aa]yatollah)";
 var NAME4 = "\\p{Lu}[\\p{L}\\p{M}'\u2019.-]+(?:\\s+(?:(?:bin|bint|al|de|da|do|dos|das|del|la|las|los|le|di|du|van|von|der|den|ter|el|ben|ibn|abu)\\s+)*\\p{Lu}[\\p{L}\\p{M}'\u2019.-]+){0,3}";
@@ -71548,8 +71568,8 @@ var GROUPS = /\b(UN|EU|NATO|WHO|IMF|ICC|FBI|CIA|ICE|IDF|FIFA|UEFA|NASA|OPEC\+?|G
 var APPOSED = new RegExp(`(${NAME4}),\\s+(?:the\\s+|a\\s+|an\\s+)?((?:[\\p{L}\u2019'-]+\\s+){0,3}?(?:${POST}|chief executive|co-founder|founder|chair(?:man|woman)?))\\b`, "gu");
 var SPEAKS = "(?:said|says|told|tells|added|wrote|writes|announced|warned|argued|explained|tweeted|insisted|admitted|denied|vowed|urged|died|was born|scored|won|resigned)";
 var GROUP_END = /\b(Party|Council|Committee|Commission|Ministry|Department|Authority|Agency|Association|Union|Federation|League|Forces?|Army|Navy|Guard|Police|Court|Parliament|Assembly|Senate|Congress|Bank|Group|Company|Corporation|Corp|Inc|Airlines?|Airways|Foundation|Institute|Organi[sz]ation|Movement|Front|Coalition|Board|Bureau|Administration|Government|Crescent|Cross)$/;
-var NOBODY2 = /\b(System|Programme|Program|Platform|Project|Plan|Law|Code|Gazette|Throne|Place|Conference|Summit|Festival|Cup|Slam|Tour|Show|Series|Film|Album|Awards?|Honou?rs?|Conditions|Extension|Corridor|Development|Affairs|Resources|Benefits?|Tax|Allowance|Wallet|Agenda|Economy|Technology|Transformation|Partnership|Biosphere|Building|Station|Theatre|Museum|Market|Mandarin|English|Greek|War|Crisis|Storm|Hurricane|Typhoon|Cyclone|El Ni[ñn]o|La Ni[ñn]a|Artemis|Virgin|Press|Media|Unit|Act|Bill|Mark|Parade|GDP|CPI|FDI|AI|HBO|Potter|Division|Mounds|Monument|Canyon|Forest|Europe|Africa|Asia|Buddhist|Catholic|Muslim|Christian|Jewish|Islamic|Democratic|Republican|National|Federal|Chairman|MS)\b|^\S*(ism|ness|tion|ment|ity|ics|ance|ence)$/;
-var FOLK = /\b(man|woman|men|women|boys?|girls?|teen(?:ager)?s?|youths?|child(?:ren)?|babies|baby|people|students?|pupils|teachers?|police|officers?|troops|soldiers?|officials?|governments?|ministers?|ministry|presidents?|premier|leaders?|king|queen|princes?|princess|judges?|court|lawmakers?|MPs?|parliament|party|parties|workers?|unions?|farmers?|miners?|migrants?|refugees|residents|villagers|protesters|survivors|families|doctors?|nurses?|patients?|scientists?|researchers?|astronomers|experts?|analysts?|economists|investors|traders|voters?|democrats|republicans|activists?|journalists?|reporters?|cameram[ae]n|photographer|author|writer|poet|singer|rapper|actor|actress|star|coach|captain|striker|midfielder|goalkeeper|players?|team|club|fans|tourists?|travellers?|travelers?|passengers|pilots?|drivers?|captain|crew|sailors?|fishermen|hackers?|gunm[ae]n|attackers?|suspects?|militants?|rebels?|insurgents|jihadists|militia|army|military|navy|coalition|forces|authorities|bishops?|archbishop|priests?|cardinal|pope|imam|monks?|billionaires?|businessman|businesswoman|entrepreneurs?|CEO|boss|chief|director|governor|mayor|senators?|ambassador|envoy|diplomats?|spokesman|spokeswoman|commissioner|prosecutors?|lawyers?|employees|staff|customers|users|shoppers|sellers|millers|parents|mothers?|fathers?|sons?|daughters?|brothers?|sisters?|widow|husband|wife|couple|twins|victims?|campaigners?|critics|minorit(?:y|ies)|Arabs|Christians|Muslims|Jews|Palestinians?|Israelis?|Ukrainians?|Russians?|Koreans?|Americans?|Haitians?|Kenyans?|Nigerians?)$/i;
+var NOBODY2 = /\b(Santa Claus|Santa|Fireworks?|System|Programme|Program|Platform|Project|Plan|Law|Code|Gazette|Throne|Place|Conference|Summit|Festival|Cup|Slam|Tour|Show|Series|Film|Album|Awards?|Honou?rs?|Conditions|Extension|Corridor|Development|Affairs|Resources|Benefits?|Tax|Allowance|Wallet|Agenda|Economy|Technology|Transformation|Partnership|Biosphere|Building|Station|Theatre|Museum|Market|Mandarin|English|Greek|War|Crisis|Storm|Hurricane|Typhoon|Cyclone|El Ni[ñn]o|La Ni[ñn]a|Artemis|Virgin|Press|Media|Unit|Act|Bill|Mark|Parade|GDP|CPI|FDI|AI|HBO|Potter|Division|Mounds|Monument|Canyon|Forest|Europe|Africa|Asia|Buddhist|Catholic|Muslim|Christian|Jewish|Islamic|Democratic|Republican|National|Federal|Chairman|MS)\b|^\S*(ism|ness|tion|ment|ity|ics|ance|ence)$/;
+var FOLK = /\b(groups?|organi[sz]ations?|charit(?:y|ies)|regulators?|watchdog|insurers?|airlines?|banks?|compan(?:y|ies)|man|woman|men|women|boys?|girls?|teen(?:ager)?s?|youths?|child(?:ren)?|babies|baby|people|students?|pupils|teachers?|police|officers?|troops|soldiers?|officials?|governments?|ministers?|ministry|presidents?|premier|leaders?|king|queen|princes?|princess|judges?|court|lawmakers?|MPs?|parliament|party|parties|workers?|unions?|farmers?|miners?|migrants?|refugees|residents|villagers|protesters|survivors|families|doctors?|nurses?|patients?|scientists?|researchers?|astronomers|experts?|analysts?|economists|investors|traders|voters?|democrats|republicans|activists?|journalists?|reporters?|cameram[ae]n|photographer|author|writer|poet|singer|rapper|actor|actress|star|coach|captain|striker|midfielder|goalkeeper|players?|team|club|fans|tourists?|travellers?|travelers?|passengers|pilots?|drivers?|captain|crew|sailors?|fishermen|hackers?|gunm[ae]n|attackers?|suspects?|militants?|rebels?|insurgents|jihadists|militia|army|military|navy|coalition|forces|authorities|bishops?|archbishop|priests?|cardinal|pope|imam|monks?|billionaires?|businessman|businesswoman|entrepreneurs?|CEO|boss|chief|director|governor|mayor|senators?|ambassador|envoy|diplomats?|spokesman|spokeswoman|commissioner|prosecutors?|lawyers?|employees|staff|customers|users|shoppers|sellers|millers|parents|mothers?|fathers?|sons?|daughters?|brothers?|sisters?|widow|husband|wife|couple|twins|victims?|campaigners?|critics|minorit(?:y|ies)|Arabs|Christians|Muslims|Jews|Palestinians?|Israelis?|Ukrainians?|Russians?|Koreans?|Americans?|Haitians?|Kenyans?|Nigerians?)$/i;
 var FULL = Object.assign(/* @__PURE__ */ Object.create(null), { trump: "Donald Trump", biden: "Joe Biden", vance: "JD Vance", rubio: "Marco Rubio", putin: "Vladimir Putin", zelensky: "Volodymyr Zelensky", zelenskyy: "Volodymyr Zelensky", xi: "Xi Jinping", modi: "Narendra Modi", netanyahu: "Benjamin Netanyahu", erdogan: "Recep Tayyip Erdo\u011Fan", macron: "Emmanuel Macron", merz: "Friedrich Merz", starmer: "Keir Starmer", milei: "Javier Milei", lula: "Luiz In\xE1cio Lula da Silva", musk: "Elon Musk", messi: "Lionel Messi", ronaldo: "Cristiano Ronaldo", hasina: "Sheikh Hasina" });
 var cleanName = (t2) => t2.replace(/[:;,].*$/, "").replace(/^Kim Jong$/, "Kim Jong Un").replace(new RegExp("(?<!\\b(?:\\p{Lu}|Jr|Sr|St|Mt|Dr))\\.\\s.*$", "u"), "").replace(/['’]s?$/, "").replace(/[.,-]+$/, "").replace(new RegExp("^(?:Dr|Mr|Mrs|Ms|Sir|Dame|Lady|Lord|Sheikh|Prof(?:essor)?)\\.?\\s+(?=\\p{Lu}[^\\s]*\\s)", "u"), "").replace(/^(?:Mr|Mrs|Ms)\.?\s+/, "").trim();
 var isPerson = (full, text4) => full.includes(" ") && !THING.test(full) && !GROUP_END.test(full) && !NOBODY2.test(full) && !/\d/.test(full) && (three_default(full).people().found || three_default(full.split(" ")[0]).has("#FirstName") || new RegExp(`${full.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")},? ${SPEAKS}\\b`).test(text4));
@@ -71570,7 +71590,7 @@ function namesIn2(docs, media, headline) {
   docs.forEach((d, i3) => {
     const text4 = d.summary.slice(0, 1600);
     for (const m3 of text4.matchAll(TITLED)) add2(m3[2], i3, m3[1].replace(/U\.S\./, "US").replace(/U\.K\./, "UK").replace(/U\.N\./, "UN"));
-    for (const m3 of text4.matchAll(APPOSED)) if (m3[1].includes(" ")) add2(m3[1], i3, m3[2].replace(new RegExp("^\\p{Ll}", "u"), (c2) => c2.toUpperCase()));
+    for (const m3 of text4.matchAll(APPOSED)) if (m3[1].includes(" ") && !/^(with|and|but|as|who|whose|when|while|after|before|to|from|for|in|on|at|by|said|says|told|of|or|then|where)\b/i.test(m3[2])) add2(m3[1], i3, m3[2].replace(new RegExp("^\\p{Ll}", "u"), (c2) => c2.toUpperCase()));
     for (const m3 of text4.matchAll(PERSON3)) if (m3[1].includes(" ")) add2(m3[1], i3);
     for (const p4 of three_default(d.title).people().out("array")) if (new RegExp("^\\p{Lu}[^\\s]+\\s\\p{Lu}", "u").test(p4)) add2(p4, i3);
   });
@@ -71586,6 +71606,10 @@ var isLand = (t2) => {
   const iso = placesIn(t2)[0], a = flat2(t2), b3 = iso ? flat2(countryName(iso)) : "";
   return !!iso && (b3.startsWith(a) || a.startsWith(b3) || /^(america|britain|turkey|turkiye|holland|uae|bosnia|burma|congo|drc|dr congo|ivory coast|cape verde|swaziland|vatican|saudi|czech republic|north korea|south korea|east timor)$/.test(a));
 };
+var named1 = (t2) => {
+  const iso = placesIn(t2)[0], a = flat2(t2), b3 = iso ? flat2(countryName(iso)) : "";
+  return !!iso && !/'s?$/.test(t2) && (a === b3 || b3.startsWith(`${a} `) && a.length > 4 && !/(an|ese|ish)$/.test(a) || isLand(t2) && !b3.startsWith(a) && !a.startsWith(b3) || /^(US|UK|UAE|U\.S\.|U\.K\.|DRC)$/.test(t2));
+};
 function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   const names2 = namesIn2(docs, media, headline), all4 = docs.map((d) => d.summary.slice(0, 1200)).join(" ");
   const has3 = (w, before3 = "[\\p{Ll}\\d,\u2019')] ") => new RegExp(`${before3}${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "u").test(all4);
@@ -71596,7 +71620,7 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
   const put = (text4, at) => {
     if (text4 && !told(text4)) found.push({ text: text4, at });
   };
-  const lead = /^(?:(?:In|After|As|Amid|With|Despite|Following|At|On|From)\b[^,:]{2,70},\s+|[\p{L} .&-]{2,24}:\s+)/u.exec(head)?.[0] ?? "", main = head.slice(lead.length), doc = three_default(main);
+  const lead = /^(?:(?:In|After|As|Amid|With|Despite|Following|At|On|From)\b[^,:]{2,70},\s+|[\p{L} .&-]{2,24}(?::|\s[-–—])\s+)/u.exec(head)?.[0] ?? "", main = head.slice(lead.length), doc = three_default(main);
   const verbs = doc.verbs().eq(0);
   const who = (verbs.subjects().out("array")[0] ?? "").replace(/[,:;–-]+$/, "").replace(/\s'.*$/, "").trim(), starts = !!who && wordCount(who) <= 7 && main.toLowerCase().startsWith(who.toLowerCase().slice(0, 12));
   const bare3 = who.replace(/^(the|a|an)\s+/i, "").replace(/\s(?:responding|fighting|seeking|trying|working|living|travelling|traveling|accused|charged|held|caught|trapped|killed|injured|wounded|found)\b.*$/, ""), ones2 = bare3.split(" ");
@@ -71604,17 +71628,29 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
     const x = names2.get(flat2(word));
     return x && (x.docs.size > 1 || docs.length < 4 || x.roles.size) ? x : void 0;
   };
+  const called = (word, raw) => {
+    const x = named3(word), full = FULL[word];
+    if (full && (!x || flat2(x.full) !== flat2(full) && x.docs.size < docs.length / 2)) {
+      const y = names2.get(flat2(full.split(" ").slice(-1)[0]));
+      return y && flat2(y.full) === flat2(full) ? withRole(y) : full;
+    }
+    if (x) return withRole(x);
+    if (names2.has(word) || placesIn(raw).length || word.length < 2) return void 0;
+    const first = [...names2.values()].filter((y) => y.full.includes(" ") && flat2(y.full.split(" ")[0]) === word && y.roles.size && y.docs.size > 1);
+    return first.length === 1 ? withRole(first[0]) : void 0;
+  };
+  const hit = /^(?:(At least|More than|Nearly|Almost|Up to|About|Some|Over)\s)?(\d[\d,]*|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Dozens|Hundreds|Thousands|Scores)\s(?:more\s)?(?:people\s)?(?:are\s|were\s|have been\s)?(?:arrested|detained|killed|dead|die|died|injured|hurt|wounded|missing|evacuated|rescued|feared|charged|stranded|trapped|homeless|hospitali[sz]ed|jailed|poisoned|displaced|buried|protest|march|rally|flee|gather|mourn|strike)\b/i.exec(main);
   let folk = "";
-  if (starts && FOLK.test(bare3) && !/^(his|her|their|its|this|these|those|what|how|why|when|who)\b/i.test(bare3) && !ones2.some((w) => named3(w.replace(/'s?$/, "")) && !/'s?$/.test(w))) {
+  if (hit) put(`${hit[1] ? `${hit[1]} ${hit[2].toLowerCase()}` : hit[2]}${/s$/i.test(hit[2]) ? " of" : ""} ${/^(one|1)$/i.test(hit[2]) ? "person" : "people"}`, 0);
+  if (!hit && starts && FOLK.test(bare3) && !/^(his|her|their|its|this|these|those|what|how|why|when|who)\b/i.test(bare3) && !ones2.some((w) => named3(w.replace(/'s?$/, "")) && !/'s?$/.test(w))) {
     const boss = /\b(ceo|boss|chief executive|chief)$/i, post = new RegExp(`(?:${POST}|boss|chief executive)$`, "u").test(bare3), last = flat2(ones2[ones2.length - 1]);
     const holder = post ? [...names2.values()].filter((x) => [...x.roles.keys()].some((r) => boss.test(bare3) ? boss.test(r) : flat2(r).split(" ").slice(-1)[0] === last)).sort((a, b3) => b3.docs.size - a.docs.size)[0] : void 0;
     folk = holder ? `${bare3} ${holder.full}` : ones2.length === 1 && !/s$|police|people|troops|men$|women$/i.test(bare3) ? `${/^(government|parliament|court|party|coalition|military|army|navy|ministry|militia|crew|staff|team|club|king|queen|pope)$/i.test(bare3) ? "the" : /^[aeiou]/i.test(bare3) ? "an" : "a"} ${bare3.toLowerCase()}` : bare3.replace(new RegExp("\\bEx-\\p{Lu}", "u"), (c2) => c2.toLowerCase());
     if (ones2.length > 1 || holder || /^(Democrats|Republicans|Palestinians?|Israelis?|Ukrainians?|Russians?|Christians|Muslims|Jews)$/.test(bare3)) put(folk, 0);
   } else if (starts && new RegExp("^(\\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Dozens of|Hundreds of|Thousands of)\\s+\\p{Lu}\\p{L}+s$", "u").test(bare3)) put(bare3, 0);
   for (const m3 of head.matchAll(new RegExp("\\p{Lu}[\\p{L}\\p{M}'-]+", "gu"))) {
-    const word = flat2(m3[0].replace(/'s?$/, "")), x = named3(word);
-    if (x) put(withRole(x), m3.index);
-    else if (FULL[word] && !names2.has(word)) put(FULL[word], m3.index);
+    const text4 = called(flat2(m3[0].replace(/'s?$/, "")), m3[0]);
+    if (text4) put(text4, m3.index);
   }
   for (const p4 of doc.people().out("array")) {
     const full = cleanName(p4);
@@ -71625,8 +71661,14 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
     if (lands.length < 4 && lands.every((iso) => iso && iso !== "UN")) lands.forEach((iso, i3) => put(countryName(iso), i3));
     else if (new RegExp("^\\p{Lu}", "u").test(bare3) && ones2.length <= 5 && (GROUP_END.test(bare3) || !placesIn(bare3).length && !NOBODY2.test(bare3) && !THING.test(bare3)) && !NO_NAME.test(bare3) && !media.has(flat2(bare3)) && ones2.every((w) => new RegExp("^(\\p{Lu}|of$|and$|&$|de$|la$|the$)", "u").test(w)) && (has3(bare3) || has3(bare3, "") && !all4.includes(bare3.toLowerCase()))) put(GROUPS.test(bare3) && THE.test(bare3) ? `the ${bare3}` : bare3, 0);
   }
+  const front = new RegExp("^((?:\\p{Lu}[\\p{L}'.-]+\\s?){1,3}?)(?:(?:,\\s(\\p{Lu}[\\p{L}'.-]+))?\\s(?:and|&)\\s((?:\\p{Lu}[\\p{L}'.-]+\\s?){1,3}?))?\\s(?=\\p{Ll})", "u").exec(`${main} `);
+  if (front && !found.length) {
+    const lands = [front[1], front[2], front[3]].filter(Boolean).map((x) => x.trim());
+    if (lands.every(named1)) lands.forEach((x, i3) => put(countryName(placesIn(x)[0]), i3));
+    else if (!front[3] && GROUP_END.test(lands[0]) && lands[0].includes(" ") && !media.has(flat2(lands[0]))) put(lands[0], 0);
+  }
   GROUPS.lastIndex = 0;
-  for (const m3 of head.matchAll(GROUPS)) put(THE.test(m3[1]) ? `the ${m3[1]}` : m3[1].replace(/^Houthi$/, "the Houthis"), m3.index);
+  for (const m3 of head.matchAll(GROUPS)) if (!/^\s+(ambassador|chief|envoy|summit|meeting|resolutions?|sanctions?|vote|report|climate|treaty|charter|headquarters|seat|post|job|membership|bid|deal|laws?|rules?|ban|tariffs?|members?|nations?|countr(y|ies)|troops|bases?|aid|agency|experts?|hearing|race|control|recess|elections?|candidates?|list|data|probe|investigation|officials?)\b/i.test(head.slice(m3.index + m3[0].length))) put(THE.test(m3[1]) ? `the ${m3[1]}` : m3[1].replace(/^Houthi$/, "the Houthis"), m3.index);
   if (!found.length && folk) put(folk, 0);
   const list6 = found.sort((a, b3) => a.at - b3.at).map((x) => x.text).slice(0, 3);
   if (!list6.length) {
@@ -71639,7 +71681,8 @@ function whoIn(docs, media, headline = docs[0]?.title ?? "") {
       }
     }
     const most = [...crowd].sort((a, b3) => b3[1] - a[1] || b3[0].length - a[0].length)[0];
-    if (most && most[1] >= Math.max(1, docs.length * 0.12)) return `${most[0].charAt(0).toUpperCase()}${most[0].slice(1)}`;
+    const told2 = most && (new RegExp(`\\b${most[0].split(" ").slice(-1)[0]}\\b`, "i").test(headline) || /\b(killed|dead|dies?|died|injured|hurt|missing|arrested|evacuat\w+|rescued|stranded|trapped|crash\w*|toll|swap|freed|released?)\b/i.test(headline)) && !/million/.test(most[0]);
+    if (told2 && most[1] >= Math.max(1, docs.length * 0.12)) return `${most[0].charAt(0).toUpperCase()}${most[0].slice(1)}`;
     const main2 = [...names2.values()].filter((x) => x.roles.size && x.docs.size >= Math.max(2, docs.length * 0.4)).sort((a, b3) => b3.docs.size - a.docs.size)[0];
     return main2 && withRole(main2);
   }
@@ -71653,6 +71696,13 @@ var long = (t2) => {
   return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS2[d.getUTCMonth()]}`;
 };
 var AHEAD = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
+var EVENT2 = /\b(kill|dead|die[sd]?|death|shot|shoot|attack|strike|bomb|blast|explo|crash|arrest|detain|jail|sentenc|charge|court|trial|sue[sd]?|war|truce|ceasefire|troops|police|protest|riot|coup|elect|vote|resign|sack|fire[sd]?|appoint|name[sd]?|ban(s|ned)?|law|sign(s|ed)?|order|tariff|sanction|deal|agree|talks|summit|earthquake|quake|flood|storm|cyclone|hurricane|wildfire|avalanche|landslide|outbreak|epidemic|rescue|evacuat|hack|cyber|leak|launch|recall|strike|merg|acqui|buys?|bankrupt|layoff|cut[s]?)/i;
+var PLAIN2 = /\?$|\b(how|why|what|guide|tips|review|preview|predictions?|best|top \d+|ranking|in pictures|photos?|quiz|explained|explainer|analysis|history of|look(ing)? back|year in|things to|ways to|recipe|horoscope|celebrat\w*|fireworks|favou?rite)\b/i;
+function relevant(s2, ws) {
+  const day4 = !!ws.when && !/^First reported/.test(ws.when.text), cause = (ws.how ? 1 : 0) + (ws.why ? 1 : 0), n2 = (ws.who ? 1 : 0) + (ws.where ? 1 : 0) + (day4 ? 1 : 0) + cause;
+  if (!ws.what || !cause || n2 < 3 || PLAIN2.test(s2.headline)) return false;
+  return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
+}
 function whenIn(docs) {
   const votes = /* @__PURE__ */ new Map();
   let all4 = 0;
@@ -71731,7 +71781,7 @@ var LINKS = [
 ];
 function reasonsIn(list6) {
   return list6.flatMap((p4) => {
-    if (wordCount(p4.s) > SHORT) return [];
+    if (wordCount(p4.s) > SHORT || BIO.test(p4.s)) return [];
     for (const { re: re2, force, turned: turned2 } of LINKS) {
       const m3 = re2.exec(p4.s);
       if (!m3) continue;
@@ -71742,7 +71792,7 @@ function reasonsIn(list6) {
         [a, b3] = [b3.slice(comma + 2), b3.slice(0, comma)];
       }
       if (turned2) [a, b3] = [b3, a];
-      if (wordCount(a) < 3 || wordCount(b3) < 2) continue;
+      if (wordCount(a) < 3 || wordCount(b3) < 2 || force < 2 && !CAUSE.test(b3)) continue;
       return [{ ...p4, effect: a.replace(/[.,]+$/, ""), cause: b3.replace(/[.,]+$/, ""), force }];
     }
     return [];
@@ -71752,7 +71802,9 @@ var line = (p4) => ({ text: p4.s, by: p4.outlet, url: p4.url, ...p4.old ? { old:
 function toCompare(s2, list6, reasons, hows) {
   return [`${s2.headline}. ${s2.summary.slice(0, 220)}`, ...reasons.flatMap((r) => [r.effect, r.cause, r.s]), ...hows.map((h) => h.s), ...older(list6).map((p4) => p4.s)];
 }
-var older = (list6) => list6.filter((p4) => points(p4.s, BEFORE) >= 3 && wordCount(p4.s) <= SHORT).slice(0, 24);
+var BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|businessman|businesswoman|lawyer|engineer|footballer|singer|songwriter|actor|actress|author|journalist|advis[eo]r|economist|officer|academic|activist|player|coach|rapper|producer|executive|entrepreneur|billionaire|cleric|bishop|cardinal|president|minister|ruler|monarch|king|queen|city|town|village|municipality|company|corporation|club|organi[sz]ation)\b(?! (?:was|were|has|had|who (?:was|is) accused))|se publicó primero|appeared first on|est apparu en premier/i;
+var CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
+var older = (list6) => list6.filter((p4) => points(p4.s, BEFORE) >= 3 && wordCount(p4.s) <= SHORT && !BIO.test(p4.s)).slice(0, 24);
 var SHORT = 30;
 var said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 function chain(s2, list6, reasons, v2, shown = /* @__PURE__ */ new Set()) {
@@ -71829,7 +71881,7 @@ function pickHow(hows, v2, event, used) {
   return best;
 }
 var REASONS = 40;
-var RULE2 = 2;
+var RULE2 = 3;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   const kept = state.ws ??= {}, media = /* @__PURE__ */ new Set();
@@ -71869,9 +71921,11 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const k2 = kept[s2.id];
     if (!k2?.ws) continue;
     k2.at = at;
-    s2.ws = k2.ws;
-    if (k2.whys) s2.whys = k2.whys;
-    given++;
+    if (relevant(s2, k2.ws)) {
+      s2.ws = k2.ws;
+      given++;
+    }
+    if ((k2.whys?.filter((x) => !x.old).length ?? 0) > 1) s2.whys = k2.whys;
   }
   for (const [id, k2] of Object.entries(kept)) if (at - k2.at > 4 * 24 * 36e5) delete kept[id];
   log3(`Five Ws for ${given} of ${stories.length} stories, ${work2.length} new. Read ${pages.read.size} free articles for them, ${pages.no.size} may not be read or show little, ${pages.late.size} did not answer. How: ${n2.how}, why: ${n2.why}, by number of steps: ${n2.steps.join(" ")}`);
@@ -72008,7 +72062,7 @@ async function work(state, at, started) {
     log2(`Report: ${e.message}`);
   }
   summary(reading.reports);
-  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion) });
+  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion), results: english(reading.results), markets: english(reading.markets), own: reading.news.filter((a) => a.lang !== "en" && HOMES[a.lang.split("-")[0]]?.includes(a.country)) });
   return edition;
 }
 function everyCountry(lands, stories, state, at, gone, log3) {
@@ -72176,7 +72230,7 @@ function sharedPages(edition, stories, state, put) {
   log2(`Pages for shared stories: ${done.size}`);
 }
 function showData({ edition, ...docs }) {
-  const small = Object.fromEntries(Object.entries(docs).map(([k2, l]) => [k2, l.map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author }))]));
+  const small = Object.fromEntries(Object.entries(docs).map(([k2, l]) => [k2, l.map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author, lang: d.lang, part: d.part }))]));
   const text4 = gzipSync(JSON.stringify({ edition, ...small }), { level: 9 }).toString("base64");
   console.log("::group::The data of this trial");
   for (let i3 = 0; i3 < text4.length; i3 += 4e3) console.log(`DATA ${text4.slice(i3, i3 + 4e3)}`);

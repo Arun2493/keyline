@@ -7,22 +7,35 @@ import { hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wor
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
+/** A clause that hangs on another one, or that speaks of "it" and "them", does not say much alone. */
+const HANGS = /^(including|which|who|whose|whom|but|and|or|nor|so|yet|as|while|whilst|after|before|with|without|where|when|whether|because|since|although|though|even|despite|amid|following|that|than|if|unless|until|a move|a decision|a step|according|especially|particularly|such|like|citing|adding|saying|noting|leaving|making|raising|bringing|among|from|in|on|at|by|for|of|to)\b/i;
+const POINTS = /^(it|its|it[’']s|he|she|they|their|his|her|this|that|these|those|there|here|we|our|i|you|some|others|one|another|both|such|what)\b/i;
+const TELLS = /\b(said|says|told|tells|added|wrote|reported|reports|announced|according to|confirmed)\b/i;
+/** Here the text was cut in the middle. */
+const BREAKS = /\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|be|been|has|have|had|will|would|its|his|her|their|our|your|this|these|those|than|into|over|about)$/i;
+/** The places in a long sentence where a reader could stop. */
+const STOPS = /\s(?=(?:as|after|because|while|when|amid|following|despite|although|though|before|since|until|where|who|which|whose|but|in what|in a move|as part of|in order to|ahead of|aimed at)\s)/g;
+
 /** Finds the clause that carries the most of the story. Returns an exact piece of `text`. */
-export function pickKeyline(text: string, weights: Map<string, number>): string {
-  const pieces: string[] = [];
-  for (const s of sentences(text)) {
-    if (wordCount(s) <= 16) pieces.push(s.replace(/[.!?…]+["”’]?$/, ''));
-    for (const clause of s.split(/(?:[,;:]\s|\s[–—-]\s)/)) pieces.push(clause.replace(/[.!?…]+["”’]?$/, ''));
-  }
+export function pickKeyline(text: string, weights: Map<string, number>, title = ''): string {
+  const pieces: { t: string; worth: number }[] = [], head = new Set(tokens(title));
+  const bare = (t: string) => t.trim().replace(/[.!?…]+["”’]?$/, '').replace(/^["“‘']\s*(?=[^"”’']*$)/, '').trim();
+  sentences(text).forEach((s, at) => {
+    const place = at === 0 ? 1.3 : at === 1 ? 1 : 0.9, whole = bare(s), clauses = s.split(/(?:[,;:]\s|\s[–—-]\s)/);
+    pieces.push({ t: whole, worth: place * 1.05 });
+    clauses.forEach((clause, i) => pieces.push({ t: bare(clause), worth: place * (HANGS.test(clause.trim()) && clauses.length > 1 ? 0.5 : i === 0 ? 1 : 0.85) }));
+    // The main part of a long sentence, up to a word where a new part begins.
+    const main = clauses.length > 1 && HANGS.test(whole) ? whole.slice(clauses[0].length + 1).trim() : whole;
+    for (const part of main === whole ? [whole] : [whole, main]) for (const m of part.matchAll(STOPS)) { const t = bare(part.slice(0, m.index)).replace(/,$/, ''); if (wordCount(t) >= 7) pieces.push({ t, worth: place * (part === whole ? 0.97 : 0.9) }); }
+  });
   let best = '', top = -1;
-  for (const p of pieces) {
-    const clean = p.trim();
-    const n = wordCount(clean);
-    if (n < 4 || n > 18 || !text.includes(clean)) continue;
+  for (const { t, worth } of pieces) {
+    const n = wordCount(t);
+    if (n < 4 || n > 27 || BREAKS.test(t) || !text.includes(t) || (t.match(/["“”]/g)?.length ?? 0) % 2) continue;
     let sum = 0;
-    for (const t of new Set(tokens(clean))) sum += weights.get(t) ?? 0.05;
-    const score = sum / Math.pow(n, 0.55);
-    if (score > top) { top = score; best = clean; }
+    for (const x of new Set(tokens(t))) sum += (weights.get(x) ?? 0.05) * (head.has(x) ? 1.6 : 1);
+    const score = (worth * sum * (POINTS.test(t) || /^\p{Ll}+ing\b/u.test(t) ? 0.6 : 1) * (TELLS.test(t) && n < 9 ? 0.45 : 1)) / Math.pow(n + 2, 0.62);
+    if (score > top) { top = score; best = t; }
   }
   return best;
 }
@@ -97,7 +110,7 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
     place: places.slice(0, 2).map(countryName).join(', '),
     headline: headOf(lead),
     summary,
-    keyline: pickKeyline(summary, c.weights),
+    keyline: pickKeyline(summary, c.weights, lead.title),
     points,
     why: '',
     ...(Object.keys(known).length ? { known } : {}),
@@ -154,7 +167,7 @@ export const opinionFrom = careful((d: Doc): Opinion | null => {
     author,
     headline: title,
     summary,
-    keyline: pickKeyline(summary, w),
+    keyline: pickKeyline(summary, w, title),
     points: [],
     words: hardWords(`${d.title} ${summary}`),
     url: d.url,

@@ -1,17 +1,16 @@
-import own from '../settings.json';
+import own from '../site.json';
 
 /**
- * What you fill in once is in settings.json, in the main folder. `npm run preflight` checks it before you build for the stores.
+ * What you fill in once is in site.json, in the main folder. `npm run preflight` checks it before you build for the stores.
+ * The address for readers is not in the app. It stands only on the support page, and the newsroom takes it from settings.json.
  */
 export const APP_NAME = 'Keyline';
 
-/** Both stores ask for a contact that works and a public privacy page. */
-export const SUPPORT_EMAIL = own.supportEmail;
 export const PUBLISHER_NAME = own.publisher;
 /** Where your newsroom puts the edition online, for example https://yourname.github.io/keyline */
 export const SITE_URL = own.site.replace(/\/+$/, '');
 
-/** The edition your newsroom writes every hour. Until settings.json has your address, the app reads the outlets in src/lib/sources.ts by itself. */
+/** The edition your newsroom writes every hour. Until site.json has your address, the app reads the outlets in src/lib/sources.ts by itself. */
 export const EDITION_URL = process.env.EXPO_PUBLIC_EDITION_URL ?? (/YOURNAME/i.test(SITE_URL) ? '' : `${SITE_URL}/edition.json`);
 
 /** Minutes between checks for a new edition while the app is open. */

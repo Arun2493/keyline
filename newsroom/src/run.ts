@@ -27,7 +27,8 @@ import { localRows, readTowns } from './local';
 import { ownNews } from './own';
 import { addPictures, copyPictures } from './pictures';
 import { addPoints } from './point';
-import { FeedReport, readAll, SourceRow } from './read';
+import { Article, FeedReport, readAll, SourceRow } from './read';
+import { HOMES } from '../../src/lib/lang';
 import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { gameFor } from './game';
@@ -127,7 +128,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   // Only for us. It must never keep an edition from going out.
   try { report(edition, reading.reports); } catch (e) { log(`Report: ${(e as Error).message}`); }
   summary(reading.reports);
-  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion) });
+  if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion), results: english(reading.results), markets: english(reading.markets), own: reading.news.filter((a) => a.lang !== 'en' && HOMES[a.lang.split('-')[0]]?.includes(a.country)) });
   return edition;
 }
 
@@ -286,7 +287,7 @@ function sharedPages(edition: Edition, stories: Story[], state: State, put: (nam
 
 /** A trial run puts nothing online. So it writes what it read and made into its log, packed, and the next change can be tested with real news. */
 function showData({ edition, ...docs }: { edition: Edition; [list: string]: Edition | Doc[] }) {
-  const small = Object.fromEntries(Object.entries(docs).map(([k, l]) => [k, (l as Doc[]).map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author }))]));
+  const small = Object.fromEntries(Object.entries(docs).map(([k, l]) => [k, (l as Doc[]).map((d) => ({ id: d.id, title: d.title, summary: d.summary.slice(0, 420), outlet: d.outlet, country: d.country, url: d.url, published: d.published, depth: d.depth, topic: d.topic, magazine: d.magazine, author: d.author, lang: (d as Article).lang, part: (d as Article).part }))]));
   const text = gzipSync(JSON.stringify({ edition, ...small }), { level: 9 }).toString('base64');
   console.log('::group::The data of this trial');
   for (let i = 0; i < text.length; i += 4000) console.log(`DATA ${text.slice(i, i + 4000)}`);

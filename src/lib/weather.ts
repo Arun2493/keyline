@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { APP_NAME, PREVIEW, SITE_URL, SUPPORT_EMAIL } from '../config';
+import { APP_NAME, PREVIEW, SITE_URL } from '../config';
 import { useStore } from '../store';
 import type { Place, Sky, Warning, Weather, WeatherDay, WeatherHour } from '../types';
 import { kmBetween } from './places';
@@ -187,7 +187,7 @@ const METEO = (list: Place[]) => `https://api.open-meteo.com/v1/forecast?${spots
 const AIR = (list: Place[]) => `https://air-quality-api.open-meteo.com/v1/air-quality?${spots(list)}&current=us_aqi`;
 const MET = (p: Place) => `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${p.lat}&lon=${p.lng}`;
 /** MET Norway and the US service ask every app to say who it is. */
-const WHO = { 'User-Agent': `${APP_NAME}/1.0 ${SITE_URL} ${SUPPORT_EMAIL}` };
+const WHO = { 'User-Agent': `${APP_NAME}/1.0 (+${SITE_URL}/support.html)` };
 
 async function ask(list: Place[]): Promise<Record<string, Weather>> {
   const out: Record<string, Weather> = {};

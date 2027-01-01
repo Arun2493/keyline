@@ -97,7 +97,7 @@ export function StorySheet() {
         <Line1 />
         <Row icon="search" title="Look for fact checks" href={factSearch(q)} />
         <Line1 />
-        <Row icon="mail" title="Report a mistake" onPress={() => void reportMistake(s)} />
+        <Row icon="mail" title="Report a mistake" onPress={() => void reportMistake()} />
       </View>
     </Sheet>
   );

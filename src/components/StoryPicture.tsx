@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { APP_NAME, SITE_URL, SUPPORT_EMAIL } from '../config';
+import { APP_NAME, SITE_URL } from '../config';
 import { useStore } from '../store';
 import { MARKER } from '../theme';
 import type { Story } from '../types';
@@ -11,7 +11,7 @@ import { Press, Txt } from './ui';
 
 export const focus = (y = 0.4) => ({ left: '50%', top: `${Math.round(y * 100)}%` } as const);
 /** Wikimedia asks every app to say who it is. */
-const HELLO = { 'User-Agent': `${APP_NAME}/1.0 (${SITE_URL}/support.html; ${SUPPORT_EMAIL})` };
+const HELLO = { 'User-Agent': `${APP_NAME}/1.0 (+${SITE_URL}/support.html)` };
 export const from = (uri: string) => (Platform.OS !== 'web' && /wikimedia\.org/.test(uri) ? { uri, headers: HELLO } : { uri });
 
 /** The address to load now. When one fails, the next is tried, and after the last one there is a drawing. */

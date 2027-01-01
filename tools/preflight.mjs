@@ -7,8 +7,8 @@ const good = (t) => console.log(`  ok    ${t}`);
 const fix = (t, how) => { bad++; console.log(`  FIX   ${t}\n        ${how}`); };
 const test = (is, yes, no, how) => (is ? good(yes) : fix(no, how));
 
-console.log('\nYour details (settings.json)');
-const s = json('settings.json');
+console.log('\nYour details (settings.json and site.json)');
+const s = { ...json('settings.json'), ...json('site.json') };
 test(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.supportEmail) && !/example\.com/.test(s.supportEmail), `Contact: ${s.supportEmail}`, 'The contact address is still the example', 'Put an address you read into settings.json. Both stores show it to users.');
 test(!!s.publisher?.trim(), `Publisher: ${s.publisher}`, 'No publisher name', 'Add it to settings.json. Google asks news apps to name their publisher.');
 const site = String(s.site ?? '').replace(/\/+$/, '');
