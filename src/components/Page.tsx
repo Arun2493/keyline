@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { roomFor, tr } from '../lib/lang';
 import { useTheme } from '../theme';
 import { Icon, Press, tick, Txt } from './ui';
 
@@ -10,7 +11,8 @@ export const PageHead = ({ title, note, color }: { title: string; note: string; 
   const { k } = useTheme();
   return (
     <View style={{ height: PAGE_HEAD * k, backgroundColor: color, paddingHorizontal: 20, justifyContent: 'center' }}>
-      <Txt size={34} lh={38} font="extra" tight color="#000000" accessibilityRole="header" numberOfLines={1}>{title}</Txt>
+      {/* Indian scripts reach further down, and a single line is cut where its height ends. */}
+      <Txt size={roomFor(tr(title)) > 1 ? 29 : 34} lh={38} font="extra" tight color="#000000" accessibilityRole="header" numberOfLines={1}>{title}</Txt>
       <Txt size={15} lh={21} font="medium" color="#000000" numberOfLines={1}>{note}</Txt>
     </View>
   );
