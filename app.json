@@ -77,6 +77,11 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.FOREGROUND_SERVICE_LOCATION"
+      ],
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
@@ -124,7 +129,14 @@
         }
       ],
       "./tools/no-location-service",
-      "./tools/only-https"
-    ]
+      "./tools/only-https",
+      "expo-asset"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "78613c9d-c75f-4c20-8479-6624ae56ab08"
+      }
+    },
+    "owner": "keylinestudio01"
   }
 }
