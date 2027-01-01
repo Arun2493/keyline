@@ -6,8 +6,8 @@ import { CAPTION, noPlace, sentences, withStops, wordCount } from './text';
 export const REASON: [RegExp, number][] = [
   [/\b(could|may|might|would) (also |now |soon |further )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face)\b/i, 3],
   [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
-  [/\b(first (time|such|\w+) (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
-  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/i, 2],
+  [/\b(first (?!(?:\w+ed|came|was|seen|held) )\w+ (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
+  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost(?! (?:\p{Sc}|\d|about|around|up|between|just|only|\p{Lu}\p{L}{0,2}\.?\s?\d))|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/iu, 2],
   [/\b(could|may|might|risks?|warn(s|ed|ing)?|pressure|crisis|shortages?|escalat\w+|setback|blow|impact|consequences?|expected to|likely to|worsen\w*|critical|crucial|key|criticism)\b/i, 1],
 ];
 /** How many died changes from hour to hour. The cover has the newest number, so no other one may stand beside it. */
@@ -72,6 +72,8 @@ export function clashes(s: string, shown: string): boolean {
   return pairs(s).some(([n, what]) => mine.some(([k, w]) => w === what && k !== n) && !mine.some(([k, w]) => w === what && k === n));
 }
 
+/** Some sites put a small headline in front of every paragraph: "Why it matters:", "The big picture:". */
+export const SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 export interface Told { why?: Said; before?: Said; facts: Said[]; points: string[] }
 /**
  * Sorts what the outlets write about a story into the reason, what came before, the facts, and what others add.
@@ -82,7 +84,7 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   const known = new Set<string>();
   const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title);
   for (const d of [...docs].sort((a, b) => a.depth - b.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
-    const s = noPlace(x).trim(), key = s.toLowerCase();
+    const s = noPlace(x).trim().replace(SIGNPOST, ''), key = s.toLowerCase();
     if (!whole(s) || known.has(key) || again(s)) continue;
     known.add(key);
     all.push({ s, d });

@@ -17,12 +17,18 @@ type Known = NonNullable<Story['known']>;
 const TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:press|news) (?:conference|release|briefing)|in an? (?:interview|email|e-mail|statement|post)|according to (?:the )?(?:website|page))\b/i;
 /** What the paper does, what the picture shows, and what else there is to read. */
 const PAGE = /\b(?:this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
+/** A writer who tells of himself. What stands between quotation marks is somebody else. */
+export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
+/** It only makes sense after the sentence before it, or it compares then with now. */
+export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|At that|Both (?:men|women|sides)|Not only)\b|\b(?:than when|today than)\b/i;
+/** Street and house: the address of the paper. */
+const ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
 const room = (s: string, most = 34) => wordCount(s) <= most && wordCount(s) >= 8;
 
 /** The sentences that may be used, the likeliest ones first. How near they are to the news is measured afterwards. */
 export function deeperIn(s: Story, list: Piece[]): Deeper {
   const shown = `${s.headline}. ${s.summary}`, again = saidBy(shown, s.headline);
-  const good = list.filter((p) => p.outlet !== 'Wikipedia' && room(p.s) && !QUOTE.test(p.s) && !TALK.test(p.s) && !PAGE.test(p.s) && !again(p.s) && !clashes(p.s, shown));
+  const good = list.filter((p) => p.outlet !== 'Wikipedia' && room(p.s) && !QUOTE.test(p.s) && !TALK.test(p.s) && !PAGE.test(p.s) && !ADDRESS.test(p.s) && !LEANING.test(p.s) && !ofMine(p.s) && !again(p.s) && !clashes(p.s, shown));
   const best = (score: (p: Piece) => number, least: number, most: number) => good.map((p) => ({ p, n: score(p) })).filter((x) => x.n >= least).sort((a, b) => b.n - a.n || a.p.at - b.p.at).slice(0, most).map((x) => x.p);
   return {
     why: s.known?.why ? [] : best((p) => points(p.s, REASON) + (p.sign === 'why' ? 9 : 0), 3, 12),
@@ -48,10 +54,10 @@ export function pickDeeper(s: Story, d: Deeper, v: Float32Array[], event: Float3
     if (best) used.push(best.s);
     return best;
   };
-  const why = take(d.why, 0.32, (p) => Math.min(8, points(p.s, REASON)) * 0.04 + (p.sign === 'why' ? 0.3 : 0));
-  const before = take(d.before, 0.32, (p) => Math.min(5, points(p.s, BEFORE)) * 0.04 + (p.sign === 'before' ? 0.2 : 0));
+  const why = take(d.why, 0.37, (p) => Math.min(8, points(p.s, REASON)) * 0.04 + (p.sign === 'why' ? 0.3 : 0));
+  const before = take(d.before, 0.36, (p) => Math.min(5, points(p.s, BEFORE)) * 0.04 + (p.sign === 'before' ? 0.2 : 0));
   const facts: Piece[] = [];
-  for (let i = s.known?.facts?.length ?? 0; i < 3; i++) { const f = take(d.facts, 0.34, (p) => numbers(p.s) * 0.04); if (!f) break; facts.push(f); }
+  for (let i = s.known?.facts?.length ?? 0; i < 3; i++) { const f = take(d.facts, 0.36, (p) => numbers(p.s) * 0.04); if (!f) break; facts.push(f); }
   return { ...(why ? { why: said(why) } : {}), ...(before ? { context: [said(before)] } : {}), ...(facts.length ? { facts: facts.map(said) } : {}) };
 }
 /** Puts what was found next to what the short texts said. */

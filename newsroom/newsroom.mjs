@@ -40762,7 +40762,15 @@ var NAMED = new Map(Object.entries({
   uacute: "\xFA",
   ucirc: "\xFB",
   uuml: "\xFC",
-  szlig: "\xDF"
+  szlig: "\xDF",
+  zwnj: "",
+  zwj: "",
+  lrm: "",
+  rlm: "",
+  shy: "",
+  ensp: " ",
+  emsp: " ",
+  thinsp: " "
 }));
 function decodeEntities(s2) {
   return s2.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (all4, code) => {
@@ -40776,7 +40784,8 @@ function decodeEntities(s2) {
 var TAG = /<[/!?]?[a-z](?:[^>=]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*>/gi;
 var untag = (s2) => s2.replace(/<(script|style|figure|figcaption|table)[\s\S]*?<\/\1>/gi, " ").replace(/([a-zA-Z0-9À-ɏ”’"])\s*<\/(?:p|P|h\d|H\d|li|LI|div|DIV)>(?=(?:\s|<[^>]*>|&nbsp;)*["“‘']?[A-ZÀ-Þ])/g, "$1. ").replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, " ").replace(TAG, "").replace(/<[^>]*>/g, "").replace(/<\/?(p|a|b|i|em|strong|br|div|span|img|figure|ul|ol|li|h\d|iframe|blockquote)\b[^<>]*$/i, "");
 var ENDS = { "\u0D23": "\u0D7A", "\u0D28": "\u0D7B", "\u0D30": "\u0D7C", "\u0D31": "\u0D7C", "\u0D32": "\u0D7D", "\u0D33": "\u0D7E", "\u0D15": "\u0D7F" };
-var unseen = (s2) => s2.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\ufeff]/g, "").replace(/([ണനരറലളക])\u0d4d\u200d/g, (_, a) => ENDS[a]).replace(/([\u0600-\u06ff\u0900-\u0dff])?[\u200c\u200d]/g, (all4, a) => a ? all4 : "");
+var unseen = (s2) => s2.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\u2060\ufeff]/g, "").replace(/([ണനരറലളക])\u0d4d\u200d/g, (_, a) => ENDS[a]).replace(/([\u0600-\u06ff\u0900-\u0dff])?[\u200c\u200d]/g, (all4, a) => a ? all4 : "");
+var readable = (s2) => unseen(decodeEntities(decodeEntities(s2))).replace(/\s+/g, " ").trim();
 function plain(html2) {
   if (!html2) return "";
   let s2 = untag(String(html2));
@@ -40952,8 +40961,8 @@ function hash(s2) {
 var REASON = [
   [/\b(could|may|might|would) (also |now |soon |further )?(prevent|lead|mean|force|make|push|cost|leave|trigger|spark|affect|hit|disrupt|reshape|change|end|open|allow|help|draw|deepen|worsen|raise|rise|fall|grow|spread|return|collapse|close|decide|delay|threaten|undermine|weaken|strengthen|become|bring|cause|limit|lose|face)\b/i, 3],
   [/\b(threaten(s|ing) (to|the|its|their|his|her|our)|rais(e|es|ed|ing) (\w+ )?(concerns?|fears?|questions?|doubts?|hopes?|tensions?|pressure|the stakes)|fears? (of|that|over)|concerns? (that|over|about)|at (stake|risk)|in danger|\w+ means (that|the|an?|no|more|less|fewer|it|he|she|they|people|millions|thousands|some|many|most)|(paves?|paving) the way)\b/i, 3],
-  [/\b(first (time|such|\w+) (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
-  [/\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost|affect)|leav(e|es|ing) (\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\b/i, 2],
+  [/\b(first (?!(?:\w+ed|came|was|seen|held) )\w+ (since|in)|(biggest|largest|worst|deadliest|highest|lowest|longest|strongest|heaviest|most \w+) (\w+ ){0,4}(since|ever|on record|in (years|decades|history|the world|the country))|unprecedented|turning point|landmark|major (step|blow|setback|test|shift))\b/i, 3],
+  [new RegExp("\\b(requires?|will (not |now |soon )?(have to|no longer|be able to|force|cost(?! (?:\\p{Sc}|\\d|about|around|up|between|just|only|\\p{Lu}\\p{L}{0,2}\\.?\\s?\\d))|affect)|leav(e|es|ing) (\\w+ ){0,4}(without|homeless|stranded)|accounts? for|accounting for|depends? on|relies on)\\b", "iu"), 2],
   [/\b(could|may|might|risks?|warn(s|ed|ing)?|pressure|crisis|shortages?|escalat\w+|setback|blow|impact|consequences?|expected to|likely to|worsen\w*|critical|crucial|key|criticism)\b/i, 1]
 ];
 var TOLL = /\b(killed|dead|died|dies|deaths?|death toll|bodies|perished|lost their lives)\b/i;
@@ -41001,12 +41010,13 @@ function clashes(s2, shown) {
   const mine = pairs3(shown);
   return pairs3(s2).some(([n2, what]) => mine.some(([k2, w]) => w === what && k2 !== n2) && !mine.some(([k2, w]) => w === what && k2 === n2));
 }
+var SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 function explain(docs, lead, shown) {
   const all4 = [];
   const known3 = /* @__PURE__ */ new Set();
   const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title);
   for (const d of [...docs].sort((a, b3) => a.depth - b3.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
-    const s2 = noPlace(x).trim(), key = s2.toLowerCase();
+    const s2 = noPlace(x).trim().replace(SIGNPOST, ""), key = s2.toLowerCase();
     if (!whole(s2) || known3.has(key) || again(s2)) continue;
     known3.add(key);
     all4.push({ s: s2, d });
@@ -72520,10 +72530,13 @@ function sitesOf(articles2, at) {
 // newsroom/src/deeper.ts
 var TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:press|news) (?:conference|release|briefing)|in an? (?:interview|email|e-mail|statement|post)|according to (?:the )?(?:website|page))\b/i;
 var PAGE = /\b(?:this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
+var ofMine = (t2) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
+var LEANING = /^(?:In (?:this|that) (?:context|case|way)|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|At that|Both (?:men|women|sides)|Not only)\b|\b(?:than when|today than)\b/i;
+var ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
 var room = (s2, most = 34) => wordCount(s2) <= most && wordCount(s2) >= 8;
 function deeperIn(s2, list7) {
   const shown = `${s2.headline}. ${s2.summary}`, again = saidBy(shown, s2.headline);
-  const good = list7.filter((p4) => p4.outlet !== "Wikipedia" && room(p4.s) && !QUOTE.test(p4.s) && !TALK.test(p4.s) && !PAGE.test(p4.s) && !again(p4.s) && !clashes(p4.s, shown));
+  const good = list7.filter((p4) => p4.outlet !== "Wikipedia" && room(p4.s) && !QUOTE.test(p4.s) && !TALK.test(p4.s) && !PAGE.test(p4.s) && !ADDRESS.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && !again(p4.s) && !clashes(p4.s, shown));
   const best = (score, least, most) => good.map((p4) => ({ p: p4, n: score(p4) })).filter((x) => x.n >= least).sort((a, b3) => b3.n - a.n || a.p.at - b3.p.at).slice(0, most).map((x) => x.p);
   return {
     why: s2.known?.why ? [] : best((p4) => points(p4.s, REASON) + (p4.sign === "why" ? 9 : 0), 3, 12),
@@ -72552,11 +72565,11 @@ function pickDeeper(s2, d, v2, event, others = []) {
     if (best) used.push(best.s);
     return best;
   };
-  const why = take(d.why, 0.32, (p4) => Math.min(8, points(p4.s, REASON)) * 0.04 + (p4.sign === "why" ? 0.3 : 0));
-  const before3 = take(d.before, 0.32, (p4) => Math.min(5, points(p4.s, BEFORE)) * 0.04 + (p4.sign === "before" ? 0.2 : 0));
+  const why = take(d.why, 0.37, (p4) => Math.min(8, points(p4.s, REASON)) * 0.04 + (p4.sign === "why" ? 0.3 : 0));
+  const before3 = take(d.before, 0.36, (p4) => Math.min(5, points(p4.s, BEFORE)) * 0.04 + (p4.sign === "before" ? 0.2 : 0));
   const facts = [];
   for (let i3 = s2.known?.facts?.length ?? 0; i3 < 3; i3++) {
-    const f2 = take(d.facts, 0.34, (p4) => numbers(p4.s) * 0.04);
+    const f2 = take(d.facts, 0.36, (p4) => numbers(p4.s) * 0.04);
     if (!f2) break;
     facts.push(f2);
   }
@@ -72593,12 +72606,11 @@ async function dropStrangers(stories, state, at, log3) {
 }
 
 // newsroom/src/ws.ts
-var SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
   const seen = /* @__PURE__ */ new Set(), out3 = [];
   for (const d of docs) {
     let at = 0;
-    for (const text4 of [d.summary, ...more.get(d.url) ?? []]) for (const x of sentences(withStops(noPlace(text4)))) {
+    for (const text4 of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text4)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, "").trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? void 0 : /matters|big picture|stake|bottom line|what it means/i.test(post) ? "why" : /catch up|flashback|context|background/i.test(post) ? "before" : /numbers|key fact/i.test(post) ? "facts" : void 0;
       const s2 = post ? raw.slice(post.length) : raw, key = s2.toLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, 90);
       if (!whole(s2) || seen.has(key)) {
@@ -72846,8 +72858,6 @@ var LINKS = [
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 }
 ];
 var EMPTY3 = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
-var MINE = /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/;
-var unquoted = (t2) => t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " ");
 var NEWS = "(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:move|decision|announcement|attack|strikes?|incident|visit|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statement|warning|arrests?|deal|agreement|appointment|resignation|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|case|death|killing|shooting|outage|shutdown|strike action|walkout|dispute|row)";
 var POINTS2 = new RegExp(`^(?:The|This|These|His|Her|Their|Its|Today['\u2019]s|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day['\u2019]s) ${NEWS}(?: on \\w+day)?(?: (?:comes?|came|follows?|followed|is|was|were|are|has|have|had)\\b.{0,24})?$`, "i");
 var ITSELF = new RegExp(`^(?:The|This|That|These|Those) (?:\\w+ )?${NEWS}$`, "i");
@@ -72860,7 +72870,7 @@ var lastPart = (t2) => {
 };
 function reasonsIn(list7) {
   return list7.flatMap((p4) => {
-    if (wordCount(p4.s) > SHORT3 || BIO.test(p4.s) || EMPTY3.test(p4.s) || MINE.test(unquoted(p4.s))) return [];
+    if (wordCount(p4.s) > SHORT3 || BIO.test(p4.s) || EMPTY3.test(p4.s) || ofMine(p4.s)) return [];
     for (const { re: re2, force, turned: turned2 } of LINKS) {
       const m3 = re2.exec(p4.s);
       if (!m3) continue;
@@ -72886,7 +72896,7 @@ function toCompare(s2, list7, reasons, hows) {
 }
 var BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|businessman|businesswoman|lawyer|engineer|footballer|singer|songwriter|actor|actress|author|journalist|advis[eo]r|economist|officer|academic|activist|player|coach|rapper|producer|executive|entrepreneur|billionaire|cleric|bishop|cardinal|president|minister|ruler|monarch|king|queen|city|town|village|municipality|company|corporation|club|organi[sz]ation)\b(?! (?:was|were|has|had|who (?:was|is) accused))|se publicó primero|appeared first on|est apparu en premier/i;
 var CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
-var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && !EMPTY3.test(p4.s) && !MINE.test(unquoted(p4.s)) && !/\bthan (?:when|ever)\b/.test(p4.s) && wordCount(p4.s) <= SHORT3 && !BIO.test(p4.s)).slice(0, 24);
+var older = (list7) => list7.filter((p4) => points(p4.s, BEFORE) >= 3 && !EMPTY3.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && wordCount(p4.s) <= SHORT3 && !BIO.test(p4.s)).slice(0, 24);
 var SHORT3 = 30;
 var said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
 var DENIES = /\b(?:den(?:y|ies|ied)|reject(?:s|ed)?|dismiss(?:es|ed)?|refut(?:es|ed))\b/i;
@@ -72964,7 +72974,7 @@ function pickHow(hows, v2, event, used, shown = "") {
   return best;
 }
 var REASONS = 40;
-var RULE3 = 5;
+var RULE3 = 6;
 var PER_STORY = (outlets) => outlets > 4 ? 4 : outlets > 1 ? 2 : 1;
 async function addWs(stories, state, at, log3, reader = readArticles) {
   await dropStrangers(stories, state, at, log3);

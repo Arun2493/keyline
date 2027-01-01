@@ -1,14 +1,14 @@
 import nlp from 'compromise';
 import places from '../../src/data/places.json';
 import { Doc, tokens } from '../../src/lib/cluster';
-import { BEFORE, clashes, points, whole } from '../../src/lib/explain';
+import { BEFORE, clashes, points, SIGNPOST, whole } from '../../src/lib/explain';
 import { countryName, placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
-import { noPlace, sentences, tidyTitle, withStops, wordCount } from '../../src/lib/text';
+import { noPlace, readable, sentences, tidyTitle, withStops, wordCount } from '../../src/lib/text';
 import { reports } from '../../src/lib/compose';
 import type { Line, Story } from '../../src/types';
 import { Pages, readArticles } from './article';
-import { deeperIn, dropStrangers, pickDeeper, textsOf, withDeeper } from './deeper';
+import { deeperIn, dropStrangers, LEANING, ofMine, pickDeeper, textsOf, withDeeper } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
@@ -21,13 +21,11 @@ import type { State } from './state';
 export interface Piece { s: string; outlet: string; url: string; published: number; at: number; /** It tells what came before. */ old?: boolean; /** The paper itself put a small headline in front of it that says what it is. */ sign?: 'why' | 'before' | 'facts' }
 
 /** All whole sentences of the reports on a story, each one once. */
-/** Some sites put a small headline in front of every paragraph: "Why it matters:", "The big picture:". */
-const SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|The bottom line|The intrigue|The other side|Zoom (?:in|out)|Between the lines|State of play|Catch up quick|By the numbers|Flashback|Go deeper|Reality check|How it works|Yes, but|Context|Background|Details|Behind the scenes|What(?:['’]s| to| they['’]re| we['’]re)[^:]{2,22}|Threat level|Friction point|Follow the money|Breaking it down|Worth noting|Case in point|What happened|Key facts?)\s*:\s+/i;
 export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' | 'published'>[], more: Map<string, string[]> = new Map()): Piece[] {
   const seen = new Set<string>(), out: Piece[] = [];
   for (const d of docs) {
     let at = 0;
-    for (const text of [d.summary, ...(more.get(d.url) ?? [])]) for (const x of sentences(withStops(noPlace(text)))) {
+    for (const text of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, '').trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? undefined : /matters|big picture|stake|bottom line|what it means/i.test(post) ? 'why' as const : /catch up|flashback|context|background/i.test(post) ? 'before' as const : /numbers|key fact/i.test(post) ? 'facts' as const : undefined;
       const s = post ? raw.slice(post.length) : raw, key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
       if (!whole(s) || seen.has(key)) { at++; continue; }
@@ -289,9 +287,6 @@ const LINKS: { re: RegExp; force: number; turned?: boolean }[] = [
 export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true }
 /** Nobody wanted to comment, or the sentence only goes on from the one before it: that explains nothing. */
 const EMPTY = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
-/** A writer who tells of himself. What stands between quotation marks is somebody else. */
-const MINE = /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/;
-const unquoted = (t: string) => t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' ');
 /** "The move comes after weeks of protests", near the top of a report, speaks of the news itself. */
 const NEWS = '(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:move|decision|announcement|attack|strikes?|incident|visit|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statement|warning|arrests?|deal|agreement|appointment|resignation|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|case|death|killing|shooting|outage|shutdown|strike action|walkout|dispute|row)';
 const POINTS = new RegExp(`^(?:The|This|These|His|Her|Their|Its|Today['’]s|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day['’]s) ${NEWS}(?: on \\w+day)?(?: (?:comes?|came|follows?|followed|is|was|were|are|has|have|had)\\b.{0,24})?$`, 'i'), ITSELF = new RegExp(`^(?:The|This|That|These|Those) (?:\\w+ )?${NEWS}$`, 'i');
@@ -300,7 +295,7 @@ const lastPart = (t: string) => { const at = Math.max(...[', but ', '; ', ', whi
 /** The sentences that give a reason, taken apart into what happened and why. */
 export function reasonsIn(list: Piece[]): Reason[] {
   return list.flatMap((p) => {
-    if (wordCount(p.s) > SHORT || BIO.test(p.s) || EMPTY.test(p.s) || MINE.test(unquoted(p.s))) return [];
+    if (wordCount(p.s) > SHORT || BIO.test(p.s) || EMPTY.test(p.s) || ofMine(p.s)) return [];
     for (const { re, force, turned } of LINKS) {
       const m = re.exec(p.s);
       if (!m) continue;
@@ -329,7 +324,7 @@ const BIO = /\b(is|was) (?:an?|the) (?:[\w'’-]+ ){0,6}?(politician|diplomat|bu
 /** "After a peaceful night" only tells when. "After a deadly attack" tells why. */
 const CAUSE = /\b(attack|strike|death|deadly|kill|murder|shoot|bomb|blast|explo|clash|protest|unrest|tension|war\b|fighting|violence|ruling|verdict|decision|threat|warning|storm|flood|quake|rain|snow|drought|fire|collapse|crash|accident|resign|dispute|row\b|scandal|critic|backlash|complain|allegation|accus|claim|investigation|probe|inquiry|arrest|outbreak|outage|shortage|surge|rise|fall|drop|cut|loss|debt|inflation|crisis|sanction|tariff|ban\b|deal|agreement|defeat|injur|fail|refus|violat|breach|hack|leak|vote|election|pressure|demand|fear|concern|risk|lack|removal|removed|pull|withdr|invasion|occupation|coup|conflict|incident|illness|disease|cancer|heart|pandemic|closure|delay|mistake|error|fault|negligen|heaviest|worst|record)/i;
 /** What came before, for the last steps towards the root. */
-const older = (list: Piece[]) => list.filter((p) => points(p.s, BEFORE) >= 3 && !EMPTY.test(p.s) && !MINE.test(unquoted(p.s)) && !/\bthan (?:when|ever)\b/.test(p.s) && wordCount(p.s) <= SHORT && !BIO.test(p.s)).slice(0, 24);
+const older = (list: Piece[]) => list.filter((p) => points(p.s, BEFORE) >= 3 && !EMPTY.test(p.s) && !LEANING.test(p.s) && !ofMine(p.s) &&  wordCount(p.s) <= SHORT && !BIO.test(p.s)).slice(0, 24);
 /** Five steps have to fit on one page. */
 const SHORT = 30;
 const said = /^["“‘']|\b(said|says|told)\b.{0,40}["“]/;
@@ -404,7 +399,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 5;
+const REASONS = 40, RULE = 6;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }

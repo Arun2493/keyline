@@ -3,7 +3,7 @@ const NAMED = new Map(Object.entries({
   ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·', copy: '©', reg: '®', trade: '™', deg: '°', pound: '£',
   euro: '€', yen: '¥', cent: '¢', times: '×', frac12: '½', eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë', aacute: 'á',
   agrave: 'à', acirc: 'â', auml: 'ä', atilde: 'ã', aring: 'å', ccedil: 'ç', iacute: 'í', icirc: 'î', iuml: 'ï', ntilde: 'ñ',
-  oacute: 'ó', ocirc: 'ô', ouml: 'ö', otilde: 'õ', oslash: 'ø', uacute: 'ú', ucirc: 'û', uuml: 'ü', szlig: 'ß',
+  oacute: 'ó', ocirc: 'ô', ouml: 'ö', otilde: 'õ', oslash: 'ø', uacute: 'ú', ucirc: 'û', uuml: 'ü', szlig: 'ß', zwnj: '', zwj: '', lrm: '', rlm: '', shy: '', ensp: ' ', emsp: ' ', thinsp: ' ',
 }));
 
 export function decodeEntities(s: string): string {
@@ -32,7 +32,9 @@ const untag = (s: string) => s
 /** Old Malayalam text writes the letters that end a word with a joiner. The new one has letters of their own for them, which every phone shows right. */
 const ENDS: Record<string, string> = { 'ണ': 'ൺ', 'ന': 'ൻ', 'ര': 'ർ', 'റ': 'ർ', 'ല': 'ൽ', 'ള': 'ൾ', 'ക': 'ൿ' };
 /** Signs that nobody sees go away. Two of them join letters in Indian and Arabic scripts, so they stay there. */
-const unseen = (s: string) => s.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\ufeff]/g, '').replace(/([ണനരറലളക])\u0d4d\u200d/g, (_, a: string) => ENDS[a]).replace(/([\u0600-\u06ff\u0900-\u0dff])?[\u200c\u200d]/g, (all, a?: string) => (a ? all : ''));
+const unseen = (s: string) => s.replace(/[\u00ad\u200b\u200e\u200f\u2028\u2029\u2060\ufeff]/g, '').replace(/([ണനരറലളക])\u0d4d\u200d/g, (_, a: string) => ENDS[a]).replace(/([\u0600-\u06ff\u0900-\u0dff])?[\u200c\u200d]/g, (all, a?: string) => (a ? all : ''));
+/** Signs written as code, such as "&iacute;", become letters. */
+export const readable = (s: string) => unseen(decodeEntities(decodeEntities(s))).replace(/\s+/g, ' ').trim();
 /** Turns feed HTML into one clean line of text. */
 export function plain(html: string | undefined): string {
   if (!html) return '';

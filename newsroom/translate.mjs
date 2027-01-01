@@ -85,7 +85,15 @@ var NAMED = new Map(Object.entries({
   uacute: "\xFA",
   ucirc: "\xFB",
   uuml: "\xFC",
-  szlig: "\xDF"
+  szlig: "\xDF",
+  zwnj: "",
+  zwj: "",
+  lrm: "",
+  rlm: "",
+  shy: "",
+  ensp: " ",
+  emsp: " ",
+  thinsp: " "
 }));
 var ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Maj|Brig|Capt|Lt|Col|Sgt|Adm|Rev|Rt|Hon|Prof|Eng|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
 function sentences(s) {
