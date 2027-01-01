@@ -205,10 +205,20 @@ export function tidyText(s: string): string {
 
 const LABEL = '(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))';
 const LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, 'i');
+const SHORT_NAMES = new Set('NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU'.split(' '));
+/** "I TRAIN teachers" and "THE GOVERNMENT has": many papers print the first words of an article in capitals. */
+export const calmStart = (t: string) => {
+  const m = /^(?:\p{Lu}+(?:['’]\p{Lu}+)?\s+){1,7}(?=\p{Ll})/u.exec(t);
+  if (!m || !m[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w))) return t;
+  const rest = t.slice(m[0].length), title = (w: string) => w.charAt(0) + w.slice(1).toLowerCase();
+  // A name stands somewhere else in the text with its capital as well.
+  return m[0].split(/(\s+)/).map((w, i) => (w === 'I' || SHORT_NAMES.has(w) ? w : !i || rest.includes(title(w)) ? title(w) : w.toLowerCase())).join('') + rest;
+};
 /** The lines under the title of a view, without the label in front, the author at the end and what the website adds by itself. */
 export const viewText = (s: string) => {
   const t = s.replace(/^This (?:article|essay|piece|story|interview) (?:was )?(?:first|originally) (?:published|appeared)\b.{0,60}?(?:\b(?:19|20)\d\d\b\.?|[.!])\s*/i, '').replace(/\s*\*{3,}\s*/g, ' ').trim().replace(LABEL_FIRST, '').replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, '').replace(/\s+[-–—]\s+by \p{Lu}[^.]{2,60}(?:Read|Watch|Listen) on Aeon\.?/u, '.').replace(/^(\p{Lu})(\p{Lu}+)(?=\s\p{Ll})/u, (all, a, b) => (/^(WHILE|WHEN|THE|IN|AS|A|AN|ON|AT|THERE|IT|THIS|THAT|FOR|FROM|AFTER|BEFORE|WITH|IF|SINCE|EVEN|EVERY|FEW|MANY|MOST|SOME|TO|BY|WHAT|HOW|WHY|WHO|WHERE|NOT|ONE|TWO|THREE|OVER|UNDER|AMID|ALTHOUGH|THOUGH|DESPITE|NEARLY|ONCE|LAST|EARLY|LATE)$/.test(all) ? a + b.toLowerCase() : all)).replace(/^(\p{Lu})(\p{Lu})(?=\p{Ll}{3,})/u, (_, a, b) => a + b.toLowerCase()).replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, '.').replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, '').trim();
-  return /^\p{Ll}\p{Lu}/u.test(t) ? t : t.charAt(0).toUpperCase() + t.slice(1);
+  const calm = calmStart(t);
+  return /^\p{Ll}\p{Lu}/u.test(calm) ? calm : calm.charAt(0).toUpperCase() + calm.slice(1);
 };
 const PERSON = "\\p{Lu}[\\p{L}.'’-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'’-]*)){1,4}";
 const LABELS = new RegExp(`^${LABEL}\\s*[|:–—-]\\s+|\\s*[|–—-]\\s*${LABEL}\\.?$`, 'giu'), WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, 'u'), WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, 'u');

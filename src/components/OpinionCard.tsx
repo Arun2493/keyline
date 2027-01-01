@@ -98,7 +98,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         <ReadMark id={item.id} mark={mark} on={fg} />
       </View>
       {top > 60 ? (
-        <View style={{ flexGrow: 0, flexShrink: 1, flexBasis: top, minHeight: 0, marginHorizontal: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: field }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))}>
+        <View style={{ flexGrow: 999, flexShrink: 1, flexBasis: top, maxHeight: Math.max(top, shape.most), minHeight: 0, marginHorizontal: 6, borderRadius: 14, overflow: 'hidden', backgroundColor: field }} onLayout={(e) => setArt(Math.floor(e.nativeEvent.layout.height))}>
           {art > 9 && uri && item.picture ? <Framed picture={item.picture} uri={uri} onError={failed} width={full - 12} height={art} side={SIDE - 6} label={`Picture: ${item.headline}`} /> : art > 9 ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><ViewArt item={item} field={field} width={full - 12} height={art} chalk={!mag} /></View> : null}
         </View>
       ) : null}

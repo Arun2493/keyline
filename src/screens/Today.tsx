@@ -106,8 +106,10 @@ export function Today({ visible }: { visible: boolean }) {
     const i = list.findIndex((x) => x.id === jump);
     // Not in this deck: look through every story there is.
     if (i < 0 && (s.visit?.length !== 0 || s.unread)) { s.set({ visit: [], unread: false }); return; }
-    s.set({ jump: undefined });
-    if (i >= 0) setTimeout(() => deck.current?.goTo(cardOf(i), false), 60);
+    if (i < 0) { s.set({ jump: undefined }); return; }
+    // The list can still change in this moment, when the news of another language arrives. Then the story stands in another place.
+    const t = setTimeout(() => { setAt(cardOf(i)); deck.current?.goTo(cardOf(i), false); s.set({ jump: undefined }); }, 60);
+    return () => clearTimeout(t);
   }, [jump, built, key]);
   useEffect(() => { if (!visible && player.on) stopListening(); }, [visible]);
 

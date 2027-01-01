@@ -160,6 +160,7 @@ var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){
 var MORE_HEAD = new RegExp(`^(?:\u2026|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, "u");
 var LABEL = "(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))";
 var LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, "i");
+var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
 var PERSON = "\\p{Lu}[\\p{L}.'\u2019-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'\u2019-]*)){1,4}";
 var LABELS = new RegExp(`^${LABEL}\\s*[|:\u2013\u2014-]\\s+|\\s*[|\u2013\u2014-]\\s*${LABEL}\\.?$`, "giu");
 var WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, "u");

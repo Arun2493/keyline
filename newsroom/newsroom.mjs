@@ -40921,9 +40921,17 @@ function tidyText(s2) {
 }
 var LABEL = "(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))";
 var LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, "i");
+var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
+var calmStart = (t2) => {
+  const m3 = new RegExp("^(?:\\p{Lu}+(?:['\u2019]\\p{Lu}+)?\\s+){1,7}(?=\\p{Ll})", "u").exec(t2);
+  if (!m3 || !m3[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w))) return t2;
+  const rest = t2.slice(m3[0].length), title = (w) => w.charAt(0) + w.slice(1).toLowerCase();
+  return m3[0].split(/(\s+)/).map((w, i3) => w === "I" || SHORT_NAMES.has(w) ? w : !i3 || rest.includes(title(w)) ? title(w) : w.toLowerCase()).join("") + rest;
+};
 var viewText = (s2) => {
   const t2 = s2.replace(/^This (?:article|essay|piece|story|interview) (?:was )?(?:first|originally) (?:published|appeared)\b.{0,60}?(?:\b(?:19|20)\d\d\b\.?|[.!])\s*/i, "").replace(/\s*\*{3,}\s*/g, " ").trim().replace(LABEL_FIRST, "").replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, "").replace(new RegExp("\\s+[-\u2013\u2014]\\s+by \\p{Lu}[^.]{2,60}(?:Read|Watch|Listen) on Aeon\\.?", "u"), ".").replace(new RegExp("^(\\p{Lu})(\\p{Lu}+)(?=\\s\\p{Ll})", "u"), (all4, a, b3) => /^(WHILE|WHEN|THE|IN|AS|A|AN|ON|AT|THERE|IT|THIS|THAT|FOR|FROM|AFTER|BEFORE|WITH|IF|SINCE|EVEN|EVERY|FEW|MANY|MOST|SOME|TO|BY|WHAT|HOW|WHY|WHO|WHERE|NOT|ONE|TWO|THREE|OVER|UNDER|AMID|ALTHOUGH|THOUGH|DESPITE|NEARLY|ONCE|LAST|EARLY|LATE)$/.test(all4) ? a + b3.toLowerCase() : all4).replace(new RegExp("^(\\p{Lu})(\\p{Lu})(?=\\p{Ll}{3,})", "u"), (_, a, b3) => a + b3.toLowerCase()).replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, ".").replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, "").trim();
-  return new RegExp("^\\p{Ll}\\p{Lu}", "u").test(t2) ? t2 : t2.charAt(0).toUpperCase() + t2.slice(1);
+  const calm3 = calmStart(t2);
+  return new RegExp("^\\p{Ll}\\p{Lu}", "u").test(calm3) ? calm3 : calm3.charAt(0).toUpperCase() + calm3.slice(1);
 };
 var PERSON = "\\p{Lu}[\\p{L}.'\u2019-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'\u2019-]*)){1,4}";
 var LABELS = new RegExp(`^${LABEL}\\s*[|:\u2013\u2014-]\\s+|\\s*[|\u2013\u2014-]\\s*${LABEL}\\.?$`, "giu");
@@ -71696,11 +71704,6 @@ async function dropStrangers(stories, state, at, log3) {
 
 // newsroom/src/point.ts
 var bare = (s2) => s2.toLowerCase().replace(/[^\p{L}\d]/gu, "");
-var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
-var calmStart = (t2) => {
-  const m3 = new RegExp("^(?:\\p{Lu}+(?:['\u2019]\\p{Lu}+)?\\s+){1,7}(?=\\p{Ll})", "u").exec(t2);
-  return !m3 || !m3[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w)) ? t2 : m3[0].split(/(\s+)/).map((w, i3) => w === "I" || SHORT_NAMES.has(w) ? w : i3 ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase()).join("") + t2.slice(m3[0].length);
-};
 function candidates2(list7, headline) {
   const head = bare(headline), seen = /* @__PURE__ */ new Set(), n2 = list7.length;
   return list7.flatMap((p4, i3) => quotable(sentences(i3 < 2 ? calmStart(p4) : p4)).map(({ text: text4, whole: whole2 }) => ({ text: cleanStart(text4), whole: whole2, place: n2 < 2 ? 0.5 : i3 / (n2 - 1) }))).filter(({ text: text4 }) => {
@@ -71848,7 +71851,7 @@ function addViewPictures(opinions, docs, state, log3) {
     };
     const a = feed.get(o.url), b3 = state.points?.[o.id]?.p, url = ok(a) && !face(a) ? a : ok(b3) && !face(b3) ? b3 : void 0;
     if (!url) continue;
-    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, "$11000"), credit: o.outlet, link: o.url };
+    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, "$11000"), credit: o.outlet, link: o.url, focusY: 0.24 };
     if (url === a) n2.feed++;
     else n2.page++;
   }

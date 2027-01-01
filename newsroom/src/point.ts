@@ -4,7 +4,7 @@ import { implies, sameThing, whole } from '../../src/lib/explain';
 import { placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { claimOf, cleanStart, pointIn, quotable, standsAlone } from '../../src/lib/takeaway';
-import { sentences, tidyText, wordCount } from '../../src/lib/text';
+import { calmStart, sentences, tidyText, wordCount } from '../../src/lib/text';
 import type { Opinion, Said, Story } from '../../src/types';
 import { readArticles, Pages } from './article';
 import { nearby } from './behind';
@@ -22,9 +22,6 @@ import type { State } from './state';
 
 const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 interface Candidate { text: string; place: number; whole: number }
-const SHORT_NAMES = new Set('NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU'.split(' '));
-/** "I TRAIN teachers" and "THE GOVERNMENT has": many papers print the first words of an article in capitals. */
-export const calmStart = (t: string) => { const m = /^(?:\p{Lu}+(?:['’]\p{Lu}+)?\s+){1,7}(?=\p{Ll})/u.exec(t); return !m || !m[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w)) ? t : m[0].split(/(\s+)/).map((w, i) => (w === 'I' || SHORT_NAMES.has(w) ? w : i ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase())).join('') + t.slice(m[0].length); };
 /** The sentences of a piece that could be its point. */
 export function candidates(list: string[], headline: string): Candidate[] {
   const head = bare(headline), seen = new Set<string>(), n = list.length;
@@ -154,8 +151,8 @@ export function addViewPictures(opinions: Opinion[], docs: { url: string; title:
     const names = (o.author ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z]{3,}/g) ?? [], face = (u: string) => { const f = open(file(u).split('/').pop() ?? '').toLowerCase(); return names.length > 1 && names.filter((w) => f.includes(w)).length > 1; };
     const a = feed.get(o.url), b = state.points?.[o.id]?.p, url = ok(a) && !face(a) ? a : ok(b) && !face(b) ? b : undefined;
     if (!url) continue;
-    // Some feeds only ask for a stamp of 300 dots. The same address gives a larger one.
-    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, '$11000'), credit: o.outlet, link: o.url };
+    // Faces are near the top, and the field on the card is wide. Some feeds only ask for a stamp of 300 dots. The same address gives a larger one.
+    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, '$11000'), credit: o.outlet, link: o.url, focusY: 0.24 };
     if (url === a) n.feed++; else n.page++;
   }
   log(`Photos of editorials and magazine pieces: ${n.feed + n.page} of ${opinions.length}, ${n.feed} from the feeds, ${n.page} from the pages themselves`);
