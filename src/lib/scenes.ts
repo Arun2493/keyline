@@ -323,8 +323,8 @@ const RULES: [Scene, RegExp][] = [
   ['power', /\b(electricity|power (cut|grid|plant|line)s?|blackouts?|energy)\b/i],
   ['plane', /\b(planes?|aircraft|airlines?|airports?|flights?|boeing|airbus|jets?|helicopters?|pilots?)\b/i],
   ['train', /\b(trains?|rail\w*|metro|subway|tram\w*|station)\b/i],
+  ['car', /\b(cars?|autos|automotive|automakers?|carmakers?|vehicles?|electric vehicles?|evs?|tesla|toyota|road|highway|bus(es)?|driverless|robotaxis?)\b/i],
   ['ship', /\b(ships?|shipping|vessels?|tankers?|ports?|ferr(y|ies)|boats?|navy|naval|cargo|strait|canal|trade|tariffs?|exports?|imports?)\b/i],
-  ['car', /\b(cars?|vehicles?|electric vehicles?|evs?|tesla|toyota|road|highway|bus(es)?|driverless|robotaxis?)\b/i],
   ['mine', /\b(min(es?|ers?|ing)|gold|copper|lithium|cobalt|coal|rare earths?|diamonds?)\b/i],
   ['farm', /\b(farm\w*|crops?|harvests?|wheat|rice|grain|cocoa|coffee|livestock|agricultur\w*)\b/i],
   ['food', /\b(food|hunger|famine|restaurants?|meals?|cuisine|chefs?|eat(ing)?|diet)\b/i],
@@ -350,11 +350,14 @@ const RULES: [Scene, RegExp][] = [
   ['talks', /\b(talks|summits?|treat(y|ies)|deals?|agreements?|negotiat\w*|diploma\w*|ambassadors?|visits?|pact|meet(s|ing)?|security council|united nations|un)\b/i],
   ['government', /\b(presidents?|presidency|prime ministers?|ministers?|parliament\w*|senat(e|ors?)|congress|governments?|cabinet|laws?|bills?|coup|kings?|queens?|chancellor|leaders?|part(y|ies)|resign\w*)\b/i],
   ['people', /\b(famil(y|ies)|children|women|men|population|communit(y|ies)|villagers?|residents|workers|people)\b/i],
-  ['city', /\b(cit(y|ies)|towns?|capital|mayors?|streets?|buildings?|towers?|bridges?)\b/i],
+  ['city', /\b(fireworks|skyline|cit(y|ies)|towns?|capital|mayors?|streets?|buildings?|towers?|bridges?)\b/i],
 ];
 const FALLBACK: Record<Topic, Scene> = { world: 'world', politics: 'government', lifestyle: 'food', business: 'market', tech: 'chip', science: 'lab', health: 'health', climate: 'weather', sport: 'trophy', culture: 'museum', entertainment: 'city' };
 
-export function guessScene(title: string, body: string, topic: Topic): Scene {
+/** A trade war has no soldiers, and a war of words has no rockets. */
+const literal = (s: string) => s.replace(/\b(trade|tariff|price|bidding|culture|turf|talent|ratings) wars?\b/gi, '$1').replace(/\b(?:war of words|tug[- ]of[- ]war|star wars|war chest|cold war)\b/gi, ' ');
+export function guessScene(headline: string, text: string, topic: Topic): Scene {
+  const title = literal(headline), body = literal(text);
   const inTitle = RULES.find(([, re]) => re.test(title));
   if (inTitle) return inTitle[0];
   let best: Scene | undefined, most = 1;
