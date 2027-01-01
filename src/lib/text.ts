@@ -171,7 +171,7 @@ export function noPlace(s: string): string {
 }
 
 /** Sentences in which a site speaks about itself. */
-const ADS = /\b(your browser does not support|get the full (?:content|story|article)|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
+const ADS = /\b(your browser does not support|get the full (?:content|story|article)|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published)|keep our (?:news|journalism|reporting|content)|(?:making|make|with) a (?:small |monthly |one-time )?donation|support our (?:work|journalism|reporting|newsroom)|support independent journalism|without your (?:support|help|donations?)|(?:please )?consider (?:supporting us|a donation|donating|making a|becoming a (?:member|patron|supporter))|is run by a small (?:editorial )?team|(?:become|be) an? (?:patron|supporter|member) (?:of|today)|buy us a coffee)\b/i;
 const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'’-]+)";
 /** "By Seedy Jobe In a ceremony ..." */
 const LATE_NAME = /^.{8,120}?\bBy (?:\p{Lu}[\p{L}.'’-]+ ){2,3}(?=\p{Lu}|\d)/u;
@@ -209,7 +209,7 @@ export function tidyTitle(title: string, outlet = ''): string {
   // "... Temporarily Suspends Sales | Lovin Malta"
   const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
   if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
-  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').trim();
+  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, '').trim();
 }
 
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;

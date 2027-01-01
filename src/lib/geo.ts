@@ -66,6 +66,8 @@ export const isLarge = (iso: string) => LARGE.has(iso);
 const HOME = /\b(minister|ministry|government|parliament\w*|lawmakers?|mps?|police|court|president|prime|council\w*|mayor|residents?|villag\w+|national|nationwide|the country|cabinet|senat\w+|districts?|provinc\w+|islands?|commissioner|magistrate|opposition|elector\w+|elections?|central bank|hospitals?|schools?|teachers?|farmers?|fishermen|citizens?|governor|customs|airport|ferry|cyclone|floods?|road|capital)\b/i;
 /** The countries of a story. A small country's own paper rarely names it: "Prime minister opens new school" is about home. */
 const AT_HOME = /\b(?:in|across|around|throughout|into|of) the country\b|\bthe country['’]s\b|\bnationwide\b/i, WORLDWIDE = new Set('US GB QA DE FR AE SG HK CH'.split(' '));
+/** Papers from here write about the whole world, and do not always say where. */
+export const isWorldwide = (iso: string | undefined) => !iso || WORLDWIDE.has(iso);
 export const placesOf = (title: string, body: string, paper?: string, sure = false): string[] => {
   const found = placesIn(title, body);
   // When two papers of a large country report something and nobody abroad does, it is about home as well.
@@ -73,6 +75,10 @@ export const placesOf = (title: string, body: string, paper?: string, sure = fal
   const own = sure || (AT_HOME.test(`${title} ${body}`) && !WORLDWIDE.has(paper ?? ''));
   return found.length || !paper || (LARGE.has(paper) && !own) || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
+
+const bare = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** "The Ukraine-Russia ceasefire" and "a Santo Domingo-Havana flight" name two places. "Guinea-Bissau" is one. */
+const untie = (x: string): string[] => { if (!/\p{L}-\p{Lu}/u.test(x) || WORDS[bare(x)] !== undefined) return [x]; const p = x.split('-'); return p.every((y) => /^\p{Lu}/u.test(y)) && p.some((y) => WORDS[bare(y)] || y === 'US') ? p : [x]; };
 
 /** Countries a text talks about, most mentioned first. */
 export function placesIn(title: string, body = ''): string[] {
@@ -83,7 +89,7 @@ export function placesIn(title: string, body = ''): string[] {
   const people = new Set<string>(), words = all.normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}'-]+/gu) ?? [];
   words.forEach((x, i) => { const w = x.toLowerCase().replace(/'s$/, ''); if (FAMILY.has(w) && (GIVEN.has((words[i - 1] ?? '').toLowerCase()) || (w === 'lyon' && /\b(spinner|wickets?|Ashes|Test (series|squad|match))\b/.test(all)))) people.add(w); });
   const scan = (s: string, weight: number) => {
-    const text = s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, '').match(/[\p{L}\p{M}.'-]+/gu) ?? [];
+    const text = (s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, '').match(/[\p{L}\p{M}.'-]+/gu) ?? []).flatMap(untie);
     const w = text.map((x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
     // In "Jordan Strikes Drug Smugglers In Syria" every word has a capital, so capitals say nothing. In "WHAT US DID" they say even less.
     const long = text.filter((x) => x.length > 3), loud = long.length > 2 && long.filter((x) => /^\p{Lu}/u.test(x)).length > long.length * 0.8, shout = long.length > 2 && long.every((x) => x === x.toUpperCase());

@@ -1,5 +1,5 @@
 import { Doc, tokens } from '../../src/lib/cluster';
-import { COUNTRIES, placesIn } from '../../src/lib/geo';
+import { COUNTRIES, isWorldwide, placesIn } from '../../src/lib/geo';
 import { isPaid } from '../../src/lib/paid';
 import { CAPTION, sentences, shorten, tidyText, tidyTitle, wordCount } from '../../src/lib/text';
 import type { Opinion, SourceRef, Story } from '../../src/types';
@@ -22,7 +22,11 @@ const SAME: [RegExp, string][] = [
   [/\bsecretary[- ]general\b/gi, 'secretary-general leader'], [/\b(renewables?|solar|wind power)\b/gi, '$1 renewables'], [/\b(elections?|presidential race|candidates?)\b/gi, '$1 election'], [/\bmigrants?|refugees|asylum seekers\b/gi, 'migrants'],
 ];
 const plain = (t: string) => SAME.reduce((x, [re, to]) => x.replace(re, to), t);
-interface Known { d: Doc; title: Set<string>; all: Set<string> }
+/** Every country has a budget, a parliament and schools of its own. A paper that writes about them and names no place means those at home. */
+const AT_HOME = /\b(?:budget|tax(?:es|payers?)?|parliament|lawmakers?|mps?|senators?|minist(?:er|ers|ry)|government|governor|mayor|council(?:lors?)?|police|courts?|schools?|teachers?|hospitals?|farmers?|tenants?|homes?|housing|homeless|families|households|pensions?|elections?|electricity|roads?|traffic|labou?r law|the country)\b/i;
+/** Where a text is about: what it names, or else the country of its paper. */
+const homeOf = (t: string, paper: string | undefined) => { const at = placesIn(t); return (at.length || isWorldwide(paper) || !AT_HOME.test(t) ? at : [paper!]).map((iso) => `@${iso}`); };
+interface Known { d: Doc; title: Set<string>; all: Set<string>; lands: string[] }
 export interface Shelf { docs: Known[]; idf: (t: string) => number }
 /** The words of a text. "French" and "France" are both the country, so they fit together. */
 const wordsOf = (t: string) => new Set([...tokens(plain(t)), ...placesIn(t).map((iso) => `@${iso}`)]);
@@ -34,7 +38,7 @@ export function shelve(docs: Doc[]): Shelf {
     seen.add(d.url);
     const title = wordsOf(d.title), all = new Set([...title, ...wordsOf(d.summary)]);
     for (const t of all) n.set(t, (n.get(t) ?? 0) + 1);
-    list.push({ d, title, all });
+    list.push({ d, title, all, lands: homeOf(`${d.title}. ${d.summary}`, d.country) });
   }
   return { docs: list, idf: (t) => Math.log((list.length + 1) / ((n.get(t) ?? 0) + 1)) };
 }
@@ -43,25 +47,25 @@ const NAME = /(?<![.!?:]\s|^)\b\p{Lu}[\p{L}\p{M}’'-]+/gu;
 const LAND = new Set(Object.values(COUNTRIES).flatMap((c) => tokens(c.name)));
 export interface Match { d: Doc; score: number }
 /** What a view speaks of: the words that carry its subject, and the countries in it. */
-function subject(o: { headline: string; summary: string }, shelf: Shelf) {
+function subject(o: { headline: string; summary: string; country?: string }, shelf: Shelf) {
   const head = wordsOf(o.headline), names = new Set(tokens([...`${o.headline}. ${o.summary}`.matchAll(NAME)].map((m) => m[0]).join(' ')));
   const all = [...new Set([...head, ...wordsOf(o.summary)])].filter((t) => !/^\d+$/.test(t) && !EMPTY.has(t));
-  return { lands: all.filter((t) => t.startsWith('@')), theme: all.filter((t) => !t.startsWith('@') && !LAND.has(t) && !names.has(t) && shelf.idf(t) > 2.4) };
+  return { lands: homeOf(`${o.headline}. ${o.summary}`, o.country), theme: all.filter((t) => !t.startsWith('@') && !LAND.has(t) && !names.has(t) && shelf.idf(t) > 2.4) };
 }
 /**
  * The articles on the same subject, the closest first. What they mean counts most. Words in common and the same country make it surer,
  * and without the model they have to be enough on their own.
  */
-export function near(o: { headline: string; summary: string }, shelf: Shelf, mine?: Float32Array, theirs?: Map<string, Float32Array>): Match[] {
+export function near(o: { headline: string; summary: string; country?: string }, shelf: Shelf, mine?: Float32Array, theirs?: Map<string, Float32Array>): Match[] {
   const { lands, theme } = subject(o, shelf), out: Match[] = [];
   for (const k of shelf.docs) {
-    const v = mine && theirs?.get(k.d.url), here = lands.some((t) => k.all.has(t)), shared = theme.filter((t) => k.all.has(t)), title = shared.some((t) => k.title.has(t));
+    const v = mine && theirs?.get(k.d.url), here = lands.some((t) => k.lands.includes(t)), shared = theme.filter((t) => k.all.has(t)), title = shared.some((t) => k.title.has(t));
     const words = shared.reduce((s, t) => s + Math.min(shelf.idf(t), 6), 0);
     if (mine) {
       if (!v) continue;
       // Another country is another story.
-      const away = lands.length && !here && [...k.all].some((t) => t.startsWith('@'));
-      const score = alike(mine, v) + Math.min(0.13, words * 0.011) + (here ? 0.035 : 0) - (away ? 0.1 : 0);
+      const away = lands.length > 0 && !here && k.lands.length > 0;
+      const score = alike(mine, v) + Math.min(0.13, words * 0.011) + (here ? 0.035 : 0) - (away ? (lands.length < 3 ? 0.17 : 0.1) : 0);
       // Without a word in common it has to be very close.
       if (score >= (shared.length ? 0.615 : 0.7)) out.push({ d: k.d, score });
     } else if (title && shared.length > 1 && words >= (here ? 7 : 11)) out.push({ d: k.d, score: Math.min(0.99, 0.5 + words * 0.015 + (here ? 0.05 : 0)) });
@@ -78,7 +82,10 @@ function firstLines(d: Doc): string | undefined {
 
 /** Papers that never let anybody read for free. */
 const WALL = /^(the )?(economist|financial times|wall street journal|new york times|washington post|times|telegraph|bloomberg|athletic)$/i;
-const text = (x: { headline?: string; title?: string; summary: string }) => `${x.headline ?? x.title}. ${x.summary.slice(0, 260)}`;
+/** These look back on a year or welcome a new one, so the year is their subject. */
+const OF_YEAR = /\b(?:year in (?:review|pictures|photos)|biggest|(?:top|best|most|favou?rite)\b.{0,40}\bof 20\d\d|moments|(?:defined|shaped|captured)\b.{0,30}\b20\d\d|ring(?:s|ing)? in|ushers? in|new year)\b/i;
+/** In January half of all headlines have the year in them. That makes them sound alike, and it says nothing about their subject. */
+const text = (x: { headline?: string; title?: string; summary: string }) => { const t = `${x.headline ?? x.title}. ${x.summary.slice(0, 260)}`; return OF_YEAR.test(x.headline ?? x.title ?? '') ? t : t.replace(/\b(?:(?:in|for|of|since|by|the year) )?20[2-3]\d(?:['’]s)?\b/g, ' ').replace(/\s+/g, ' '); };
 
 /** The free reports closest to each piece, more of them than a page can show. One of them may say what could follow. */
 export const nearby = new Map<string, Doc[]>();

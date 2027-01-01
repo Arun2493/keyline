@@ -6,7 +6,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, wr
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Doc, group, once, rank, teller, tokens } from '../../src/lib/cluster';
-import { editionFrom, landsFrom, moreFrom, NO_NEWS, odd, reports } from '../../src/lib/compose';
+import { abroadOut, editionFrom, landsFrom, moreFrom, NO_NEWS, odd, reports } from '../../src/lib/compose';
 import { strangers } from './apart';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
@@ -45,6 +45,7 @@ import { cricketResults } from './cricket';
 import { lastWinners } from './races';
 import { leagueTables } from './tables';
 import { calm as capitals } from './case';
+import { sayOnce } from './repeats';
 import { tellOnce } from './twice';
 import { addWs } from './ws';
 import { addPosts } from './xposts';
@@ -105,21 +106,24 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     keepNames(beside, state, at, new Set(stories.map((s) => s.id)));
     edition.lands = everyCountry(beside, stories, state, at, gone, log);
     await addWs(edition.lands, state, at, log);
+    await sayOnce(edition.lands, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
   } else {
     // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
     log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
-    const make = (apart?: Set<string>) => { reports.clear(); return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart); };
+    const make = (apart?: Set<string>) => { reports.clear(); abroadOut.length = 0; return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart); };
     edition = { ...make(), counts };
     apart = await strangers([...edition.stories, ...(edition.lands ?? [])], log);
     if (apart.size) edition = { ...make(apart), counts };
+    log(`Reports about the same thing in another country, left out: ${abroadOut.length}${abroadOut.length ? `. ${[...new Set(abroadOut)].slice(0, 40).join(' | ')}` : ''}`);
     Object.assign(edition, await tellOnce(edition.stories, edition.lands ?? [], log));
     log(`Stories that got their old name back: ${keepNames([...edition.stories, ...(edition.lands ?? [])], state, at)}`);
     edition.stories = edition.stories.filter((s) => !gone.has(s.id));
     edition.lands = everyCountry(edition.lands ?? [], edition.stories, state, at, gone, log);
     await addBackground([...edition.stories, ...edition.lands], state, at, log);
     await addWs([...edition.stories, ...edition.lands], state, at, log);
+    await sayOnce([...edition.stories, ...edition.lands], log);
     for (const s of edition.stories) {
       // What the same story said on another day is a step of its own in the week.
       const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;

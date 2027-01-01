@@ -84,6 +84,22 @@ export function namesIn(s: Story, most = 8): string[] {
   return [...out].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, most).map(([n]) => n);
 }
 
+/** Sports with the words that only they use. The first one that fits the first lines of an article is the one meant: a "rugby league footballer" plays rugby. */
+const SPORTS: [string, RegExp][] = [
+  ['rugby', /\brugby\b|\bNRL\b|\bspringboks?\b|\ball blacks\b|\bwallab(?:y|ies)\b/i], ['cricket', /\bcricket\w*|\bwickets?\b|\bodis?\b|\bt20\w*|\bbig bash\b|\btest (?:match|series|squad|captain)\b|\bbats(?:man|men)\b|\bbatters?\b|\bbowlers?\b/i],
+  ['american football', /\bNFL\b|\bamerican football\b|\bquarterback\b|\bsuper bowl\b|\btouchdowns?\b|\bcollege football\b/i], ['australian rules', /\bAFL\b|\baustralian rules\b/i], ['basketball', /\bbasketball\b|\bW?NBA\b|\bNBL\b/i], ['baseball', /\bbaseball\b|\bMLB\b|\bhome runs?\b/i],
+  ['hockey', /\b(?:ice |field )?hockey\b|\bNHL\b/i], ['tennis', /\btennis\b|\bwimbledon\b|\bATP\b|\bWTA\b/i], ['golf', /\bgolf\w*|\bPGA\b/i], ['boxing', /\bbox(?:er|ing)\b|\bheavyweight\b|\bUFC\b|\bmixed martial\b/i], ['racing', /\bformula (?:one|1)\b|\bF1\b|\bgrand prix\b|\bracing driver\b|\bmotogp\b/i],
+  ['athletics', /\b(?:sprinter|marathon|athletics|long-distance runner|track and field)\b/i], ['football', /\bfootball\w*|\bsoccer\b|\bstriker\b|\bmidfielder\b|\bgoalkeeper\b|\bpremier league\b|\bla liga\b|\bfifa\b|\buefa\b/i],
+];
+/** Two people can have one name. Somebody who "dies aged 82" was not born in 1962, and a footballer of the sixties is no rugby player of the eighties. */
+export function otherOne(extract: string, shown: string, words: string, year: number): boolean {
+  const first = extract.slice(0, 420), born = Number(/\bborn\b[^).]{0,60}?\b((?:18|19|20)\d\d)\b/.exec(first)?.[1] ?? /\(([^()]{0,40}?)\b((?:18|19|20)\d\d)\s*[–-]\s*[^()]{0,30}?\b(?:19|20)\d\d\)/.exec(first)?.[2] ?? 0);
+  const age = Number(/\b(?:dies|died|dead|death|passed away|passes away)\b[^.]{0,50}?\b(?:aged?|at(?: the age of)?) (\d{2,3})\b/i.exec(shown)?.[1] ?? 0);
+  if (born && age && Math.abs(year - born - age) > 1 && Math.abs(year - 1 - born - age) > 1) return true;
+  const lead = sentences(first)[0] ?? '', its = /\bis an?\b|\bwas an?\b/.test(lead) ? SPORTS.find(([, re]) => re.test(lead)) : undefined;
+  return !!its && !its[1].test(words) && SPORTS.some(([, re]) => re.test(words));
+}
+
 export interface About { title: string; text: string; url: string }
 /**
  * The articles that fit a story, the best one first. An article counts when the story itself names it, or when it is about
@@ -91,7 +107,7 @@ export interface About { title: string; text: string; url: string }
  */
 export function fitting(s: Story, pages: Page[], year = new Date().getFullYear()): About[] {
   const titles = s.sources.map((x) => x.title ?? '').filter(Boolean), head = flat(s.headline), body = flat(s.summary), others = titles.map(flat).filter((t) => t !== head);
-  const words = [s.headline, s.summary, s.place, ...s.points, ...titles, ...[s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].map((x) => x?.text ?? '')].join(' ');
+  const words = [s.headline, s.summary, s.place, ...s.points.map((x) => x.replace(/^[^:]{2,40}: /, '')), ...titles, ...[s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].map((x) => x?.text ?? '')].join(' ');
   const about = [...new Set(tokens(words + (/\bU\.?N\.?\b/.test(words) ? ' United Nations' : '') + (/\bU\.?S\.?\b/.test(words) ? ' United States American' : '')))];
   const has = (t: string) => about.some((x) => kin(x, t)), shown = new Set(tokens(`${s.headline} ${s.summary} ${s.place}`)), media = new Set(s.sources.map((x) => flat(x.outlet)));
   // Names in the story: words with a capital that do not begin a sentence.
@@ -106,6 +122,7 @@ export function fitting(s: Story, pages: Page[], year = new Date().getFullYear()
     if (news < 4) continue;
     const years = (p.title.match(/\b(1[89]|20)\d\d\b/g) ?? []).map(Number), inTime = /\bpresent\b/i.test(p.title) || years.every((y) => words.includes(String(y)) || y === year || y === year - 1);
     const names = [f, f.replace(/ [ivx]+$/, ''), ...(p.also ?? []).map(flat)].filter((x) => x.length > 3), short = (p.extract ?? '').slice(0, 260).match(/\b[A-Z]{3,8}\b/g)?.find((x) => !KNOWN.has(x.toLowerCase()) && !/^(US|UK|USA|UAE|EU|UN)$/.test(x) && new RegExp(`\\b${x}\\b`).test(`${s.headline} ${s.summary}`));
+    if (otherOne(p.extract ?? '', `${s.headline} ${s.summary}`, words, year)) continue;
     let score = 0;
     if ((isName(name) || p.also?.length) && inTime) {
       const capital = (n: string) => t.length > 1 || new RegExp(`[\\p{Ll},] ${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu').test(s.summary.replace(/[’ʻ‘]/g, "'")) || names.some((x) => named(x, head));
@@ -143,7 +160,7 @@ const byName = async (names: string[]): Promise<Page[]> => {
 /** So many questions in one hour are fair. What is left gets its turn in the next hour. */
 const MOST = 560;
 /** The rules above have a number. When they change, every story is looked up again. */
-const RULE = 2;
+const RULE = 3;
 /** The articles that explain each of these stories, the best one first. Every story is asked for once and then remembered. */
 export async function lookUp(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<Map<string, About[]>> {
   const known = (state.about ??= {}), year = new Date(at).getFullYear(), out = new Map<string, About[]>();

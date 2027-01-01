@@ -47,6 +47,12 @@ var FIRST = Object.assign(/* @__PURE__ */ Object.create(null), { israel: /^(Ades
 var surname = (w) => /^[A-Z][a-z]{2,}/.test(w) && !/^(Valley|River|President|King|Queen|Prince|Crown|Prime|Minister|Army|Air|Armed|Government|Parliament|Republic|Basin|National|Foreign|Rebels|Opposition|Football|Museum|Times|News|Border|Police|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|And|Has|Says|Will|Vows|Calls|Condemns)/.test(w);
 var LARGE = new Set("US GB CA AU NZ IE IN PK BD CN HK TW JP KR SG MY ID PH TH VN DE FR IT ES PT NL BE CH AT SE NO DK FI PL CZ GR TR RU UA IL IR SA AE QA EG ZA NG KE GH ET MA BR MX AR CO CL VA".split(" "));
 var WORLDWIDE = new Set("US GB QA DE FR AE SG HK CH".split(" "));
+var bare = (x) => x.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+var untie = (x) => {
+  if (!new RegExp("\\p{L}-\\p{Lu}", "u").test(x) || WORDS[bare(x)] !== void 0) return [x];
+  const p = x.split("-");
+  return p.every((y) => new RegExp("^\\p{Lu}", "u").test(y)) && p.some((y) => WORDS[bare(y)] || y === "US") ? p : [x];
+};
 function placesIn(title, body = "") {
   [title, body] = [title, body].map((t) => t.replace(/\b(?:the )?(?:U\.?S\.?|United States|American) (?:Geological Survey|National Hurricane Cent(?:er|re))\b|\bUSGS\b/gi, " "));
   const score = /* @__PURE__ */ new Map(), all = `${title} ${body}`;
@@ -56,7 +62,7 @@ function placesIn(title, body = "") {
     if (FAMILY.has(w) && (GIVEN.has((words[i - 1] ?? "").toLowerCase()) || w === "lyon" && /\b(spinner|wickets?|Ashes|Test (series|squad|match))\b/.test(all))) people.add(w);
   });
   const scan = (s, weight) => {
-    const text = s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, "").match(/[\p{L}\p{M}.'-]+/gu) ?? [];
+    const text = (s.replace(/[’ʻ]/g, "'").replace(/'s\b/gi, "").match(/[\p{L}\p{M}.'-]+/gu) ?? []).flatMap(untie);
     const w = text.map((x) => x.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase());
     const long = text.filter((x) => x.length > 3), loud = long.length > 2 && long.filter((x) => new RegExp("^\\p{Lu}", "u").test(x)).length > long.length * 0.8, shout = long.length > 2 && long.every((x) => x === x.toUpperCase());
     for (let i = 0; i < w.length; i++) {
@@ -302,8 +308,8 @@ function roots(text, code) {
       continue;
     }
     if (w.length < 3) continue;
-    const bare = code === "ar" ? w.replace(/^(?:وال|بال|كال|فال|لل|ال|[وبلف](?=.{4}))/, "") : w;
-    out.push(bare.slice(0, CUT[code] ?? (/[\u0900-\u0dff]/.test(w) ? 5 : 6)));
+    const bare2 = code === "ar" ? w.replace(/^(?:وال|بال|كال|فال|لل|ال|[وبلف](?=.{4}))/, "") : w;
+    out.push(bare2.slice(0, CUT[code] ?? (/[\u0900-\u0dff]/.test(w) ? 5 : 6)));
   }
   return [...new Set(out)];
 }
@@ -355,6 +361,8 @@ var isLoud = (t) => {
 var plain = (w) => w.replace(/’/g, "'").replace(/'s$/i, "").toLowerCase();
 var roots2 = (w) => [w, w.replace(/ies$/, "y"), w.replace(/(?:s|es)$/, ""), w.replace(/s$/, ""), w.replace(/(?:ed|ing|er|ers|est|ly)$/, ""), w.replace(/(?:ed|ing|er|ers|est)$/, "e"), w.replace(/(.)\1(?:ed|ing|er|ers)$/, "$1"), w.replace(/^(?:re|un|non|anti|pre|over|under|out)-?/, "")].filter((x) => x.length > 2);
 var WORDY = /.{3}(?:tions?|isms?|ness|ous|ful|less|able|ible|ments?|[iy]s(?:es|ed|ing)|iz(?:es|ed|ing)|iest|ating|ated|ates|ical|ically|ilit(?:y|ies)|ology|fying|fied)$/;
+var SLIPS = Object.assign(/* @__PURE__ */ Object.create(null), Object.fromEntries("aquisition:acquisition aquisitions:acquisitions aquire:acquire aquired:acquired goverment:government goverments:governments govermental:governmental recieve:receive recieved:received recieves:receives occured:occurred occuring:occurring occurence:occurrence seperate:separate seperated:separated seperately:separately seperatist:separatist untill:until begining:beginning commited:committed commitee:committee comittee:committee committment:commitment priviledge:privilege refered:referred refering:referring wich:which thier:their teh:the enviroment:environment enviromental:environmental parliment:parliament parlament:parliament parlimentary:parliamentary succesful:successful succesfully:successfully successfull:successful sucess:success sucessful:successful neccessary:necessary neccesary:necessary accomodate:accommodate accomodation:accommodation definately:definitely embarass:embarrass embarassing:embarrassing embarassment:embarrassment existance:existence independant:independent maintainance:maintenance maintenence:maintenance occassion:occasion occassions:occasions persistant:persistent posession:possession publically:publicly reccommend:recommend reccomend:recommend tommorow:tomorrow tommorrow:tomorrow truely:truly writting:writing agression:aggression agressive:aggressive arguement:argument collegue:colleague collegues:colleagues concensus:consensus foriegn:foreign garantee:guarantee harrass:harass harrassment:harassment immediatly:immediately knowlege:knowledge liason:liaison millenium:millennium miniscule:minuscule mischievious:mischievous noticable:noticeable occurrance:occurrence paralel:parallel proffesor:professor profesional:professional restaraunt:restaurant sieze:seize siezed:seized siezes:seizes strenght:strength supercede:supersede threshhold:threshold tarrif:tariff tarrifs:tariffs tarriff:tariff tarriffs:tariffs vaccum:vacuum volcanoe:volcano wether:whether withold:withhold losseds:losses assasinated:assassinated assasination:assassination assasin:assassin casulties:casualties casulaties:casualties negotation:negotiation negotations:negotiations negociations:negotiations anouncement:announcement annouce:announce annouced:announced announcment:announcement beleive:believe beleived:believed becuase:because beacuse:because calander:calendar catagory:category cemetary:cemetery challange:challenge challanges:challenges condem:condemn condems:condemns condemed:condemned critisism:criticism critisize:criticize critisized:criticized dissapear:disappear dissapeared:disappeared dissapoint:disappoint dissapointed:disappointed dissapointment:disappointment explotion:explosion familes:families fourty:forty happend:happened hundered:hundred influencial:influential intelligance:intelligence interupt:interrupt interupted:interrupted investigaton:investigation ministery:ministry natinal:national offical:official officals:officials offically:officially oppositon:opposition politican:politician politicans:politicians presidental:presidential presidant:president presure:pressure resteraunt:restaurant resistence:resistance responsability:responsibility shcool:school shoudl:should soliders:soldiers stregthen:strengthen strenghten:strengthen strenghtens:strengthens suprise:surprise suprised:surprised surveilance:surveillance suspision:suspicion temperture:temperature tempertures:temperatures terrorits:terrorist tournment:tournament tounament:tournament twelth:twelfth victum:victim victums:victims visting:visiting weild:wield wierd:weird".split(" ").map((x) => x.split(":")).filter(([a2, b]) => a2 !== b)));
+var SLIP = new RegExp(`(?<![\\p{L}'\u2019-])(?:${Object.keys(SLIPS).join("|")})(?![\\p{L}'\u2019-])`, "giu");
 function calm(raw, text = "") {
   const title = raw.replace(/<!\[CDATA\[|\]\]>/g, "").trim();
   if (!isLoud(title)) return raw;

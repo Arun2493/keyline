@@ -33,7 +33,7 @@ export const BEFORE: [RegExp, number][] = [
 export const points = (s: string, list: [RegExp, number][]) => list.reduce((n, [re, p]) => n + (re.test(s) ? p : 0), 0);
 /** Numbers are facts: how many, how much, when. */
 /** Years, dates and times are in every report. They are no facts by themselves. */
-const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b/g;
+const DATES = /\b(19|20)\d\d\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}\b|\b\d{1,2}(st|nd|rd|th)? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b\d{1,2}[:.]\d\d ?([ap]\.?m\.?|GMT|UTC)?|\b\d{3,4} ?GMT\b|\b(?:last|past|next|previous|coming|first) \d+ (?:hours|days|weeks|months|years)\b/g;
 /** "The White House confirmed that he had signed" is no fact without a number in it. */
 const HAS_NUMBER = /\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens?|hundreds|thousands|millions|billions|half|doubled?|tripled?|killed|injured|wounded|arrested|dead|died)\b/i;
 export const numbers = (s: string) => !HAS_NUMBER.test(s.replace(DATES, '')) ? 0 : Math.min(3, s.replace(DATES, '').match(/\d[\d,.]*/g)?.length ?? 0) + (/\b(killed|injured|wounded|arrested|dead|died|percent|per cent|million|billion|km|kilomet\w+|miles|hectares|votes?|according to|confirmed)\b|%|\$|€|£/i.test(s) ? 1 : 0);
@@ -73,7 +73,7 @@ export const untied = (s: string) => { const t = s.replace(/^(?:However|Meanwhil
 /** It only makes sense after the sentence before it, or it compares then with now. */
 export const LEANING = /^(?:In (?:this|that) (?:context|case|way)|In response\b|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|As such|At that|By then|Since then|Then|Therefore|Thus|Instead|Later|Afterwards?|For (?:example|instance)|Similarly|Likewise|Such|Both (?:men|women|sides|countries)|Neither|Not only)\b|\b(?:than when|today than)\b|^(?:\p{Lu}[\p{L}’'-]+ ){1,3}then \p{Ll}/iu;
 /** What the workshop of a site left in its text, a day in front of a list, and a sentence without its subject: "The comprise 18 flights". */
-const BROKEN = /\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b|\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\b/;
+const BROKEN = /^(?:…|\.\.\.)|\bconfirm(?:s|ed)? (?:the )?trends? (?:observed|seen)\b|^[\p{Lu}][\p{L}\d -]{2,24}: (?:about |around |more than |nearly )?\d+(?:\.\d+)? ?(?:percent|per cent|%)|\bPost Date Override\b|\{\w+\}|^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}: |^(?:The|An?) (?:comprises?|is|are|was|were|has|have|had|will|said|says)\b|\bmade (?:the|this) (?:announcement|disclosure|remarks?|statement|comments?|revelation)s?\b/u;
 /** What nobody has decided, and what somebody also said, is no reason why it matters. */
 export const NO_REASON = /^No (?:final |formal )?decision\b|\b(?:said|says) (?:he|she|it|they) would not\b|^(?:\S+ ){1,4}also (?:dismissed|denied|rejected|said|told|thanked|praised)\b|\bchange (?:his|her|their|its) mind\b/i;
 /** A whole sentence that makes sense on its own. A question is not a fact. */
@@ -144,6 +144,6 @@ export function explain(docs: Doc[], lead: Doc, shown: string): Told {
   for (let i = 0; i < 3; i++) { const f = said(take((s) => (QUOTE.test(s) || otherToll(s, shown) || abroad(s, here) ? 0 : numbers(s) + rare(s)), 1, (d) => facts.filter((x) => x.by === d.outlet).length < 2)); if (f) facts.push(f); }
   // Then the voices that have not been heard yet, one sentence each.
   const heard = new Set([lead.outlet, why?.by, before?.by, ...facts.map((f) => f.by)]), more: string[] = [];
-  for (let i = 0; i < 3; i++) { const x = take(() => 1, 1, (d) => !heard.has(d.outlet)); if (!x) break; heard.add(x.d.outlet); more.push(`${x.d.outlet}: ${x.s}`); }
+  for (let i = 0; i < 3; i++) { const x = take(() => 1, 1, (d) => !heard.has(d.outlet) && !(lead.published - d.published > 20 * 3.6e6)); if (!x) break; heard.add(x.d.outlet); more.push(`${x.d.outlet}: ${x.s}`); }
   return { why, before, facts, points: more };
 }

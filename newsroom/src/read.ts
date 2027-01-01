@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { Doc } from '../../src/lib/cluster';
 import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { refrains } from './refrain';
-import { isLarge, placesIn } from '../../src/lib/geo';
+import { COUNTRIES, isLarge, placesIn } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
-import { calm, spelled } from './case';
+import { calm, rightly, spelled } from './case';
 import { languageOf, otherThan, splitWords } from './language';
 import { paperName } from './names';
 import { lookAt } from './look';
@@ -62,13 +62,15 @@ async function download(url: string): Promise<string> {
 const siteOf = (url: string) => new URL(url).hostname.split('.').slice(/\.(com?|org|gov|net|ac|edu|gob|or|ne)\.[a-z]{2}$/i.test(new URL(url).hostname) ? -3 : -2).join('.');
 const letters = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 const NOISE = /\b(rss|feeds?|xml|atom|latest|headlines|home ?page|home|top stories|breaking news|all news|news feed)\b/gi;
+/** "Malaysia | Free Malaysia Today" names a page of the paper first. */
+const LANDS = new Set(Object.values(COUNTRIES).map((c) => c.name.toLowerCase()));
 /** A readable name from the feed's own title, such as "Free Press Journal" from "Home | Free Press Journal". */
 export function outletName(title: string, url: string): string {
   const host = new URL(url).hostname.replace(/^(www|feeds?|rss|en|english)\./, '');
   const stem = letters(host.split('.').slice(0, -1).join('').replace(/(com|co|org|gov|net)$/, '') || host);
   const parts = title.split(/\s[-–—|»›:•·]\s|\s*[|»›]\s*|:\s/).map((p) => p.replace(NOISE, ' ').replace(/\s+/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '')).filter((p) => p.length > 2 && p.length < 42 && !/[{}<>]|undefined/.test(p));
   const match = (p: string) => { const l = letters(p); return l.length > 2 && (stem.includes(l) || l.includes(stem) || initials(p) === stem) ? 1 : 0; };
-  const best = [...parts].sort((a, b) => match(b) - match(a) || a.length - b.length)[0];
+  const best = parts.filter((p) => !LANDS.has(p.toLowerCase())).sort((a, b) => match(b) - match(a) || a.length - b.length)[0];
   if (best && (match(best) || parts.length === 1)) return best.replace(/^www\./i, '');
   return host;
 }
@@ -121,12 +123,16 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
   const stopAt = Date.now() + 8 * 60000;
   // A site without a name in our list says itself what it is called. It may not take the name of another one.
   const owner = new Map(sources.filter((s) => s.outlet).map((s) => [letters(s.outlet), siteOf(s.url)]));
+  // One site, one name. Where many papers live on one site, it says nothing.
+  const names = new Map<string, Set<string>>();
+  for (const s of sources) if (s.outlet && !s.kind) names.set(siteOf(s.url), (names.get(siteOf(s.url)) ?? new Set()).add(s.outlet));
+  const nameAt = (url: string) => { const n = names.get(siteOf(url)); return n?.size === 1 && !/(?:feedburner|wordpress|blogspot|substack|google|medium|rss|github)\./i.test(siteOf(url)) ? [...n][0] : ''; };
 
   const one = async (s: SourceRow) => {
     try {
       const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error('no articles in it');
-      const own = s.outlet || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
+      const own = s.outlet || nameAt(s.url) || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
       const outlet = paperName(taken && taken !== siteOf(s.url) ? siteOf(s.url) : own, feed.items[0].link || s.url);
       const plain = s.kind === 'score' || s.kind === 'market', items = feed.items.slice(0, plain ? 60 : 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
@@ -161,7 +167,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
           if (!late && (old.kind === 'score' || old.kind === 'market') && !s.kind) { old.kind = undefined; old.depth = i / items.length; old.topic = s.topic; }
           if (plain) return;
           if (s.topic !== 'world' && old.topic === 'world') old.topic = s.topic; return; }
-        const whole = end(it.summary), title = onceOnly(head(it.title), outlet), text = lang === 'en' ? sameCase(fromPaper(clean(whole), title, outlet), title) : clean(whole);
+        const whole = end(it.summary), title = lang === 'en' ? rightly(onceOnly(head(it.title), outlet)) : onceOnly(head(it.title), outlet), text = lang === 'en' ? rightly(sameCase(fromPaper(clean(whole), title, outlet), title)) : clean(whole);
         const a: Article = {
           id, title: lang === 'en' && !plain ? calm(spelled(title), text) : title, summary: text, outlet, country: s.country, url: it.link, published,
           depth: i / items.length, topic: s.topic, picture: it.picture, author: it.author, lang, kind: s.kind, part: s.part, magazine: s.kind === 'magazine' || undefined, home: s.home, ...(s.town ? { feeds: [s.url] } : {}),

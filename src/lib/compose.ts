@@ -1,6 +1,6 @@
 import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
 import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './cluster';
-import { COUNTRIES, countryName, isCountry, placesIn, placesOf, regionOf } from './geo';
+import { COUNTRIES, countryName, isCountry, isWorldwide, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
 import { closed, even, hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
@@ -88,6 +88,33 @@ const headOf = (d: Doc) => {
 export const odd = { n: 0 };
 const careful = <A extends unknown[], T>(make: (...a: A) => T | null) => (...a: A): T | null => { try { return make(...a); } catch { odd.n++; return null; } };
 
+/** Days, offices and what else has a capital in every report. They are no names that two reports could share. */
+const COMMON = new Set('new year years day days eve happy january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday christmas easter ramadan president prime minister ministers ministry ministries government governor mayor cabinet police army navy force forces national international federal central regional local state states world global united nations first second third last health education finance energy transport interior foreign defence defense justice agriculture environment labour labor commerce trade industry department office agency authority authorities commission committee council board chamber association union federation society organisation organization foundation institute centre center university college school hospital church bank banks court courts supreme high constitutional parliament congress senate house assembly party government council north south east west northern southern eastern western city town village district province region county river lake island islands mount street road airport port station club league cup company companies group limited ltd inc service services official officials officer officers chief director general secretary chairman chairperson commissioner spokesperson spokesman spokeswoman professor doctor dr mr mrs ms internet english black white the and but for with from this that these those his her its their our your who what when where why how there here they she you one two three four five six seven eight nine ten covid reuters afp associated press news agency oil gas petroleum marketing electricity water road roads traffic weather meteorological met revenue tax customs immigration elections electoral olympic olympics games storm act bill'.split(' '));
+/** The names in a report: "Quadrantid", "Kering", "S-400". The first word of a sentence always has a capital, and in some headlines every word does, so those show none. */
+export function namesOf(title: string, body: string): Set<string> {
+  const out = new Set<string>(), long = title.match(/\p{L}{4,}/gu) ?? [], loud = long.length > 2 && long.filter((x) => /^\p{Lu}/u.test(x)).length > long.length * 0.7;
+  const scan = (t: string, all: boolean) => { for (const m of t.matchAll(/(?<before>^|[.!?:;–—|]["”’)]?\s+|["“‘(]|[^\p{L}\p{N}])(?<word>\p{Lu}[\p{L}\p{M}\p{N}-]*[\p{L}\p{N}])/gu)) { const { before, word } = m.groups!, first = before === '' || /[.!?:;–—|"“‘(]/.test(before), odd = /\d|^.+\p{Lu}/u.test(word); if ((first || !all) && !odd) continue; if (!COMMON.has(word.toLowerCase()) && !placesIn(word).length) out.add(word); } };
+  scan(title, !loud);
+  scan(body, true);
+  return out;
+}
+/**
+ * Petrol gets cheaper in Ghana and in Namibia on one day, and fireworks are banned in the Netherlands while Germany still argues.
+ * The words are the same, but it is not the same news. A paper that names no place writes about its own country, unless it writes for
+ * the whole world. Such a report only belongs to a story from another country when it has one of its names.
+ */
+export const abroadOut: string[] = [];
+export function abroadFrom(lead: Doc): (d: Doc) => boolean {
+  const at = placesIn(lead.title, lead.summary.slice(0, 400));
+  if (!at.length || isParty(lead.title)) return () => false;
+  const names = [...namesOf(lead.title, lead.summary)].map((n) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${n.replace(/-/g, '[- ]?')}(?![\\p{L}\\p{N}])`, 'u'));
+  return (d) => {
+    if (d === lead) return false;
+    const named = placesIn(d.title, d.summary.slice(0, 400)), seat = named.length || isWorldwide(d.country) ? named : [d.country], text = `${d.title} ${d.summary}`;
+    return seat.length > 0 && !seat.some((x) => at.includes(x)) && !names.some((n) => n.test(text));
+  };
+}
+
 /** The reports behind each story that was made, the best one first. The newsroom looks into them once more for the five Ws. */
 export const reports = new Map<string, Doc[]>();
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
@@ -110,7 +137,8 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const where = (d: Doc) => placesIn(d.title, d.summary.slice(0, 400)), at = where(lead), others = best.length < 5 || isParty(lead.title) ? [] : best.filter((d) => d !== lead).map(where).filter((w) => w.length);
   // Petrol gets cheaper in five countries on one day, and each of them has its own honours list: one pile of papers, and no story of all of them.
   const mixed = others.length > 3 && others.filter((w) => w.some((x) => at.includes(x))).length < others.length * 0.5, here = best.length < 5 || mixed ? at : [];
-  const docs = here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best;
+  const far = abroadFrom(lead);
+  const docs = (here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best).filter((d) => { const out = far(d); if (out && abroadOut.length < 400) abroadOut.push(`"${d.title}" (${d.outlet}) is not about "${lead.title}"`); return !out; });
   const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
   const summary = closed(shorten(notTwice(tidyText(lead.summary), lead.title), 60));
   // "Pakistan fuel prices, 2026. Official prices (PKR/litre)" stands above a table. Nothing happens in it.

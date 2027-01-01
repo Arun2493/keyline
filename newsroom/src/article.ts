@@ -84,6 +84,8 @@ export function saysNo(html: string, head?: Headers): boolean {
   }
   return false;
 }
+/** The name of the writer often stands in front of the first line: "By Ama Aidoo<br>Oil prices rose". A line that ends in the middle of a sentence goes on in the next one. */
+const linesOf = (html: string) => html.slice(0, 20000).split(/<br\b[^>]{0,80}>/i).map(plain).filter(Boolean).reduce<string[]>((all, x) => { const last = all[all.length - 1]; if (last !== undefined && !/[.!?:…]["”’)]?$/.test(last) && /^[\p{Ll}\d(–—-]/u.test(x)) all[all.length - 1] = `${last} ${x}`; else all.push(x); return all; }, []);
 /** The paragraphs of the article on a page. */
 export function paragraphs(html: string): string[] {
   let t = html;
@@ -95,8 +97,7 @@ export function paragraphs(html: string): string[] {
     const start = small.indexOf('>', i), end = small.indexOf('</p', start);
     if (start < 0 || end < 0) break;
     if (/data-nosnippet/.test(small.slice(i, start)) || end - start > 20000) { i = end; continue; }
-    const text = plain(body.slice(start + 1, end));
-    if (wordCount(text) >= 6) out.push(text);
+    for (const text of linesOf(body.slice(start + 1, end))) if (wordCount(text) >= 6) out.push(text);
     i = end;
   }
   return out;
