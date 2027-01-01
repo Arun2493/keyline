@@ -6,8 +6,8 @@ import { countryName } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { shareItem } from '../lib/links';
 import { isPaid } from '../lib/paid';
-import { claimOf, cleanStart, pointIn, without } from '../lib/takeaway';
-import { shorten } from '../lib/text';
+import { claimOf, cleanStart, partIn, pointIn, without } from '../lib/takeaway';
+import { sentences, shorten } from '../lib/text';
 import { ago } from '../lib/time';
 import { markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
@@ -26,8 +26,10 @@ const SIDE = 22, HEAD = 66, FOOT = 64;
 
 /** What stands below a view: what could follow from it, what it is about, or what somebody else says. */
 interface Note { key: string; title: string; text: string; /** In the author's own words. */ own?: boolean; by?: { name: string; url: string }; /** A hard word with its meaning. */ word?: boolean }
-const notesOf = (o: Opinion): Note[] => {
-  const about = o.known?.context?.[0], report = o.reads?.find((r) => r.text && !(o.means && r.text.includes(o.means.text))), word = o.words[0], m = o.means;
+const notesOf = (o: Opinion, main: string): Note[] => {
+  // A free paper may print the same article. Then its first lines say what stands above already.
+  const again = (t: string) => sentences(t).some((x) => partIn(x, main) >= 0.6 || sentences(o.summary).some((y) => partIn(x, y) >= 0.7));
+  const about = o.known?.context?.[0], report = o.reads?.find((r) => r.text && !(o.means && r.text.includes(o.means.text)) && !again(r.text)), word = o.words[0], m = o.means;
   return [
     ...(m ? [{ key: 'means', title: 'What it could mean', text: m.text, ...(m.by === o.outlet ? { own: true } : { by: { name: m.by, url: m.url } }) }] : []),
     ...(about ? [{ key: 'about', title: 'What it is about', text: about.text, by: { name: about.by, url: about.url } }] : []),
@@ -58,7 +60,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
   const bg = mag ? MARKER[item.topic] : c.view, fg = mag ? '#000000' : c.ink, soft = mag ? '#2B2B2B' : c.softView, field = mag ? bg : c.field;
   // The one thing to remember stands right under the headline. A sentence of the piece itself stands in quotation marks.
   const main = item.takeaway ?? cleanStart(pointIn(item.summary, item.headline)), say = item.quoted ? `“${tr(main)}”` : main;
-  const whole = without(item.summary, main), brief = shorten(whole, 26), notes = notesOf(item), other = item.other;
+  const whole = without(item.summary, main), brief = shorten(whole, 26), notes = notesOf(item, main), other = item.other;
   const text = (x: number, body: string) => lines(item.headline, x * 1.72 * k, width, 'serifMedium', true) * x * 1.88 * k + (main ? lines(say, x * 1.04 * k, width - 34, 'semi') * x * 1.42 * k + x * 1.36 * k + 36 : 0) + (body ? lines(body, x * k, width, 'serif') * x * 1.42 * k + 10 : 0) + 30;
   const noteTall = (n: Note, x: number) => lines(n.own ? `“${n.text}”` : n.text, x * k, width - 32, 'medium') * x * 1.36 * k + x * 1.4 * k + 30 + (n.by ? 22 * k : 0);
   const otherTall = (x: number) => (other ? lines(other.text, x * k, width - 32, 'semi') * x * 1.36 * k + x * 2.9 * k + 58 : 0);

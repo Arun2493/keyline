@@ -66,10 +66,11 @@ export function pointIn(summary: string, headline: string): string {
   }
   return best;
 }
+/** How much of a sentence stands in another one already, from 0 to 1. */
+export const partIn = (x: string, other: string): number => { const t = [...new Set(tokens(x))], m = new Set(tokens(other)); return t.length > 3 ? t.filter((w) => m.has(w)).length / t.length : 0; };
 /** The rest of the summary, so that nothing stands on the card twice. */
 export function without(summary: string, point: string): string {
   const bare = (x: string) => x.toLowerCase().replace(/[^\p{L}\d]/gu, ''), mine = new Set([bare(cleanStart(point)), ...sentences(point).map((x) => bare(cleanStart(x)))]);
   // "Lastly, no one believes that … the U.S.A." stands above, and below it the same sentence, which its site has cut off.
-  const said = sentences(point).map((x) => new Set(tokens(x))), near = (x: string) => { const t = [...new Set(tokens(x))]; return t.length > 3 && said.some((m) => t.filter((w) => m.has(w)).length >= t.length * 0.85); };
-  return sentences(summary).filter((x) => !mine.has(bare(cleanStart(x))) && !near(x)).join(' ');
+  return sentences(summary).filter((x) => !mine.has(bare(cleanStart(x))) && partIn(x, point) < 0.66).join(' ');
 }

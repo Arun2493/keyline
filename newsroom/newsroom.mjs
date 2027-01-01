@@ -44248,13 +44248,13 @@ function pointIn(summary2, headline) {
   }
   return best;
 }
+var partIn = (x, other) => {
+  const t2 = [...new Set(tokens(x))], m3 = new Set(tokens(other));
+  return t2.length > 3 ? t2.filter((w) => m3.has(w)).length / t2.length : 0;
+};
 function without2(summary2, point) {
   const bare5 = (x) => x.toLowerCase().replace(/[^\p{L}\d]/gu, ""), mine = /* @__PURE__ */ new Set([bare5(cleanStart(point)), ...sentences(point).map((x) => bare5(cleanStart(x)))]);
-  const said2 = sentences(point).map((x) => new Set(tokens(x))), near4 = (x) => {
-    const t2 = [...new Set(tokens(x))];
-    return t2.length > 3 && said2.some((m3) => t2.filter((w) => m3.has(w)).length >= t2.length * 0.85);
-  };
-  return sentences(summary2).filter((x) => !mine.has(bare5(cleanStart(x))) && !near4(x)).join(" ");
+  return sentences(summary2).filter((x) => !mine.has(bare5(cleanStart(x))) && partIn(x, point) < 0.66).join(" ");
 }
 
 // src/lib/address.ts
