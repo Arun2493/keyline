@@ -32,10 +32,12 @@ export interface Shelf { docs: Known[]; idf: (t: string) => number }
 /** The words of a text. "French" and "France" are both the country, so they fit together. */
 const wordsOf = (t: string) => new Set([...tokens(plain(t)), ...placesIn(t).map((iso) => `@${iso}`)]);
 /** Everything we read, ready to be compared. Words that few articles share count most. */
+/** A greeting or a list of everything explains no editorial. */
+const NO_REPORT = /^(?:a )?(?:very )?(?:happy|merry|blessed) (?:new|christmas|holidays?)\b|^season['’]?s greetings|\b(?:warm|best) wishes from\b|\b(?:and|plus|&) (?:more|other) (?:top )?(?:headlines|stories|news)\b|\b(?:newsletter|horoscopes?|crossword|sudoku|quiz)\b/i;
 export function shelve(docs: Doc[]): Shelf {
   const n = new Map<string, number>(), seen = new Set<string>(), list: Known[] = [];
   for (const d of docs) {
-    if (seen.has(d.url)) continue;
+    if (seen.has(d.url) || NO_REPORT.test(d.title)) continue;
     seen.add(d.url);
     const title = wordsOf(d.title), all = new Set([...title, ...wordsOf(d.summary)]);
     for (const t of all) n.set(t, (n.get(t) ?? 0) + 1);

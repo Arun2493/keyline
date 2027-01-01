@@ -180,8 +180,8 @@ const LATE_NAME = /^.{8,120}?\bBy (?:\p{Lu}[\p{L}.'’-]+ ){2,3}(?=\p{Lu}|\d)/u;
 const BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'’-]+(?:'s|’s)?\\s+[\\p{Ll}\\d]))`, 'u');
 /** "Noriko Watanabe, Chika Mori, and Kanako Mita Modern Tokyo Times At least 34 ..." and "By Felicia J. Persaud News Americas, NEW YORK, NY, Weds. Dec. 30, 2026: Eleven ..." */
 const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{1,20}, [^:!?]{3,40}20\\d\\d: `, 'u');
-/** "Sierra Leone Telegraph: 29 December 2026: Four crew members ..." and "Exclusive: Figures obtained by ..." */
-const DAY_FIRST = /^\p{Lu}[\p{L}'’. -]{3,40}: (?:\d{1,2}(?:st|nd|rd|th)? \p{Lu}\p{Ll}{2,8},? 20\d\d|\p{Lu}\p{Ll}{2,8}\.? \d{1,2},? 20\d\d): ?(?=["“‘']?(?:\p{Lu}|\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["“‘']?(?:\p{Lu}|\d))/u;
+/** "Sierra Leone Telegraph: 29 December 2026: Four crew members ...", "Exclusive: Figures obtained by ..." and "Rio Times Markets · Peru Shoppers in Lima ..." */
+const DAY_FIRST = /^(?:\p{Lu}[\p{L}’'-]*)(?: (?:\p{L}[\p{L}’'-]+|&)){0,5} · (?:\p{Lu}[\p{L}’'-]+ ){1,3}?(?=\p{Lu}\p{Ll}+ \p{Ll})|^\p{Lu}[\p{L}'’. -]{3,40}: (?:\d{1,2}(?:st|nd|rd|th)? \p{Lu}\p{Ll}{2,8},? 20\d\d|\p{Lu}\p{Ll}{2,8}\.? \d{1,2},? 20\d\d): ?(?=["“‘']?(?:\p{Lu}|\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["“‘']?(?:\p{Lu}|\d))/u;
 const MORE_HEAD = new RegExp(`^(?:…|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, 'u');
 /** What a paper sends in front of its news: where it was written, by whom, its own name, or an advertisement for itself. */
 export function fromPaper(text: string, title: string, outlet: string): string {
@@ -213,7 +213,7 @@ export function tidyTitle(title: string, outlet = ''): string {
   // "... Temporarily Suspends Sales | Lovin Malta"
   const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare = (x: string) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, '');
   if (end && outlet && bare(end[1]) && (bare(outlet).includes(bare(end[1])) || bare(end[1]).includes(bare(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
-  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, '').trim();
+  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, '').replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, '').trim().replace(/^([^.!?]+(?:\p{Ll}{3}|\d))\.$/u, '$1');
 }
 
 const CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
