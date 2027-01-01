@@ -39,16 +39,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p ~/writer && cd ~/writer
-          gh release view --repo ggml-org/llama.cpp --json tagName,publishedAt,assets > release.json
+          gh api 'repos/ggml-org/llama.cpp/releases?per_page=60' > releases.json
           python3 - <<'PY'
           import json, re
-          r = json.load(open('release.json')); names = [a['name'] for a in r['assets']]
-          print(r['tagName'], r['publishedAt'], len(names), 'files:', ' '.join(n for n in names if re.search('linux|ubuntu', n, re.I)))
-          fit = [a for a in r['assets'] if re.search(r'(linux|ubuntu)', a['name'], re.I) and re.search(r'(x64|x86_64|amd64)', a['name'], re.I) and re.search(r'\.(zip|tar\.gz|tar\.xz|tar\.zst)$', a['name']) and not re.search(r'vulkan|cuda|rocm|sycl|openvino|hip|kompute|debug|android|s390x|musa|cann', a['name'], re.I)]
-          fit.sort(key=lambda a: (not re.search('cpu', a['name'], re.I), len(a['name'])))
-          print('Taking', fit[0]['name'], fit[0].get('digest')); open('asset.txt', 'w').write(fit[0]['name'])
+          rows = json.load(open('releases.json')); print(len(rows), 'releases:', ' '.join(f"{r['tag_name']}({len(r['assets'])})" for r in rows[:25]))
+          good = lambda a: re.search(r'(linux|ubuntu)', a['name'], re.I) and re.search(r'(x64|x86_64|amd64)', a['name'], re.I) and re.search(r'\.(zip|tar\.gz|tar\.xz|tar\.zst)$', a['name']) and not re.search(r'vulkan|cuda|rocm|sycl|openvino|hip|kompute|debug|android|s390x|musa|cann', a['name'], re.I)
+          for r in rows:
+              fit = sorted(filter(good, r['assets']), key=lambda a: (not re.search('cpu', a['name'], re.I), len(a['name'])))
+              if fit:
+                  print('Taking', r['tag_name'], r['published_at'], fit[0]['name'], fit[0].get('digest')); open('tag.txt', 'w').write(r['tag_name']); open('asset.txt', 'w').write(fit[0]['name']); break
           PY
-          gh release download --repo ggml-org/llama.cpp --pattern "$(cat asset.txt)"
+          gh release download "$(cat tag.txt)" --repo ggml-org/llama.cpp --pattern "$(cat asset.txt)"
           case "$(cat asset.txt)" in *.zip) unzip -q "$(cat asset.txt)";; *) tar -xf "$(cat asset.txt)";; esac
           find . -type f \( -name 'llama-server*' -o -name llama \) | head -4; ls | head -20
 
