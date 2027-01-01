@@ -1,35 +1,38 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tokens } from '../../src/lib/cluster';
+import { reports } from '../../src/lib/compose';
 import { COUNTRIES, countryName } from '../../src/lib/geo';
-import { sentences, wordCount } from '../../src/lib/text';
-import type { Edition, Story } from '../../src/types';
+import { sentences, shorten, tidyText, wordCount } from '../../src/lib/text';
+import type { Edition } from '../../src/types';
 import { copied, strangeNumbers, tidy } from './check';
 
 /**
  * Tells the news in our own words with a small free model that runs right here, like the voices. It gets nothing but what the papers
  * report. Every text has to pass the checks below. One that does not leaves the story as it was, in the words of a paper.
  */
-export interface Report { outlet: string; country: string; title: string; text: string }
-export interface Job { id: string; at: number; reports: Report[] }
+export interface Report { outlet: string; country: string; title: string; text: string; /** When it came out. */ on: number }
+export interface Job { id: string; at: number; /** What the papers say, and how the story stands in the edition now. */ reports: Report[]; headline: string; summary: string; countries: string[] }
 export interface Written { headline: string; summary: string }
 
-const SYSTEM = `You are the writer of a news app for readers in every country. Many of them are still learning English, so you use short sentences and everyday words.
+const SYSTEM = `You write for a news app. People in every country read it, and many of them are still learning English. So you use short sentences and everyday words.
 
 You get reports about one event from several papers. Tell this news in your own words.
 
-headline: what happened, in 5 to 11 words, in the present tense. A plain statement without a full stop. Only the first word and names begin with a capital letter. No question and no colon.
-summary: 3 or 4 short sentences, 40 to 70 words together. The first sentence says who did what, and where. The others give the facts that a reader needs most: how many, when, why, and what comes next.
+headline: what happened, in 5 to 11 words, in the present tense, without a full stop. Only the first word and names begin with a capital letter. No question and no colon.
+summary: 2 to 4 short sentences, 30 to 60 words together. First say who did what, and where. Then the most important numbers, the reason, and what comes next, if the reports give them.
 
 Rules
-1. Use only what the reports say. Add nothing that you know or guess.
-2. Names, numbers, days and places stay exactly as they are. "At least 65" stays "at least 65".
-3. Choose other words and another order than the reports. Never take more than five words in a row from them, except names.
-4. When only one side says something, say who says it, for example "Cuba says" or "according to the police".
-5. No opinion, no feelings and no comment. Do not speak of the reports, the papers or the readers.`;
-const SCHEMA = { type: 'object', properties: { headline: { type: 'string', maxLength: 110 }, summary: { type: 'string', maxLength: 620 } }, required: ['headline', 'summary'], additionalProperties: false };
+1. Every sentence must stand in the reports. What they do not say, you leave out. Add nothing that you know or guess.
+2. Names, numbers and places stay exactly as they are. "At least 65" stays "at least 65".
+3. Name a day only when a report says that this very thing happened on that day. The day behind the name of a paper is only the day of its report.
+4. Use other words than the reports. Never take more than five words in a row from them, except names.
+5. When only one side says something, say who says it, for example "Cuba says" or "according to the police".
+6. No opinion, no feelings and no general remarks. Do not speak of the reports or the papers.`;
+const SCHEMA = { type: 'object', properties: { headline: { type: 'string', maxLength: 110 }, summary: { type: 'string', maxLength: 520 } }, required: ['headline', 'summary'], additionalProperties: false };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const dayOf = (t: number) => { const d = new Date(t); return `${DAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-export const ask = (j: Job) => `Today is ${dayOf(j.at)}.\n\n${j.reports.map((r, i) => `[${i + 1}] ${r.outlet}${r.country ? ` (${countryName(r.country)})` : ''}: ${r.title}${r.text ? `\n${r.text}` : ''}`).join('\n\n')}\n\nNow write the headline and the summary in your own words.`;
+export const ask = (j: Job) => `Today is ${dayOf(j.at)}.\n\n${j.reports.map((r, i) => `[${i + 1}] ${r.outlet}${r.country ? ` (${countryName(r.country)})` : ''}, ${DAYS[new Date(r.on).getUTCDay()]}: ${r.title}${r.text ? `\n${r.text}` : ''}`).join('\n\n')}\n\nNow write the headline and the summary in your own words.`;
 
 export interface Speed { read: number; readSpeed: number; wrote: number; writeSpeed: number }
 /** One question to the model on this computer. */
@@ -50,9 +53,11 @@ export async function write(server: string, j: Job, more: { role: string; conten
 const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Words with a capital letter that may stand anywhere. */
 const USUAL = new Set([...DAYS, ...MONTHS, 'I', 'God', 'Internet', 'English', ...'The A An It He She They We In On At By For From After Before But And Or As With This That These Those There Their His Her Its Some Many Most More Several Both All Every Each No Not Only Now Then When While If Since Under Over During About Around Between Against Until Also However Meanwhile Officials Police People Experts Scientists Researchers Leaders Workers'.split(' ')].map(fold));
+/** The same name in another form. */
+const ALSO: [RegExp, string][] = [[/\b(?:US|U\.S\.|USA|America\w*|United States)\b/, 'US United States America American Americans'], [/\b(?:UK|U\.K\.|Britain|British|United Kingdom|England)\b/, 'UK United Kingdom Britain British'], [/\b(?:EU|European Union)\b/, 'EU European Union'], [/\b(?:UN|U\.N\.|United Nations)\b/, 'UN United Nations'], [/\b(?:UAE|Emirat\w*)\b/, 'UAE United Arab Emirates'], [/\b(?:DRC|DR Congo)\b/, 'Democratic Republic of Congo']];
 /** Names that no report has. "Iranian" is fine where a report says Iran. */
-export function strangeNames(text: string, reports: string): string[] {
-  const all = fold(reports), words = new Set(all.match(/[\p{L}\p{N}]+/gu) ?? []), lands = Object.keys(COUNTRIES).map((c) => fold(countryName(c)));
+export function strangeNames(text: string, given: string): string[] {
+  const all = fold(`${given} ${ALSO.filter(([re]) => re.test(given)).map(([, x]) => x).join(' ')}`), words = new Set(all.match(/[\p{L}\p{N}]+/gu) ?? []), lands = Object.keys(COUNTRIES).map((c) => fold(countryName(c)));
   const known = (w: string) => {
     const x = fold(w);
     if (words.has(x) || USUAL.has(x) || x.length < 2) return true;
@@ -71,7 +76,7 @@ export function strangeNames(text: string, reports: string): string[] {
 
 /** What is wrong with a text. Nothing, when it may go out. */
 export function judge(w: Written, j: Job): string[] {
-  const texts = j.reports.flatMap((r) => [r.title, r.text]).filter(Boolean), all = texts.join('\n'), out: string[] = [], n = wordCount(w.summary), h = wordCount(w.headline);
+  const texts = j.reports.flatMap((r) => [r.title, r.text]).filter(Boolean), all = `${texts.join('\n')}\n${[...new Set([...j.countries, ...j.reports.map((r) => r.country)])].filter(Boolean).map(countryName).join(' ')}`, out: string[] = [], n = wordCount(w.summary), h = wordCount(w.headline);
   if (h < 4 || h > 14 || w.headline.length > 100) out.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out.push('The headline has a question mark or a colon.');
   if (n < 24) out.push(`The summary has ${n} words. It needs 40 to 70.`);
@@ -86,36 +91,42 @@ export function judge(w: Written, j: Job): string[] {
   return out;
 }
 
-/** What the edition itself tells about a story. In an hourly run the full extracts of the papers come from the newsroom. */
-function fromEdition(s: Story, at: number): Job {
-  const k = s.known, rest = [...s.points, ...(k?.facts ?? []).map((x) => `${x.by}: ${x.text}`), ...(k?.why ? [`${k.why.by}: ${k.why.text}`] : [])];
-  const text = (name: string) => rest.filter((x) => x.startsWith(`${name}: `)).map((x) => x.slice(name.length + 2)).join(' ');
-  return { id: s.id, at, reports: s.sources.slice(0, 7).map((x, i) => ({ outlet: x.outlet, country: x.country, title: x.title, text: i ? text(x.outlet) : [s.summary, text(x.outlet)].filter(Boolean).join(' ') })) };
+/** What the writer gets for every story, the most important first: the paper that tells it best, and up to four others that tell the same. */
+export function jobsFor(e: Edition, at: number): Job[] {
+  return [...e.stories, ...(e.good ?? []), ...(e.lands ?? [])].flatMap((s): Job[] => {
+    const docs = reports.get(s.id) ?? [], lead = docs.find((d) => d.url === s.sources[0]?.url) ?? docs[0];
+    if (!lead) return [];
+    const own = new Set(tokens(`${lead.title} ${lead.summary}`)), seen = new Set([lead.outlet]), text = (x: string) => shorten(tidyText(x), 80);
+    const near = (d: typeof lead) => [...new Set(tokens(`${d.title} ${d.summary}`))].filter((w) => own.has(w)).length;
+    const more = docs.filter((d) => d !== lead).map((d) => ({ d, n: near(d) + Math.min(60, wordCount(d.summary)) / 12 })).filter((x) => x.n >= 4).sort((a, b) => b.n - a.n).map((x) => x.d).filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 4);
+    return [{ id: s.id, at, headline: s.headline, summary: s.summary, countries: s.countries, reports: [lead, ...more].map((d) => ({ outlet: d.outlet, country: d.country, title: tidyText(d.title), text: text(d.summary), on: d.published })) }];
+  });
 }
 
-/** Only for us: writes some stories of the edition that is online, and shows them with what is wrong. */
-async function tryIt(server: string, from: string, many: number) {
-  const e = JSON.parse(from.startsWith('http') ? await (await fetch(from)).text() : readFileSync(from, 'utf8')) as Edition, at = Date.parse(e.generatedAt);
-  const step = (l: Story[], n: number) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n), list = [...e.stories.slice(0, Math.ceil(many * 0.5)), ...step(e.stories.slice(20), Math.ceil(many * 0.25)), ...step(e.lands ?? [], Math.floor(many * 0.15)), ...step(e.good ?? [], Math.floor(many * 0.1))];
-  let fine = 0, second = 0; const speeds: Speed[] = [], began = Date.now();
-  for (const s of list) {
-    const j = fromEdition(s, at);
-    console.log(`\n### ${s.topic}, ${j.reports.length} reports, ${wordCount(ask(j))} words\n  PAPER | ${s.headline}\n        | ${s.summary}`);
+/** Only for us: writes some stories of the last edition and shows them with what is wrong. */
+async function tryIt(server: string, from: string, many: number, out?: string) {
+  const all = (JSON.parse(readFileSync(from, 'utf8')) as Job[]), main = all.slice(0, 90), step = (l: Job[], n: number) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
+  const list = [...main.slice(0, Math.ceil(many * 0.5)), ...step(main.slice(Math.ceil(many * 0.5)), Math.ceil(many * 0.25)), ...step(all.slice(90), Math.floor(many * 0.25))];
+  let fine = 0, second = 0; const speeds: Speed[] = [], began = Date.now(), made: object[] = [];
+  for (const j of list) {
+    console.log(`\n### ${j.reports.length} reports, ${wordCount(ask(j))} words`);
+    for (const r of j.reports) console.log(`  [${r.outlet}, ${DAYS[new Date(r.on).getUTCDay()]}] ${r.title} | ${r.text}`);
     try {
       let w = await write(server, j), bad = judge(w, j);
       if (w.speed) speeds.push(w.speed);
-      console.log(`  OURS  | ${w.headline}\n        | ${w.summary}${bad.length ? `\n  WRONG | ${bad.join(' ')}` : ''}`);
+      console.log(`  OURS  | ${w.headline} | ${w.summary}${bad.length ? `\n  WRONG | ${bad.join(' ')}` : ''}`);
       if (bad.length) {
         w = await write(server, j, [{ role: 'assistant', content: JSON.stringify({ headline: w.headline, summary: w.summary }) }, { role: 'user', content: `${bad.join(' ')} Write both again and keep all rules.` }]);
         if (w.speed) speeds.push(w.speed);
         bad = judge(w, j); second++;
-        console.log(`  AGAIN | ${w.headline}\n        | ${w.summary}${bad.length ? `\n  WRONG | ${bad.join(' ')}` : ''}`);
+        console.log(`  AGAIN | ${w.headline} | ${w.summary}${bad.length ? `\n  WRONG | ${bad.join(' ')}` : ''}`);
       }
-      if (!bad.length) fine++;
+      if (!bad.length) { fine++; made.push({ reports: j.reports, headline: w.headline, sentences: sentences(w.summary) }); }
     } catch (x) { console.log(`  FAILED| ${(x as Error).message}`); }
   }
   const mid = (f: (s: Speed) => number) => (speeds.reduce((n, s) => n + f(s), 0) / Math.max(1, speeds.length)).toFixed(1);
   console.log(`\n== ${fine} of ${list.length} texts may go out, ${second} needed a second try. ${((Date.now() - began) / 1000 / Math.max(1, list.length)).toFixed(1)} seconds a story. Reads ${mid((s) => s.read)} tokens at ${mid((s) => s.readSpeed)} a second, writes ${mid((s) => s.wrote)} at ${mid((s) => s.writeSpeed)}`);
+  if (out) writeFileSync(out, JSON.stringify(made));
 }
 
-if (process.argv[2] === '--try') tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12)).catch((e) => { console.error(`::error::${(e as Error).message}`); process.exit(1); });
+if (process.argv[2] === '--try' && existsSync(process.argv[4] ?? '')) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12), process.argv[6]).catch((e) => { console.error(`::error::${(e as Error).message}`); process.exit(1); });

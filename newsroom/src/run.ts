@@ -35,6 +35,7 @@ import { Article, FeedReport, readAll, SourceRow } from './read';
 import { HOMES } from '../../src/lib/lang';
 import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
+import { jobsFor } from './pen';
 import { calm } from './net';
 import { gameFor } from './game';
 import { goodNews } from './good';
@@ -329,6 +330,8 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
   put('404.html', gonePage());
   put('page.css', pageCss);
   sharedPages(edition, stories, state, put);
+  // The writer on this computer comes after this. It tells the same news in our own words.
+  writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(edition.mode === 'newsroom' ? [] : jobsFor(edition, at)));
   if (!existsSync(settings.web)) return;
   cpSync(settings.web, join(out, 'app'), { recursive: true });
   const start = join(out, 'app', 'index.html');

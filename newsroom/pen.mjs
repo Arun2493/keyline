@@ -1,5 +1,39 @@
 // newsroom/src/pen.ts
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+// src/lib/cluster.ts
+var STOP = new Set(
+  "a an the and or but if then than that this these those is are was were be been being am do does did done has have had having will would can could should may might must shall not no nor so as at by for from in into of off on onto out over per to too under until up upon via with without within about above after again against all almost also although always among amid another any around because before behind below between both during each either else ever every few first following four five six seven eight nine ten get gets getting give given goes going gone got here how however i it its itself just last least less let like made make makes many me more most much my near need needs never new next now old once one only other others our ours own said same say says saying second see seen since some something still such take takes taken tell than their them they think three through thus time times today tomorrow tonight two us use used using very want wants was way we week well went what whats when where which while who whom whose why win yes yet you your year years day days month months monday tuesday wednesday thursday friday saturday sunday january february march april june july august september october november december news report reports reported reporting according live update updates updated latest video watch photos read analysis opinion explainer exclusive breaking people man men woman women amid could told he she his her hers him set back down part show shows look looks big top best good great world global country countries state states official officials".split(" ")
+);
+var fold = (s) => {
+  try {
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch {
+    return s;
+  }
+};
+var root = (w) => {
+  if (/[\u0b80-\u0d7f]/.test(w)) return (new RegExp("^(?:\\p{L}\\p{M}*){1,4}", "u").exec(w.replace(/[\u200c\u200d]/g, ""))?.[0] ?? w).replace(new RegExp("\\p{M}+$", "u"), "");
+  const t = w.replace(/^(?:وال|بال|ال|لل|و)(?=.{3})/, "").replace(new RegExp("\\p{M}+$", "u"), "");
+  return t.length > 5 ? t.slice(0, Math.max(4, Math.ceil(t.length * 0.72))) : t || w;
+};
+var stem = (w) => {
+  if (/[^\u0000-\u024f]/.test(w)) return root(w);
+  if (w.length > 6 && w.endsWith("ing")) return w.slice(0, -3);
+  if (w.length > 5 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
+  if (w.length > 5 && w.endsWith("ed")) return w.slice(0, -2);
+  if (w.length > 4 && w.endsWith("es") && !/(ss|x|sh|ch)es$/.test(w)) return w.slice(0, -1).replace(/e$/, "");
+  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
+  return w.length > 5 && w.endsWith("e") ? w.slice(0, -1) : w;
+};
+function tokens(s) {
+  return (fold(s).toLowerCase().replace(/['’]s\b/g, "").replace(/\bu\.\s?s\.?(?=\W|$)/g, "usa").replace(/\bu\.\s?k\.?(?=\W|$)/g, "britain").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
+}
+var PARTY = /\bnew year['’]?s?['’]? (eve|day|fireworks|celebrations?|part(y|ies)|countdown|concert)\b|\b(ring(s|ing)?|usher(s|ed|ing)?|sees?|saw|seeing|brings?|brought) in (the )?(new year|20\d\d)\b|\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|greet(s|ed|ing)?|count(s|ed|ing)? down|countdown|fireworks|farewell|goodbye)\b.*\b(new year|20\d\d)\b|\bnew year\b.*\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|fireworks|countdown|revell?ers)\b/i;
+var SAD = /\b(killed|dead|dies|died|deaths?|injured|crash\w*|attack\w*|shooting|shot|stabbed|fire|explosion|blast|police|arrest\w*|ban(s|ned)?|storm)\b/i;
+var BYE = /\b(farewell|goodbye|adieu|good riddance) to (a|the|an? \w+) year\b|\byear (that was|in review)\b/i;
+var isParty = (headline) => PARTY.test(headline) && !SAD.test(headline) || BYE.test(headline);
+var landsOf = (docs) => new Set(new Map(docs.filter((d) => d.country).map((d) => [d.outlet, d.country])).values()).size || 1;
 
 // src/data/geo.json
 var geo_default = { countries: { AW: { name: "Aruba", region: "north-america", lat: 12.5, lng: -70, id: "533" }, AF: { name: "Afghanistan", region: "asia", lat: 33, lng: 65, id: "004" }, AO: { name: "Angola", region: "africa", lat: -12.5, lng: 18.5, id: "024" }, AI: { name: "Anguilla", region: "north-america", lat: 18.3, lng: -63.2, id: "660" }, AX: { name: "\xC5land Islands", region: "europe", lat: 60.1, lng: 19.9, id: "248" }, AL: { name: "Albania", region: "europe", lat: 41, lng: 20, id: "008" }, AD: { name: "Andorra", region: "europe", lat: 42.5, lng: 1.5, id: "020" }, AE: { name: "UAE", region: "middle-east", lat: 24, lng: 54, id: "784" }, AR: { name: "Argentina", region: "south-america", lat: -34, lng: -64, id: "032" }, AM: { name: "Armenia", region: "asia", lat: 40, lng: 45, id: "051" }, AS: { name: "American Samoa", region: "oceania", lat: -14.3, lng: -170, id: "016" }, AG: { name: "Antigua and Barbuda", region: "north-america", lat: 17.1, lng: -61.8, id: "028" }, AU: { name: "Australia", region: "oceania", lat: -27, lng: 133, id: "036" }, AT: { name: "Austria", region: "europe", lat: 47.3, lng: 13.3, id: "040" }, AZ: { name: "Azerbaijan", region: "asia", lat: 40.5, lng: 47.5, id: "031" }, BI: { name: "Burundi", region: "africa", lat: -3.5, lng: 30, id: "108" }, BE: { name: "Belgium", region: "europe", lat: 50.8, lng: 4, id: "056" }, BJ: { name: "Benin", region: "africa", lat: 9.5, lng: 2.3, id: "204" }, BF: { name: "Burkina Faso", region: "africa", lat: 13, lng: -2, id: "854" }, BD: { name: "Bangladesh", region: "asia", lat: 24, lng: 90, id: "050" }, BG: { name: "Bulgaria", region: "europe", lat: 43, lng: 25, id: "100" }, BH: { name: "Bahrain", region: "middle-east", lat: 26, lng: 50.6, id: "048" }, BS: { name: "Bahamas", region: "north-america", lat: 24.3, lng: -76, id: "044" }, BA: { name: "Bosnia", region: "europe", lat: 44, lng: 18, id: "070" }, BL: { name: "Saint Barth\xE9lemy", region: "north-america", lat: 18.5, lng: -63.4, id: "652" }, SH: { name: "Saint Helena, Ascension and Tristan da Cunha", region: "africa", lat: -15.9, lng: -5.7, id: "654" }, BY: { name: "Belarus", region: "europe", lat: 53, lng: 28, id: "112" }, BZ: { name: "Belize", region: "north-america", lat: 17.3, lng: -88.7, id: "084" }, BM: { name: "Bermuda", region: "north-america", lat: 32.3, lng: -64.7, id: "060" }, BO: { name: "Bolivia", region: "south-america", lat: -17, lng: -65, id: "068" }, BQ: { name: "Caribbean Netherlands", region: "north-america", lat: 12.2, lng: -68.2, id: "535" }, BR: { name: "Brazil", region: "south-america", lat: -10, lng: -55, id: "076" }, BB: { name: "Barbados", region: "north-america", lat: 13.2, lng: -59.5, id: "052" }, BN: { name: "Brunei", region: "asia", lat: 4.5, lng: 114.7, id: "096" }, BT: { name: "Bhutan", region: "asia", lat: 27.5, lng: 90.5, id: "064" }, BW: { name: "Botswana", region: "africa", lat: -22, lng: 24, id: "072" }, CF: { name: "Central African Republic", region: "africa", lat: 7, lng: 21, id: "140" }, CA: { name: "Canada", region: "north-america", lat: 60, lng: -95, id: "124" }, CC: { name: "Cocos (Keeling) Islands", region: "oceania", lat: -12.5, lng: 96.8, id: "166" }, CH: { name: "Switzerland", region: "europe", lat: 47, lng: 8, id: "756" }, CL: { name: "Chile", region: "south-america", lat: -30, lng: -71, id: "152" }, CN: { name: "China", region: "asia", lat: 35, lng: 105, id: "156" }, CI: { name: "Ivory Coast", region: "africa", lat: 8, lng: -5, id: "384" }, CM: { name: "Cameroon", region: "africa", lat: 6, lng: 12, id: "120" }, CD: { name: "DR Congo", region: "africa", lat: 0, lng: 25, id: "180" }, CG: { name: "Congo", region: "africa", lat: -1, lng: 15, id: "178" }, CK: { name: "Cook Islands", region: "oceania", lat: -21.2, lng: -159.8, id: "184" }, CO: { name: "Colombia", region: "south-america", lat: 4, lng: -72, id: "170" }, KM: { name: "Comoros", region: "africa", lat: -12.2, lng: 44.3, id: "174" }, CV: { name: "Cape Verde", region: "africa", lat: 16, lng: -24, id: "132" }, CR: { name: "Costa Rica", region: "north-america", lat: 10, lng: -84, id: "188" }, CU: { name: "Cuba", region: "north-america", lat: 21.5, lng: -80, id: "192" }, CW: { name: "Cura\xE7ao", region: "north-america", lat: 12.1, lng: -68.9, id: "531" }, CX: { name: "Christmas Island", region: "oceania", lat: -10.5, lng: 105.7, id: "162" }, KY: { name: "Cayman Islands", region: "north-america", lat: 19.5, lng: -80.5, id: "136" }, CY: { name: "Cyprus", region: "middle-east", lat: 35, lng: 33, id: "196" }, CZ: { name: "Czechia", region: "europe", lat: 49.8, lng: 15.5, id: "203" }, DE: { name: "Germany", region: "europe", lat: 51, lng: 9, id: "276" }, DJ: { name: "Djibouti", region: "africa", lat: 11.5, lng: 43, id: "262" }, DM: { name: "Dominica", region: "north-america", lat: 15.4, lng: -61.3, id: "212" }, DK: { name: "Denmark", region: "europe", lat: 56, lng: 10, id: "208" }, DO: { name: "Dominican Republic", region: "north-america", lat: 19, lng: -70.7, id: "214" }, DZ: { name: "Algeria", region: "africa", lat: 28, lng: 3, id: "012" }, EC: { name: "Ecuador", region: "south-america", lat: -2, lng: -77.5, id: "218" }, EG: { name: "Egypt", region: "africa", lat: 27, lng: 30, id: "818" }, ER: { name: "Eritrea", region: "africa", lat: 15, lng: 39, id: "232" }, EH: { name: "Western Sahara", region: "africa", lat: 24.5, lng: -13, id: "732" }, ES: { name: "Spain", region: "europe", lat: 40, lng: -4, id: "724" }, EE: { name: "Estonia", region: "europe", lat: 59, lng: 26, id: "233" }, ET: { name: "Ethiopia", region: "africa", lat: 8, lng: 38, id: "231" }, FI: { name: "Finland", region: "europe", lat: 64, lng: 26, id: "246" }, FJ: { name: "Fiji", region: "oceania", lat: -18, lng: 175, id: "242" }, FK: { name: "Falkland Islands", region: "south-america", lat: -51.7, lng: -59, id: "238" }, FR: { name: "France", region: "europe", lat: 46, lng: 2, id: "250" }, FO: { name: "Faroe Islands", region: "europe", lat: 62, lng: -7, id: "234" }, FM: { name: "Micronesia", region: "oceania", lat: 6.9, lng: 158.3, id: "583" }, GA: { name: "Gabon", region: "africa", lat: -1, lng: 11.8, id: "266" }, GB: { name: "United Kingdom", region: "europe", lat: 54, lng: -2, id: "826" }, GE: { name: "Georgia", region: "asia", lat: 42, lng: 43.5, id: "268" }, GG: { name: "Guernsey", region: "europe", lat: 49.5, lng: -2.6, id: "831" }, GH: { name: "Ghana", region: "africa", lat: 8, lng: -2, id: "288" }, GI: { name: "Gibraltar", region: "europe", lat: 36.1, lng: -5.3, id: "292" }, GN: { name: "Guinea", region: "africa", lat: 11, lng: -10, id: "324" }, GP: { name: "Guadeloupe", region: "north-america", lat: 16.3, lng: -61.6, id: "312" }, GM: { name: "Gambia", region: "africa", lat: 13.5, lng: -16.6, id: "270" }, GW: { name: "Guinea-Bissau", region: "africa", lat: 12, lng: -15, id: "624" }, GQ: { name: "Equatorial Guinea", region: "africa", lat: 2, lng: 10, id: "226" }, GR: { name: "Greece", region: "europe", lat: 39, lng: 22, id: "300" }, GD: { name: "Grenada", region: "north-america", lat: 12.1, lng: -61.7, id: "308" }, GL: { name: "Greenland", region: "north-america", lat: 72, lng: -40, id: "304" }, GT: { name: "Guatemala", region: "north-america", lat: 15.5, lng: -90.2, id: "320" }, GF: { name: "French Guiana", region: "south-america", lat: 4, lng: -53, id: "254" }, GU: { name: "Guam", region: "oceania", lat: 13.5, lng: 144.8, id: "316" }, GY: { name: "Guyana", region: "south-america", lat: 5, lng: -59, id: "328" }, HK: { name: "Hong Kong", region: "asia", lat: 22.3, lng: 114.2, id: "344" }, HN: { name: "Honduras", region: "north-america", lat: 15, lng: -86.5, id: "340" }, HR: { name: "Croatia", region: "europe", lat: 45.2, lng: 15.5, id: "191" }, HT: { name: "Haiti", region: "north-america", lat: 19, lng: -72.4, id: "332" }, HU: { name: "Hungary", region: "europe", lat: 47, lng: 20, id: "348" }, ID: { name: "Indonesia", region: "asia", lat: -5, lng: 120, id: "360" }, IM: { name: "Isle of Man", region: "europe", lat: 54.3, lng: -4.5, id: "833" }, IN: { name: "India", region: "asia", lat: 20, lng: 77, id: "356" }, IO: { name: "British Indian Ocean Territory", region: "africa", lat: -6, lng: 71.5, id: "086" }, IE: { name: "Ireland", region: "europe", lat: 53, lng: -8, id: "372" }, IR: { name: "Iran", region: "middle-east", lat: 32, lng: 53, id: "364" }, IQ: { name: "Iraq", region: "middle-east", lat: 33, lng: 44, id: "368" }, IS: { name: "Iceland", region: "europe", lat: 65, lng: -18, id: "352" }, IL: { name: "Israel", region: "middle-east", lat: 31.5, lng: 35.1, id: "376" }, IT: { name: "Italy", region: "europe", lat: 42.8, lng: 12.8, id: "380" }, JM: { name: "Jamaica", region: "north-america", lat: 18.3, lng: -77.5, id: "388" }, JE: { name: "Jersey", region: "europe", lat: 49.3, lng: -2.2, id: "832" }, JO: { name: "Jordan", region: "middle-east", lat: 31, lng: 36, id: "400" }, JP: { name: "Japan", region: "asia", lat: 36, lng: 138, id: "392" }, KZ: { name: "Kazakhstan", region: "asia", lat: 48, lng: 68, id: "398" }, KE: { name: "Kenya", region: "africa", lat: 1, lng: 38, id: "404" }, KG: { name: "Kyrgyzstan", region: "asia", lat: 41, lng: 75, id: "417" }, KH: { name: "Cambodia", region: "asia", lat: 13, lng: 105, id: "116" }, KI: { name: "Kiribati", region: "oceania", lat: 1.4, lng: 173, id: "296" }, KN: { name: "Saint Kitts and Nevis", region: "north-america", lat: 17.3, lng: -62.7, id: "659" }, KR: { name: "South Korea", region: "asia", lat: 37, lng: 127.5, id: "410" }, XK: { name: "Kosovo", region: "europe", lat: 42.7, lng: 21.2, id: "" }, KW: { name: "Kuwait", region: "middle-east", lat: 29.5, lng: 45.8, id: "414" }, LA: { name: "Laos", region: "asia", lat: 18, lng: 105, id: "418" }, LB: { name: "Lebanon", region: "middle-east", lat: 33.8, lng: 35.8, id: "422" }, LR: { name: "Liberia", region: "africa", lat: 6.5, lng: -9.5, id: "430" }, LY: { name: "Libya", region: "africa", lat: 25, lng: 17, id: "434" }, LC: { name: "Saint Lucia", region: "north-america", lat: 13.9, lng: -61, id: "662" }, LI: { name: "Liechtenstein", region: "europe", lat: 47.3, lng: 9.5, id: "438" }, LK: { name: "Sri Lanka", region: "asia", lat: 7, lng: 81, id: "144" }, LS: { name: "Lesotho", region: "africa", lat: -29.5, lng: 28.5, id: "426" }, LT: { name: "Lithuania", region: "europe", lat: 56, lng: 24, id: "440" }, LU: { name: "Luxembourg", region: "europe", lat: 49.8, lng: 6.2, id: "442" }, LV: { name: "Latvia", region: "europe", lat: 57, lng: 25, id: "428" }, MO: { name: "Macau", region: "asia", lat: 22.2, lng: 113.6, id: "446" }, MF: { name: "Saint Martin", region: "north-america", lat: 18.1, lng: -63.9, id: "663" }, MA: { name: "Morocco", region: "africa", lat: 32, lng: -5, id: "504" }, MC: { name: "Monaco", region: "europe", lat: 43.7, lng: 7.4, id: "492" }, MD: { name: "Moldova", region: "europe", lat: 47, lng: 29, id: "498" }, MG: { name: "Madagascar", region: "africa", lat: -20, lng: 47, id: "450" }, MV: { name: "Maldives", region: "asia", lat: 3.3, lng: 73, id: "462" }, MX: { name: "Mexico", region: "north-america", lat: 23, lng: -102, id: "484" }, MH: { name: "Marshall Islands", region: "oceania", lat: 9, lng: 168, id: "584" }, MK: { name: "North Macedonia", region: "europe", lat: 41.8, lng: 22, id: "807" }, ML: { name: "Mali", region: "africa", lat: 17, lng: -4, id: "466" }, MT: { name: "Malta", region: "europe", lat: 35.8, lng: 14.6, id: "470" }, MM: { name: "Myanmar", region: "asia", lat: 22, lng: 98, id: "104" }, ME: { name: "Montenegro", region: "europe", lat: 42.5, lng: 19.3, id: "499" }, MN: { name: "Mongolia", region: "asia", lat: 46, lng: 105, id: "496" }, MP: { name: "Northern Mariana Islands", region: "oceania", lat: 15.2, lng: 145.8, id: "580" }, MZ: { name: "Mozambique", region: "africa", lat: -18.2, lng: 35, id: "508" }, MR: { name: "Mauritania", region: "africa", lat: 20, lng: -12, id: "478" }, MS: { name: "Montserrat", region: "north-america", lat: 16.8, lng: -62.2, id: "500" }, MQ: { name: "Martinique", region: "north-america", lat: 14.7, lng: -61, id: "474" }, MU: { name: "Mauritius", region: "africa", lat: -20.3, lng: 57.6, id: "480" }, MW: { name: "Malawi", region: "africa", lat: -13.5, lng: 34, id: "454" }, MY: { name: "Malaysia", region: "asia", lat: 2.5, lng: 112.5, id: "458" }, YT: { name: "Mayotte", region: "africa", lat: -12.8, lng: 45.2, id: "175" }, NA: { name: "Namibia", region: "africa", lat: -22, lng: 17, id: "516" }, NC: { name: "New Caledonia", region: "oceania", lat: -21.5, lng: 165.5, id: "540" }, NE: { name: "Niger", region: "africa", lat: 16, lng: 8, id: "562" }, NF: { name: "Norfolk Island", region: "oceania", lat: -29, lng: 168, id: "574" }, NG: { name: "Nigeria", region: "africa", lat: 10, lng: 8, id: "566" }, NI: { name: "Nicaragua", region: "north-america", lat: 13, lng: -85, id: "558" }, NU: { name: "Niue", region: "oceania", lat: -19, lng: -169.9, id: "570" }, NL: { name: "Netherlands", region: "europe", lat: 52.5, lng: 5.8, id: "528" }, NO: { name: "Norway", region: "europe", lat: 62, lng: 10, id: "578" }, NP: { name: "Nepal", region: "asia", lat: 28, lng: 84, id: "524" }, NR: { name: "Nauru", region: "oceania", lat: -0.5, lng: 166.9, id: "520" }, NZ: { name: "New Zealand", region: "oceania", lat: -41, lng: 174, id: "554" }, OM: { name: "Oman", region: "middle-east", lat: 21, lng: 57, id: "512" }, PK: { name: "Pakistan", region: "asia", lat: 30, lng: 70, id: "586" }, PA: { name: "Panama", region: "north-america", lat: 9, lng: -80, id: "591" }, PN: { name: "Pitcairn Islands", region: "oceania", lat: -25.1, lng: -130.1, id: "612" }, PE: { name: "Peru", region: "south-america", lat: -10, lng: -76, id: "604" }, PH: { name: "Philippines", region: "asia", lat: 13, lng: 122, id: "608" }, PW: { name: "Palau", region: "oceania", lat: 7.5, lng: 134.5, id: "585" }, PG: { name: "Papua New Guinea", region: "oceania", lat: -6, lng: 147, id: "598" }, PL: { name: "Poland", region: "europe", lat: 52, lng: 20, id: "616" }, PR: { name: "Puerto Rico", region: "north-america", lat: 18.3, lng: -66.5, id: "630" }, KP: { name: "North Korea", region: "asia", lat: 40, lng: 127, id: "408" }, PT: { name: "Portugal", region: "europe", lat: 39.5, lng: -8, id: "620" }, PY: { name: "Paraguay", region: "south-america", lat: -23, lng: -58, id: "600" }, PS: { name: "Palestine", region: "middle-east", lat: 31.9, lng: 35.2, id: "275" }, PF: { name: "French Polynesia", region: "oceania", lat: -15, lng: -140, id: "258" }, QA: { name: "Qatar", region: "middle-east", lat: 25.5, lng: 51.3, id: "634" }, RE: { name: "R\xE9union", region: "africa", lat: -21.1, lng: 55.5, id: "638" }, RO: { name: "Romania", region: "europe", lat: 46, lng: 25, id: "642" }, RU: { name: "Russia", region: "europe", lat: 60, lng: 100, id: "643" }, RW: { name: "Rwanda", region: "africa", lat: -2, lng: 30, id: "646" }, SA: { name: "Saudi Arabia", region: "middle-east", lat: 25, lng: 45, id: "682" }, SD: { name: "Sudan", region: "africa", lat: 15, lng: 30, id: "729" }, SN: { name: "Senegal", region: "africa", lat: 14, lng: -14, id: "686" }, SG: { name: "Singapore", region: "asia", lat: 1.4, lng: 103.8, id: "702" }, SJ: { name: "Svalbard and Jan Mayen", region: "europe", lat: 78, lng: 20, id: "744" }, SB: { name: "Solomon Islands", region: "oceania", lat: -8, lng: 159, id: "090" }, SL: { name: "Sierra Leone", region: "africa", lat: 8.5, lng: -11.5, id: "694" }, SV: { name: "El Salvador", region: "north-america", lat: 13.8, lng: -88.9, id: "222" }, SM: { name: "San Marino", region: "europe", lat: 43.8, lng: 12.4, id: "674" }, SO: { name: "Somalia", region: "africa", lat: 10, lng: 49, id: "706" }, PM: { name: "Saint Pierre and Miquelon", region: "north-america", lat: 46.8, lng: -56.3, id: "666" }, RS: { name: "Serbia", region: "europe", lat: 44, lng: 21, id: "688" }, SS: { name: "South Sudan", region: "africa", lat: 7, lng: 30, id: "728" }, ST: { name: "S\xE3o Tom\xE9 and Pr\xEDncipe", region: "africa", lat: 1, lng: 7, id: "678" }, SR: { name: "Suriname", region: "south-america", lat: 4, lng: -56, id: "740" }, SK: { name: "Slovakia", region: "europe", lat: 48.7, lng: 19.5, id: "703" }, SI: { name: "Slovenia", region: "europe", lat: 46.1, lng: 14.8, id: "705" }, SE: { name: "Sweden", region: "europe", lat: 62, lng: 15, id: "752" }, SZ: { name: "Eswatini", region: "africa", lat: -26.5, lng: 31.5, id: "748" }, SX: { name: "Sint Maarten", region: "north-america", lat: 18, lng: -63, id: "534" }, SC: { name: "Seychelles", region: "africa", lat: -4.6, lng: 55.7, id: "690" }, SY: { name: "Syria", region: "middle-east", lat: 35, lng: 38, id: "760" }, TC: { name: "Turks and Caicos Islands", region: "north-america", lat: 21.8, lng: -71.6, id: "796" }, TD: { name: "Chad", region: "africa", lat: 15, lng: 19, id: "148" }, TG: { name: "Togo", region: "africa", lat: 8, lng: 1.2, id: "768" }, TH: { name: "Thailand", region: "asia", lat: 15, lng: 100, id: "764" }, TJ: { name: "Tajikistan", region: "asia", lat: 39, lng: 71, id: "762" }, TK: { name: "Tokelau", region: "oceania", lat: -9, lng: -172, id: "772" }, TM: { name: "Turkmenistan", region: "asia", lat: 40, lng: 60, id: "795" }, TL: { name: "Timor-Leste", region: "asia", lat: -8.8, lng: 125.9, id: "626" }, TO: { name: "Tonga", region: "oceania", lat: -20, lng: -175, id: "776" }, TT: { name: "Trinidad and Tobago", region: "north-america", lat: 11, lng: -61, id: "780" }, TN: { name: "Tunisia", region: "africa", lat: 34, lng: 9, id: "788" }, TR: { name: "T\xFCrkiye", region: "middle-east", lat: 39, lng: 35, id: "792" }, TV: { name: "Tuvalu", region: "oceania", lat: -8, lng: 178, id: "798" }, TW: { name: "Taiwan", region: "asia", lat: 23.5, lng: 121, id: "158" }, TZ: { name: "Tanzania", region: "africa", lat: -6, lng: 35, id: "834" }, UG: { name: "Uganda", region: "africa", lat: 1, lng: 32, id: "800" }, UA: { name: "Ukraine", region: "europe", lat: 49, lng: 32, id: "804" }, UM: { name: "United States Minor Outlying Islands", region: "oceania", lat: 19.3, lng: 166.6, id: "581" }, UY: { name: "Uruguay", region: "south-america", lat: -33, lng: -56, id: "858" }, US: { name: "United States", region: "north-america", lat: 38, lng: -97, id: "840" }, UZ: { name: "Uzbekistan", region: "asia", lat: 41, lng: 64, id: "860" }, VA: { name: "Vatican", region: "europe", lat: 41.9, lng: 12.5, id: "336" }, VC: { name: "Saint Vincent and the Grenadines", region: "north-america", lat: 13.3, lng: -61.2, id: "670" }, VE: { name: "Venezuela", region: "south-america", lat: 8, lng: -66, id: "862" }, VG: { name: "British Virgin Islands", region: "north-america", lat: 18.4, lng: -64.6, id: "092" }, VI: { name: "United States Virgin Islands", region: "north-america", lat: 18.4, lng: -64.9, id: "850" }, VN: { name: "Vietnam", region: "asia", lat: 16.2, lng: 107.8, id: "704" }, VU: { name: "Vanuatu", region: "oceania", lat: -16, lng: 167, id: "548" }, WF: { name: "Wallis and Futuna", region: "oceania", lat: -13.3, lng: -176.2, id: "876" }, WS: { name: "Samoa", region: "oceania", lat: -13.6, lng: -172.3, id: "882" }, YE: { name: "Yemen", region: "middle-east", lat: 15, lng: 48, id: "887" }, ZA: { name: "South Africa", region: "africa", lat: -29, lng: 24, id: "710" }, ZM: { name: "Zambia", region: "africa", lat: -15, lng: 30, id: "894" }, ZW: { name: "Zimbabwe", region: "africa", lat: -20, lng: 30, id: "716" } } };
@@ -137,281 +171,6 @@ function placesIn(title, body = "") {
   scan(body, 1);
   return [...score].sort((a, b2) => b2[1] - a[1]).map(([k]) => k).slice(0, 4);
 }
-
-// src/lib/text.ts
-var NAMED = new Map(Object.entries({
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-  rsquo: "\u2019",
-  lsquo: "\u2018",
-  rdquo: "\u201D",
-  ldquo: "\u201C",
-  ndash: "\u2013",
-  mdash: "\u2014",
-  hellip: "\u2026",
-  bull: "\u2022",
-  middot: "\xB7",
-  copy: "\xA9",
-  reg: "\xAE",
-  trade: "\u2122",
-  deg: "\xB0",
-  pound: "\xA3",
-  euro: "\u20AC",
-  yen: "\xA5",
-  cent: "\xA2",
-  times: "\xD7",
-  frac12: "\xBD",
-  eacute: "\xE9",
-  egrave: "\xE8",
-  ecirc: "\xEA",
-  euml: "\xEB",
-  aacute: "\xE1",
-  agrave: "\xE0",
-  acirc: "\xE2",
-  auml: "\xE4",
-  atilde: "\xE3",
-  aring: "\xE5",
-  ccedil: "\xE7",
-  iacute: "\xED",
-  icirc: "\xEE",
-  iuml: "\xEF",
-  ntilde: "\xF1",
-  oacute: "\xF3",
-  ocirc: "\xF4",
-  ouml: "\xF6",
-  otilde: "\xF5",
-  oslash: "\xF8",
-  uacute: "\xFA",
-  ucirc: "\xFB",
-  uuml: "\xFC",
-  szlig: "\xDF",
-  zwnj: "",
-  zwj: "",
-  lrm: "",
-  rlm: "",
-  shy: "",
-  ensp: " ",
-  emsp: " ",
-  thinsp: " "
-}));
-var ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Maj|Brig|Capt|Lt|Col|Sgt|Adm|Rev|Rt|Hon|Prof|Eng|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
-function sentences(s) {
-  const out = [];
-  let start = 0;
-  const re = /[.!?…]["”’')\]]*\s+(?=["“‘'(]?[A-Z0-9À-Þ])/g;
-  let m;
-  while (m = re.exec(s)) {
-    const end = m.index + m[0].trimEnd().length;
-    const piece = s.slice(start, end);
-    if (ABBR.test(piece) || /\b[ap]\.m\.$/i.test(piece)) continue;
-    out.push(piece.trim());
-    start = m.index + m[0].length;
-  }
-  const rest = s.slice(start).trim();
-  if (rest) out.push(rest);
-  return out;
-}
-var wordCount = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
-function closed(t) {
-  const open = (x) => /“[^”]*$/.test(x), all = sentences(t);
-  if (!open(t)) return t;
-  for (let n = all.length - 1; n > 0; n--) {
-    const less = all.slice(0, n).join(" ");
-    if (!open(less)) {
-      if (wordCount(less) >= 12) return less;
-      break;
-    }
-  }
-  return /[.!?]$/.test(t) ? `${t}\u201D` : t;
-}
-function shorten(s, max = 60) {
-  if (wordCount(s) <= max) return s;
-  let out = "";
-  for (const part of sentences(s)) {
-    if (wordCount(out) + wordCount(part) > max) break;
-    out = out ? `${out} ${part}` : part;
-  }
-  if (wordCount(out) >= 8) return closed(out);
-  return `${s.split(/\s+/).slice(0, max).join(" ").replace(/[,;:–—-]+$/, "")}\u2026`;
-}
-var DAY = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:,? \\d{4})?";
-var PLACE_FIRST = new RegExp([
-  // MOSCOW, December 31. /TASS/. Russia ...
-  `^[A-Z][\\p{L}.'\u2019 -]{2,28}, ${DAY}\\.? ?/[A-Z]{2,12}/\\.?\\s*`,
-  // Kuala Lumpur, Dec 31 (Bernama) -- Malaysia ...
-  `^[A-Z][\\p{L}.'\u2019 -]{2,28}, (?:[\\p{L}. ]{2,24}, )?${DAY}\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  // KYIV, Ukraine (AP) — Russia ... and BEIJING (Reuters) -China ...
-  `^[A-Z][A-Z.'\u2019 -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?\\([^)]{2,30}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  // RIYADH — A projectile ... and ALBAWABA - Italian ...
-  `^[A-Z][A-Z.'\u2019 -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
-  `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  // KEY POINTS Dangote refinery ...
-  `^(?:KEY (?:POINTS?|TAKEAWAYS?|FACTS|HIGHLIGHTS)|HIGHLIGHTS|AT A GLANCE|TL;?DR)\\s?:?\\s+(?=[\\p{Lu}\\d])`,
-  // BEIJING/TAIPEI, Dec 31 - Chinese ... and by our Correspondent Roseau, Dominica – December 31 2026 – Dominican ...
-  `^[A-Z][A-Z.'\u2019 -]{2,28}/[A-Z][A-Z.'\u2019 /-]{2,28}(?:, ${DAY})?\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
-  `^[Bb]y (?:our|a|the) (?:\\p{L}+ )?[Cc]orrespondent\\s+`,
-  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\p{Lu}[\\p{L}.'\u2019 -]{2,24}\\s?[\u2014\u2013-]\\s?${DAY}\\s?[\u2014\u2013-]\\s?`,
-  // Havana [Cuba], December 31 (ANI): Cuba ... and Addis Ababa -- Ethiopia ...
-  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28} ?\\[[^\\]]{2,30}\\],? ${DAY}\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  `^\\p{Lu}[\\p{L}.'\u2019]{2,20}(?: \\p{Lu}[\\p{L}.'\u2019]{1,20}){0,2} ?(?:\u2014|--) ?(?=\\p{Lu})`,
-  // Dec 31 - Revelers ... and Tehran, IRNA – Seven tankers ... and Santo Domingo.- President ...
-  `^${DAY}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
-  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, [A-Z]{2,12}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
-  `^\\p{Lu}[\\p{L} ]{2,24}\\.\\s?(?:[\u2014\u2013]|-{1,2})\\s?(?=\\p{Lu})`,
-  // [New Times] President ...
-  `^\\[\\p{L}[^\\]]{1,40}\\]\\s*`,
-  `^FOR IMMEDIATE RELEASE\\s*`,
-  // Dec 31 (Reuters) - The UN ...
-  `^${DAY}\\s?\\([^)]{2,30}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  // Dec 31 (Prensa Latina) Dominican ... and Uganda | THE INDEPENDENT & AGENCIES | The Uganda ...
-  `^${DAY}\\s?\\([^)]{2,30}\\)\\s+(?=\\p{Lu})`,
-  `^(?:\\p{Lu}[\\p{L} ]{2,24} \\| )?[A-Z][A-Z &.'\u2019-]{3,40} \\|\\s+(?=\\p{Lu})`,
-  // Kathmandu, December 31 US President ... and Minsk/Moscow, January 1 A two-day ...
-  `^\\p{Lu}[\\p{L}.'\u2019 /-]{2,38}, ${DAY}\\s+(?=\\p{Lu})`,
-  // Peter Hoskins Business reporter (BBC) – US President ...
-  `^(?:\\p{Lu}[\\p{L}.'\u2019-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
-  // BBC A Catholic bishop ...
-  `^(?:BBC|AFP|AP|CNN|DW|ANI|PTI|IANS|EFE|dpa|ANSA|Reuters|Xinhua|Bernama)\\s+(?=(?:An?|The)\\s)`,
-  // Sydney, Australia (AFP) — Fireworks ... and Khartoum, (SUNA) - The ... and Maputo, 27 Dec (AIM) – Mozambique ... and (270101) -- BEIJING, ...
-  `^\\p{Lu}[\\p{L}.'\u2019 /-]{2,28}(?:, [\\p{L}., ]{2,30})?,?\\s?\\((?:[A-Z]{2,8}|Reuters|Xinhua|Bernama)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\d{1,2} (?:de )?\\p{Lu}\\p{Ll}{2,8}\\.?(?: \\d{4})? \\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  `^\\(\\d{6}\\)\\s?-{1,2}\\s?`,
-  // By Steve Holland and Humeyra Pamuk. WASHINGTON, Dec 30 (Reuters) - Donald ... and Dan Johnson, Ukraine correspondent, Kyiv (BBC) – Two ...
-  `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
-  // Washington, D.C. -- The Committee ... and Amsterdam / Addis Ababa -- The Arab League ...
-  `^\\p{Lu}[\\p{L}.]{1,}(?:(?:,? | ?/ ?)\\p{Lu}[\\p{L}.]*){0,4} -{2,3} ?(?=["\u201C]?\\p{Lu})`,
-  // European Commission Press release Brussels, 01 Jan 2027 Today ...
-  `^(?:The )?(?:European Commission|Council of the EU|European Parliament|European Council) (?:- )?(?:[Pp]ress [Rr]elease|[Ss]tatement|[Dd]aily [Nn]ews|[Ss]peech|[Nn]ews)\\s+\\p{Lu}\\p{L}+, \\d{1,2} \\p{Lu}\\p{Ll}+\\.? \\d{4}\\s+`,
-  // Staff and Reuters Since Cuba's ... and BBC Google said ...
-  `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
-  `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}\u2019'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
-  // (Photo: Social media) At least 65 ...
-  `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`
-].map((x) => `(?:${x})`).join("|") + "", "u");
-var TOWNS = "Pretoria|Johannesburg|Cape Town|Durban|Luanda|Monrovia|Nairobi|Kampala|Kigali|Lusaka|Harare|Maputo|Accra|Lagos|Abuja|Dakar|Bamako|Cairo|Tunis|Algiers|Rabat|Tripoli|Khartoum|Juba|Addis Ababa|Mogadishu|Dodoma|Dar es Salaam|Windhoek|Gaborone|Maseru|Mbabane|Antananarivo|Port Louis|Freetown|Conakry|Bissau|Banjul|Nouakchott|Niamey|N['\u2019]Djamena|Yaound[e\xE9]|Libreville|Kinshasa|Brazzaville|Bujumbura|Asmara|Brussels|London|Paris|Berlin|Rome|Madrid|Lisbon|Vienna|Geneva|Zurich|Bern|Amsterdam|The Hague|Copenhagen|Stockholm|Oslo|Helsinki|Reykjavik|Dublin|Edinburgh|Warsaw|Prague|Budapest|Bucharest|Sofia|Athens|Belgrade|Zagreb|Sarajevo|Skopje|Tirana|Pristina|Podgorica|Ljubljana|Bratislava|Kyiv|Minsk|Moscow|Vilnius|Riga|Tallinn|Chisinau|Tbilisi|Yerevan|Baku|Ankara|Istanbul|Nicosia|Valletta|Beirut|Damascus|Amman|Jerusalem|Tel Aviv|Gaza City|Ramallah|Baghdad|Tehran|Riyadh|Jeddah|Doha|Dubai|Abu Dhabi|Muscat|Manama|Sanaa|Aden|Kuwait City|Kabul|Islamabad|Karachi|Lahore|New Delhi|Mumbai|Dhaka|Colombo|Kathmandu|Thimphu|Yangon|Bangkok|Hanoi|Phnom Penh|Vientiane|Kuala Lumpur|Singapore|Jakarta|Manila|Beijing|Shanghai|Hong Kong|Taipei|Seoul|Pyongyang|Tokyo|Ulaanbaatar|Astana|Almaty|Tashkent|Bishkek|Dushanbe|Ashgabat|Sydney|Melbourne|Canberra|Wellington|Auckland|Suva|Port Moresby|Honiara|Washington|New York|Ottawa|Toronto|Mexico City|Guatemala City|San Salvador|Tegucigalpa|Managua|San Jos[e\xE9]|Panama City|Havana|Kingston|Port-au-Prince|Santo Domingo|San Juan|Port of Spain|Bridgetown|Georgetown|Paramaribo|Caracas|Bogot[a\xE1]|Quito|Lima|La Paz|Santiago|Buenos Aires|Montevideo|Asunci[o\xF3]n|Bras[i\xED]lia|S[a\xE3]o Paulo|Rio de Janeiro";
-var TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[\u2013-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)|^(?!(?:Moscow|Beijing|Tehran|Kyiv|London|Brussels|Berlin|Paris|Jerusalem|Ankara|Pyongyang|Seoul|Tokyo|New Delhi|Islamabad|Kabul|Cairo|Riyadh|Damascus|Baghdad|Beirut|Taipei|Athens|Rome|Madrid|Minsk|Baku|Yerevan|Belgrade|Budapest|Warsaw)\\b)(?:${TOWNS}): (?=\\p{Lu}\\p{L}* \\p{L})`, "u");
-function noPlace(s) {
-  for (let i = 0; i < 3; i++) {
-    const t = s.replace(PLACE_FIRST, (all, at, text) => /^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? "" : all);
-    if (t === s) break;
-    s = t;
-  }
-  return s.replace(TOWN_FIRST, "");
-}
-var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
-var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:(?!(?:On|In|At|The|An?|As|After|Before|When|While|Since|It|He|She|They|We|For|From|With)\\b)\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
-var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
-var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{1,20}, [^:!?]{3,40}20\\d\\d: `, "u");
-var DAY_FIRST = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]*)(?: (?:\\p{L}[\\p{L}\u2019'-]+|&)){0,5} \xB7 (?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}?(?=\\p{Lu}\\p{Ll}+ \\p{Ll})|^\\p{Lu}[\\p{L}'\u2019. -]{3,40}: (?:\\d{1,2}(?:st|nd|rd|th)? \\p{Lu}\\p{Ll}{2,8},? 20\\d\\d|\\p{Lu}\\p{Ll}{2,8}\\.? \\d{1,2},? 20\\d\\d): ?(?=["\u201C\u2018']?(?:\\p{Lu}|\\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["\u201C\u2018']?(?:\\p{Lu}|\\d))`, "u");
-var MORE_HEAD = new RegExp(`^(?:\u2026|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, "u");
-var KICKER = /^(breaking( news)?|exclusive|just in|(?:the )?latest (?:developments?|updates?|news)|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
-var SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/;
-var TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
-function tidyTitle(title, outlet = "") {
-  let t = title.replace(/<!\[CDATA\[|\]\]>/g, "").trim().replace(SHOUT, "").replace(KICKER, "").replace(TWICE, "").replace(new RegExp("^\u2019(?=\\p{L}[^\u2019]{2,}\u2019)", "u"), "\u2018").replace(new RegExp("^\u201D(?=\\p{L})", "u"), "\u201C").replace(/\s+[–—-]\s+MOI Eritrea$/, "");
-  const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare2 = (x) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, "");
-  if (end && outlet && bare2(end[1]) && (bare2(outlet).includes(bare2(end[1])) || bare2(end[1]).includes(bare2(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
-  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, "").replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, "").trim().replace(new RegExp("^([^.!?]+(?:\\p{Ll}{3}|\\d))\\.$", "u"), "$1").replace(new RegExp("\\s+[\u2014\u2013|-]\\s+(?:\\p{Lu}[\\p{L}]+ ){1,2}(?:News|Times|Post|Media|TV|Radio|Agency)$", "u"), "");
-}
-var CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
-var CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
-var withStops = (s) => s.replace(new RegExp("(^|[^\\p{L}\\p{N}])(\\p{Ll}{4,})(?=\\p{Lu}\\p{Ll}*\\s)", "gu"), "$1$2. ").replace(/([.!?])(["”’)]+)\.(?=\s|$)/g, "$1$2").replace(new RegExp('(\\p{L}|\\d|[)\u201D"\u2019]) +([.,])(?=\\s|$)', "gu"), "$1$2").replace(/(?:\s+#[\p{L}\p{N}_]+){2,}[.…]*\s*$/u, "").replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a, word, gap) => /^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`).replace(new RegExp(`(^|[.!?]["\u201D\u2019)]?\\s)(\\p{Lu}[\\p{L}'\u2019-]*(?:\\s[\\p{Ll}][\\p{L}'\u2019-]*){1,4})(\\s+)(?=(?:In|On|At|Early|Earlier|Late|Last|Since|Before|During|According|Speaking|Asked)\\s+[\\p{L}\\d]+[\\s,])`, "gu"), "$1$2.$3").replace(new RegExp("(\\p{Lu}\\p{Ll}{2,})(\\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\\b)", "gu"), "$1.$2");
-var hasMenu = (s) => (s.match(new RegExp("(?:\\p{Lu}[\\p{L}\\p{M}\u2019'&]*[ |\u2022\xB7]+){9,}", "gu")) ?? []).some((m) => /\b(?:Search|Menu|Home|About|Archive|Contact|RSS|Login|Subscribe|Submissions|Newsletter|Skip)\b/.test(m));
-function tidyText(s) {
-  let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, " ").replace(/\s{2,}/g, " ").trim().replace(new RegExp('([\\p{Ll}\\d]{3}[.!?][\u201D"\u2019)]?)(?=\\p{Lu}\\p{Ll})', "gu"), "$1 ")));
-  const news = sentences(t).filter((x) => !CAPTION.test(x)).join(" ");
-  if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
-  const open = !/[.!?…]["”’')\]]*$/.test(t);
-  if (!CUT.test(t) && !open) return t;
-  const all = sentences(t), kept = all.slice(0, -1).join(" ");
-  if (wordCount(kept) >= 12) return kept;
-  return open ? `${t.replace(/[\s,;:–—-]+$/, "")}${/\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|has|have|had|will|said|says|after|before|its|his|her|their)$/i.test(t) ? "\u2026" : "."}` : t.replace(CUT, "\u2026$1");
-}
-var LABEL = "(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))";
-var LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, "i");
-var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
-var calmStart = (t) => {
-  const m = new RegExp("^(?:\\p{Lu}+(?:['\u2019]\\p{Lu}+)?\\s+){1,7}(?=\\p{Ll})", "u").exec(t);
-  if (!m || !m[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w))) return t;
-  const rest = t.slice(m[0].length), title = (w) => w.charAt(0) + w.slice(1).toLowerCase();
-  return m[0].split(/(\s+)/).map((w, i) => w === "I" || SHORT_NAMES.has(w) ? w : !i || rest.includes(title(w)) ? title(w) : w.toLowerCase()).join("") + rest;
-};
-var viewText = (s) => {
-  const t = s.replace(/^This (?:article|essay|piece|story|interview) (?:was )?(?:first|originally) (?:published|appeared)\b.{0,60}?(?:\b(?:19|20)\d\d\b\.?|[.!])\s*/i, "").replace(/\s*\*{3,}\s*/g, " ").trim().replace(LABEL_FIRST, "").replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, "").replace(new RegExp("\\s+[-\u2013\u2014]\\s+by \\p{Lu}[^.]{2,60}(?:Read|Watch|Listen) on Aeon\\.?", "u"), ".").replace(new RegExp("^(\\p{Lu})(\\p{Lu}+)(?=\\s\\p{Ll})", "u"), (all, a, b2) => /^(WHILE|WHEN|THE|IN|AS|A|AN|ON|AT|THERE|IT|THIS|THAT|FOR|FROM|AFTER|BEFORE|WITH|IF|SINCE|EVEN|EVERY|FEW|MANY|MOST|SOME|TO|BY|WHAT|HOW|WHY|WHO|WHERE|NOT|ONE|TWO|THREE|OVER|UNDER|AMID|ALTHOUGH|THOUGH|DESPITE|NEARLY|ONCE|LAST|EARLY|LATE)$/.test(all) ? a + b2.toLowerCase() : all).replace(new RegExp("^(\\p{Lu})(\\p{Lu})(?=\\p{Ll}{3,})", "u"), (_, a, b2) => a + b2.toLowerCase()).replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, ".").replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, "").trim();
-  const calm = calmStart(t);
-  return new RegExp("^\\p{Ll}\\p{Lu}", "u").test(calm) ? calm : calm.charAt(0).toUpperCase() + calm.slice(1);
-};
-var PERSON = "\\p{Lu}[\\p{L}.'\u2019-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'\u2019-]*)){1,4}";
-var LABELS = new RegExp(`^${LABEL}\\s*[|:\u2013\u2014-]\\s+|\\s*[|\u2013\u2014-]\\s*${LABEL}\\.?$`, "giu");
-var WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, "u");
-var WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, "u");
-var same = (a, b2) => a.toLowerCase().replace(/[^\p{L}]/gu, "") === b2.toLowerCase().replace(/[^\p{L}]/gu, "");
-function viewTitle(title, author, loudNames = false) {
-  let t = title.trim().replace(/\s+:\s/g, ": ").replace(LABELS, "").replace(LABELS, "").replace(LABEL_FIRST, ""), by = author && NOBODY.test(author) ? void 0 : author?.replace(/\*+$/, "").replace(new RegExp("(\\p{L})- (?=\\p{Lu})", "gu"), "$1-").replace(new RegExp("^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\\p{Lu}\\p{Ll}{2,})(\\p{Lu}\\p{Ll}{2,})$", "u"), "$1 $2");
-  const loud = loudNames ? new RegExp("^(\\p{Lu}{2,}(?:[ .'\u2019-]+\\p{Lu}+){1,3}):\\s+(?=\\S)", "u").exec(t) : null;
-  if (loud && loud[1].length < 34) {
-    t = t.slice(loud[0].length);
-    by ??= loud[1].toLowerCase().replace(new RegExp("(^|[ .'\u2019-])(\\p{L})", "gu"), (_, a, b2) => a + b2.toUpperCase());
-  }
-  const end = WRITER.exec(t) ?? WRITER_BY.exec(t);
-  if (end) {
-    t = t.slice(0, end.index);
-    by ??= end[1];
-  }
-  const first = /^([^:]{4,40}):\s+(?=\S)/.exec(t);
-  if (first && by && same(first[1], by)) t = t.slice(first[0].length);
-  return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
-}
-var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web|administrator|video|magazine))$/i;
-function hash(s) {
-  let a = 2166136261, b2 = 16777619;
-  for (let i = 0; i < s.length; i++) {
-    const c2 = s.charCodeAt(i);
-    a = Math.imul(a ^ c2, 16777619);
-    b2 = Math.imul(b2 ^ c2, 1540483477);
-  }
-  return (a >>> 0).toString(36) + (b2 >>> 0).toString(36);
-}
-var even = (t) => (t.match(/["“”„«»]/g)?.length ?? 0) % 2 === 0 && (t.match(/[\p{L}\d)][,.!?]['’](?=\s|$)/gu)?.length ?? 0) <= (t.match(/(?:^|[\s(“"])['‘’](?=[\p{L}\d])/gu)?.length ?? 0) && !new RegExp("(?:^|[\\s(])['\u2018](?=[\\p{L}\\d])(?!\\d0s\\b)(?![^'\u2019]*(?:[^'\u2019]['\u2019]\\p{L}[^'\u2019]*)*['\u2019](?!\\p{L}))", "u").test(t);
-
-// src/lib/cluster.ts
-var STOP = new Set(
-  "a an the and or but if then than that this these those is are was were be been being am do does did done has have had having will would can could should may might must shall not no nor so as at by for from in into of off on onto out over per to too under until up upon via with without within about above after again against all almost also although always among amid another any around because before behind below between both during each either else ever every few first following four five six seven eight nine ten get gets getting give given goes going gone got here how however i it its itself just last least less let like made make makes many me more most much my near need needs never new next now old once one only other others our ours own said same say says saying second see seen since some something still such take takes taken tell than their them they think three through thus time times today tomorrow tonight two us use used using very want wants was way we week well went what whats when where which while who whom whose why win yes yet you your year years day days month months monday tuesday wednesday thursday friday saturday sunday january february march april june july august september october november december news report reports reported reporting according live update updates updated latest video watch photos read analysis opinion explainer exclusive breaking people man men woman women amid could told he she his her hers him set back down part show shows look looks big top best good great world global country countries state states official officials".split(" ")
-);
-var fold = (s) => {
-  try {
-    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  } catch {
-    return s;
-  }
-};
-var root = (w) => {
-  if (/[\u0b80-\u0d7f]/.test(w)) return (new RegExp("^(?:\\p{L}\\p{M}*){1,4}", "u").exec(w.replace(/[\u200c\u200d]/g, ""))?.[0] ?? w).replace(new RegExp("\\p{M}+$", "u"), "");
-  const t = w.replace(/^(?:وال|بال|ال|لل|و)(?=.{3})/, "").replace(new RegExp("\\p{M}+$", "u"), "");
-  return t.length > 5 ? t.slice(0, Math.max(4, Math.ceil(t.length * 0.72))) : t || w;
-};
-var stem = (w) => {
-  if (/[^\u0000-\u024f]/.test(w)) return root(w);
-  if (w.length > 6 && w.endsWith("ing")) return w.slice(0, -3);
-  if (w.length > 5 && w.endsWith("ies")) return `${w.slice(0, -3)}y`;
-  if (w.length > 5 && w.endsWith("ed")) return w.slice(0, -2);
-  if (w.length > 4 && w.endsWith("es") && !/(ss|x|sh|ch)es$/.test(w)) return w.slice(0, -1).replace(/e$/, "");
-  if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) return w.slice(0, -1);
-  return w.length > 5 && w.endsWith("e") ? w.slice(0, -1) : w;
-};
-function tokens(s) {
-  return (fold(s).toLowerCase().replace(/['’]s\b/g, "").replace(/\bu\.\s?s\.?(?=\W|$)/g, "usa").replace(/\bu\.\s?k\.?(?=\W|$)/g, "britain").match(/[\p{L}\p{M}\p{N}]+/gu) ?? []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
-}
-var PARTY = /\bnew year['’]?s?['’]? (eve|day|fireworks|celebrations?|part(y|ies)|countdown|concert)\b|\b(ring(s|ing)?|usher(s|ed|ing)?|sees?|saw|seeing|brings?|brought) in (the )?(new year|20\d\d)\b|\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|greet(s|ed|ing)?|count(s|ed|ing)? down|countdown|fireworks|farewell|goodbye)\b.*\b(new year|20\d\d)\b|\bnew year\b.*\b(welcom(es?|ed|ing)|celebrat(es?|ed|ing|ions?)|fireworks|countdown|revell?ers)\b/i;
-var SAD = /\b(killed|dead|dies|died|deaths?|injured|crash\w*|attack\w*|shooting|shot|stabbed|fire|explosion|blast|police|arrest\w*|ban(s|ned)?|storm)\b/i;
-var BYE = /\b(farewell|goodbye|adieu|good riddance) to (a|the|an? \w+) year\b|\byear (that was|in review)\b/i;
-var isParty = (headline) => PARTY.test(headline) && !SAD.test(headline) || BYE.test(headline);
-var landsOf = (docs) => new Set(new Map(docs.filter((d) => d.country).map((d) => [d.outlet, d.country])).values()).size || 1;
 
 // src/lib/glossary.ts
 var RAW = `
@@ -662,6 +421,247 @@ function viewTopic(title, body) {
   }
   return best;
 }
+
+// src/lib/text.ts
+var NAMED = new Map(Object.entries({
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  rsquo: "\u2019",
+  lsquo: "\u2018",
+  rdquo: "\u201D",
+  ldquo: "\u201C",
+  ndash: "\u2013",
+  mdash: "\u2014",
+  hellip: "\u2026",
+  bull: "\u2022",
+  middot: "\xB7",
+  copy: "\xA9",
+  reg: "\xAE",
+  trade: "\u2122",
+  deg: "\xB0",
+  pound: "\xA3",
+  euro: "\u20AC",
+  yen: "\xA5",
+  cent: "\xA2",
+  times: "\xD7",
+  frac12: "\xBD",
+  eacute: "\xE9",
+  egrave: "\xE8",
+  ecirc: "\xEA",
+  euml: "\xEB",
+  aacute: "\xE1",
+  agrave: "\xE0",
+  acirc: "\xE2",
+  auml: "\xE4",
+  atilde: "\xE3",
+  aring: "\xE5",
+  ccedil: "\xE7",
+  iacute: "\xED",
+  icirc: "\xEE",
+  iuml: "\xEF",
+  ntilde: "\xF1",
+  oacute: "\xF3",
+  ocirc: "\xF4",
+  ouml: "\xF6",
+  otilde: "\xF5",
+  oslash: "\xF8",
+  uacute: "\xFA",
+  ucirc: "\xFB",
+  uuml: "\xFC",
+  szlig: "\xDF",
+  zwnj: "",
+  zwj: "",
+  lrm: "",
+  rlm: "",
+  shy: "",
+  ensp: " ",
+  emsp: " ",
+  thinsp: " "
+}));
+var ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|St|Sen|Rep|Gov|Gen|Maj|Brig|Capt|Lt|Col|Sgt|Adm|Rev|Rt|Hon|Prof|Eng|Jr|Sr|No|vs|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Aug|Sept|Sep|Oct|Nov|Dec|a\.m|p\.m)|\b[A-Z]|\b[A-Z]\.[A-Z])\.$/;
+function sentences(s) {
+  const out = [];
+  let start = 0;
+  const re = /[.!?…]["”’')\]]*\s+(?=["“‘'(]?[A-Z0-9À-Þ])/g;
+  let m;
+  while (m = re.exec(s)) {
+    const end = m.index + m[0].trimEnd().length;
+    const piece = s.slice(start, end);
+    if (ABBR.test(piece) || /\b[ap]\.m\.$/i.test(piece)) continue;
+    out.push(piece.trim());
+    start = m.index + m[0].length;
+  }
+  const rest = s.slice(start).trim();
+  if (rest) out.push(rest);
+  return out;
+}
+var wordCount = (s) => s.trim() ? s.trim().split(/\s+/).length : 0;
+function closed(t) {
+  const open = (x) => /“[^”]*$/.test(x), all = sentences(t);
+  if (!open(t)) return t;
+  for (let n = all.length - 1; n > 0; n--) {
+    const less = all.slice(0, n).join(" ");
+    if (!open(less)) {
+      if (wordCount(less) >= 12) return less;
+      break;
+    }
+  }
+  return /[.!?]$/.test(t) ? `${t}\u201D` : t;
+}
+function shorten(s, max = 60) {
+  if (wordCount(s) <= max) return s;
+  let out = "";
+  for (const part of sentences(s)) {
+    if (wordCount(out) + wordCount(part) > max) break;
+    out = out ? `${out} ${part}` : part;
+  }
+  if (wordCount(out) >= 8) return closed(out);
+  return `${s.split(/\s+/).slice(0, max).join(" ").replace(/[,;:–—-]+$/, "")}\u2026`;
+}
+var DAY = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}(?:,? \\d{4})?";
+var PLACE_FIRST = new RegExp([
+  // MOSCOW, December 31. /TASS/. Russia ...
+  `^[A-Z][\\p{L}.'\u2019 -]{2,28}, ${DAY}\\.? ?/[A-Z]{2,12}/\\.?\\s*`,
+  // Kuala Lumpur, Dec 31 (Bernama) -- Malaysia ...
+  `^[A-Z][\\p{L}.'\u2019 -]{2,28}, (?:[\\p{L}. ]{2,24}, )?${DAY}\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // KYIV, Ukraine (AP) — Russia ... and BEIJING (Reuters) -China ...
+  `^[A-Z][A-Z.'\u2019 -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?\\([^)]{2,30}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // RIYADH — A projectile ... and ALBAWABA - Italian ...
+  `^[A-Z][A-Z.'\u2019 -]{2,28}(?:, [A-Za-z0-9., ]{2,30})?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
+  `^\\(\\p{L}[^)]{2,24}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // KEY POINTS Dangote refinery ...
+  `^(?:KEY (?:POINTS?|TAKEAWAYS?|FACTS|HIGHLIGHTS)|HIGHLIGHTS|AT A GLANCE|TL;?DR)\\s?:?\\s+(?=[\\p{Lu}\\d])`,
+  // BEIJING/TAIPEI, Dec 31 - Chinese ... and by our Correspondent Roseau, Dominica – December 31 2026 – Dominican ...
+  `^[A-Z][A-Z.'\u2019 -]{2,28}/[A-Z][A-Z.'\u2019 /-]{2,28}(?:, ${DAY})?\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
+  `^[Bb]y (?:our|a|the) (?:\\p{L}+ )?[Cc]orrespondent\\s+`,
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\p{Lu}[\\p{L}.'\u2019 -]{2,24}\\s?[\u2014\u2013-]\\s?${DAY}\\s?[\u2014\u2013-]\\s?`,
+  // Havana [Cuba], December 31 (ANI): Cuba ... and Addis Ababa -- Ethiopia ...
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28} ?\\[[^\\]]{2,30}\\],? ${DAY}\\s?(?:\\([^)]{2,30}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\p{Lu}[\\p{L}.'\u2019]{2,20}(?: \\p{Lu}[\\p{L}.'\u2019]{1,20}){0,2} ?(?:\u2014|--) ?(?=\\p{Lu})`,
+  // Dec 31 - Revelers ... and Tehran, IRNA – Seven tankers ... and Santo Domingo.- President ...
+  `^${DAY}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, [A-Z]{2,12}\\s?(?:[\u2014\u2013]|-{1,2})\\s+`,
+  `^\\p{Lu}[\\p{L} ]{2,24}\\.\\s?(?:[\u2014\u2013]|-{1,2})\\s?(?=\\p{Lu})`,
+  // [New Times] President ...
+  `^\\[\\p{L}[^\\]]{1,40}\\]\\s*`,
+  `^FOR IMMEDIATE RELEASE\\s*`,
+  // Dec 31 (Reuters) - The UN ...
+  `^${DAY}\\s?\\([^)]{2,30}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // Dec 31 (Prensa Latina) Dominican ... and Uganda | THE INDEPENDENT & AGENCIES | The Uganda ...
+  `^${DAY}\\s?\\([^)]{2,30}\\)\\s+(?=\\p{Lu})`,
+  `^(?:\\p{Lu}[\\p{L} ]{2,24} \\| )?[A-Z][A-Z &.'\u2019-]{3,40} \\|\\s+(?=\\p{Lu})`,
+  // Kathmandu, December 31 US President ... and Minsk/Moscow, January 1 A two-day ...
+  `^\\p{Lu}[\\p{L}.'\u2019 /-]{2,38}, ${DAY}\\s+(?=\\p{Lu})`,
+  // Peter Hoskins Business reporter (BBC) – US President ...
+  `^(?:\\p{Lu}[\\p{L}.'\u2019-]+ ){1,4}(?:[\\p{L}]+ ){0,3}(?:reporter|correspondent|editor|writer|staff)\\s?(?:\\([^)]{2,20}\\))?\\s?(?:[:\u2014\u2013]|-{1,2})\\s+`,
+  // BBC A Catholic bishop ...
+  `^(?:BBC|AFP|AP|CNN|DW|ANI|PTI|IANS|EFE|dpa|ANSA|Reuters|Xinhua|Bernama)\\s+(?=(?:An?|The)\\s)`,
+  // Sydney, Australia (AFP) — Fireworks ... and Khartoum, (SUNA) - The ... and Maputo, 27 Dec (AIM) – Mozambique ... and (270101) -- BEIJING, ...
+  `^\\p{Lu}[\\p{L}.'\u2019 /-]{2,28}(?:, [\\p{L}., ]{2,30})?,?\\s?\\((?:[A-Z]{2,8}|Reuters|Xinhua|Bernama)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\p{Lu}[\\p{L}.'\u2019 -]{2,28}, \\d{1,2} (?:de )?\\p{Lu}\\p{Ll}{2,8}\\.?(?: \\d{4})? \\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\(\\d{6}\\)\\s?-{1,2}\\s?`,
+  // By Steve Holland and Humeyra Pamuk. WASHINGTON, Dec 30 (Reuters) - Donald ... and Dan Johnson, Ukraine correspondent, Kyiv (BBC) – Two ...
+  `^[Bb]y [^()]{5,140}\\((?:Reuters|Xinhua|AP|AFP|CNN|BBC|UPI)\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  `^\\p{Lu}[^().!?]{4,110}\\b(?:correspondent|reporter|editor)\\b[^().!?]{0,60}\\([A-Z]{2,8}\\)\\s?(?:[:\u2014\u2013]|-{1,2})\\s*`,
+  // Washington, D.C. -- The Committee ... and Amsterdam / Addis Ababa -- The Arab League ...
+  `^\\p{Lu}[\\p{L}.]{1,}(?:(?:,? | ?/ ?)\\p{Lu}[\\p{L}.]*){0,4} -{2,3} ?(?=["\u201C]?\\p{Lu})`,
+  // European Commission Press release Brussels, 01 Jan 2027 Today ...
+  `^(?:The )?(?:European Commission|Council of the EU|European Parliament|European Council) (?:- )?(?:[Pp]ress [Rr]elease|[Ss]tatement|[Dd]aily [Nn]ews|[Ss]peech|[Nn]ews)\\s+\\p{Lu}\\p{L}+, \\d{1,2} \\p{Lu}\\p{Ll}+\\.? \\d{4}\\s+`,
+  // Staff and Reuters Since Cuba's ... and BBC Google said ...
+  `^(?:Staff(?: (?:and|&) (?:Reuters|AFP|AP|[Aa]gencies))?|Staff [Ww]riters?|Agencies)\\s+(?=\\p{Lu}\\p{Ll}*\\s)`,
+  `^BBC\\s+(?!(?:News|Sport|World|Radio|Verify|Scotland|Wales|Africa|Persian|Arabic|One|Two|Three|Four|iPlayer|Breakfast|Newsnight|Studios)\\b)(?=\\p{Lu}[\\p{L}\u2019'-]+ (?:said|says|has|have|is|was|were|will)\\b)`,
+  // (Photo: Social media) At least 65 ...
+  `^\\((?:[Pp]hoto|[Ii]mage|[Pp]icture|[Ff]ile|[Cc]redit|[Cc]ourtesy|[Ss]ource|[Vv]ideo)[^)]{0,60}\\)\\s*`
+].map((x) => `(?:${x})`).join("|") + "", "u");
+var TOWNS = "Pretoria|Johannesburg|Cape Town|Durban|Luanda|Monrovia|Nairobi|Kampala|Kigali|Lusaka|Harare|Maputo|Accra|Lagos|Abuja|Dakar|Bamako|Cairo|Tunis|Algiers|Rabat|Tripoli|Khartoum|Juba|Addis Ababa|Mogadishu|Dodoma|Dar es Salaam|Windhoek|Gaborone|Maseru|Mbabane|Antananarivo|Port Louis|Freetown|Conakry|Bissau|Banjul|Nouakchott|Niamey|N['\u2019]Djamena|Yaound[e\xE9]|Libreville|Kinshasa|Brazzaville|Bujumbura|Asmara|Brussels|London|Paris|Berlin|Rome|Madrid|Lisbon|Vienna|Geneva|Zurich|Bern|Amsterdam|The Hague|Copenhagen|Stockholm|Oslo|Helsinki|Reykjavik|Dublin|Edinburgh|Warsaw|Prague|Budapest|Bucharest|Sofia|Athens|Belgrade|Zagreb|Sarajevo|Skopje|Tirana|Pristina|Podgorica|Ljubljana|Bratislava|Kyiv|Minsk|Moscow|Vilnius|Riga|Tallinn|Chisinau|Tbilisi|Yerevan|Baku|Ankara|Istanbul|Nicosia|Valletta|Beirut|Damascus|Amman|Jerusalem|Tel Aviv|Gaza City|Ramallah|Baghdad|Tehran|Riyadh|Jeddah|Doha|Dubai|Abu Dhabi|Muscat|Manama|Sanaa|Aden|Kuwait City|Kabul|Islamabad|Karachi|Lahore|New Delhi|Mumbai|Dhaka|Colombo|Kathmandu|Thimphu|Yangon|Bangkok|Hanoi|Phnom Penh|Vientiane|Kuala Lumpur|Singapore|Jakarta|Manila|Beijing|Shanghai|Hong Kong|Taipei|Seoul|Pyongyang|Tokyo|Ulaanbaatar|Astana|Almaty|Tashkent|Bishkek|Dushanbe|Ashgabat|Sydney|Melbourne|Canberra|Wellington|Auckland|Suva|Port Moresby|Honiara|Washington|New York|Ottawa|Toronto|Mexico City|Guatemala City|San Salvador|Tegucigalpa|Managua|San Jos[e\xE9]|Panama City|Havana|Kingston|Port-au-Prince|Santo Domingo|San Juan|Port of Spain|Bridgetown|Georgetown|Paramaribo|Caracas|Bogot[a\xE1]|Quito|Lima|La Paz|Santiago|Buenos Aires|Montevideo|Asunci[o\xF3]n|Bras[i\xED]lia|S[a\xE3]o Paulo|Rio de Janeiro";
+var TOWN_FIRST = new RegExp(`^(?:${TOWNS}) ?[\u2013-] (?=\\p{Lu})(?!(?:${TOWNS})\\b)|^(?!(?:Moscow|Beijing|Tehran|Kyiv|London|Brussels|Berlin|Paris|Jerusalem|Ankara|Pyongyang|Seoul|Tokyo|New Delhi|Islamabad|Kabul|Cairo|Riyadh|Damascus|Baghdad|Beirut|Taipei|Athens|Rome|Madrid|Minsk|Baku|Yerevan|Belgrade|Budapest|Warsaw)\\b)(?:${TOWNS}): (?=\\p{Lu}\\p{L}* \\p{L})`, "u");
+function noPlace(s) {
+  for (let i = 0; i < 3; i++) {
+    const t = s.replace(PLACE_FIRST, (all, at, text) => /^["“‘']?[\p{Lu}\d]/u.test(text.slice(all.length)) ? "" : all);
+    if (t === s) break;
+    s = t;
+  }
+  return s.replace(TOWN_FIRST, "");
+}
+var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
+var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:(?!(?:On|In|At|The|An?|As|After|Before|When|While|Since|It|He|She|They|We|For|From|With)\\b)\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
+var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
+var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{1,20}, [^:!?]{3,40}20\\d\\d: `, "u");
+var DAY_FIRST = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]*)(?: (?:\\p{L}[\\p{L}\u2019'-]+|&)){0,5} \xB7 (?:\\p{Lu}[\\p{L}\u2019'-]+ ){1,3}?(?=\\p{Lu}\\p{Ll}+ \\p{Ll})|^\\p{Lu}[\\p{L}'\u2019. -]{3,40}: (?:\\d{1,2}(?:st|nd|rd|th)? \\p{Lu}\\p{Ll}{2,8},? 20\\d\\d|\\p{Lu}\\p{Ll}{2,8}\\.? \\d{1,2},? 20\\d\\d): ?(?=["\u201C\u2018']?(?:\\p{Lu}|\\d))|^(?:Exclusive|EXCLUSIVE|Breaking|BREAKING|Breaking [Nn]ews|Just [Ii]n|Explainer|EXPLAINER|Update|UPDATE) ?[:|] (?=["\u201C\u2018']?(?:\\p{Lu}|\\d))`, "u");
+var MORE_HEAD = new RegExp(`^(?:\u2026|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, "u");
+var KICKER = /^(breaking( news)?|exclusive|just in|(?:the )?latest (?:developments?|updates?|news)|updated?|latest|developing|alert|flash|urgent|social media|politics|business|economy|health|education|crime|sports?|technology|tech|world|national|local|regional|features?|news|top story|headline)\s?[:|–—-]\s+(?=["“‘']?\S+\s+\S+\s+\S)/i;
+var SHOUT = /^[A-Z][A-Z0-9 &’'.-]{2,34}\s?\|\s+(?=\S+\s+\S)/;
+var TWICE = /^([\p{L}][\p{L}'’ -]{2,30}): (?=\1\b)/u;
+function tidyTitle(title, outlet = "") {
+  let t = title.replace(/<!\[CDATA\[|\]\]>/g, "").trim().replace(SHOUT, "").replace(KICKER, "").replace(TWICE, "").replace(new RegExp("^\u2019(?=\\p{L}[^\u2019]{2,}\u2019)", "u"), "\u2018").replace(new RegExp("^\u201D(?=\\p{L})", "u"), "\u201C").replace(/\s+[–—-]\s+MOI Eritrea$/, "");
+  const end = /\s+[|–—-]\s+([^|–—]{3,40})$/.exec(t), bare2 = (x) => x.toLowerCase().replace(/^the\s+|[^\p{L}\d]/gu, "");
+  if (end && outlet && bare2(end[1]) && (bare2(outlet).includes(bare2(end[1])) || bare2(end[1]).includes(bare2(outlet))) && wordCount(t.slice(0, end.index)) >= 3) t = t.slice(0, end.index);
+  return t.replace(/\s*[([](with )?(videos?|photos?|watch|pictures?|pics|updated?|live|graphic|images?|audio)[)\]]\s*$/i, "").replace(/\s+[|–—-]\s+(?:watch(?: (?:video|here|now|live))?|videos?|photos?|in pictures|listen|read (?:here|more|full story)|see (?:photos?|pics|here)|details (?:here|inside)|check (?:here|details)|know (?:more|details|here))[!.]?\s*$/i, "").trim().replace(new RegExp("^([^.!?]+(?:\\p{Ll}{3}|\\d))\\.$", "u"), "$1").replace(new RegExp("\\s+[\u2014\u2013|-]\\s+(?:\\p{Lu}[\\p{L}]+ ){1,2}(?:News|Times|Post|Media|TV|Radio|Agency)$", "u"), "");
+}
+var CUT = /\s*(?:…|\.\.\.)(["”’)]?)$/;
+var CAPTION = /\((L|R|C|left|right|cent(er|re)|from left|top|bottom)\)|^(satellite|aerial|file|handout|undated|combination) (image|photo|picture|view)s?\b|, (January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\.?$|\b(is|are|was|were) (seen|pictured|shown|photographed)\b|\bpictured\b|\bin this (photo|picture|image|frame|handout|illustration|screengrab|still|file)\b|\b(photo|picture|image|illustration|photograph)s? (shows?|taken|by|courtesy)\b|^(an? |the )?(\w+ ){0,2}(advertisement|view|man|woman|child|boy|girl|people|visitors?|residents?|protesters?|demonstrators?|soldiers?|supporters?|smoke|signs?|logos?|flags?)\b.*\bon ([A-Z][a-z]+day, )?((January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}|\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December)),? \d{4}\.?$/i;
+var withStops = (s) => s.replace(new RegExp("(^|[^\\p{L}\\p{N}])(\\p{Ll}{4,})(?=\\p{Lu}\\p{Ll}*\\s)", "gu"), "$1$2. ").replace(/([.!?])(["”’)]+)\.(?=\s|$)/g, "$1$2").replace(new RegExp('(\\p{L}|\\d|[)\u201D"\u2019]) +([.,])(?=\\s|$)', "gu"), "$1$2").replace(/(?:\s+#[\p{L}\p{N}_]+){2,}[.…]*\s*$/u, "").replace(/(^|\s)([a-zß-ÿ][\p{L}'’-]*|\d[\d,.]*\d)(\s+)(?=(?:The\s+[a-z\d]|An?\s+[\p{L}\d]|(?:It|He|She|They|We|But|When|After|This|These|There|While|However|Meanwhile)\s+[\p{L}\d]))/gu, (all, a, word, gap) => /^(vitamin|hepatitis|type|grade|class|plan|group|section|block|route|part|level|influenza|schedule|category|side|team|student|series|and|or|in|at|by|to|of|from|with|for|the|a|on|near|called|named|titled|entitled|says|said|told|asked|newspaper|magazine|film|movie|book|song|show|album|via|per|as|than|that|if|is|was|are)$/i.test(word) ? all : `${a}${word}.${gap}`).replace(new RegExp(`(^|[.!?]["\u201D\u2019)]?\\s)(\\p{Lu}[\\p{L}'\u2019-]*(?:\\s[\\p{Ll}][\\p{L}'\u2019-]*){1,4})(\\s+)(?=(?:In|On|At|Early|Earlier|Late|Last|Since|Before|During|According|Speaking|Asked)\\s+[\\p{L}\\d]+[\\s,])`, "gu"), "$1$2.$3").replace(new RegExp("(\\p{Lu}\\p{Ll}{2,})(\\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\\b)", "gu"), "$1.$2");
+var hasMenu = (s) => (s.match(new RegExp("(?:\\p{Lu}[\\p{L}\\p{M}\u2019'&]*[ |\u2022\xB7]+){9,}", "gu")) ?? []).some((m) => /\b(?:Search|Menu|Home|About|Archive|Contact|RSS|Login|Subscribe|Submissions|Newsletter|Skip)\b/.test(m));
+function tidyText(s) {
+  let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, " ").replace(/\s{2,}/g, " ").trim().replace(new RegExp('([\\p{Ll}\\d]{3}[.!?][\u201D"\u2019)]?)(?=\\p{Lu}\\p{Ll})', "gu"), "$1 ")));
+  const news = sentences(t).filter((x) => !CAPTION.test(x)).join(" ");
+  if (news.length < t.length - 9 && wordCount(news) >= 12) t = noPlace(news);
+  const open = !/[.!?…]["”’')\]]*$/.test(t);
+  if (!CUT.test(t) && !open) return t;
+  const all = sentences(t), kept = all.slice(0, -1).join(" ");
+  if (wordCount(kept) >= 12) return kept;
+  return open ? `${t.replace(/[\s,;:–—-]+$/, "")}${/\b(the|an?|of|in|on|at|to|for|by|with|from|and|or|but|as|that|which|who|is|are|was|were|has|have|had|will|said|says|after|before|its|his|her|their)$/i.test(t) ? "\u2026" : "."}` : t.replace(CUT, "\u2026$1");
+}
+var LABEL = "(?:opinion|editorial|comment|commentary|analysis|op-?ed|column|voices|viewpoint|letters?(?: to the editor)?|guest (?:essay|column|post))";
+var LABEL_FIRST = new RegExp(`^(?:${LABEL}|contributor|leader|perspective)\\s*:\\s*(?=\\S)`, "i");
+var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
+var calmStart = (t) => {
+  const m = new RegExp("^(?:\\p{Lu}+(?:['\u2019]\\p{Lu}+)?\\s+){1,7}(?=\\p{Ll})", "u").exec(t);
+  if (!m || !m[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w))) return t;
+  const rest = t.slice(m[0].length), title = (w) => w.charAt(0) + w.slice(1).toLowerCase();
+  return m[0].split(/(\s+)/).map((w, i) => w === "I" || SHORT_NAMES.has(w) ? w : !i || rest.includes(title(w)) ? title(w) : w.toLowerCase()).join("") + rest;
+};
+var viewText = (s) => {
+  const t = s.replace(/^This (?:article|essay|piece|story|interview) (?:was )?(?:first|originally) (?:published|appeared)\b.{0,60}?(?:\b(?:19|20)\d\d\b\.?|[.!])\s*/i, "").replace(/\s*\*{3,}\s*/g, " ").trim().replace(LABEL_FIRST, "").replace(/\s*Artykuł .{3,300}? pochodzi z serwisu [^.]{2,60}\.?/u, "").replace(new RegExp("\\s+[-\u2013\u2014]\\s+by \\p{Lu}[^.]{2,60}(?:Read|Watch|Listen) on Aeon\\.?", "u"), ".").replace(new RegExp("^(\\p{Lu})(\\p{Lu}+)(?=\\s\\p{Ll})", "u"), (all, a, b2) => /^(WHILE|WHEN|THE|IN|AS|A|AN|ON|AT|THERE|IT|THIS|THAT|FOR|FROM|AFTER|BEFORE|WITH|IF|SINCE|EVEN|EVERY|FEW|MANY|MOST|SOME|TO|BY|WHAT|HOW|WHY|WHO|WHERE|NOT|ONE|TWO|THREE|OVER|UNDER|AMID|ALTHOUGH|THOUGH|DESPITE|NEARLY|ONCE|LAST|EARLY|LATE)$/.test(all) ? a + b2.toLowerCase() : all).replace(new RegExp("^(\\p{Lu})(\\p{Lu})(?=\\p{Ll}{3,})", "u"), (_, a, b2) => a + b2.toLowerCase()).replace(/,\s*(?:writes|argues|says|explains)\s+[^,.“”]{3,70}\.(?=\s|$)/, ".").replace(/\s*(?:Watch|Listen to) [^.]{3,80}\bshare (?:his|her|their) take\./, "").trim();
+  const calm = calmStart(t);
+  return new RegExp("^\\p{Ll}\\p{Lu}", "u").test(calm) ? calm : calm.charAt(0).toUpperCase() + calm.slice(1);
+};
+var PERSON = "\\p{Lu}[\\p{L}.'\u2019-]+(?: (?:de|da|di|van|von|bin|al|el|del|la|le|\\p{Lu}[\\p{L}.'\u2019-]*)){1,4}";
+var LABELS = new RegExp(`^${LABEL}\\s*[|:\u2013\u2014-]\\s+|\\s*[|\u2013\u2014-]\\s*${LABEL}\\.?$`, "giu");
+var WRITER = new RegExp(`(?:\\s*\\|\\s*|,\\s+by:?\\s+)(${PERSON}(?:(?:,| and| &) ${PERSON})*)$`, "u");
+var WRITER_BY = new RegExp(`,\\s+By:?\\s+(${PERSON})$`, "u");
+var same = (a, b2) => a.toLowerCase().replace(/[^\p{L}]/gu, "") === b2.toLowerCase().replace(/[^\p{L}]/gu, "");
+function viewTitle(title, author, loudNames = false) {
+  let t = title.trim().replace(/\s+:\s/g, ": ").replace(LABELS, "").replace(LABELS, "").replace(LABEL_FIRST, ""), by = author && NOBODY.test(author) ? void 0 : author?.replace(/\*+$/, "").replace(new RegExp("(\\p{L})- (?=\\p{Lu})", "gu"), "$1-").replace(new RegExp("^(?!Mac|De|La|Le|Van|Von|Di|Du|Al|El)(\\p{Lu}\\p{Ll}{2,})(\\p{Lu}\\p{Ll}{2,})$", "u"), "$1 $2");
+  const loud = loudNames ? new RegExp("^(\\p{Lu}{2,}(?:[ .'\u2019-]+\\p{Lu}+){1,3}):\\s+(?=\\S)", "u").exec(t) : null;
+  if (loud && loud[1].length < 34) {
+    t = t.slice(loud[0].length);
+    by ??= loud[1].toLowerCase().replace(new RegExp("(^|[ .'\u2019-])(\\p{L})", "gu"), (_, a, b2) => a + b2.toUpperCase());
+  }
+  const end = WRITER.exec(t) ?? WRITER_BY.exec(t);
+  if (end) {
+    t = t.slice(0, end.index);
+    by ??= end[1];
+  }
+  const first = /^([^:]{4,40}):\s+(?=\S)/.exec(t);
+  if (first && by && same(first[1], by)) t = t.slice(first[0].length);
+  return wordCount(t) >= 2 ? { title: t.trim(), author: by } : { title: title.trim(), author };
+}
+var NOBODY = /^(the )?(editorials?|opinions?|commentary|staff|admin|editors?|(web|news|digital|online|editorial|opinion) ?(desk|team|staff)|newsroom|agencies|.{0,30}\b(news|times|post|reporters?|correspondents?|digital|editorials?|online|bureau|web|administrator|video|magazine))$/i;
+function hash(s) {
+  let a = 2166136261, b2 = 16777619;
+  for (let i = 0; i < s.length; i++) {
+    const c2 = s.charCodeAt(i);
+    a = Math.imul(a ^ c2, 16777619);
+    b2 = Math.imul(b2 ^ c2, 1540483477);
+  }
+  return (a >>> 0).toString(36) + (b2 >>> 0).toString(36);
+}
+var even = (t) => (t.match(/["“”„«»]/g)?.length ?? 0) % 2 === 0 && (t.match(/[\p{L}\d)][,.!?]['’](?=\s|$)/gu)?.length ?? 0) <= (t.match(/(?:^|[\s(“"])['‘’](?=[\p{L}\d])/gu)?.length ?? 0) && !new RegExp("(?:^|[\\s(])['\u2018](?=[\\p{L}\\d])(?!\\d0s\\b)(?![^'\u2019]*(?:[^'\u2019]['\u2019]\\p{L}[^'\u2019]*)*['\u2019](?!\\p{L}))", "u").test(t);
 
 // src/lib/explain.ts
 var COMES = [
@@ -1637,20 +1637,21 @@ function copied(text, reports2, n = 9) {
 }
 
 // newsroom/src/pen.ts
-var SYSTEM = `You are the writer of a news app for readers in every country. Many of them are still learning English, so you use short sentences and everyday words.
+var SYSTEM = `You write for a news app. People in every country read it, and many of them are still learning English. So you use short sentences and everyday words.
 
 You get reports about one event from several papers. Tell this news in your own words.
 
-headline: what happened, in 5 to 11 words, in the present tense. A plain statement without a full stop. Only the first word and names begin with a capital letter. No question and no colon.
-summary: 3 or 4 short sentences, 40 to 70 words together. The first sentence says who did what, and where. The others give the facts that a reader needs most: how many, when, why, and what comes next.
+headline: what happened, in 5 to 11 words, in the present tense, without a full stop. Only the first word and names begin with a capital letter. No question and no colon.
+summary: 2 to 4 short sentences, 30 to 60 words together. First say who did what, and where. Then the most important numbers, the reason, and what comes next, if the reports give them.
 
 Rules
-1. Use only what the reports say. Add nothing that you know or guess.
-2. Names, numbers, days and places stay exactly as they are. "At least 65" stays "at least 65".
-3. Choose other words and another order than the reports. Never take more than five words in a row from them, except names.
-4. When only one side says something, say who says it, for example "Cuba says" or "according to the police".
-5. No opinion, no feelings and no comment. Do not speak of the reports, the papers or the readers.`;
-var SCHEMA = { type: "object", properties: { headline: { type: "string", maxLength: 110 }, summary: { type: "string", maxLength: 620 } }, required: ["headline", "summary"], additionalProperties: false };
+1. Every sentence must stand in the reports. What they do not say, you leave out. Add nothing that you know or guess.
+2. Names, numbers and places stay exactly as they are. "At least 65" stays "at least 65".
+3. Name a day only when a report says that this very thing happened on that day. The day behind the name of a paper is only the day of its report.
+4. Use other words than the reports. Never take more than five words in a row from them, except names.
+5. When only one side says something, say who says it, for example "Cuba says" or "according to the police".
+6. No opinion, no feelings and no general remarks. Do not speak of the reports or the papers.`;
+var SCHEMA = { type: "object", properties: { headline: { type: "string", maxLength: 110 }, summary: { type: "string", maxLength: 520 } }, required: ["headline", "summary"], additionalProperties: false };
 var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var dayOf = (t) => {
@@ -1659,7 +1660,7 @@ var dayOf = (t) => {
 };
 var ask = (j) => `Today is ${dayOf(j.at)}.
 
-${j.reports.map((r, i) => `[${i + 1}] ${r.outlet}${r.country ? ` (${countryName(r.country)})` : ""}: ${r.title}${r.text ? `
+${j.reports.map((r, i) => `[${i + 1}] ${r.outlet}${r.country ? ` (${countryName(r.country)})` : ""}, ${DAYS[new Date(r.on).getUTCDay()]}: ${r.title}${r.text ? `
 ${r.text}` : ""}`).join("\n\n")}
 
 Now write the headline and the summary in your own words.`;
@@ -1685,8 +1686,9 @@ async function write(server, j, more = []) {
 }
 var fold2 = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 var USUAL = new Set([...DAYS, ...MONTHS, "I", "God", "Internet", "English", ..."The A An It He She They We In On At By For From After Before But And Or As With This That These Those There Their His Her Its Some Many Most More Several Both All Every Each No Not Only Now Then When While If Since Under Over During About Around Between Against Until Also However Meanwhile Officials Police People Experts Scientists Researchers Leaders Workers".split(" ")].map(fold2));
-function strangeNames(text, reports2) {
-  const all = fold2(reports2), words = new Set(all.match(/[\p{L}\p{N}]+/gu) ?? []), lands = Object.keys(COUNTRIES).map((c2) => fold2(countryName(c2)));
+var ALSO = [[/\b(?:US|U\.S\.|USA|America\w*|United States)\b/, "US United States America American Americans"], [/\b(?:UK|U\.K\.|Britain|British|United Kingdom|England)\b/, "UK United Kingdom Britain British"], [/\b(?:EU|European Union)\b/, "EU European Union"], [/\b(?:UN|U\.N\.|United Nations)\b/, "UN United Nations"], [/\b(?:UAE|Emirat\w*)\b/, "UAE United Arab Emirates"], [/\b(?:DRC|DR Congo)\b/, "Democratic Republic of Congo"]];
+function strangeNames(text, given) {
+  const all = fold2(`${given} ${ALSO.filter(([re]) => re.test(given)).map(([, x]) => x).join(" ")}`), words = new Set(all.match(/[\p{L}\p{N}]+/gu) ?? []), lands = Object.keys(COUNTRIES).map((c2) => fold2(countryName(c2)));
   const known = (w) => {
     const x = fold2(w);
     if (words.has(x) || USUAL.has(x) || x.length < 2) return true;
@@ -1702,7 +1704,8 @@ function strangeNames(text, reports2) {
   return [...bad];
 }
 function judge(w, j) {
-  const texts = j.reports.flatMap((r) => [r.title, r.text]).filter(Boolean), all = texts.join("\n"), out = [], n = wordCount(w.summary), h = wordCount(w.headline);
+  const texts = j.reports.flatMap((r) => [r.title, r.text]).filter(Boolean), all = `${texts.join("\n")}
+${[.../* @__PURE__ */ new Set([...j.countries, ...j.reports.map((r) => r.country)])].filter(Boolean).map(countryName).join(" ")}`, out = [], n = wordCount(w.summary), h = wordCount(w.headline);
   if (h < 4 || h > 14 || w.headline.length > 100) out.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out.push("The headline has a question mark or a colon.");
   if (n < 24) out.push(`The summary has ${n} words. It needs 40 to 70.`);
@@ -1716,38 +1719,42 @@ function judge(w, j) {
   if (/\b(?:the (?:reports?|articles?|papers?|outlets?|sources?) (?:says?|states?|mentions?|describes?)|according to (?:the )?(?:reports?|articles?|papers?|outlets?|sources)|this (?:news|article|report|event) )/i.test(w.summary)) out.push("The summary speaks of the reports.");
   return out;
 }
-function fromEdition(s, at) {
-  const k = s.known, rest = [...s.points, ...(k?.facts ?? []).map((x) => `${x.by}: ${x.text}`), ...k?.why ? [`${k.why.by}: ${k.why.text}`] : []];
-  const text = (name) => rest.filter((x) => x.startsWith(`${name}: `)).map((x) => x.slice(name.length + 2)).join(" ");
-  return { id: s.id, at, reports: s.sources.slice(0, 7).map((x, i) => ({ outlet: x.outlet, country: x.country, title: x.title, text: i ? text(x.outlet) : [s.summary, text(x.outlet)].filter(Boolean).join(" ") })) };
+function jobsFor(e, at) {
+  return [...e.stories, ...e.good ?? [], ...e.lands ?? []].flatMap((s) => {
+    const docs = reports.get(s.id) ?? [], lead = docs.find((d) => d.url === s.sources[0]?.url) ?? docs[0];
+    if (!lead) return [];
+    const own = new Set(tokens(`${lead.title} ${lead.summary}`)), seen = /* @__PURE__ */ new Set([lead.outlet]), text = (x) => shorten(tidyText(x), 80);
+    const near2 = (d) => [...new Set(tokens(`${d.title} ${d.summary}`))].filter((w) => own.has(w)).length;
+    const more = docs.filter((d) => d !== lead).map((d) => ({ d, n: near2(d) + Math.min(60, wordCount(d.summary)) / 12 })).filter((x) => x.n >= 4).sort((a, b2) => b2.n - a.n).map((x) => x.d).filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)).slice(0, 4);
+    return [{ id: s.id, at, headline: s.headline, summary: s.summary, countries: s.countries, reports: [lead, ...more].map((d) => ({ outlet: d.outlet, country: d.country, title: tidyText(d.title), text: text(d.summary), on: d.published })) }];
+  });
 }
-async function tryIt(server, from, many2) {
-  const e = JSON.parse(from.startsWith("http") ? await (await fetch(from)).text() : readFileSync(from, "utf8")), at = Date.parse(e.generatedAt);
-  const step = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n), list = [...e.stories.slice(0, Math.ceil(many2 * 0.5)), ...step(e.stories.slice(20), Math.ceil(many2 * 0.25)), ...step(e.lands ?? [], Math.floor(many2 * 0.15)), ...step(e.good ?? [], Math.floor(many2 * 0.1))];
+async function tryIt(server, from, many2, out) {
+  const all = JSON.parse(readFileSync(from, "utf8")), main = all.slice(0, 90), step = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
+  const list = [...main.slice(0, Math.ceil(many2 * 0.5)), ...step(main.slice(Math.ceil(many2 * 0.5)), Math.ceil(many2 * 0.25)), ...step(all.slice(90), Math.floor(many2 * 0.25))];
   let fine = 0, second = 0;
-  const speeds = [], began = Date.now();
-  for (const s of list) {
-    const j = fromEdition(s, at);
+  const speeds = [], began = Date.now(), made = [];
+  for (const j of list) {
     console.log(`
-### ${s.topic}, ${j.reports.length} reports, ${wordCount(ask(j))} words
-  PAPER | ${s.headline}
-        | ${s.summary}`);
+### ${j.reports.length} reports, ${wordCount(ask(j))} words`);
+    for (const r of j.reports) console.log(`  [${r.outlet}, ${DAYS[new Date(r.on).getUTCDay()]}] ${r.title} | ${r.text}`);
     try {
       let w = await write(server, j), bad = judge(w, j);
       if (w.speed) speeds.push(w.speed);
-      console.log(`  OURS  | ${w.headline}
-        | ${w.summary}${bad.length ? `
+      console.log(`  OURS  | ${w.headline} | ${w.summary}${bad.length ? `
   WRONG | ${bad.join(" ")}` : ""}`);
       if (bad.length) {
         w = await write(server, j, [{ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) }, { role: "user", content: `${bad.join(" ")} Write both again and keep all rules.` }]);
         if (w.speed) speeds.push(w.speed);
         bad = judge(w, j);
         second++;
-        console.log(`  AGAIN | ${w.headline}
-        | ${w.summary}${bad.length ? `
+        console.log(`  AGAIN | ${w.headline} | ${w.summary}${bad.length ? `
   WRONG | ${bad.join(" ")}` : ""}`);
       }
-      if (!bad.length) fine++;
+      if (!bad.length) {
+        fine++;
+        made.push({ reports: j.reports, headline: w.headline, sentences: sentences(w.summary) });
+      }
     } catch (x) {
       console.log(`  FAILED| ${x.message}`);
     }
@@ -1755,13 +1762,15 @@ async function tryIt(server, from, many2) {
   const mid = (f) => (speeds.reduce((n, s) => n + f(s), 0) / Math.max(1, speeds.length)).toFixed(1);
   console.log(`
 == ${fine} of ${list.length} texts may go out, ${second} needed a second try. ${((Date.now() - began) / 1e3 / Math.max(1, list.length)).toFixed(1)} seconds a story. Reads ${mid((s) => s.read)} tokens at ${mid((s) => s.readSpeed)} a second, writes ${mid((s) => s.wrote)} at ${mid((s) => s.writeSpeed)}`);
+  if (out) writeFileSync(out, JSON.stringify(made));
 }
-if (process.argv[2] === "--try") tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12)).catch((e) => {
+if (process.argv[2] === "--try" && existsSync(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12), process.argv[6]).catch((e) => {
   console.error(`::error::${e.message}`);
   process.exit(1);
 });
 export {
   ask,
+  jobsFor,
   judge,
   strangeNames,
   write
