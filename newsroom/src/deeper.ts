@@ -16,7 +16,7 @@ type Known = NonNullable<Story['known']>;
 /** "He told reporters", "the statement said": that is about the talking and not about the matter. */
 const TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:press|news) (?:conference|release|briefing)|in an? (?:interview|email|e-mail|statement|post)|according to (?:the )?(?:website|page))\b/i;
 /** What the paper does, what the picture shows, and what else there is to read. */
-const PAGE = /\b(?:this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
+export const PAGE = /\b(?:never miss|preferred sources?|(?:see|try|read|check out|visit) our|your (?:gift|donation|inbox|support)|make sure you|this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
 /** A writer who tells of himself. What stands between quotation marks is somebody else. */
 export const ofMine = (t: string) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, ' '));
 /** It only makes sense after the sentence before it, or it compares then with now. */
@@ -75,11 +75,12 @@ const DAY = 24 * 3.6e6;
  * A report can tell of many things at once, and then one of its facts belongs to another story. What has next to nothing to do with the
  * news, neither in its meaning nor in its words, goes. Each sentence is measured once.
  */
+export const fitKey = (s: Pick<Story, 'id'>, x: { text: string }) => `${s.id}|${x.text.slice(0, 90)}`;
 export async function dropStrangers(stories: Story[], state: State, at: number, log: (s: string) => void): Promise<void> {
-  const fits = (state.fits ??= {}), key = (s: Story, x: Said) => `${s.id}|${x.text.slice(0, 90)}`, said = (s: Story) => [s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].filter((x): x is Said => !!x && x.by !== 'Wikipedia');
+  const fits = (state.fits ??= {}), key = fitKey, said = (s: Story) => [s.known?.why, ...(s.known?.context ?? []), ...(s.known?.facts ?? [])].filter((x): x is Said => !!x && x.by !== 'Wikipedia');
   const all = stories.flatMap((s) => said(s).map((x) => ({ s, x, k: key(s, x) }))), need = all.filter((y) => !fits[y.k]);
   const v = need.length ? await meanings(need.flatMap(({ s, x }) => [`${s.headline}. ${s.summary.slice(0, 220)}`, x.text]), log) : undefined;
-  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), words = [...new Set(tokens(x.text))].filter((t) => cover.has(t)).length; fits[k] = { at, ok: near >= 0.17 || words > 1 }; });
+  if (v) need.forEach(({ s, x, k }, i) => { const cover = new Set(tokens(`${s.headline} ${s.summary}`)), near = alike(v[i * 2], v[i * 2 + 1]), words = [...new Set(tokens(x.text))].filter((t) => cover.has(t)).length; fits[k] = { at, ok: near >= 0.17 || words > 1, near }; });
   for (const s of stories) {
     if (!s.known) continue;
     const ok = (x: Said) => { const f = fits[key(s, x)]; if (f) f.at = at; return f?.ok !== false; };

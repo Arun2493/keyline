@@ -21,10 +21,13 @@ import type { State } from './state';
 
 const bare = (s: string) => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 interface Candidate { text: string; place: number; whole: number }
+const SHORT_NAMES = new Set('NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU'.split(' '));
+/** "I TRAIN teachers" and "THE GOVERNMENT has": many papers print the first words of an article in capitals. */
+export const calmStart = (t: string) => { const m = /^(?:\p{Lu}+(?:['’]\p{Lu}+)?\s+){1,7}(?=\p{Ll})/u.exec(t); return !m || !m[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w)) ? t : m[0].split(/(\s+)/).map((w, i) => (w === 'I' || SHORT_NAMES.has(w) ? w : i ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase())).join('') + t.slice(m[0].length); };
 /** The sentences of a piece that could be its point. */
 export function candidates(list: string[], headline: string): Candidate[] {
   const head = bare(headline), seen = new Set<string>(), n = list.length;
-  return list.flatMap((p, i) => quotable(sentences(p)).map(({ text, whole }) => ({ text: cleanStart(text), whole, place: n < 2 ? 0.5 : i / (n - 1) })))
+  return list.flatMap((p, i) => quotable(sentences(i < 2 ? calmStart(p) : p)).map(({ text, whole }) => ({ text: cleanStart(text), whole, place: n < 2 ? 0.5 : i / (n - 1) })))
     .filter(({ text }) => { const k = bare(text); return standsAlone(text, 7, 38) && k !== head && !seen.has(k) && !!seen.add(k); }).slice(0, 90);
 }
 /** How well each one tells what the author wants: it is about the subject, close to everything else in the piece, and it claims something. */
@@ -36,19 +39,27 @@ export function weigh(c: Candidate[], v: Float32Array[], about: Float32Array): n
     const near = alike(v[i], about);
     // Close to the end stands what follows from it all, and at the start what happened to somebody.
     const place = x.place > 0.96 ? 0.02 : x.place > 0.72 ? 0.06 : x.place < 0.08 ? -0.03 : 0;
-    return near * 0.55 + (alike(v[i], middle) / size) * 0.3 + x.whole * 0.17 + place - (near > 0.93 ? 0.2 : 0);
+    // What the author did or saw himself is a story, and seldom the point of it.
+    return near * 0.55 + (alike(v[i], middle) / size) * 0.3 + x.whole * 0.17 + place - (near > 0.93 ? 0.2 : 0) - (/\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) ? 0.12 : 0);
   });
 }
 
+/** An author speaks of what follows in many more ways than a report does: with conditions, costs, dangers and a look ahead. */
+const AHEAD: [RegExp, number][] = [
+  [/\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|otherwise|or else)\b|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
+  [/\b(?:the (?:result|consequences?|outcome|cost|price|danger|risk|stakes|prize|challenge) (?:is|are|will|would|could|may)|means? that|this means|will mean|would mean|the lesson|sends? a (?:signal|message|warning)|sets? (?:a|the) (?:stage|tone|precedent)|at stake|in the (?:years|decades|months) (?:ahead|to come)|(?:the )?next (?:decade|generation|crisis|election|war)|in the long (?:run|term)|future generations|by 20[3-9]\d)\b/i, 2],
+  [/\b(?:will|would|could|may|might)\b/i, 1],
+  [/\b(?:future|tomorrow|soon|eventually|inevitably|ultimately|no longer|risks?|threatens?|depends? on)\b/i, 1],
+];
 /** What could follow from it all, in the author's own words: one sentence that looks further than the point itself. */
 export function meansOf(c: Candidate[], v: Float32Array[], about: Float32Array, point: { text: string; v: Float32Array }, shown: string): string | undefined {
   const cover = bare(shown);
-  let best: string | undefined, top = 0.34;
+  let best: string | undefined, top = 0.3;
   c.forEach((x, i) => {
-    const follows = implies(x.text), near = alike(v[i], about), same = alike(v[i], point.v);
-    if (follows < 2 || near < 0.33 || same > 0.8 || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
+    const follows = Math.max(implies(x.text), AHEAD.reduce((n, [re, p]) => n + (re.test(x.text) ? p : 0), 0)), near = alike(v[i], about), same = alike(v[i], point.v);
+    if (follows < 2 || near < 0.27 || same > 0.8 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
     // A question, a voice of somebody else or a sentence that leans on the one before it cannot stand alone.
-    const n = near * 0.6 + Math.min(7, follows) * 0.035 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 0.002;
+    const n = near * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 0.002;
     if (n > top) { top = n; best = x.text; }
   });
   return best;
@@ -129,16 +140,19 @@ export function addMeans(opinions: Opinion[], state: State, found: Map<string, {
 const GENERIC = /(?:^|[/_.-])(?:logos?|default|avatars?|placeholder|profiles?|headshots?|authors?|bylines?|social|sharing|fallback|generic|og[_-]?image|icons?|masthead|no[_-]?image|blank|favicon|columnists?|contributors?)(?:[/_.-]|\d|$)/i;
 /** The photo of a piece comes from its own publication, with its name and the way to the piece. */
 export function addViewPictures(opinions: Opinion[], docs: { url: string; title: string; picture?: string }[], state: State, log: (s: string) => void): void {
-  const file = (u: string) => u.replace(/[?#].*$/, ''), by = new Map<string, Set<string>>(), feed = new Map<string, string>();
+  const open = (t: string) => { try { return decodeURIComponent(t); } catch { return t; } }, file = (u: string) => u.replace(/[?#].*$/, ''), by = new Map<string, Set<string>>(), feed = new Map<string, string>();
   for (const d of docs) if (d.picture) { feed.set(d.url, d.picture); by.set(file(d.picture), (by.get(file(d.picture)) ?? new Set()).add(bare(d.title))); }
   for (const o of opinions) { const p = state.points?.[o.id]?.p; if (p && !feed.has(o.url)) by.set(file(p), (by.get(file(p)) ?? new Set()).add(bare(o.headline))); }
   const ok = (u: string | undefined): u is string => !!u && !GENERIC.test(file(u)) && !/\.(?:svg|gif)$/i.test(file(u)) && (by.get(file(u))?.size ?? 0) < 2;
   const n = { feed: 0, page: 0 };
   for (const o of opinions) {
     if (o.picture) continue;
-    const a = feed.get(o.url), b = state.points?.[o.id]?.p, url = ok(a) ? a : ok(b) ? b : undefined;
+    // "Hatem_Sadiq.jpeg" shows the author.
+    const names = (o.author ?? '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z]{3,}/g) ?? [], face = (u: string) => { const f = open(file(u).split('/').pop() ?? '').toLowerCase(); return names.length > 1 && names.filter((w) => f.includes(w)).length > 1; };
+    const a = feed.get(o.url), b = state.points?.[o.id]?.p, url = ok(a) && !face(a) ? a : ok(b) && !face(b) ? b : undefined;
     if (!url) continue;
-    o.picture = { url, credit: o.outlet, link: o.url };
+    // Some feeds only ask for a stamp of 300 dots. The same address gives a larger one.
+    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, '$11000'), credit: o.outlet, link: o.url };
     if (url === a) n.feed++; else n.page++;
   }
   log(`Photos of editorials and magazine pieces: ${n.feed + n.page} of ${opinions.length}, ${n.feed} from the feeds, ${n.page} from the pages themselves`);

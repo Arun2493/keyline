@@ -71616,7 +71616,7 @@ async function readArticles(urls, seconds, get = readPage, robots = askRules) {
 
 // newsroom/src/deeper.ts
 var TALK = /\b(?:told (?:reporters|journalists|a news conference|\w+ News)|(?:press|news) (?:conference|release|briefing)|in an? (?:interview|email|e-mail|statement|post)|according to (?:the )?(?:website|page))\b/i;
-var PAGE = /\b(?:this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
+var PAGE = /\b(?:never miss|preferred sources?|(?:see|try|read|check out|visit) our|your (?:gift|donation|inbox|support)|make sure you|this (?:article|story|report|page)|our (?:readers|team|newsletter|app)|sign(?:ed)? up|subscri\w+|cookies?|advertis\w+|copyright|all rights|contributed to this|reporting by|edited by|editing by|photograph\w*|pictured|image (?:credit|source)|getty|AFP via|Associated Press (?:writer|journalist)s?|correspondents?|follow (?:us|him|her|them)|download)\b/i;
 var ofMine = (t2) => /\b(?:I|I['’]\w+|me|my|[Ww]e|[Ww]e['’]\w+|[Oo]ur|us)\b/.test(t2.replace(/[“"][^”"]*[”"]|‘[^’]*’/g, " "));
 var LEANING = /^(?:In (?:this|that) (?:context|case|way)|One of (?:them|these)|None of (?:this|them|these)|Failure to do so|Nevertheless|Nonetheless|However|Still|The first (?:came|was|of)|The (?:second|other|latter|former)\b|It was the latest|Because of this|As a result|At that|Both (?:men|women|sides)|Not only)\b|\b(?:than when|today than)\b/i;
 var ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
@@ -71670,13 +71670,14 @@ function withDeeper(known3, more) {
   return Object.keys(k2).length ? k2 : known3;
 }
 var DAY7 = 24 * 36e5;
+var fitKey = (s2, x) => `${s2.id}|${x.text.slice(0, 90)}`;
 async function dropStrangers(stories, state, at, log3) {
-  const fits = state.fits ??= {}, key = (s2, x) => `${s2.id}|${x.text.slice(0, 90)}`, said2 = (s2) => [s2.known?.why, ...s2.known?.context ?? [], ...s2.known?.facts ?? []].filter((x) => !!x && x.by !== "Wikipedia");
+  const fits = state.fits ??= {}, key = fitKey, said2 = (s2) => [s2.known?.why, ...s2.known?.context ?? [], ...s2.known?.facts ?? []].filter((x) => !!x && x.by !== "Wikipedia");
   const all4 = stories.flatMap((s2) => said2(s2).map((x) => ({ s: s2, x, k: key(s2, x) }))), need = all4.filter((y) => !fits[y.k]);
   const v2 = need.length ? await meanings(need.flatMap(({ s: s2, x }) => [`${s2.headline}. ${s2.summary.slice(0, 220)}`, x.text]), log3) : void 0;
   if (v2) need.forEach(({ s: s2, x, k: k2 }, i3) => {
     const cover = new Set(tokens(`${s2.headline} ${s2.summary}`)), near4 = alike2(v2[i3 * 2], v2[i3 * 2 + 1]), words2 = [...new Set(tokens(x.text))].filter((t2) => cover.has(t2)).length;
-    fits[k2] = { at, ok: near4 >= 0.17 || words2 > 1 };
+    fits[k2] = { at, ok: near4 >= 0.17 || words2 > 1, near: near4 };
   });
   for (const s2 of stories) {
     if (!s2.known) continue;
@@ -71695,9 +71696,14 @@ async function dropStrangers(stories, state, at, log3) {
 
 // newsroom/src/point.ts
 var bare = (s2) => s2.toLowerCase().replace(/[^\p{L}\d]/gu, "");
+var SHORT_NAMES = new Set("NATO UNICEF UNESCO OPEC ASEAN NASA BRICS COVID AUKUS CIA FBI IMF WHO ICC UAE USA USSR GDP NHS BBC CNN HIV AIDS LGBT NGO NGOS FIFA UEFA AIPAC ECOWAS SAARC IDF IRGC MAGA DOGE ICE AI UN US UK EU".split(" "));
+var calmStart = (t2) => {
+  const m3 = new RegExp("^(?:\\p{Lu}+(?:['\u2019]\\p{Lu}+)?\\s+){1,7}(?=\\p{Ll})", "u").exec(t2);
+  return !m3 || !m3[0].trim().split(/\s+/).some((w) => w.length > 3 && !SHORT_NAMES.has(w)) ? t2 : m3[0].split(/(\s+)/).map((w, i3) => w === "I" || SHORT_NAMES.has(w) ? w : i3 ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase()).join("") + t2.slice(m3[0].length);
+};
 function candidates2(list7, headline) {
   const head = bare(headline), seen = /* @__PURE__ */ new Set(), n2 = list7.length;
-  return list7.flatMap((p4, i3) => quotable(sentences(p4)).map(({ text: text4, whole: whole2 }) => ({ text: cleanStart(text4), whole: whole2, place: n2 < 2 ? 0.5 : i3 / (n2 - 1) }))).filter(({ text: text4 }) => {
+  return list7.flatMap((p4, i3) => quotable(sentences(i3 < 2 ? calmStart(p4) : p4)).map(({ text: text4, whole: whole2 }) => ({ text: cleanStart(text4), whole: whole2, place: n2 < 2 ? 0.5 : i3 / (n2 - 1) }))).filter(({ text: text4 }) => {
     const k2 = bare(text4);
     return standsAlone(text4, 7, 38) && k2 !== head && !seen.has(k2) && !!seen.add(k2);
   }).slice(0, 90);
@@ -71709,16 +71715,22 @@ function weigh(c2, v2, about2) {
   return c2.map((x, i3) => {
     const near4 = alike2(v2[i3], about2);
     const place4 = x.place > 0.96 ? 0.02 : x.place > 0.72 ? 0.06 : x.place < 0.08 ? -0.03 : 0;
-    return near4 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near4 > 0.93 ? 0.2 : 0);
+    return near4 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near4 > 0.93 ? 0.2 : 0) - (/\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) ? 0.12 : 0);
   });
 }
+var AHEAD = [
+  [/\bif\b.{4,140}\b(?:will|would|could|may|might|can|must|risks?)\b|\b(?:unless|otherwise|or else)\b|\bwithout\b.{3,70}\b(?:will|would|could|cannot|can['’]t|no one|nobody|never)\b|\bthe (?:more|longer|less)\b.{3,80}\bthe (?:more|less|harder|greater|worse|better|weaker|stronger)\b/i, 2.5],
+  [/\b(?:the (?:result|consequences?|outcome|cost|price|danger|risk|stakes|prize|challenge) (?:is|are|will|would|could|may)|means? that|this means|will mean|would mean|the lesson|sends? a (?:signal|message|warning)|sets? (?:a|the) (?:stage|tone|precedent)|at stake|in the (?:years|decades|months) (?:ahead|to come)|(?:the )?next (?:decade|generation|crisis|election|war)|in the long (?:run|term)|future generations|by 20[3-9]\d)\b/i, 2],
+  [/\b(?:will|would|could|may|might)\b/i, 1],
+  [/\b(?:future|tomorrow|soon|eventually|inevitably|ultimately|no longer|risks?|threatens?|depends? on)\b/i, 1]
+];
 function meansOf(c2, v2, about2, point, shown) {
   const cover = bare(shown);
-  let best, top2 = 0.34;
+  let best, top2 = 0.3;
   c2.forEach((x, i3) => {
-    const follows = implies(x.text), near4 = alike2(v2[i3], about2), same3 = alike2(v2[i3], point.v);
-    if (follows < 2 || near4 < 0.33 || same3 > 0.8 || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
-    const n2 = near4 * 0.6 + Math.min(7, follows) * 0.035 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 2e-3;
+    const follows = Math.max(implies(x.text), AHEAD.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about2), same3 = alike2(v2[i3], point.v);
+    if (follows < 2 || near4 < 0.27 || same3 > 0.8 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
+    const n2 = near4 * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 2e-3;
     if (n2 > top2) {
       top2 = n2;
       best = x.text;
@@ -71810,7 +71822,13 @@ function addMeans(opinions, state, found) {
 }
 var GENERIC = /(?:^|[/_.-])(?:logos?|default|avatars?|placeholder|profiles?|headshots?|authors?|bylines?|social|sharing|fallback|generic|og[_-]?image|icons?|masthead|no[_-]?image|blank|favicon|columnists?|contributors?)(?:[/_.-]|\d|$)/i;
 function addViewPictures(opinions, docs, state, log3) {
-  const file2 = (u) => u.replace(/[?#].*$/, ""), by = /* @__PURE__ */ new Map(), feed = /* @__PURE__ */ new Map();
+  const open = (t2) => {
+    try {
+      return decodeURIComponent(t2);
+    } catch {
+      return t2;
+    }
+  }, file2 = (u) => u.replace(/[?#].*$/, ""), by = /* @__PURE__ */ new Map(), feed = /* @__PURE__ */ new Map();
   for (const d of docs) if (d.picture) {
     feed.set(d.url, d.picture);
     by.set(file2(d.picture), (by.get(file2(d.picture)) ?? /* @__PURE__ */ new Set()).add(bare(d.title)));
@@ -71823,9 +71841,13 @@ function addViewPictures(opinions, docs, state, log3) {
   const n2 = { feed: 0, page: 0 };
   for (const o of opinions) {
     if (o.picture) continue;
-    const a = feed.get(o.url), b3 = state.points?.[o.id]?.p, url = ok(a) ? a : ok(b3) ? b3 : void 0;
+    const names2 = (o.author ?? "").toLowerCase().normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").match(/[a-z]{3,}/g) ?? [], face = (u) => {
+      const f2 = open(file2(u).split("/").pop() ?? "").toLowerCase();
+      return names2.length > 1 && names2.filter((w) => f2.includes(w)).length > 1;
+    };
+    const a = feed.get(o.url), b3 = state.points?.[o.id]?.p, url = ok(a) && !face(a) ? a : ok(b3) && !face(b3) ? b3 : void 0;
     if (!url) continue;
-    o.picture = { url, credit: o.outlet, link: o.url };
+    o.picture = { url: url.replace(/(\/wp-content\/uploads\/[^?]+\?(?:[^#]*&)?w=)[1-6]\d\d(?=$|&)(?!.*[?&]h=)/, "$11000"), credit: o.outlet, link: o.url };
     if (url === a) n2.feed++;
     else n2.page++;
   }
@@ -72771,7 +72793,7 @@ function piecesOf(docs, more = /* @__PURE__ */ new Map()) {
     for (const text4 of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text4)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, "").trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? void 0 : /matters|big picture|stake|bottom line|what it means/i.test(post) ? "why" : /catch up|flashback|context|background/i.test(post) ? "before" : /numbers|key fact/i.test(post) ? "facts" : void 0;
       const s2 = post ? raw.slice(post.length) : raw, key = s2.toLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, 90);
-      if (!whole(s2) || seen.has(key)) {
+      if (!whole(s2) || seen.has(key) || PAGE.test(s2)) {
         at++;
         continue;
       }
@@ -72926,7 +72948,7 @@ var long = (t2) => {
   const d = new Date(t2);
   return `${DAYS2[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS4[d.getUTCMonth()]}`;
 };
-var AHEAD = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
+var AHEAD2 = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
 var EVENT2 = /\b(kill|dead|die[sd]?|death|shot|shoot|attack|strike|bomb|blast|explo|crash|arrest|detain|jail|sentenc|charge|court|trial|sue[sd]?|war|truce|ceasefire|troops|police|protest|riot|coup|elect|vote|resign|sack|fire[sd]?|appoint|name[sd]?|ban(s|ned)?|law|sign(s|ed)?|order|tariff|sanction|deal|agree|talks|summit|earthquake|quake|flood|storm|cyclone|hurricane|wildfire|avalanche|landslide|outbreak|epidemic|rescue|evacuat|hack|cyber|leak|launch|recall|strike|merg|acqui|buys?|bankrupt|layoff|cut[s]?)/i;
 var PLAIN2 = /\?$|\b(how|why|what|guide|tips|review|preview|predictions?|best|top \d+|ranking|in pictures|photos?|quiz|explained|explainer|analysis|history of|look(ing)? back|year in|things to|ways to|recipe|horoscope|celebrat\w*|fireworks|favou?rite)\b/i;
 function relevant(s2, ws) {
@@ -72934,17 +72956,33 @@ function relevant(s2, ws) {
   if (!ws.what || !cause || n2 < 3 || PLAIN2.test(s2.headline)) return false;
   return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
 }
-function whenIn(docs, own2) {
+var MON = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
+var DATE = new RegExp(`\\b(?:(${MON})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})[a-z]*)\\b(?:,? ((?:19|20)\\d\\d))?`, "g");
+function daysIn2(t2, published) {
+  const day4 = new Date(published), out3 = [];
+  for (const m3 of t2.matchAll(new RegExp(`\\b(${DAY11})\\b`, "g"))) out3.push(Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - (day4.getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7));
+  for (const m3 of t2.matchAll(DATE)) {
+    const month2 = MON.split("|").indexOf(m3[1] ?? m3[4]), n2 = +(m3[2] ?? m3[3]), years = m3[5] ? [+m3[5]] : [-1, 0, 1].map((x) => day4.getUTCFullYear() + x);
+    if (n2 > 0 && n2 < 32) out3.push(years.map((y) => Date.UTC(y, month2, n2)).sort((a, b3) => Math.abs(a - published) - Math.abs(b3 - published))[0]);
+  }
+  return out3;
+}
+var strays = (t2, published, near4, day4, close = 0.58) => {
+  if (day4 === void 0 || near4 < close) return false;
+  const l = daysIn2(t2, published);
+  return !l.includes(day4) && l.some((d) => Math.abs(d - day4) < 2.5 * 864e5);
+};
+function dayIn3(docs, own2) {
   const votes = /* @__PURE__ */ new Map();
   let all4 = 0;
-  const told = own2 && whenIn([own2]);
-  if (told) return told;
+  const told = own2 && dayIn3([own2]);
+  if (told !== void 0) return told;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s2, i3) => {
       for (const m3 of s2.matchAll(new RegExp(`\\b(${DAY11})\\b`, "g"))) {
         const near4 = s2.slice(Math.max(0, m3.index - 34), m3.index);
-        if (AHEAD.test(near4)) continue;
+        if (AHEAD2.test(near4)) continue;
         const day4 = new Date(d.published), back = (day4.getUTCDay() - DAYS2.indexOf(m3[1]) + 7) % 7;
         if (back > 4 && !/\b(last|since)\s*$/i.test(near4)) continue;
         const at = Date.UTC(day4.getUTCFullYear(), day4.getUTCMonth(), day4.getUTCDate() - back), weight2 = i3 ? 0.5 : 1;
@@ -72954,7 +72992,7 @@ function whenIn(docs, own2) {
     });
   }
   const best = [...votes].sort((a, b3) => b3[1] - a[1] || b3[0] - a[0])[0];
-  return best && best[1] >= Math.max(1, all4 * 0.5, docs.length * 0.12) ? long(best[0]) : void 0;
+  return best && best[1] >= Math.max(1, all4 * 0.5, docs.length * 0.12) ? best[0] : void 0;
 }
 var TOWNS2 = /* @__PURE__ */ new Map();
 var townsOf = (iso) => {
@@ -73009,19 +73047,22 @@ var LINKS = [
   { re: /,?\s+(?:is |was |are |were |being |been )?(?:caused|triggered|sparked|prompted|driven|fuell?ed|blamed|brought) (?:by|on|about by)\s+/i, force: 3 },
   { re: /,?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
   { re: /,?\s+(?:in (?:a|an) (?:bid|effort|attempt|move|push)|in order|as part of (?:a|an|its|his|her|their) (?:bid|effort|attempt|push|plan|campaign)|so as|aimed at|with the aim of|designed|intended|meant|seeking|hoping|vowing) (?:to |at |of )?/i, force: 2.4 },
-  { re: /(?:,?\s+(?:blaming|citing)|,\s+(?:accusing|arguing (?:that)?|saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)))\s*/i, force: 2.2 },
+  // "Citing officials" only names who said it.
+  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2 },
   { re: /,?\s+(?:for|after) (?=(?:\w+ly )?(?:failing|refusing|violating|breaking|ignoring|accusing|allegedly|attacking|killing|blocking|supporting|helping|years of|months of|weeks of|decades of|days of)\b)/i, force: 2.2 },
   { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
+  // "Saying it would not comment" gives no reason, "saying the threat had grown" does.
+  { re: /,\s+saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)/i, force: 1.6 },
   // "Hours after" only tells the time. "After the heaviest snow in decades" tells why.
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following|amid)\s+/i, force: 1.4 },
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 }
 ];
-var NO_AIM = "(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|time|something|nothing|anything|one|enough|too|order|so|as|not|never)";
-var AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|celebrate|honou?r|commemorate|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace|mark)\\b)`, "i");
+var NO_AIM = "(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|needs|opportunit(?:y|ies)|works?|worked|working|use|involv(?:es|ed|ing)|backed|sued|moves?|moved|steps?|funds?|money|time|something|nothing|anything|one|enough|too|order|so|as|not|never)";
+var AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace)\\b)`, "i");
 var MISHAP = /\b(avalanches?|earthquakes?|quakes?|floods?|flooding|storms?|cyclone|hurricane|typhoon|wildfires?|blaze|fire|crash(?:es|ed)?|collision|collapse[sd]?|explosions?|accident|derail\w*|capsiz\w*|sinks?|sank|drown\w*|outbreak|epidemic|dies|died|death|landslide|eruption|heatwave|cold)\b/i;
 var UNKNOWN = /\b(?:cause|motive|reasons?|circumstances)\b[^.;]{0,70}\b(?:not (?:yet |immediately |been |publicly |officially )*(?:known|clear|determined|established|identified|disclosed|released|announced|given|made public|confirmed|specified)|unknown|unclear|under (?:investigation|review)|being investigated|remains? (?:unclear|unknown|under investigation|a mystery))\b|\b(?:investigat\w+|probe|inquiry|determin\w+|establish\w*|find out|looking into|working to)\b[^.;]{0,60}\b(?:the (?:exact )?(?:cause|motive|reason)|what caused|what led to|what happened|circumstances)\b|\b(?:gave|given|giving|with|there (?:was|is)|offered) no (?:immediate |official |further )?(?:explanation|reasons?|motive|claim of responsibility)\b|\bno (?:group|one) (?:has |had )?(?:immediately )?claimed responsibility\b|\b(?:not (?:immediately |yet )?clear|unclear) (?:why|what (?:caused|led))\b/i;
 var EMPTY3 = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
-var NEWS = "(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:move|decision|announcement|attack|strikes?|incident|visit|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statement|warning|arrests?|deal|agreement|appointment|resignation|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|case|death|killing|shooting|outage|shutdown|strike action|walkout|dispute|row)";
+var NEWS = "(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:moves?|decisions?|announcements?|attacks?|strikes?|incidents?|visits?|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statements?|warnings?|arrests?|deals?|agreements?|appointments?|resignations?|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|cases?|deaths?|killings?|shootings?|murders?|outages?|shutdown|strike action|walkout|dispute|row)";
 var POINTS2 = new RegExp(`^(?:The|This|These|His|Her|Their|Its|Today['\u2019]s|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day['\u2019]s) ${NEWS}(?: on \\w+day)?(?: (?:comes?|came|follows?|followed|is|was|were|are|has|have|had)\\b.{0,24})?$`, "i");
 var ITSELF = new RegExp(`^(?:The|This|That|These|Those) (?:\\w+ )?${NEWS}$`, "i");
 var lastPart = (t2) => {
@@ -73046,9 +73087,9 @@ function reasonsIn(list7) {
       }
       if (turned2) [a2, b4] = [b4, a2];
       if (wordCount(a2) < 3 && !news || wordCount(b4) < (force > 2.9 ? 1 : 2) || /^(?:it|this|that|him|her|them|us|me)[.,]?$/i.test(b4.trim()) || force < 2 && !CAUSE.test(b4)) continue;
-      if (turned2 && ITSELF.test(b4.trim())) return [];
+      if (turned2 && ITSELF.test(b4.trim().replace(/(?:\s+(?:also|has|have|had|already|now|since|then|later|quickly|immediately|which|that))+$/i, ""))) return [];
       const effect = (turned2 ? a2 : lastPart(a2)).replace(/[.,]+$/, "");
-      return [{ ...p4, effect, cause: b4.replace(/[.,]+$/, ""), force, ...news ? { points: true } : {} }];
+      return [{ ...p4, effect, cause: b4.replace(/[.,]+$/, ""), force, ...news ? { points: true } : {}, ...turned2 ? { turned: true } : {} }];
     }
     const m3 = AIM.exec(p4.s), a = m3 ? lastPart(p4.s.slice(0, m3.index)).replace(/[.,]+$/, "") : "", b3 = m3 ? p4.s.slice(m3.index + m3[0].length).replace(/[.,]+$/, "") : "";
     return m3 && wordCount(a) > 3 && wordCount(b3) > 2 && wordCount(b3) < 24 ? [{ ...p4, effect: a, cause: b3, force: 2.05, aim: true }] : [];
@@ -73077,8 +73118,10 @@ function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone =
       if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !fresh2(vec[i3].whole)) return;
       const weak = r.force < 2, again = alike2(vec[i3].cause, event);
       const link2 = last ? alike2(vec[i3].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike2(vec[i3].effect, event) * 0.85 + alike2(vec[i3].whole, event) * 0.15);
-      if (link2 < (last ? weak ? 0.6 : 0.47 : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || alike2(vec[i3].whole, event) < (r.points ? 0.34 : 0.3)) return;
-      if (r.aim && (mishap || !last && link2 < (open ? 0.48 : 0.56))) return;
+      const whole2 = alike2(vec[i3].whole, event);
+      if (link2 < (last ? weak ? 0.6 : 0.52 : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole2 < (last ? 0.34 : r.points ? 0.4 : open ? weak ? 0.55 : 0.53 : 0.48)) return;
+      if (r.turned && !last && again > link2 + 0.05) return;
+      if (r.aim && (mishap || !last && (link2 < 0.62 || whole2 < 0.69)) || last && said.test(r.s)) return;
       if (out3.some((x) => alike2(vec[i3].cause, x.cause) > 0.76)) return;
       const points2 = link2 + r.force * 0.09 - Math.max(0, again - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s2.headline} ${s2.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 2e-3;
       if (points2 > top2) {
@@ -73171,12 +73214,21 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const deeper = deeperIn(s2, pieces), open = openIn(pieces), texts = toCompare(s2, pieces, reasons, hows);
     return { s: s2, docs, pieces, reasons, hows, deeper, open, own: texts.length, texts: [...texts, ...open.map((p4) => p4.s), ...textsOf(deeper)] };
   });
-  const v2 = await meanings(work2.flatMap((w) => w.texts), log3), n2 = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0 };
+  const v2 = await meanings(work2.flatMap((w) => w.texts), log3), n2 = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0, days: 0 };
   let i3 = 0;
   for (const w of work2) {
     const { s: s2, docs } = w, mine = v2?.slice(i3, i3 + w.own), unknown = v2?.slice(i3 + w.own, i3 + w.own + w.open.length), deep = v2?.slice(i3 + w.own + w.open.length, i3 + w.texts.length), after2 = 1 + w.reasons.length * 3;
     i3 += w.texts.length;
     const shown = new Set(sentences(s2.summary)), gone = new Set([...s2.known?.context ?? [], ...s2.known?.facts ?? [], ...s2.known?.why ? [s2.known.why] : []].flatMap((x) => sentences(x.text)));
+    const day4 = dayIn3(docs, { summary: s2.summary, published: Date.parse(s2.publishedAt) }), otherDay = (t2, published, near4) => strays(t2, published, near4, day4);
+    if (mine) {
+      w.reasons.forEach((r, k2) => {
+        if (otherDay(r.s, r.published, alike2(mine[3 + k2 * 3], mine[0]))) gone.add(r.s);
+      });
+      w.hows.forEach((h, k2) => {
+        if (otherDay(h.s, h.published, alike2(mine[after2 + k2], mine[0]))) gone.add(h.s);
+      });
+    }
     const whys = mine ? chain(s2, w.pieces, w.reasons, [...mine.slice(0, after2), ...mine.slice(after2 + w.hows.length)], shown, gone) : [];
     if (!whys.length && mine && unknown) {
       let best = -1, top2 = 0.36;
@@ -73190,9 +73242,9 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
       if (best >= 0) whys.push(w.open[best]);
     }
     const what = whatIn(s2, docs), how = mine ? pickHow(w.hows, mine.slice(after2, after2 + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s2.headline}. ${s2.summary}`) : void 0;
-    const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = whenIn(docs, { summary: s2.summary, published: Date.parse(s2.publishedAt) }) ?? `First reported on ${long(Date.parse(s2.publishedAt))}`;
-    kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: line(whys[0]) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
-    const now2 = kept[s2.id], more = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : []) : {};
+    const who = whoIn(docs, media, s2.headline), where = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
+    kept[s2.id] = { at, n: docs.length, rule: RULE4, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where ? { where: { text: where } } : {}, ...whys[0] ? { why: line(whys[0]) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
+    const now2 = kept[s2.id], more = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
     if (Object.keys(more).length) now2.more = more;
     if (how) n2.how++;
     if (whys.length) n2.why++;
@@ -73209,6 +73261,13 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     const k2 = kept[s2.id];
     if (!k2?.ws) continue;
     k2.at = at;
+    if (s2.known && k2.day !== void 0) {
+      const when2 = new Map((reports.get(s2.id) ?? []).map((d) => [d.url, d.published])), ok = (x, close) => !strays(x.text, when2.get(x.url) ?? at, state.fits?.[fitKey(s2, x)]?.near ?? 0, k2.day, close), { why, facts } = s2.known, context3 = s2.known.context?.filter((x) => ok(x, 0.7));
+      const now2 = { ...why && ok(why) ? { why } : {}, ...context3?.length ? { context: context3 } : {}, ...facts?.some((x) => ok(x)) ? { facts: facts.filter((x) => ok(x)) } : {} };
+      n2.days += [why, ...facts ?? []].filter((x) => x && !ok(x)).length + (s2.known.context?.length ?? 0) - (context3?.length ?? 0);
+      if (Object.keys(now2).length) s2.known = now2;
+      else delete s2.known;
+    }
     if (k2.more) s2.known = withDeeper(s2.known, k2.more);
     if (relevant(s2, k2.ws)) {
       s2.ws = k2.ws;
@@ -73217,7 +73276,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     if ((k2.whys?.filter((x) => !x.old).length ?? 0) > 1) s2.whys = k2.whys;
   }
   for (const [id, k2] of Object.entries(kept)) if (at - k2.at > 4 * 24 * 36e5) delete kept[id];
-  log3(`Five Ws for ${given} of ${stories.length} stories, ${work2.length} new. Read ${pages2.read.size} free articles for them, ${pages2.no.size} may not be read or show little, ${pages2.late.size} did not answer. How: ${n2.how}, why: ${n2.why}, by number of steps: ${n2.steps.join(" ")}. From the full text: why it matters ${n2.matters}, what came before ${n2.before}, facts ${n2.facts}`);
+  log3(`Five Ws for ${given} of ${stories.length} stories, ${work2.length} new. Read ${pages2.read.size} free articles for them, ${pages2.no.size} may not be read or show little, ${pages2.late.size} did not answer. How: ${n2.how}, why: ${n2.why}, by number of steps: ${n2.steps.join(" ")}. From the full text: why it matters ${n2.matters}, what came before ${n2.before}, facts ${n2.facts}. Left out because they name another day: ${n2.days}`);
 }
 
 // newsroom/src/xposts.ts

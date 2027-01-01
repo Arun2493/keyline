@@ -16,7 +16,7 @@ import { Numbers, People, peopleFit, Reason } from './Reason';
 import { StoryPicture } from './StoryPicture';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
-import { hasWhys, hasWs, whysFit, Ws, wsFit } from './Ws';
+import { hasWhys, hasWs, whysFit, Ws, wsFit, wsTitle } from './Ws';
 import { ACROSS, along, Button, Icon, Marked, Press, Swatch, tick, Txt } from './ui';
 import { StoryTag } from './StoryTag';
 
@@ -76,9 +76,9 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
   const beside = !story.why && !!story.points.length && !together && !story.words.length && pointsTall(story.points, 16, W, k) + underTall(W, k) + 58 <= height - FOOT;
   if (!story.why && story.points.length && !together && !beside) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} width={W} height={height - FOOT} /> });
-  if (wsFit(story, W, height - FOOT, k)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="all" /> });
+  if (wsFit(story, W, height - FOOT, k)) panels.push({ key: 'ws', next: wsTitle(story), view: <Ws {...room} part="all" /> });
   else {
-    if (hasWs(story)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="ws" /> });
+    if (hasWs(story)) panels.push({ key: 'ws', next: wsTitle(story), view: <Ws {...room} part="ws" /> });
     if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
     else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
   }

@@ -8,7 +8,7 @@ import { noPlace, readable, sentences, tidyTitle, withStops, wordCount } from '.
 import { reports } from '../../src/lib/compose';
 import type { Line, Story } from '../../src/types';
 import { Pages, readArticles } from './article';
-import { deeperIn, dropStrangers, LEANING, ofMine, pickDeeper, textsOf, withDeeper } from './deeper';
+import { deeperIn, dropStrangers, fitKey, LEANING, ofMine, PAGE, pickDeeper, textsOf, withDeeper } from './deeper';
 import { alike, meanings } from './meaning';
 import { settings } from './settings';
 import type { State } from './state';
@@ -28,7 +28,7 @@ export function piecesOf(docs: Pick<Doc, 'title' | 'summary' | 'outlet' | 'url' 
     for (const text of [d.summary, ...(more.get(d.url) ?? []).map(readable)]) for (const x of sentences(withStops(noPlace(text)))) {
       const raw = noPlace(x).replace(/^[•●▪■►–—*-]+\s*/, '').trim(), post = SIGNPOST.exec(raw)?.[0], sign = !post ? undefined : /matters|big picture|stake|bottom line|what it means/i.test(post) ? 'why' as const : /catch up|flashback|context|background/i.test(post) ? 'before' as const : /numbers|key fact/i.test(post) ? 'facts' as const : undefined;
       const s = post ? raw.slice(post.length) : raw, key = s.toLowerCase().replace(/[^\p{L}\d]/gu, '').slice(0, 90);
-      if (!whole(s) || seen.has(key)) { at++; continue; }
+      if (!whole(s) || seen.has(key) || PAGE.test(s)) { at++; continue; }
       seen.add(key);
       out.push({ s, outlet: d.outlet, url: d.url, published: d.published, at: at++, ...(sign ? { sign } : {}) });
     }
@@ -193,13 +193,24 @@ export function relevant(s: Pick<Story, 'topic' | 'headline'>, ws: NonNullable<S
   return /^(entertainment|lifestyle|culture|science)$/.test(s.topic) ? n > 3 && EVENT.test(s.headline) : !!ws.who || EVENT.test(s.headline);
 }
 
+const MON = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec', DATE = new RegExp(`\\b(?:(${MON})[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MON})[a-z]*)\\b(?:,? ((?:19|20)\\d\\d))?`, 'g');
+/** The days that a sentence names, as the last ones before its paper printed it. */
+export function daysIn(t: string, published: number): number[] {
+  const day = new Date(published), out: number[] = [];
+  for (const m of t.matchAll(new RegExp(`\\b(${DAY})\\b`, 'g'))) out.push(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - ((day.getUTCDay() - DAYS.indexOf(m[1]) + 7) % 7)));
+  for (const m of t.matchAll(DATE)) { const month = MON.split('|').indexOf(m[1] ?? m[4]), n = +(m[2] ?? m[3]), years = m[5] ? [+m[5]] : [-1, 0, 1].map((x) => day.getUTCFullYear() + x); if (n > 0 && n < 32) out.push(years.map((y) => Date.UTC(y, month, n)).sort((a, b) => Math.abs(a - published) - Math.abs(b - published))[0]); }
+  return out;
+}
+/** It speaks of the very same news and still names the day before or after, so it comes from an older or a wrong report. What happened weeks ago is another matter. */
+const strays = (t: string, published: number, near: number, day?: number, close = 0.58) => { if (day === undefined || near < close) return false; const l = daysIn(t, published); return !l.includes(day) && l.some((d) => Math.abs(d - day) < 2.5 * 864e5); };
 /** The day on which it happened, when the reports agree on one. */
-export function whenIn(docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): string | undefined {
+export const whenIn = (docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): string | undefined => { const d = dayIn(docs, own); return d === undefined ? undefined : long(d); };
+export function dayIn(docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Doc, 'summary' | 'published'>): number | undefined {
   const votes = new Map<number, number>();
   let all = 0;
   // The text of the story stands on the first page of the card. When it names the day, every page says the same one.
-  const told = own && whenIn([own]);
-  if (told) return told;
+  const told = own && dayIn([own]);
+  if (told !== undefined) return told;
   for (const d of docs) {
     const first = sentences(d.summary).slice(0, 2);
     first.forEach((s, i) => {
@@ -216,7 +227,7 @@ export function whenIn(docs: Pick<Doc, 'summary' | 'published'>[], own?: Pick<Do
     });
   }
   const best = [...votes].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
-  return best && best[1] >= Math.max(1, all * 0.5, docs.length * 0.12) ? long(best[0]) : undefined;
+  return best && best[1] >= Math.max(1, all * 0.5, docs.length * 0.12) ? best[0] : undefined;
 }
 
 const TOWNS = new Map<string, Map<string, string>>();
@@ -278,25 +289,28 @@ const LINKS: { re: RegExp; force: number; turned?: boolean }[] = [
   { re: /,?\s+(?:is |was |are |were |being |been )?(?:caused|triggered|sparked|prompted|driven|fuell?ed|blamed|brought) (?:by|on|about by)\s+/i, force: 3 },
   { re: /,?\s+(?:over|on|amid|citing|due to|out of) (?=(?:\w+ ){0,3}(?:fears?|concerns?|claims?|allegations?|accusations?|suspicions?|worries|charges|anger|shortages?|disputes?|threats?|pressure)\b)/i, force: 2.6 },
   { re: /,?\s+(?:in (?:a|an) (?:bid|effort|attempt|move|push)|in order|as part of (?:a|an|its|his|her|their) (?:bid|effort|attempt|push|plan|campaign)|so as|aimed at|with the aim of|designed|intended|meant|seeking|hoping|vowing) (?:to |at |of )?/i, force: 2.4 },
-  { re: /(?:,?\s+(?:blaming|citing)|,\s+(?:accusing|arguing (?:that)?|saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)))\s*/i, force: 2.2 },
+  // "Citing officials" only names who said it.
+  { re: /(?:,?\s+(?:blaming|citing(?!\s+(?:[\w.'’-]+\s+){0,6}?(?:officials?|sources?|people|persons?|reports?|documents?|data|figures|ministry|police|statements?|witnesses|experts?|analysts?|media|agency|newspapers?|spokes\w+)\b))|,\s+(?:accusing|arguing (?:that)?))\s*/i, force: 2.2 },
   { re: /,?\s+(?:for|after) (?=(?:\w+ly )?(?:failing|refusing|violating|breaking|ignoring|accusing|allegedly|attacking|killing|blocking|supporting|helping|years of|months of|weeks of|decades of|days of)\b)/i, force: 2.2 },
   { re: /,?\s+(?:has |have |had )?(?:led to|caused|causing|triggered|triggering|sparked|sparking|prompted|prompting|forced|forcing|resulted in|resulting in|fuell?ed|fuell?ing|plunged|raised fears of|brought about)\s+/i, force: 2.4, turned: true },
+  // "Saying it would not comment" gives no reason, "saying the threat had grown" does.
+  { re: /,\s+saying (?:that )?(?=(?:it|he|she|they|the|this|there)\b)/i, force: 1.6 },
   // "Hours after" only tells the time. "After the heaviest snow in decades" tells why.
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+(?:following|amid)\s+/i, force: 1.4 },
   { re: /,?(?<!\b(?:minutes?|hours?|days?|weeks?|months?|years?|shortly|soon|immediately|just|moments|long))\s+after\s+(?!all\b)/i, force: 1.2 },
 ];
 /** "… to protect its embassy" tells what somebody wants with it. After "plans", "agreed" or "asked him" comes only what they do. */
-const NO_AIM = '(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|time|something|nothing|anything|one|enough|too|order|so|as|not|never)';
-const AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|celebrate|honou?r|commemorate|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace|mark)\\b)`, 'i');
+const NO_AIM = '(?:agree[sd]?|plan(?:s|ned|ning)?|wants?|wanted|hop(?:es|ed|ing)|expect(?:s|ed)?|set|due|likely|unlikely|continu(?:es|ed|ing)|begins?|began|begun|start(?:s|ed)?|refus(?:es|ed|ing)|fail(?:s|ed|ing)|able|unable|ready|used|needs?|needed|ha[sd]|have|having|is|are|was|were|be|been|vow(?:s|ed)|pledg(?:es|ed|ing)|promis(?:es|ed|ing)|urg(?:es|ed|ing)|ask(?:s|ed|ing)?|told|tells?|order(?:s|ed)?|on|forc(?:es|ed|ing)|allow(?:s|ed|ing)?|decid(?:es|ed|ing)|tr(?:y|ies|ied|ying)|seek(?:s|ing)?|sought|right|ability|power|chance|way|ways|attempts?|efforts?|bid|decision|proposals?|authority|permission|how|what|where|when|whether|going|about|said|says|claim(?:s|ed|ing)?|appear(?:s|ed)?|seem(?:s|ed)?|ought|free|easy|hard|difficult|first|last|next|only|reluctant|willing|unwilling|determined|invited|required|prepar(?:es|ed|ing)|threaten(?:s|ed|ing)?|manag(?:es|ed|ing)|struggl(?:es|ed|ing)|help(?:s|ed|ing)?|rush(?:es|ed|ing)?|according|up|close|similar|back|down|him|her|them|us|me|people|residents|members|leaders|countries|states|party|parties|nations|government|governments|citizens|everyone|others|both|all|calls?|call(?:ed|ing)|measures?|plans?|need|needs|opportunit(?:y|ies)|works?|worked|working|use|involv(?:es|ed|ing)|backed|sued|moves?|moved|steps?|funds?|money|time|something|nothing|anything|one|enough|too|order|so|as|not|never)';
+const AIM = new RegExp(`(?<!\\b${NO_AIM}),?\\s+to\\s+(?=(?:\\w+ly )?(?:help|protect|prevent|stop|curb|reduce|cut|boost|support|fund|finance|pay for|fight|tackle|combat|address|avoid|ease|end|save|improve|strengthen|secure|ensure|limit|restrict|defend|counter|deter|attract|raise|make way|make room|make up|give|enable|punish|shield|rescue|free|restore|cover|push|pressure|press|discuss|negotiate|replace)\\b)`, 'i');
 /** Nobody makes an accident happen in order to reach something. */
 const MISHAP = /\b(avalanches?|earthquakes?|quakes?|floods?|flooding|storms?|cyclone|hurricane|typhoon|wildfires?|blaze|fire|crash(?:es|ed)?|collision|collapse[sd]?|explosions?|accident|derail\w*|capsiz\w*|sinks?|sank|drown\w*|outbreak|epidemic|dies|died|death|landslide|eruption|heatwave|cold)\b/i;
 /** That nobody knows why yet is an answer too, as long as a report says it. */
 const UNKNOWN = /\b(?:cause|motive|reasons?|circumstances)\b[^.;]{0,70}\b(?:not (?:yet |immediately |been |publicly |officially )*(?:known|clear|determined|established|identified|disclosed|released|announced|given|made public|confirmed|specified)|unknown|unclear|under (?:investigation|review)|being investigated|remains? (?:unclear|unknown|under investigation|a mystery))\b|\b(?:investigat\w+|probe|inquiry|determin\w+|establish\w*|find out|looking into|working to)\b[^.;]{0,60}\b(?:the (?:exact )?(?:cause|motive|reason)|what caused|what led to|what happened|circumstances)\b|\b(?:gave|given|giving|with|there (?:was|is)|offered) no (?:immediate |official |further )?(?:explanation|reasons?|motive|claim of responsibility)\b|\bno (?:group|one) (?:has |had )?(?:immediately )?claimed responsibility\b|\b(?:not (?:immediately |yet )?clear|unclear) (?:why|what (?:caused|led))\b/i;
-export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true }
+export interface Reason extends Piece { effect: string; cause: string; force: number; /** What happened is named by a word like "the move" alone. */ points?: true; /** What somebody wants to reach with it. */ aim?: true; /** The sentence names the reason first: "The storm has closed the schools". */ turned?: true }
 /** Nobody wanted to comment, or the sentence only goes on from the one before it: that explains nothing. */
 const EMPTY = /\bnot (?:immediately |yet )?(?:respond|repl(?:y|ied)|comment)|\bdeclined to comment\b|\brequests? for (?:a )?comments?\b|\bno comment\b|^(?:At that (?:stage|time|point)|It (?:was|is) (?:the|an?)\b|That (?:was|is)\b|Those\b|Such\b|Then\b|There\b|Here\b)/i;
 /** "The move comes after weeks of protests", near the top of a report, speaks of the news itself. */
-const NEWS = '(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:move|decision|announcement|attack|strikes?|incident|visit|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statement|warning|arrests?|deal|agreement|appointment|resignation|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|case|death|killing|shooting|outage|shutdown|strike action|walkout|dispute|row)';
+const NEWS = '(?:latest |new |recent |surprise |sudden |fresh |deadly |joint )?(?:moves?|decisions?|announcements?|attacks?|strikes?|incidents?|visits?|talks?|meeting|order|ruling|verdict|measures?|law|bill|legislation|step|plan|remarks?|comments?|statements?|warnings?|arrests?|deals?|agreements?|appointments?|resignations?|sanctions?|tariffs?|protests?|vote|launch|operation|raid|crash|closure|ban|cuts?|changes?|call|request|charges?|lawsuit|sale|purchase|offer|release|exchange|swap|truce|ceasefire|cease-fire|declaration|crackdown|clashes|violence|unrest|storm|weather|blaze|fire|blast|explosion|news|cases?|deaths?|killings?|shootings?|murders?|outages?|shutdown|strike action|walkout|dispute|row)';
 const POINTS = new RegExp(`^(?:The|This|These|His|Her|Their|Its|Today['’]s|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day['’]s) ${NEWS}(?: on \\w+day)?(?: (?:comes?|came|follows?|followed|is|was|were|are|has|have|had)\\b.{0,24})?$`, 'i'), ITSELF = new RegExp(`^(?:The|This|That|These|Those) (?:\\w+ )?${NEWS}$`, 'i');
 /** Of "They swapped prisoners, but many celebrated amid power cuts" only the second half has to do with the power cuts. */
 const lastPart = (t: string) => { const at = Math.max(...[', but ', '; ', ', while ', ', whereas '].map((x) => { const i = t.lastIndexOf(x); return i < 0 ? -1 : i + x.length; })); return at > 0 && wordCount(t.slice(at)) > 2 ? t.slice(at) : t; };
@@ -314,9 +328,9 @@ export function reasonsIn(list: Piece[]): Reason[] {
       if (turned) [a, b] = [b, a];
       if ((wordCount(a) < 3 && !news) || wordCount(b) < (force > 2.9 ? 1 : 2) || /^(?:it|this|that|him|her|them|us|me)[.,]?$/i.test(b.trim()) || (force < 2 && !CAUSE.test(b))) continue;
       // "The storm has forced many events to close" tells what the news does, not why it came.
-      if (turned && ITSELF.test(b.trim())) return [];
+      if (turned && ITSELF.test(b.trim().replace(/(?:\s+(?:also|has|have|had|already|now|since|then|later|quickly|immediately|which|that))+$/i, ''))) return [];
       const effect = (turned ? a : lastPart(a)).replace(/[.,]+$/, '');
-      return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(news ? { points: true as const } : {}) }];
+      return [{ ...p, effect, cause: b.replace(/[.,]+$/, ''), force, ...(news ? { points: true as const } : {}), ...(turned ? { turned: true as const } : {}) }];
     }
     const m = AIM.exec(p.s), a = m ? lastPart(p.s.slice(0, m.index)).replace(/[.,]+$/, '') : '', b = m ? p.s.slice(m.index + m[0].length).replace(/[.,]+$/, '') : '';
     return m && wordCount(a) > 3 && wordCount(b) > 2 && wordCount(b) < 24 ? [{ ...p, effect: a, cause: b, force: 2.05, aim: true as const }] : [];
@@ -357,9 +371,12 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
       const weak = r.force < 2, again = alike(vec[i].cause, event);
       const link = last ? alike(vec[i].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike(vec[i].effect, event) * 0.85 + alike(vec[i].whole, event) * 0.15);
       // The first step has to be about this very news, and each further one about the reason before it. A reason that only says the news again explains nothing.
-      if (link < (last ? (weak ? 0.6 : 0.47) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || alike(vec[i].whole, event) < (r.points ? 0.34 : 0.3)) return;
-      // An aim is the reason of an act, never of an accident, and only for this very act.
-      if (r.aim && (mishap || (!last && link < (open ? 0.48 : 0.56)))) return;
+      const whole = alike(vec[i].whole, event);
+      if (link < (last ? (weak ? 0.6 : 0.52) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole < (last ? 0.34 : r.points ? 0.4 : open ? (weak ? 0.55 : 0.53) : 0.48)) return;
+      // "The killing has led to protests" says why people protest, and not why it happened.
+      if (r.turned && !last && again > link + 0.05) return;
+      // An aim is the reason of an act, never of an accident, and only for this very act. Nobody's own words lead on to the next step.
+      if ((r.aim && (mishap || (!last && (link < 0.62 || whole < 0.69)))) || (last && said.test(r.s))) return;
       if (out.some((x) => alike(vec[i].cause, x.cause) > 0.76)) return;
       const points = link + r.force * 0.09 - Math.max(0, again - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s.headline} ${s.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 0.002;
       if (points > top) { top = points; best = i; }
@@ -421,7 +438,7 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
 const REASONS = 40, RULE = 8;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
-export interface KeptWs { at: number; n: number; rule: number; head: string; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }
+export interface KeptWs { at: number; n: number; rule: number; head: string; /** The day on which it happened. */ day?: number; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }
 
 /** Adds the five Ws, the H and the five whys. What was found is remembered until many more papers report the story. */
 export async function addWs(stories: Story[], state: State, at: number, log: (s: string) => void, reader: (urls: string[], seconds: number) => Promise<Pages> = readArticles): Promise<void> {
@@ -438,20 +455,26 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const deeper = deeperIn(s, pieces), open = openIn(pieces), texts = toCompare(s, pieces, reasons, hows);
     return { s, docs, pieces, reasons, hows, deeper, open, own: texts.length, texts: [...texts, ...open.map((p) => p.s), ...textsOf(deeper)] };
   });
-  const v = await meanings(work.flatMap((w) => w.texts), log), n = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0 };
+  const v = await meanings(work.flatMap((w) => w.texts), log), n = { how: 0, why: 0, steps: [0, 0, 0, 0, 0, 0], matters: 0, before: 0, facts: 0, days: 0 };
   let i = 0;
   for (const w of work) {
     const { s, docs } = w, mine = v?.slice(i, i + w.own), unknown = v?.slice(i + w.own, i + w.own + w.open.length), deep = v?.slice(i + w.own + w.open.length, i + w.texts.length), after = 1 + w.reasons.length * 3;
     i += w.texts.length;
     // Words of the cover get second place here, and what stands on another page of the card does not come again.
     const shown = new Set(sentences(s.summary)), gone = new Set([...(s.known?.context ?? []), ...(s.known?.facts ?? []), ...(s.known?.why ? [s.known.why] : [])].flatMap((x) => sentences(x.text)));
+    // The same thing did not happen on two days. What speaks of this very news and names another day is from an older or a wrong report.
+    const day = dayIn(docs, { summary: s.summary, published: Date.parse(s.publishedAt) }), otherDay = (t: string, published: number, near: number) => strays(t, published, near, day);
+    if (mine) {
+      w.reasons.forEach((r, k) => { if (otherDay(r.s, r.published, alike(mine[3 + k * 3], mine[0]))) gone.add(r.s); });
+      w.hows.forEach((h, k) => { if (otherDay(h.s, h.published, alike(mine[after + k], mine[0]))) gone.add(h.s); });
+    }
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown, gone) : [];
     // Nobody knows why yet, and a report says so.
     if (!whys.length && mine && unknown) { let best = -1, top = 0.36; w.open.forEach((p, k) => { const near = unknown[k] ? alike(unknown[k], mine[0]) : 0; if (near > top && !gone.has(p.s)) { top = near; best = k; } }); if (best >= 0) whys.push(w.open[best]); }
     const what = whatIn(s, docs), how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s.headline}. ${s.summary}`) : undefined;
-    const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = whenIn(docs, { summary: s.summary, published: Date.parse(s.publishedAt) }) ?? `First reported on ${long(Date.parse(s.publishedAt))}`;
-    kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
-    const now = kept[s.id], more = mine && deep ? pickDeeper(s, w.deeper, deep, mine[0], relevant(s, now.ws!) ? [...whys.map((x) => x.s), what.text, ...(how ? [how.s] : [])] : []) : {};
+    const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = day !== undefined ? long(day) : `First reported on ${long(Date.parse(s.publishedAt))}`;
+    kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ...(day !== undefined ? { day } : {}), ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: line(whys[0]) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
+    const now = kept[s.id], more = mine && deep ? pickDeeper(s, w.deeper, deep, mine[0], [...(relevant(s, now.ws!) ? [...whys.map((x) => x.s), what.text, ...(how ? [how.s] : [])] : []), ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p, k) => deep[k] && otherDay(p.s, p.published, alike(deep[k], mine[0]))).map((p) => p.s)]) : {};
     if (Object.keys(more).length) now.more = more;
     if (how) n.how++; if (whys.length) n.why++; n.steps[whys.length]++; if (more.why) n.matters++; if (more.context) n.before++; if (more.facts) n.facts++;
     if (settings.show && Object.keys(more).length) log(`More | ${s.headline} | MATTERS ${more.why ? `${more.why.text} (${more.why.by})` : '-'} | BEFORE ${more.context?.map((x) => `${x.text} (${x.by})`).join(' ') ?? '-'} | FACTS ${more.facts?.map((x) => `${x.text} (${x.by})`).join(' ') ?? '-'}`);
@@ -459,7 +482,20 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     if (settings.show) log(`Whys | ${s.headline} | WHO ${who ?? '-'} | WHEN ${when} | WHERE ${where ?? '-'} | HOW ${how ? `${how.s} (${how.outlet})` : '-'} | ${whys.map((x, k) => `${k + 1}. ${x.s} (${x.outlet})`).join(' ')}`);
   }
   let given = 0;
-  for (const s of stories) { const k = kept[s.id]; if (!k?.ws) continue; k.at = at; if (k.more) s.known = withDeeper(s.known, k.more); if (relevant(s, k.ws)) { s.ws = k.ws; given++; } if ((k.whys?.filter((x) => !x.old).length ?? 0) > 1) s.whys = k.whys; }
+  for (const s of stories) {
+    const k = kept[s.id];
+    if (!k?.ws) continue;
+    k.at = at;
+    if (s.known && k.day !== undefined) {
+      const when = new Map((reports.get(s.id) ?? []).map((d) => [d.url, d.published])), ok = (x: { text: string; url: string }, close?: number) => !strays(x.text, when.get(x.url) ?? at, state.fits?.[fitKey(s, x)]?.near ?? 0, k.day, close), { why, facts } = s.known, context = s.known.context?.filter((x) => ok(x, 0.7));
+      const now = { ...(why && ok(why) ? { why } : {}), ...(context?.length ? { context } : {}), ...(facts?.some((x) => ok(x)) ? { facts: facts.filter((x) => ok(x)) } : {}) };
+      n.days += [why, ...(facts ?? [])].filter((x) => x && !ok(x)).length + (s.known.context?.length ?? 0) - (context?.length ?? 0);
+      if (Object.keys(now).length) s.known = now; else delete s.known;
+    }
+    if (k.more) s.known = withDeeper(s.known, k.more);
+    if (relevant(s, k.ws)) { s.ws = k.ws; given++; }
+    if ((k.whys?.filter((x) => !x.old).length ?? 0) > 1) s.whys = k.whys;
+  }
   for (const [id, k] of Object.entries(kept)) if (at - k.at > 4 * 24 * 3.6e6) delete kept[id];
-  log(`Five Ws for ${given} of ${stories.length} stories, ${work.length} new. Read ${pages.read.size} free articles for them, ${pages.no.size} may not be read or show little, ${pages.late.size} did not answer. How: ${n.how}, why: ${n.why}, by number of steps: ${n.steps.join(' ')}. From the full text: why it matters ${n.matters}, what came before ${n.before}, facts ${n.facts}`);
+  log(`Five Ws for ${given} of ${stories.length} stories, ${work.length} new. Read ${pages.read.size} free articles for them, ${pages.no.size} may not be read or show little, ${pages.late.size} did not answer. How: ${n.how}, why: ${n.why}, by number of steps: ${n.steps.join(' ')}. From the full text: why it matters ${n.matters}, what came before ${n.before}, facts ${n.facts}. Left out because they name another day: ${n.days}`);
 }

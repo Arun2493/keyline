@@ -8,11 +8,13 @@ import { Icon, Press, Swatch, Txt } from './ui';
 type Panel = { story: Story; width: number; height: number };
 const SIDE = 22, TAG = 76, BY = 20, NUM = 30, TITLE = 34;
 const NAMES = [['who', 'Who'], ['what', 'What'], ['when', 'When'], ['where', 'Where'], ['how', 'How'], ['why', 'Why']] as const;
-/** When no report says it, the page says so. An empty place would look like a mistake, and a guess would be one. */
-const OPEN = { how: 'The reports do not say how yet.', why: 'The reports do not say why yet.' } as const;
+/** When no report says why, the page says so. An empty place would look like a mistake, and a guess would be one. */
+const OPEN = 'The reports do not say why yet.';
 interface Row extends Line { key: string; name: string; open?: true }
 /** Why always stands here. Its next steps, each of them one "why" deeper, have a list of their own. */
-const rowsOf = (s: Story): Row[] => NAMES.flatMap(([key, name]): Row[] => { const x = s.ws?.[key] ?? (key === 'why' ? s.whys?.[0] : undefined); return x ? [{ ...x, key, name }] : (key === 'how' || key === 'why') && s.ws ? [{ key, name, text: OPEN[key], open: true }] : []; });
+const rowsOf = (s: Story): Row[] => NAMES.flatMap(([key, name]): Row[] => { const x = s.ws?.[key] ?? (key === 'why' ? s.whys?.[0] : undefined); return x ? [{ ...x, key, name }] : key === 'why' && s.ws ? [{ key, name, text: OPEN, open: true }] : []; });
+/** Without an answer to "how" there are five Ws and no H. */
+export const wsTitle = (s: Story) => (s.ws?.how ? '5 Ws and 1 H' : '5 Ws');
 /** From the second step on, because the first one is the Why above. */
 const stepsOf = (s: Story) => ((s.whys?.length ?? 0) > 1 ? s.whys!.slice(hasWs(s) ? 1 : 0) : []);
 export const hasWs = (s: Story): boolean => rowsOf(s).filter((x) => !x.open).length > 2;
@@ -51,7 +53,7 @@ export function Ws({ story: s, width, height, part }: Panel & { part: Part }) {
     <View style={{ flex: 1, paddingHorizontal: SIDE, paddingVertical: 18, justifyContent: 'center' }}>
       {rows.length ? (
         <>
-          <Txt size={28} lh={TITLE} font="extra" tight accessibilityRole="header" style={{ paddingBottom: 8 }}>5 Ws and 1 H</Txt>
+          <Txt size={28} lh={TITLE} font="extra" tight accessibilityRole="header" style={{ paddingBottom: 8 }}>{wsTitle(s)}</Txt>
           {rows.map((x, i) => (
             <View key={x.key} style={{ flexDirection: 'row', paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
               <View style={{ width: TAG, alignItems: 'flex-start' }}><Swatch color={x.open ? c.surface : marker} ink={x.open ? c.soft : undefined} size={Math.min(b, 16)} font="extra">{x.name}</Swatch></View>

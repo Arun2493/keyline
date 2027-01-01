@@ -27,7 +27,7 @@ export interface State {
   /** The tables of the leagues, and when their pages were read. */
   tables?: Record<string, { read: number; list: import('../../src/types').League[] }>;
   /** Whether a fact belongs to its story, by story and sentence. */
-  fits?: Record<string, { at: number; ok: boolean }>;
+  fits?: Record<string, { at: number; ok: boolean; /** How close its meaning is to the news itself. */ near?: number }>;
   /** The way in which tables and results were read. */
   sportRule?: number;
   /** Who won the last races and golf tournaments. */
