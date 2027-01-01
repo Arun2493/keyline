@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { allOf } from '../lib/all';
+import { hotWords } from '../lib/hot';
 import { tr } from '../lib/lang';
 import { newsSearch, xSearch } from '../lib/links';
 import { matches, useStore } from '../store';
@@ -35,7 +36,10 @@ export function Search({ open, onClose, onView }: { open: boolean; onClose: () =
         {q ? <Press label="Clear" onPress={() => setQ('')}><Icon name="x" size={20} color={c.soft} /></Press> : null}
       </View>
       {word.length < 2 ? (
-        follows.length ? <View style={{ paddingTop: 16 }}><Options>{follows.map((w) => <Option key={w} on={false} onPress={() => setQ(w)}>{w}</Option>)}</Options></View> : null
+        <>
+          {follows.length ? <View style={{ paddingTop: 18, gap: 10 }}><Txt size={18} lh={24} font="extra" tight>Follow</Txt><Options>{follows.map((w) => <Option key={w} on={false} onPress={() => setQ(w)}>{w}</Option>)}</Options></View> : null}
+          <View style={{ paddingTop: 22, gap: 10 }}><Txt size={18} lh={24} font="extra" tight>In the news</Txt><Options>{hotWords(edition).filter((w) => !follows.includes(w)).map((w) => <Option key={w} on={false} onPress={() => { field.current?.blur(); setQ(tr(w)); }}>{w}</Option>)}</Options></View>
+        </>
       ) : (
         <View style={{ paddingTop: 8 }}>
           {stories.map((s) => line(s, s.place, () => set({ tab: 'today', visit: [], unread: false, jump: s.id })))}

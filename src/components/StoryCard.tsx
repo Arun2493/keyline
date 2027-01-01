@@ -17,7 +17,8 @@ import { StoryPicture } from './StoryPicture';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
 import { hasWhys, hasWs, whysFit, Ws, wsFit } from './Ws';
-import { Button, Icon, Marked, Press, Swatch, tick, TopicTag, Txt } from './ui';
+import { ACROSS, along, Button, Icon, Marked, Press, Swatch, tick, Txt } from './ui';
+import { StoryTag } from './StoryTag';
 
 export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string }) {
   const { c } = useTheme();
@@ -33,6 +34,7 @@ export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string
   );
 }
 
+const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const coverage = (s: Story) => {
   const n = s.nations > 1 ? ` in ${s.nations} countries` : '';
@@ -72,14 +74,15 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...room} others={together} /> });
   if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
-  if (!story.why && story.points.length && !together) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} /> });
+  const beside = !story.why && !!story.points.length && !together && !story.words.length && pointsTall(story.points, 16, W, k) + underTall(W, k) + 58 <= height - FOOT;
+  if (!story.why && story.points.length && !together && !beside) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} width={W} height={height - FOOT} /> });
   if (wsFit(story, W, height - FOOT, k)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="all" /> });
   else {
     if (hasWs(story)) panels.push({ key: 'ws', next: '5 Ws and 1 H', view: <Ws {...room} part="ws" /> });
     if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
     else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
   }
-  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} /> });
+  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} others={beside} /> });
 
   const go = (i: number) => {
     pager.current?.scrollTo({ x: i * W, animated: true });
@@ -89,10 +92,12 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const next = panels[panel + 1];
   // The buttons share the row with the dots, also on the narrowest phones.
   const side = W < 380 ? 13 : 17, iconW = W < 380 ? 37 : 42;
-  const dot = W < 380 ? 5 : 6, apart = W < 380 ? 2.5 : 4, dots = panels.length * (dot + apart) + 13;
+  const small = W < 380 || panels.length > 5, dot = small ? 5 : 6, apart = W < 380 ? 2.5 : small ? 3 : 4, dots = panels.length * (dot + apart) + 13;
   // The label is as large as its button allows, also when the reader chose very large text.
-  const label = next ? next.next : onNext ? 'Next story' : 'Start again', wide = W - 2 * side - 3 * iconW - dots;
-  const labelSize = fit([15, 14, 13, 12, 11, 10.5], (x) => textWidth(label, x * k, 'bold'), wide - (W < 380 ? 50 : 56));
+  const wide = W - 2 * side - 3 * iconW - dots, pad = W < 380 ? 50 : 56, full = next ? next.next : onNext ? 'Next story' : 'Start again';
+  // Some languages need long words for this. Then a short one stands on the button, and the page itself has the whole title.
+  const label = SHORT[full] && textWidth(full, 12.5 * k, 'bold') > wide - pad ? SHORT[full] : full;
+  const labelSize = fit([15, 14, 13, 12, 11, 10.5], (x) => textWidth(label, x * k, 'bold'), wide - pad);
   const icon = { width: iconW, height: 46, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ height, backgroundColor: c.bg }}>
@@ -108,7 +113,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
         }}
         style={[{ flex: 1 }, SIDEWAYS]}
       >
-        {panels.map((p) => <View key={p.key} style={{ width: W, height: height - FOOT }}>{p.key === 'what' ? p.view : <Shrink height={height - FOOT}>{p.view}</Shrink>}</View>)}
+        {panels.map((p) => <View key={p.key} style={[{ width: W, height: height - FOOT }, along()]}>{p.key === 'what' ? p.view : <Shrink height={height - FOOT}>{p.view}</Shrink>}</View>)}
       </ScrollView>
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: side, borderTopWidth: 1, borderTopColor: c.line }}>
         <Press label={next ? `Next: ${next.next}` : onNext ? 'Next story' : 'Back to the start'} onPress={() => { tick(); if (next || !onNext) go(next ? panel + 1 : 0); else onNext(); }}
@@ -128,7 +133,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
 });
 const FOOT = 62;
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
-const SIDEWAYS = Platform.OS === 'web' ? ({ touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : null;
+const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
 
 function Cover({ story, width, height, mark }: { story: Story; width: number; height: number; mark: Mark }) {
   const { c, k } = useTheme();
@@ -150,8 +155,7 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
       </View>
       <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: small ? 10 : 16, gap: small ? 7 : 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <TopicTag topic={story.topic} show={story.show} />
-          <Txt size={14} lh={19} font="medium" color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{place}</Txt>
+          <StoryTag story={story} place={place} strong />
           <ReadMark id={story.id} mark={mark} />
         </View>
         <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
@@ -164,31 +168,36 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
   );
 }
 
-function Points({ points, marker }: { points: string[]; marker: string }) {
-  return (
-    <View style={{ flex: 1, padding: 22, gap: 20, justifyContent: 'center' }}>
-      <Txt size={27} lh={31} font="extra" tight accessibilityRole="header">What others add</Txt>
-      {points.map((p, i) => {
-        const [who, ...rest] = p.split(': ');
-        return (
-          <View key={i} style={{ gap: 5 }}>
-            <Swatch color={marker} size={16}>{who}</Swatch>
-            <Txt size={17.5} lh={25}>{rest.join(': ')}</Txt>
-          </View>
-        );
-      })}
-    </View>
-  );
+const pointsTall = (points: string[], b: number, width: number, k: number) => 31 * k + points.reduce((h, p) => h + 20 + 27 * k + 5 + lines(p.split(': ').slice(1).join(': '), b * k, width - 44, 'regular') * b * 1.43 * k, 0);
+/** The map with the countries, its title and its button. */
+const underTall = (width: number, k: number) => (width - 44) * MAP_SHAPE + 24 * k + 40 * k + 48 + 36;
+const Others = ({ points, marker, size }: { points: string[]; marker: string; size: number }) => (
+  <>
+    <Txt size={27} lh={31} font="extra" tight accessibilityRole="header">What others add</Txt>
+    {points.map((p, i) => {
+      const [who, ...rest] = p.split(': ');
+      return (
+        <View key={i} style={{ gap: 5, alignItems: 'flex-start' }}>
+          <Swatch color={marker} size={16}>{who}</Swatch>
+          <Txt size={size} lh={size * 1.43} style={{ alignSelf: 'stretch' }}>{rest.join(': ')}</Txt>
+        </View>
+      );
+    })}
+  </>
+);
+function Points({ points, marker, width, height }: { points: string[]; marker: string; width: number; height: number }) {
+  const { k } = useTheme(), size = fit([21, 20, 19, 18, 17.5, 17, 16, 15, 14], (b) => pointsTall(points, b, width, k) + 44, height);
+  return <View style={{ flex: 1, padding: 22, gap: 20, justifyContent: 'center' }}><Others points={points} marker={marker} size={size} /></View>;
 }
 
-function WordsAndWorld({ story, width, height }: { story: Story; width: number; height: number }) {
+function WordsAndWorld({ story, width, height, others }: { story: Story; width: number; height: number; others?: boolean }) {
   const { c } = useTheme();
   const marker = MARKER[story.topic];
   const { k } = useTheme();
   const nations = [...new Set(story.sources.map((s) => s.country).filter(Boolean))];
   const map = (width - 44) * MAP_SHAPE;
   // The words take the room that the map leaves, as large as that allows.
-  const under = map + 24 * k + 40 * k + 48 + 36, room = width - 44;
+  const under = underTall(width, k), room = width - 44;
   const tall = (n: number, x: number) => story.words.slice(0, n).reduce((h, w) => h + x * 1.95 * k + lines(w.meaning, x * k, room - 34, 'medium') * x * 1.38 * k + 44, 0) + 46 * k;
   const free = height - 44, showMap = !story.words.length || tall(1, 15) + under <= free;
   const left = free - (showMap ? under : under - map);
@@ -206,6 +215,8 @@ function WordsAndWorld({ story, width, height }: { story: Story; width: number; 
             </View>
           ))}
         </View>
+      ) : others ? (
+        <View style={{ gap: 20 }}><Others points={story.points} marker={marker} size={fit([21, 20, 19, 18, 17, 16], (x) => pointsTall(story.points, x, width, k) + under + 58, height)} /></View>
       ) : null}
       <View style={{ gap: 11 }}>
         <Txt size={19} lh={24} font="extra" tight>{coverage(story)}</Txt>

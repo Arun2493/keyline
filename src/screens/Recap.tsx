@@ -11,7 +11,8 @@ import { Film, useHasFilm } from '../components/Reel';
 import { MAX_WIDTH } from '../components/Sheet';
 import { Drawing, StoryArt } from '../components/StoryArt';
 import { Photo, StoryThumb } from '../components/StoryPicture';
-import { Button, Icon, Line1, Marked, Press, Swatch, tick, TopicTag, Txt } from '../components/ui';
+import { along, Button, Icon, Line1, Marked, Press, Swatch, tick, TopicTag, Txt } from '../components/ui';
+import { timeText } from '../lib/weather';
 import { fit, textWidth } from '../lib/fit';
 import { countryName, regionName } from '../lib/geo';
 import { useReducedMotion } from '../lib/move';
@@ -38,9 +39,9 @@ export function Recap() {
           <View style={{ flex: 1 }}><Switch2 value={recap} fg="#000000" bg="transparent" onPick={(r) => set({ recap: r })} options={[{ key: 'day', name: 'Today' }, { key: 'week', name: 'This week' }, { key: 'next', name: 'Coming up' }]} /></View>
           <Me color="#000000" />
         </View>
-        {recap === 'day' ? <DayTop /> : recap === 'week' ? <WeekTop /> : <NextTop />}
+        <View style={along()}>{recap === 'day' ? <DayTop /> : recap === 'week' ? <WeekTop /> : <NextTop />}</View>
       </View>
-      <View style={{ paddingHorizontal: 22 }}>{recap === 'day' ? <DayBody /> : recap === 'week' ? <WeekBody /> : <NextBody />}</View>
+      <View style={[{ paddingHorizontal: 22 }, along()]}>{recap === 'day' ? <DayBody /> : recap === 'week' ? <WeekBody /> : <NextBody />}</View>
     </ScrollView>
     </View>
   );
@@ -188,7 +189,7 @@ function DayTop() {
           {all.map((s, i) => <View key={s.id} style={{ flex: 1, height: 16, backgroundColor: i < done.length ? '#000000' : 'rgba(0,0,0,0.2)' }} />)}
         </View>
         <Txt size={16.5} lh={23} font="bold" color="#000000">
-          {done.length ? `You read ${done.length} of ${all.length} stories. ${left.length ? `${left.length} to go.` : 'That is all of them.'}` : `${all.length} stories today. You have not read any yet.`}
+          {done.length ? `You have read ${done.length} of ${all.length} stories. ${left.length ? `${left.length} to go.` : 'That is all of them.'}` : `${all.length} stories today. You have not read any yet.`}
         </Txt>
         {left.length ? <Button onPress={() => set(done.length ? { tab: 'today', visit: [], unread: true } : { tab: 'today', visit: undefined, unread: false })} kind="ink">{done.length ? 'Read what you missed' : 'Start reading'}</Button> : null}
       </View>
@@ -439,7 +440,7 @@ function Reminder({ kind }: { kind: 'evening' | 'weekly' }) {
   if (mayRemind === false) {
     return (
       <View style={{ marginTop: 30, backgroundColor: c.surface, borderRadius: 12, padding: 16, gap: 12 }}>
-        <Txt size={16.5} lh={24}>Want this recap sent to your phone? The day comes every evening at {settings.evening.at}, the week every Sunday at {settings.weekly.at}.</Txt>
+        <Txt size={16.5} lh={24}>Want this recap sent to your phone? The day comes every evening at {timeText(settings.evening.at)}, the week every Sunday at {timeText(settings.weekly.at)}.</Txt>
         <Button onPress={() => void turnOnRecaps()}>Send me the recaps</Button>
       </View>
     );
@@ -447,7 +448,7 @@ function Reminder({ kind }: { kind: 'evening' | 'weekly' }) {
   return (
     <View style={{ marginTop: 30, backgroundColor: c.surface, borderRadius: 12, padding: 16, gap: 10 }}>
       <Txt size={16.5} lh={24}>
-        {r.on ? `This recap comes to your phone ${kind === 'evening' ? 'every evening' : 'every Sunday'} at ${r.at}.` : 'Want this recap sent to your phone?'}
+        {r.on ? `This recap comes to your phone ${kind === 'evening' ? 'every evening' : 'every Sunday'} at ${timeText(r.at)}.` : 'Want this recap sent to your phone?'}
       </Txt>
       <Press onPress={() => set({ tab: 'you', from: 'recap' })} label="Change reminders" hit={8}><Txt size={16} lh={22} font="bold" color={c.pen}>{r.on ? 'Change the time' : 'Turn it on'}</Txt></Press>
     </View>

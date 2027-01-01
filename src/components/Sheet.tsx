@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutChangeEvent, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
-import { Icon, Press, Txt } from './ui';
+import { along, Icon, Press, Txt } from './ui';
 
 export const MAX_WIDTH = 460;
 
@@ -58,7 +58,7 @@ export function Sheet({ open, onClose, title, children, tall, footer }: { open: 
               <Icon name="x" size={20} />
             </Press>
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: footer ? 20 : inset.bottom + 28 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: footer ? 20 : inset.bottom + 28 }, along()]} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: inset.bottom + 14, borderTopWidth: 1, borderTopColor: c.line }}>{footer}</View> : null}

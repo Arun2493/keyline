@@ -11,7 +11,7 @@ import { F, MARKER, useTheme } from '../theme';
 import type { Quote } from '../types';
 import { PAGE_FOOT, PAGE_HEAD, PageFoot, PageHead } from './Page';
 import { Sheet } from './Sheet';
-import { Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+import { along, Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
 
 const ROW = 46, HEAD = 40;
 const TITLE: Record<Quote['kind'], string> = { index: 'Stock markets', goods: 'Oil, gold and Bitcoin', money: 'One US dollar in other money' };
@@ -91,12 +91,12 @@ export function MarketsCard({ height, onNext }: { height: number; onNext: () => 
   return (
     <View style={{ height, backgroundColor: c.bg }}>
       <PageHead title="Markets" note="The last day of trading, from the reports" color={MARKER.business} />
-      <View style={{ flex: 1, paddingHorizontal: 20, overflow: 'hidden' }}>
+      <View style={[{ flex: 1, paddingHorizontal: 20, overflow: 'hidden' }, along()]}>
         <Part kind="index" list={index} day={newest(index)} />
         <Part kind="goods" list={goods} />
         <Part kind="money" list={money} />
       </View>
-      <Press label="My stocks" onPress={() => { tick(); setOpen(true); }} style={{ height: 56 * k, marginHorizontal: 20, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Press label="My stocks" onPress={() => { tick(); setOpen(true); }} style={[{ height: 56 * k, marginHorizontal: 20, borderTopWidth: 1, borderTopColor: c.line, flexDirection: 'row', alignItems: 'center', gap: 10 }, along()]}>
         <Icon name="chart-line" size={21} color={c.pen} />
         <Txt size={17} lh={22} font="bold" color={c.pen}>My stocks</Txt>
         <Txt asIs size={15} lh={21} color={c.soft} numberOfLines={1} style={{ flex: 1, textAlign: 'right' }}>{mine.length ? mine.join('  ') : ''}</Txt>

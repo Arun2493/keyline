@@ -17,7 +17,8 @@ import { iconOf } from '../components/SkyIcon';
 import { StoryThumb } from '../components/StoryPicture';
 import { Safe } from '../components/Safe';
 import { StoryCard } from '../components/StoryCard';
-import { Button, Icon, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
+import { Button, Icon, Line1, Press, tick, Txt } from '../components/ui';
+import { StoryTag } from '../components/StoryTag';
 import { PREVIEW } from '../config';
 import { allOf } from '../lib/all';
 import { refresh } from '../lib/edition';
@@ -237,8 +238,7 @@ export function StoryRow({ story, onPress, faded }: { story: Story; onPress: () 
       <Press onPress={onPress} label={`${story.headline}. ${faded ? 'Read' : 'To read'}`} style={{ paddingVertical: 13, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <TopicTag topic={story.topic} show={story.show} size={12.5} />
-            <Txt size={13.5} lh={18} color={c.soft} numberOfLines={1} style={{ flex: 1 }}>{story.place}</Txt>
+            <StoryTag story={story} size={12.5} />
             {faded ? <Icon name="check" size={16} color={c.soft} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.pen }} />}
           </View>
           <Txt size={17} lh={23} font="semi" color={faded ? c.soft : c.ink}>{story.headline}</Txt>

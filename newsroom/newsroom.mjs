@@ -40865,6 +40865,7 @@ function noPlace(s2) {
 }
 var ADS = /\b(your browser does not support|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
 var NAME = "\\p{Lu}[\\p{L}'\u2019-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'\u2019-]+)";
+var LATE_NAME = new RegExp("^.{8,120}?\\bBy (?:\\p{Lu}[\\p{L}.'\u2019-]+ ){2,3}(?=\\p{Lu}|\\d)", "u");
 var BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'\u2019-]+(?:'s|\u2019s)?\\s+[\\p{Ll}\\d]))`, "u");
 var WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{3,20}, [^:!?]{3,40}20\\d\\d: `, "u");
 var MORE_HEAD = new RegExp(`^(?:\u2026|\\.\\.\\.)[^.!?]{8,200}? [Bb]y ${NAME} (?=\\p{Lu})`, "u");
@@ -40872,13 +40873,15 @@ function fromPaper(text4, title, outlet) {
   let t2 = noPlace(text4).replace(/\b(?:[A-Z][\w’']+ )?live\s?[–—-]\s?latest updates\s*/g, "").replace(new RegExp("^THE (?=\\p{L})", "u"), "The ");
   const at = outlet.length > 7 ? t2.slice(0, 120).indexOf(outlet) : -1, rest = at >= 0 ? t2.slice(at + outlet.length).replace(/^[\s:|,–—-]+/, "") : "";
   if (at >= 0 && new RegExp(`^["\u201C\u2018']?(\\p{Lu}|\\d)`, "u").test(rest) && wordCount(rest) >= 9 && (at > 3 ? /^(?:[Bb]y )?[\p{Lu}\s,.&'’-][^.!?]*$/u.test(t2.slice(0, at)) && !/\b(said|says|told|reports?|according|the)\b/i.test(t2.slice(0, at)) : / /.test(outlet) && /^(An?|The|In|On|At|As|After|When|It|\d)\b/.test(rest))) t2 = rest;
+  const after2 = LATE_NAME.exec(t2);
+  if (after2 && t2.length - after2[0].length > 70) t2 = t2.slice(after2[0].length);
   t2 = noPlace(t2.replace(MORE_HEAD, "").replace(BYLINE, "").replace(WRITERS, ""));
   if (/^[*•]\s?\S/.test(t2)) t2 = t2.split(/\s*[*•]\s*/).filter(Boolean).map((x) => /[.!?…]["”’)]?$/.test(x) ? x : `${x}.`).join(" ");
   if (ADS.test(t2)) t2 = noPlace(sentences(t2).filter((x) => !ADS.test(x)).join(" "));
   const head = title.replace(/[.!?…]+$/, ""), twice = head.length > 24 ? t2.slice(0, head.length + 60).toLowerCase().indexOf(head.toLowerCase()) : -1;
   if (twice > 0) {
-    const after2 = t2.slice(twice + head.length).replace(/^[\s.:;,!?…–—-]+/, "");
-    if (wordCount(after2) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(after2)) t2 = after2;
+    const after3 = t2.slice(twice + head.length).replace(/^[\s.:;,!?…–—-]+/, "");
+    if (wordCount(after3) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(after3)) t2 = after3;
   }
   return t2.trim();
 }
@@ -43384,9 +43387,9 @@ var about = (html2, base) => {
 };
 function wordIn(html2) {
   const title = calm(/id="WOTD-rss-title"[^>]*>([\s\S]*?)<\/span>/.exec(html2)?.[1] ?? ""), body = html2.split('id="WOTD-rss-description"')[1] ?? "";
-  const first = items(body.split(/<\/ol>/)[0]).map((x) => calm(x.replace(/<(ul|dl)\b[\s\S]*?<\/\1>/g, ""))).find((x) => x.length > 7) ?? "";
+  const first = calm((body.split(/<li\b[^>]*>/)[1] ?? "").split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
   const meaning = first.replace(/^(?:\([^()]{2,60}\)\s*)+/, "").trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html2.split('id="WOTD-rss-title"')[1] ?? "")?.[1] ?? "").replace(/\.$/, "").toLowerCase();
-  if (!title || title.length > 32 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return void 0;
+  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return void 0;
   return { term: title, kind: KIND[kind] ?? (/^[a-z ]{3,14}$/.test(kind) ? kind : ""), meaning: /[.!?]$/.test(meaning) ? meaning : `${meaning}.`, url: `https://en.wiktionary.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}#English` };
 }
 function daysIn(html2) {
@@ -44608,9 +44611,9 @@ function validateEntityName(name) {
   }
   return name;
 }
-function mergeEntityMaps(...maps) {
+function mergeEntityMaps(...maps2) {
   const out3 = /* @__PURE__ */ Object.create(null);
-  for (const map2 of maps) {
+  for (const map2 of maps2) {
     if (!map2) continue;
     for (const key of Object.keys(map2)) {
       const raw = map2[key];
@@ -48826,7 +48829,7 @@ async function readTowns(state, at, log3, reader = readAll) {
 // newsroom/src/own.ts
 var MOST4 = 18;
 var FITS = (code, lang) => code === "zh" ? /^zh(-Hans|-CN|-SG)?$/.test(lang) : code === "ar" ? /^(ar|arq)$/.test(lang) : lang.split("-")[0] === code;
-var NO_NEWS2 = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ\s*$|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
+var NO_NEWS2 = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ|第\d+話|連載小説|宝くじ|当選番号|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
 var NO_PAGE = /[/-](?:astro\w*|zodiac\w*|horosc?k?op\w*|jyotish\w*|rash?i\w*phal\w*|rasi\w*|religio(?:n|us)|spiritual\w*|devotional|bhakt?h?i|dharma?|margazhi[\w-]*|aanmeegam|opini(?:on|ones|ao|e|oes)|editorials?|thalayangam|column(?:s|a|as|ists?|istas?)?|kolumnen?|blogs?|videos?|watch|photo-?(?:galler(?:y|ies)|story|stories|s)?|photos|galler(?:y|ies)|web-?stor(?:y|ies)|visual-?stor(?:y|ies)|shorts|reels?|podcasts?|programas?|programs|multimedia|replay[\w-]*|quiz\w*|avisos|offers?|deals|coupons?|gutscheine?|jobs?|careers?|portal-de-emprego|recipes?|food|recetas?|feuilleton|off-the-record|varieties|red-de-expertos|la-playlist[\w-]*|sponsored|advertorial|brand[\w-]*|promo\w*|partner\w*|baba-vanga[\w-]*|teaser[\w-]*|trailer[\w-]*|glimpse[\w-]*)(?=[/-]|$)|janayugo?a?m-(?:editorial|article)/i;
 var PART = [
   ["sport", /\/(?:[\w-]*sports?(?:-news)?|deportes?|esportes?|futbol[\w-]*|futebol[\w-]*|fussball|football|cricket[\w-]*|tennis|hockey|eishockey|wintersport|basquetbol|gimnasia|puro-deporte|kayikam|khel|olahraga|bola)\//i],
@@ -48848,9 +48851,52 @@ var TAIL = /\s*(?:(?:The post|El post|L['’]article|O post|Der Beitrag)\b.{0,24
 var clean = (t2) => t2.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/https?:\/\/\S+/g, "").replace(/&nbsp;/g, " ").replace(TAIL, "").replace(/\s*(?:\[…\]|\[\.\.\.\]|\(…\))\s*$/, "\u2026").replace(/\s+/g, " ").trim();
 var headOf3 = (d) => {
   const t2 = clean(d.title).replace(/^[\x20-\x7e’‘–]{3,60}?\s?[:|]\s*(?=.*[\u0900-\u0dff])(?=.{24,})/u, ""), m3 = /^(.{12,}?)\s+[|–—-]\s+([^|–—]{2,40})$/u.exec(t2), flat3 = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu, "");
-  return m3 && (flat3(d.outlet).includes(flat3(m3[2])) || flat3(m3[2]).includes(flat3(d.outlet)) || /\|/.test(t2.slice(m3[1].length, m3[1].length + 3))) ? m3[1].trim() : t2;
+  const one = m3 && (flat3(d.outlet).includes(flat3(m3[2])) || flat3(m3[2]).includes(flat3(d.outlet)) || /\|/.test(t2.slice(m3[1].length, m3[1].length + 3))) ? m3[1].trim() : t2;
+  return one === t2 ? t2 : one.replace(/^(.{12,}?)\s+[|｜]\s+[^|｜]{2,24}$/u, "$1");
 };
+var WORLDLY = /^(BBC|CNN|DW\b|RFI|法广|德国之声|联合国|France ?24|VOA|Al Jazeera|الجزيرة|Русская служба|Sky News|Euronews|Yahoo)/i;
 var SPACELESS2 = /^(zh|ja)$/;
+var ALSO = {
+  hi: { US: "\u0905\u092E\u0947\u0930\u093F\u0915\u093E|\u0905\u092E\u0947\u0930\u093F\u0915\u0940|\u091F\u094D\u0930\u0902\u092A|\u091F\u094D\u0930\u092E\u094D\u092A", GB: "\u092C\u094D\u0930\u093F\u091F\u0947\u0928|\u0932\u0902\u0926\u0928", RU: "\u092A\u0941\u0924\u093F\u0928", CN: "\u091A\u0940\u0928\u0940|\u0936\u0940 \u091C\u093F\u0928\u092A\u093F\u0902\u0917", IL: "\u0907\u091C\u0930\u093E\u092F\u0932|\u0907\u091C\u0930\u093E\u0907\u0932|\u0928\u0947\u0924\u0928\u094D\u092F\u093E\u0939\u0942", PK: "\u092A\u093E\u0915 " },
+  ml: { US: "\u0D05\u0D2E\u0D47\u0D30\u0D3F\u0D15\u0D4D\u0D15|\u0D2F\u0D41\u0D0E\u0D38\u0D4D|\u0D1F\u0D4D\u0D30\u0D02\u0D2A", GB: "\u0D2C\u0D4D\u0D30\u0D3F\u0D1F\u0D4D\u0D1F|\u0D32\u0D23\u0D4D\u0D1F\u0D28", RU: "\u0D31\u0D37\u0D4D\u0D2F|\u0D2A\u0D41\u0D1F\u0D3F\u0D28", IL: "\u0D07\u0D38\u0D4D\u0D30\u0D2F\u0D47\u0D32|\u0D07\u0D38\u0D4D\u0D30\u0D3E\u0D2F\u0D47\u0D32", PK: "\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D25\u0D3E\u0D28|\u0D2A\u0D3E\u0D15\u0D3F\u0D38\u0D4D\u0D24\u0D3E\u0D28|\u0D2A\u0D3E\u0D15\u0D4D ", UA: "\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D48\u0D28|\u0D2F\u0D41\u0D15\u0D4D\u0D30\u0D46\u0D2F\u0D4D\u0D28", CU: "\u0D15\u0D4D\u0D2F\u0D42\u0D2C" },
+  ta: { US: "\u0B85\u0BAE\u0BC6\u0BB0\u0BBF\u0B95\u0BCD\u0B95|\u0B9F\u0BBF\u0BB0\u0BAE\u0BCD\u0BAA\u0BCD|\u0B9F\u0BCD\u0BB0\u0BAE\u0BCD\u0BAA\u0BCD", GB: "\u0BAA\u0BBF\u0BB0\u0BBF\u0B9F\u0BCD\u0B9F\u0BA9\u0BCD|\u0BB2\u0BA3\u0BCD\u0B9F\u0BA9\u0BCD", RU: "\u0BB0\u0BB7\u0BBF\u0BAF|\u0BB0\u0BB7\u0BCD\u0BAF|\u0BAA\u0BC1\u0BA4\u0BBF\u0BA9\u0BCD", PK: "\u0BAA\u0BBE\u0B95\u0BBF\u0BB8\u0BCD\u0BA4\u0BBE\u0BA9|\u0BAA\u0BBE\u0B95\u0BCD\\." },
+  te: { US: "\u0C05\u0C2E\u0C46\u0C30\u0C3F\u0C15\u0C3E|\u0C1F\u0C4D\u0C30\u0C02\u0C2A\u0C4D", GB: "\u0C2C\u0C4D\u0C30\u0C3F\u0C1F\u0C28\u0C4D|\u0C32\u0C02\u0C21\u0C28\u0C4D", RU: "\u0C30\u0C37\u0C4D\u0C2F\u0C3E|\u0C2A\u0C41\u0C24\u0C3F\u0C28\u0C4D", PK: "\u0C2A\u0C3E\u0C15\u0C4D |\u0C2A\u0C3E\u0C15\u0C3F\u0C38\u0C4D\u0C24\u0C3E\u0C28\u0C4D|\u0C2A\u0C3E\u0C15\u0C3F\u0C38\u0C4D\u0C25\u0C3E\u0C28\u0C4D" },
+  bn: { US: "\u09AF\u09C1\u0995\u09CD\u09A4\u09B0\u09BE\u09B7\u09CD\u099F\u09CD\u09B0|\u0986\u09AE\u09C7\u09B0\u09BF\u0995\u09BE|\u099F\u09CD\u09B0\u09BE\u09AE\u09CD\u09AA|\u09AE\u09BE\u09B0\u09CD\u0995\u09BF\u09A8", GB: "\u09AC\u09CD\u09B0\u09BF\u099F\u09C7\u09A8|\u09B2\u09A8\u09CD\u09A1\u09A8|\u09AF\u09C1\u0995\u09CD\u09A4\u09B0\u09BE\u099C\u09CD\u09AF", RU: "\u09AA\u09C1\u09A4\u09BF\u09A8", IN: "\u09AD\u09BE\u09B0\u09A4|\u09A6\u09BF\u09B2\u09CD\u09B2\u09BF|\u0995\u09B2\u0995\u09BE\u09A4\u09BE", BD: "\u09A2\u09BE\u0995\u09BE" },
+  ja: { US: "\u7C73\u56FD|\u7C73\u5927\u7D71\u9818|\u30A2\u30E1\u30EA\u30AB|\u30C8\u30E9\u30F3\u30D7|\u7C73\u8ECD|\u7C73\u653F\u5E9C", GB: "\u82F1\u56FD|\u30ED\u30F3\u30C9\u30F3", RU: "\u30D7\u30FC\u30C1\u30F3", KR: "\u97D3\u56FD", KP: "\u5317\u671D\u9BAE" },
+  zh: { US: "\u7F8E\u56FD|\u7279\u6717\u666E|\u767D\u5BAB|\u7F8E\u519B|\u7F8E\u53F8\u6CD5|\u7F8E\u5916\u4EA4|\u7F8E\u8054\u50A8|\u7F8E\u80A1|\u7F8E\u603B\u7EDF", GB: "\u82F1\u56FD|\u4F26\u6566", RU: "\u4FC4\u7F57\u65AF|\u666E\u4EAC|\u4FC4\u519B", UA: "\u4E4C\u514B\u5170|\u6CFD\u8FDE\u65AF\u57FA", KR: "\u97E9\u56FD" },
+  ar: { US: "\u0623\u0645\u0631\u064A\u0643\u0627|\u0623\u0645\u064A\u0631\u0643\u0627|\u0627\u0644\u0623\u0645\u0631\u064A\u0643\u064A|\u0627\u0644\u0623\u0645\u064A\u0631\u0643\u064A|\u0648\u0627\u0634\u0646\u0637\u0646|\u062A\u0631\u0627\u0645\u0628", GB: "\u0628\u0631\u064A\u0637\u0627\u0646\u064A\u0627|\u0644\u0646\u062F\u0646", RU: "\u0645\u0648\u0633\u0643\u0648|\u0628\u0648\u062A\u064A\u0646|\u0627\u0644\u0631\u0648\u0633\u064A", IR: "\u0627\u0644\u0625\u064A\u0631\u0627\u0646\u064A|\u0637\u0647\u0631\u0627\u0646", IL: "\u0627\u0644\u0625\u0633\u0631\u0627\u0626\u064A\u0644\u064A|\u0646\u062A\u0646\u064A\u0627\u0647\u0648|\u0627\u0644\u0627\u062D\u062A\u0644\u0627\u0644" },
+  ru: { US: "\u0421\u0428\u0410|\u0422\u0440\u0430\u043C\u043F|\u0412\u0430\u0448\u0438\u043D\u0433\u0442\u043E\u043D", GB: "\u0411\u0440\u0438\u0442\u0430\u043D\u0438|\u041B\u043E\u043D\u0434\u043E\u043D", UA: "\u0423\u043A\u0440\u0430\u0438\u043D|\u041A\u0438\u0435\u0432|\u0417\u0435\u043B\u0435\u043D\u0441\u043A|\u0412\u0421\u0423", IR: "\u0418\u0440\u0430\u043D", CN: "\u041A\u0438\u0442\u0430" },
+  es: { US: "EE\\. ?UU|EEUU|estadounidense|Trump|Washington", GB: "Reino Unido|Londres|brit\xE1nic", RU: "Putin|Mosc\xFA|rus[oa]", UA: "Zelenski|ucranian" },
+  pt: { US: "EUA|Trump|Washington|americano", GB: "Londres|brit\xE2nic", RU: "Putin|russ[oa]", UA: "Zelensky|ucranian" },
+  fr: { US: "\xC9tats-Unis|Trump|Washington|am\xE9ricain", GB: "Royaume-Uni|Londres|britannique", RU: "Poutine|Moscou|russe", UA: "Zelensky|ukrainien" },
+  de: { US: "USA|US-|Trump|Washington|amerikanisch", GB: "Gro\xDFbritannien|London|britisch", RU: "Russland|Putin|Moskau|russisch|Kreml", UA: "Ukraine|Kyjiw|Kiew|Selenskyj|ukrainisch" },
+  id: { US: "AS |Amerika|Trump|Washington", GB: "Inggris|London", RU: "Rusia|Putin" }
+};
+var maps = /* @__PURE__ */ new Map();
+function landsNamed(text4, code) {
+  let list7 = maps.get(code);
+  if (!list7) {
+    let names2;
+    try {
+      names2 = new Intl.DisplayNames([code === "zh" ? "zh-Hans" : code], { type: "region" });
+    } catch {
+    }
+    const safe2 = (t2) => t2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    list7 = Object.keys(COUNTRIES).flatMap((iso) => {
+      let name = names2?.of(iso) ?? "";
+      if (name === iso || name.length < 2) name = "";
+      const own2 = name ? safe2(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(new RegExp("\\p{M}*$", "u"), "") : name) : "", all4 = [own2, ALSO[code]?.[iso]].filter(Boolean).join("|");
+      return all4 ? [[iso, new RegExp(SPACELESS2.test(code) ? `(?:${all4})` : `(?<![\\p{L}\\p{M}])(?:${all4})`, "u")]] : [];
+    });
+    maps.set(code, list7);
+  }
+  return list7.map(([iso, re2]) => ({ iso, at: text4.search(re2) })).filter((x) => x.at >= 0).sort((a, b3) => a.at - b3.at).map((x) => x.iso);
+}
+var ownLetters = (t2, code) => {
+  if (!/^(zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(code)) return true;
+  const l = t2.match(new RegExp("\\p{L}", "gu")) ?? [];
+  return l.filter((x) => /[^\u0000-\u024f]/.test(x)).length > l.length * 0.6;
+};
 var split = (t2) => t2.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
 function shortOwn(raw, code) {
   const most = SPACELESS2.test(code) ? 150 : 340, list7 = split(clean(raw));
@@ -48867,7 +48913,9 @@ var near3 = (a, b3) => {
   const x = new Set(tokens(a)), y = tokens(b3);
   return y.length ? y.filter((t2) => x.has(t2)).length / y.length : 1;
 };
-function storyOf(c2, code) {
+function storyOf(all4, code, homes) {
+  const c2 = { ...all4, docs: all4.docs.filter((d) => ownLetters(d.title, code) && ownLetters(d.summary.slice(0, 300), code)) };
+  if (!c2.docs.length) return null;
   const least = SPACELESS2.test(code) ? 24 : 50, long2 = (d) => shortOwn(d.summary, code);
   const good = (d) => Math.min(long2(d).length, 260) / 260 + (d.picture ? 0.4 : 0) + (1 - d.depth) * 0.3 - (/…$/.test(long2(d)) ? 0.25 : 0) - (long2(d).length < least ? 1 : 0);
   const docs = [...c2.docs].sort((a, b3) => good(b3) - good(a)), lead = docs[0], headline = headOf3(lead), summary2 = long2(lead);
@@ -48886,14 +48934,16 @@ function storyOf(c2, code) {
     if (t2) votes.set(t2, (votes.get(t2) ?? 0) + 1);
   }
   const topic2 = [...votes].sort((a, b3) => b3[1] - a[1])[0]?.[0] ?? "world", photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
+  const begin = split(summary2), first = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS2.test(code) ? 80 : 190) && summary2.startsWith(begin[0]) ? begin[0] : "";
+  const named3 = landsNamed(headline, code), far = named3.filter((iso) => !homes.includes(iso)), at = far.length ? named3.slice(0, 2) : named3.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
   return {
     id: hash([...docs].sort((a, b3) => a.published - b3.published)[0].url),
     topic: topic2,
-    countries: [lead.country],
-    place: countryName(lead.country),
+    countries: at,
+    place: at.map(countryName).join(", "),
     headline,
     summary: summary2,
-    keyline: "",
+    keyline: first,
     points: points2,
     why: "",
     words: [],
@@ -48912,14 +48962,19 @@ function ownNews(articles2, code, at) {
   const homes = HOMES[code] ?? [], docs = articles2.filter((a) => !a.kind && a.country && FITS(code, a.lang) && !NO_NEWS2.test(a.title) && !NO_NEWS2.test(a.summary.slice(0, 160)) && !NO_PAGE.test(a.url.replace(/^https?:\/\/[^/]+/, "").split(/[?#]/)[0]));
   if (docs.length < 8) return [];
   const papers = /* @__PURE__ */ new Map(), lands = /* @__PURE__ */ new Map(), light2 = /* @__PURE__ */ new Map(), out3 = [];
-  const order2 = rank(group(docs), at).map((c2) => ({ c: c2, worth: c2.score * (c2.outlets > 1 ? 1.5 : shouts(c2.docs[0].title)) })).sort((a, b3) => b3.worth - a.worth);
+  const local = (c2) => {
+    const n2 = landsNamed(c2.docs.slice(0, 3).map((d) => d.title).join(" | "), code);
+    return n2.some((iso) => homes.includes(iso)) || !n2.length && !WORLDLY.test(c2.docs[0].outlet) ? 1 : 0.5;
+  };
+  const soft = (c2) => c2.docs.filter((d) => /^(entertainment|lifestyle|culture)$/.test(partOf3(d.url) ?? d.topic ?? "")).length > c2.docs.length / 2 ? 0.6 : 1;
+  const order2 = rank(group(docs), at).map((c2) => ({ c: c2, worth: c2.score * local(c2) * soft(c2) * (c2.outlets > 1 ? 1.5 : shouts(c2.docs[0].title)) })).sort((a, b3) => b3.worth - a.worth);
   const taken = /* @__PURE__ */ new Set();
   for (const [room, most] of [[2, MOST4], [5, 12]]) for (const { c: c2 } of order2) {
     if (out3.length >= most) break;
     if (taken.has(c2)) continue;
-    const s2 = storyOf(c2, code);
+    const s2 = storyOf(c2, code, homes);
     if (!s2) continue;
-    const paper = s2.sources[0].outlet, land2 = s2.countries[0];
+    const paper = s2.sources[0].outlet, land2 = s2.sources[0].country;
     if (c2.outlets < 2 && (light2.get(s2.topic) ?? 0) >= (LIGHT[s2.topic] ?? MOST4)) continue;
     if (c2.outlets < 2 && ((papers.get(paper) ?? 0) >= room || homes.length > 1 && (lands.get(land2) ?? 0) >= 6)) continue;
     papers.set(paper, (papers.get(paper) ?? 0) + 1);
@@ -71609,7 +71664,7 @@ var DULL2 = /\b(minister|government|parliament|president|bill|budget|gdp|inflati
 var WORDS3 = gazetteer_default;
 var TOWNS = places_default2.c;
 var bare2 = (t2) => t2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(/[’ʻ]/g, "'").toLowerCase().replace(/'s$/, "").replace(/[.,'-]+$/, "");
-var ALSO = /^(america|united states|usa?|britain|great britain|uk|england|scotland|wales|northern ireland|uae|emirates|turkey|turkiye|holland|burma|czech republic|ivory coast|dr ?c(?:ongo)?|congo|swaziland|macedonia|cape verde|east timor|bosnia|vatican city|the gambia|the bahamas|micronesia|samoa|korea)$/;
+var ALSO2 = /^(america|united states|usa?|britain|great britain|uk|england|scotland|wales|northern ireland|uae|emirates|turkey|turkiye|holland|burma|czech republic|ivory coast|dr ?c(?:ongo)?|congo|swaziland|macedonia|cape verde|east timor|bosnia|vatican city|the gambia|the bahamas|micronesia|samoa|korea)$/;
 var PERSON2 = /^(trump|biden|vance|rubio|putin|lavrov|zelensk\w+|xi|modi|netanyahu|erdogan|macron|merz|starmer|burnham|khamenei|maduro|milei|lula|kim|orban|meloni|carney|trudeau|albanese|ramaphosa|tinubu|ruto|kagame|museveni|diaz-canel|petro|sheinbaum|marcos|takaichi|ishiba|prabowo|anwar|hasina|yunus|sharif|munir|kremlin|white house|pentagon|congress|fed)\b/;
 function hide(title, iso) {
   if (!COUNTRIES[iso]) return void 0;
@@ -71626,7 +71681,7 @@ function hide(title, iso) {
     if (!n2) continue;
     const from = w[i3].index, last = w[i3 + n2 - 1], to = last.index + last[0].length, name = w.slice(i3, i3 + n2).map((x) => bare2(x[0])).join(" "), next2 = title.slice(to);
     if (PERSON2.test(name)) return void 0;
-    const owns = /['’]s?$/.test(last[0]), kind = !names2.has(name) && !towns.has(name) && !ALSO.test(name);
+    const owns = /['’]s?$/.test(last[0]), kind = !names2.has(name) && !towns.has(name) && !ALSO2.test(name);
     if (kind && i3 && new RegExp("^\\p{Lu}", "u").test(w[i3 - 1][0]) && new RegExp("^\\s+\\p{Lu}", "u").test(next2) && !loud && title.slice(w[i3 - 1].index + w[i3 - 1][0].length, from) === " ") return void 0;
     const thing = !kind && !owns && new RegExp("^\\s+\\p{L}", "u").test(next2) && !towns.has(name) && three_default(`They ${plain5(next2.trim())}`).terms().eq(1).has("(#Noun|#Adjective)") && three_default(plain5(title)).match(`${plain5(last[0]).replace(/[^\p{L}]/gu, "")} .`).terms().eq(1).has("(#Noun|#Adjective)");
     let before3 = title.slice(at, from), word = owns || thing ? "this country's" : "this country";

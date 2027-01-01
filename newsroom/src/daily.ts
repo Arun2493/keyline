@@ -22,10 +22,11 @@ const about = (html: string, base: string) => { const a = (/<b>\s*(?:<i>\s*)?<a 
 /** The word of the day, as Wiktionary's own page shows it. */
 export function wordIn(html: string): Daily['word'] {
   const title = calm(/id="WOTD-rss-title"[^>]*>([\s\S]*?)<\/span>/.exec(html)?.[1] ?? ''), body = html.split('id="WOTD-rss-description"')[1] ?? '';
-  const first = items(body.split(/<\/ol>/)[0]).map((x) => calm(x.replace(/<(ul|dl)\b[\s\S]*?<\/\1>/g, ''))).find((x) => x.length > 7) ?? '';
+  // Only the first meaning. Smaller ones can hang below it in a list of their own.
+  const first = calm((body.split(/<li\b[^>]*>/)[1] ?? '').split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
   // "(obsolete, medicine) The act of …": the remark in front says who uses the word.
   const meaning = first.replace(/^(?:\([^()]{2,60}\)\s*)+/, '').trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html.split('id="WOTD-rss-title"')[1] ?? '')?.[1] ?? '').replace(/\.$/, '').toLowerCase();
-  if (!title || title.length > 32 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return undefined;
+  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return undefined;
   return { term: title, kind: KIND[kind] ?? (/^[a-z ]{3,14}$/.test(kind) ? kind : ''), meaning: /[.!?]$/.test(meaning) ? meaning : `${meaning}.`, url: `https://en.wiktionary.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}#English` };
 }
 /** "1879 – Thomas Edison showed …" */

@@ -6,7 +6,7 @@ import { MARKER, useTheme } from '../theme';
 import type { Match } from '../types';
 import { PAGE_FOOT, PAGE_HEAD, PageFoot, PageHead } from './Page';
 import { Sheet } from './Sheet';
-import { Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+import { ACROSS, along, Line1, Press, Row, Swatch, tick, Txt } from './ui';
 
 const ROW = 62, HEAD = 40;
 
@@ -53,7 +53,7 @@ export function ScoresCard({ height, onNext }: { height: number; onNext: () => v
   return (
     <View style={{ height, backgroundColor: c.bg }}>
       <PageHead title="Scores" note="The results of the last two days" color={MARKER.sport} />
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 4, overflow: 'hidden' }}>
+      <View style={[{ flex: 1, paddingHorizontal: 20, paddingTop: 4, overflow: 'hidden' }, along()]}>
         {parts.map((p) => <View key={p.key}><League title={p.title} day={oneDay(p)} />{p.list.map((m, i) => <Result key={m.id} m={m} last={i === p.list.length - 1} />)}</View>)}
       </View>
       <PageFoot more={`All ${all} results`} onMore={() => setOpen(true)} onNext={onNext} />
@@ -68,7 +68,7 @@ export function Scores({ open, onClose, sport }: { open: boolean; onClose: () =>
   return (
     <Sheet open={open} onClose={onClose} title="Scores" tall>
       {sports.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ marginHorizontal: -20 }, ACROSS]} contentContainerStyle={{ gap: 8, paddingHorizontal: 20, paddingBottom: 6 }}>
           {[undefined, ...sports].map((s) => {
             const on = only === s;
             return <Press key={s ?? 'all'} role="tab" selected={on} label={s ? SPORT[s] : 'All'} onPress={() => { tick(); setOnly(s); }} style={{ height: 40, borderRadius: 20, paddingHorizontal: 15, justifyContent: 'center', backgroundColor: on ? c.ink : c.surface }}><Txt size={15} lh={20} font="bold" color={on ? c.bg : c.ink}>{s ? SPORT[s] : 'All'}</Txt></Press>;

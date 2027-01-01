@@ -11,6 +11,7 @@ import { OpinionCard, sceneFor } from '../components/OpinionCard';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
 import { Button, Icon, IconName, Line1, Press, tick, TopicTag, Txt } from '../components/ui';
+import { fit, textWidth } from '../lib/fit';
 import { countryName } from '../lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
 import { ago } from '../lib/time';
@@ -19,13 +20,16 @@ import { MARKER, useTheme } from '../theme';
 import type { FactCheck, Opinion } from '../types';
 
 export function Switch2<T extends string>({ value, options, onPick, fg, bg }: { value: T; options: { key: T; name: string }[]; onPick: (k: T) => void; fg: string; bg: string }) {
-  const many = options.length > 2, narrow = useWindowDimensions().width < 390;
+  // As large as all the names allow beside the round button. Only very long names still slide sideways.
+  const room = Math.min(useWindowDimensions().width, MAX_WIDTH) - 22 - 11 - 42 - 8, k = useTheme().k, gap = options.length > 2 ? 14 : 20;
+  const wide = (list: { name: string }[], x: number) => list.reduce((w, o) => w + textWidth(o.name, x * Math.min(k, 1.05), 'extra', true), 0) + gap * (list.length - 1);
+  const shown = wide(options, 14) > room ? options.map((o) => (o.name === 'Editorials' ? { ...o, name: 'Opinion' } : o)) : options;
+  const size = fit(options.length > 2 ? [18, 17, 16, 15, 14, 13, 12] : [21, 19, 17, 15], (x) => wide(shown, x), room);
   return (
-    // Slides sideways on small phones and with large text.
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: many ? (narrow ? 12 : 16) : 20 }}>
-      {options.map((o) => (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap }}>
+      {shown.map((o) => (
         <Press key={o.key} role="tab" selected={value === o.key} label={o.name} onPress={() => { tick(); onPick(o.key); }} style={{ paddingVertical: 8, borderBottomWidth: 4, borderBottomColor: value === o.key ? fg : bg }}>
-          <Txt size={many ? (narrow ? 16 : 18) : 21} lh={26} font="extra" tight color={fg} maxFontSizeMultiplier={1.05} style={{ opacity: value === o.key ? 1 : 0.6 }}>{o.name}</Txt>
+          <Txt size={size} lh={26} font="extra" tight color={fg} maxFontSizeMultiplier={1.05} style={{ opacity: value === o.key ? 1 : 0.6 }}>{o.name}</Txt>
         </Press>
       ))}
     </ScrollView>

@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import icons from '../data/icons.json';
 import { webLink } from '../lib/address';
-import { FOREIGN, LEFTWARD, roomFor, tr, trKey } from '../lib/lang';
+import { FOREIGN, LEFTWARD, roomFor, tongue, tr, trKey } from '../lib/lang';
 import { openLink } from '../lib/links';
 import { F, MARKER, MAX_SCALE, useTheme, WEIGHT } from '../theme';
 import type { Show, Topic } from '../types';
@@ -34,10 +34,14 @@ export function Txt({ size = 16, lh, font = 'regular', color, center, tight, asI
   const base: TextStyle = {
     ...(foreign ? { fontWeight: WEIGHT[font] } : { fontFamily: F[font] }),
     fontSize: sz(size), lineHeight: sz((lh ?? Math.round(size * 1.42)) * roomFor(text)), color: color ?? c.ink,
-    textAlign: center ? 'center' : left ? 'right' : undefined, writingDirection: left ? 'rtl' : undefined, letterSpacing: tight && !foreign ? -size * 0.018 : undefined,
+    textAlign: center ? 'center' : left || tongue() === 'ar' ? 'right' : undefined, writingDirection: left ? 'rtl' : undefined, letterSpacing: tight && !foreign ? -size * 0.018 : undefined,
   };
   return <Text maxFontSizeMultiplier={MAX_SCALE} {...rest} accessibilityLabel={rest.accessibilityLabel ? tr(rest.accessibilityLabel) : undefined} style={[base, style]}>{shown}</Text>;
 }
+
+/** Arabic is read from the right, so the parts of a page stand the other way round. Rows that slide sideways keep their direction. */
+export const along = (): ViewStyle | undefined => (tongue() === 'ar' ? { direction: 'rtl' } : undefined);
+export const ACROSS: ViewStyle = { direction: 'ltr' };
 
 export const tick = () => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => {}); };
 

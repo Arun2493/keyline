@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { useFindMe } from '../components/Where';
 import { Drawing } from '../components/StoryArt';
-import { Button, Icon, Line1, Marked, Option, Options, Press, tick, Txt } from '../components/ui';
+import { ACROSS, Button, Icon, Line1, Marked, Option, Options, Press, tick, Txt } from '../components/ui';
 import { PREVIEW } from '../config';
 import { earthNow, eventName, eventNote, eventPlace, KINDS, mixEarth } from '../lib/earth';
 import { kmBetween, placeNote } from '../lib/places';
@@ -183,7 +183,7 @@ function Hours({ w, f }: { w: Weather; f: boolean }) {
   const list = nextHours(w, 24);
   if (list.length < 3) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ACROSS} contentContainerStyle={{ paddingHorizontal: 12 }}>
       {list.map((h, i) => (
         <View key={h.at} accessible accessibilityLabel={`${i ? clock(h.at) : 'Now'}: ${degrees(h.temp, f)}, ${skyName(h.sky, h.day)}`} style={{ width: 58, alignItems: 'center', gap: 5 }}>
           <Txt size={14} lh={19} color={c.soft}>{i ? clock(h.at) : 'Now'}</Txt>
@@ -275,7 +275,7 @@ function Planet({ events, load }: { events: EarthEvent[] | 'busy' | 'offline'; l
   const mixed = mixEarth(list, on);
   const shown = all ? mixed : mixed.slice(0, 9);
   return (
-    <View style={{ paddingBottom: 30 }}>
+    <View style={{ paddingBottom: 30, paddingTop: 22 }}>
       <Head>Nature right now</Head>
       {events === 'busy' ? <Txt size={17} lh={25} color={c.soft} style={{ paddingVertical: 12 }}>Looking around the planet</Txt>
         : events === 'offline' ? <View style={{ gap: 14 }}><Txt size={17} lh={25} color={c.soft}>The nature services do not answer right now.</Txt><Button kind="quiet" onPress={load}>Try again</Button></View>

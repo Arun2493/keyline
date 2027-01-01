@@ -4,7 +4,7 @@ import { Choice, likes, markOf, useStore } from '../store';
 import type { BigNews, Edition, Place, Weather } from '../types';
 import { tr } from './lang';
 import { nextAt, now, weekday } from './time';
-import { degrees, headsUp, skyName, usesFahrenheit } from './weather';
+import { degrees, headsUp, skyName, timeText, usesFahrenheit } from './weather';
 
 const native = Platform.OS !== 'web';
 const CHANNEL = 'recaps';
@@ -171,5 +171,5 @@ export async function turnOnRecaps(): Promise<void> {
   if (!(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.');
   setSettings({ evening: { ...settings.evening, on: true }, weekly: { ...settings.weekly, on: true } });
   await plan();
-  say(`Your recap comes at ${settings.evening.at}`);
+  say(`Your recap comes at ${timeText(settings.evening.at)}`);
 }

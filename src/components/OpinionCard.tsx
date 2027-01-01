@@ -18,7 +18,7 @@ import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
 import { Drawing, paler } from './StoryArt';
 import { ReadMark } from './StoryCard';
-import { Icon, Press, Swatch, tick, Txt } from './ui';
+import { ACROSS, along, Icon, Press, Swatch, tick, Txt } from './ui';
 
 const SIDE = 22, HEAD = 66, FOOT = 64;
 export const sceneFor = (x: { scene?: Opinion['scene']; topic: Opinion['topic'] }, title: string, body: string) => (x.scene && DRAWINGS[x.scene] ? x.scene : guessScene(title, body, x.topic));
@@ -66,7 +66,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
     if (i) markRead(item.id);
   };
   const view = (
-    <View style={{ width: full, height: height - FOOT }}>
+    <View style={[{ width: full, height: height - FOOT }, along()]}>
       <View style={{ height: HEAD, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: SIDE, paddingTop: 6 }}>
         <View style={{ flex: 1 }}>
           <Txt size={fit([18, 17, 16, 15, 14, 13], (x) => textWidth(item.outlet, x * k, 'extra', true), width - 96 * k)} lh={24} font="extra" tight color={fg} numberOfLines={1}>{item.outlet}</Txt>
@@ -119,7 +119,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
         <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} style={[{ flex: 1 }, SIDEWAYS]}
           onScroll={(e) => { const i = Math.round(e.nativeEvent.contentOffset.x / full); if (i !== panel && (i === 0 || i === 1)) { setPanel(i); if (i) markRead(item.id); } }}>
           {view}
-          <View style={{ width: full, height: height - FOOT }}><Behind item={item} width={full} height={height - FOOT} bg={mag ? paler(bg) : c.view} chip={mag ? bg : MARKER.world} /></View>
+          <View style={[{ width: full, height: height - FOOT }, along()]}><Behind item={item} width={full} height={height - FOOT} bg={mag ? paler(bg) : c.view} chip={mag ? bg : MARKER.world} /></View>
         </ScrollView>
       ) : view}
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: SIDE }}>
@@ -144,5 +144,5 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
   );
 });
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
-const SIDEWAYS = Platform.OS === 'web' ? ({ touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : null;
+const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
 const btn = { width: 42, height: 46, alignItems: 'center', justifyContent: 'center' } as const;

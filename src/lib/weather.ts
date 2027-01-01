@@ -1,3 +1,4 @@
+import { tongue } from './lang';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { APP_NAME, PREVIEW, SITE_URL } from '../config';
@@ -52,6 +53,8 @@ export function clock(at: string, exact = false, pm = twelve): string {
   if (!pm) return `${String(h).padStart(2, '0')}:${m}`;
   return `${h % 12 || 12}${exact ? `:${m}` : ''} ${h < 12 ? 'am' : 'pm'}`;
 }
+/** "8:30 pm" or "20:30", for a time of the settings. In other languages the sentence around it expects figures. */
+export const timeText = (t: string) => (tongue() === 'en' ? clock(`2026-01-01T${t}`, true) : t);
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const dayName = (date: string, today: string) => (date === today ? 'Today' : DAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]);
 /** Seconds between a time zone and UTC at a moment. */

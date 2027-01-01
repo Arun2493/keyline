@@ -7,7 +7,7 @@ import { GameDoor } from '../components/Game';
 import { LeadCard } from '../components/LeadCard';
 import { Me } from '../components/Me';
 import { MAX_WIDTH } from '../components/Sheet';
-import { Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
+import { ACROSS, along, Button, Icon, Line1, Option, Options, Press, Row, tick, Txt } from '../components/ui';
 import { allOf } from '../lib/all';
 import { countryName, EVERYWHERE, landsOf, partOf, REGIONS, regionOf } from '../lib/geo';
 import { tr } from '../lib/lang';
@@ -70,11 +70,11 @@ export function World() {
           onCountry={part === 'news' ? (iso) => { tick(); toggle(regionOf(iso)); } : undefined} />}
       </View>
 
-      {part === 'near' ? <NearYou events={events} /> : part === 'earth' ? (
-        <Earth events={events} load={load} />
+      {part === 'near' ? <View style={along()}><NearYou events={events} /></View> : part === 'earth' ? (
+        <View style={along()}><Earth events={events} load={load} /></View>
       ) : (
-        <View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 16, gap: 8 }}>
+        <View style={along()}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={ACROSS} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 16, gap: 8 }}>
             <Option on={!chosen} onPress={() => set({ continents: [] })} label="All continents">All</Option>
             {parts.map((r) => <Option key={r.key} on={continents.includes(r.key)} count={r.list.length} onPress={() => toggle(r.key)}>{r.name}</Option>)}
           </ScrollView>

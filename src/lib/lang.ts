@@ -29,7 +29,7 @@ export const phoneTongue = (list: readonly (string | undefined)[]) => list.map((
  * says with {1} and {2} where they go.
  */
 export interface Table { code: string; at: string; ui: Record<string, string>; lines: Record<string, string> }
-interface Words { code: string; at: string; ui: Map<string, string>; lines: Map<string, string>; slots: { re: RegExp; to: string; keys: string }[] }
+interface Words { code: string; at: string; ui: Map<string, string>; lines: Map<string, string>; slots: { re: RegExp; to: string; keys: string; loose: boolean }[] }
 
 const SLOT = /\{#?\}/g;
 const NUMBER = '(\\d[\\d.,:/]*)', NAME = '(.+?)';
@@ -48,7 +48,7 @@ export function speak(t?: Table) {
     const parts = key.split(SLOT);
     if (parts.length < 2) continue;
     const kinds = key.match(SLOT)!;
-    slots.push({ re: new RegExp(`^${parts.map((p, i) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (i < kinds.length ? (kinds[i] === '{#}' ? NUMBER : NAME) : '')).join('')}$`), to, keys: parts.join('') });
+    slots.push({ re: new RegExp(`^${parts.map((p, i) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (i < kinds.length ? (kinds[i] === '{#}' ? NUMBER : NAME) : '')).join('')}$`), to, keys: parts.join(''), loose: kinds.includes('{}') && parts.join('').replace(/[^A-Za-z]/g, '').length < 9 });
   }
   // The one with the most words of its own comes first.
   slots.sort((a, b) => b.keys.length - a.keys.length);
@@ -60,11 +60,14 @@ const LETTERS = /[A-Za-z]/;
 const gap = () => (words && /^(zh|ja)$/.test(words.code) ? '' : ' ');
 const known = (text: string): string | undefined => words!.ui.get(text) ?? words!.lines.get(hash(text));
 
+/** "San Francisco", "BBC News" and "1 January" look like names. "the archives of a museum" does not. */
+const nameLike = (t: string) => t.length < 60 && t.split(/\s+/).every((w) => /^[^a-z]/.test(w) || /^(of|the|and|de|la|le|el|al|du|da|do|von|van|in|on|for|to|at)$/.test(w) || /^(am|pm|mph|km|mm|h)[/.]?/.test(w));
 /** A text with a name or a number in it: "{#} h ago". */
 function fill(text: string): string | undefined {
   if (text.length < 260) for (const s of words!.slots) {
     const m = s.re.exec(text);
-    if (m) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
+    // "From {}" would also fit a whole English sentence. Half of it in another language is worse than none.
+    if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || nameLike(x) || tr(x) !== x))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
   }
   return undefined;
 }
@@ -80,9 +83,12 @@ function look(text: string): string | undefined {
   }
   const slot = fill(text);
   if (slot) return slot;
-  // "Ukraine and Russia", when both of them are known.
-  const pair = text.length < 70 ? /^(.+?) and (.+)$/.exec(text) : null, two = pair && [w.ui.get(pair[1]), w.ui.get(pair[2])], and = w.ui.get('{} and {}');
-  if (two?.[0] && two[1] && and) return and.replace('{1}', () => two[0]!).replace('{2}', () => two[1]!);
+  // "Ukraine and Russia" and "Africa, Asia or the Middle East", when all of them are known.
+  const each = (t: string) => { const l = t.split(', ').map((p) => w.ui.get(p)); return l.every(Boolean) ? l.join(w.code === 'ar' ? '، ' : w.code === 'zh' || w.code === 'ja' ? '、' : ', ') : undefined; };
+  for (const word of ['and', 'or']) {
+    const pair = text.length < 110 ? new RegExp(`^(.+) ${word} (.+)$`).exec(text) : null, two = pair && [each(pair[1]), each(pair[2])], both = w.ui.get(`{} ${word} {}`);
+    if (two?.[0] && two[1] && both) return both.replace('{1}', () => two[0]!).replace('{2}', () => two[1]!);
+  }
   // "Asia: the headline." and "37 flights set to take off", as the pages of the recap say it
   const named = /^([^:.]{3,34}): (.+)$/.exec(text), before = named && w.ui.get(named[1]), after = before && look(named![2]);
   if (after) return `${before}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${after}`;

@@ -11,8 +11,9 @@ import { sceneFor } from '../components/OpinionCard';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { Drawing } from '../components/StoryArt';
 import { StoryThumb } from '../components/StoryPicture';
-import { Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
+import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
+import { timeText } from '../lib/weather';
 import { allOf, storyOf } from '../lib/all';
 import { AddSite, dropSite } from '../components/AddSite';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
@@ -63,7 +64,7 @@ export function You() {
         </View>
         <YourWorld />
       </View>
-      <View style={{ paddingHorizontal: 22 }}>
+      <View style={[{ paddingHorizontal: 22 }, along()]}>
 
       <H>Saved for later</H>
       {s.saved.length ? s.saved.slice(0, 3).map((x) => <SavedRow key={x.id} x={x} />) : <Note>Tap the bookmark on a story to keep it here. Saved stories work without internet.</Note>}
@@ -109,7 +110,7 @@ export function You() {
           </View>
           {settings[k.key].on && s.mayRemind !== false ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              {TIMES[k.key].map((t) => <Chip key={t} on={settings[k.key].at === t} onPress={() => { setSettings({ [k.key]: { on: true, at: t } }); setTimeout(() => void plan(), 50); }}>{t}</Chip>)}
+              {TIMES[k.key].map((t) => <Chip key={t} on={settings[k.key].at === t} onPress={() => { setSettings({ [k.key]: { on: true, at: t } }); setTimeout(() => void plan(), 50); }}>{timeText(t)}</Chip>)}
               <Press label={`Show an example of the ${k.name}`} onPress={() => void example(k.key)} hit={8} style={{ paddingHorizontal: 6 }}><Txt size={15} lh={21} font="bold" color={c.pen}>Show me one</Txt></Press>
             </View>
           ) : null}

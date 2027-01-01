@@ -22,6 +22,7 @@ import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
 import { refresh } from './src/lib/edition';
+import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
@@ -144,8 +145,10 @@ function Start() {
 function TabBar() {
   const { c } = useTheme();
   const inset = useSafeAreaInsets();
-  const small = useWindowDimensions().width < 390;
+  const width = Math.min(useWindowDimensions().width, MAX_WIDTH), size = width < 390 ? 11.5 : 12;
   const { tab, set, visit } = useStore();
+  // Tamil and Malayalam have a long word for editorials, so a shorter one stands below the picture.
+  const named = (name: string) => (name === 'Editorials' && textWidth(name, size, 'bold') > width / 4 - 6 ? 'Opinion' : name);
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, paddingBottom: Math.max(inset.bottom - 6, 4), paddingTop: 5 }}>
       {TABS.map((t) => {
@@ -153,7 +156,7 @@ function TabBar() {
         return (
           <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: 48, gap: 2 }}>
             <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />
-            <Txt size={small ? 11.5 : 12} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{t.name}</Txt>
+            <Txt size={size} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{named(t.name)}</Txt>
           </Press>
         );
       })}

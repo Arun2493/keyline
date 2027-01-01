@@ -14,7 +14,7 @@ import { Rise } from './Rise';
 import { MAX_WIDTH } from './Sheet';
 import { StoryArt } from './StoryArt';
 import { focus, from, Photo } from './StoryPicture';
-import { Icon, Marked, Press, Swatch, tick, Txt } from './ui';
+import { ACROSS, Icon, Marked, Press, Swatch, tick, Txt } from './ui';
 
 /** One screen of the recap. With a story there is a picture behind the words, with a number there is a poster. */
 interface Slide { key: string; color: string; tag?: string; text: string; keyline?: string; title?: string; story?: Story; number?: { value: string; label: string }; steps?: { date: string; text: string }[]; all?: Story[]; end?: boolean }
@@ -152,7 +152,7 @@ export function Film({ kind, width, onStory }: { kind: 'day' | 'week'; width: nu
     </Press>
   );
   return (
-    <View ref={box} style={{ width, height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000000' }}>
+    <View ref={box} style={[{ width, height, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000000' }, ACROSS]}>
       <Press disabled={!s.story} label={[s.tag, s.title, s.text].filter(Boolean).join(': ')} hit={0} onPress={() => { tick(); if (s.story) onStory(s.story.id); }} style={{ width, height }}>
         <Scene key={s.key} slide={s} width={width} height={height} bottom={-8} side={16} ms={time(s)} still={still || !run} />
       </Press>

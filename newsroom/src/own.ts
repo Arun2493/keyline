@@ -1,5 +1,5 @@
 import { Cluster, Doc, group, rank, tokens } from '../../src/lib/cluster';
-import { countryName } from '../../src/lib/geo';
+import { COUNTRIES, countryName } from '../../src/lib/geo';
 import { HOMES } from '../../src/lib/lang';
 import { hash } from '../../src/lib/text';
 import type { Story, Topic } from '../../src/types';
@@ -12,7 +12,7 @@ import type { Article } from './read';
 const MOST = 18;
 const FITS = (code: string, lang: string) => (code === 'zh' ? /^zh(-Hans|-CN|-SG)?$/.test(lang) : code === 'ar' ? /^(ar|arq)$/.test(lang) : lang.split('-')[0] === code);
 /** Stars, lottery numbers, recipes and shopping are no news. */
-const NO_NEWS = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ\s*$|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
+const NO_NEWS = /horóscop|horoscop|horoskop|гороскоп|ramalan|zodiak|星座|占い|運勢|运势|राशिफल|राशि|पंचांग|رحلة الأبراج|برجك|الأبراج|রাশিফল|রাশি|రాశి|ராசி|രാശി|നക്ഷത്ര|lotter|lotería|loterie|loteria|लॉटरी|लॉटरी|லாட்டரி|ലോട്ടറി|భాగ్యలక్ష్మి|sorteo|resultados? de la|quina|mega-sena|black friday|code promo|gutschein|cupom|cupón|quiz|wordle|live ?blog|en vivo|en direct|ao vivo|liveticker|онлайн-трансляц|直播|速報一覧|न्यूज ब्रीफ|मॉर्निंग ब्रीफ|मुख्य समाचार|टॉप न्यूज|ताजा खबरें|ప్రధానాంశాలు|மிகு செய்திகள்|தலைப்புச் செய்திகள்|今日头条新闻|レシピ|福袋|漫画『|[|｜]\s*ライフ|第\d+話|連載小説|宝くじ|当選番号|初売り|早报|晚报|一周回顾|Mondkalender|calendario 20\d\d|daily horoscope|rashi ?phalam/i;
 /** Pages of a paper that hold no news: the stars, prayers, opinions, films to look at, jobs and offers. */
 const NO_PAGE = /[/-](?:astro\w*|zodiac\w*|horosc?k?op\w*|jyotish\w*|rash?i\w*phal\w*|rasi\w*|religio(?:n|us)|spiritual\w*|devotional|bhakt?h?i|dharma?|margazhi[\w-]*|aanmeegam|opini(?:on|ones|ao|e|oes)|editorials?|thalayangam|column(?:s|a|as|ists?|istas?)?|kolumnen?|blogs?|videos?|watch|photo-?(?:galler(?:y|ies)|story|stories|s)?|photos|galler(?:y|ies)|web-?stor(?:y|ies)|visual-?stor(?:y|ies)|shorts|reels?|podcasts?|programas?|programs|multimedia|replay[\w-]*|quiz\w*|avisos|offers?|deals|coupons?|gutscheine?|jobs?|careers?|portal-de-emprego|recipes?|food|recetas?|feuilleton|off-the-record|varieties|red-de-expertos|la-playlist[\w-]*|sponsored|advertorial|brand[\w-]*|promo\w*|partner\w*|baba-vanga[\w-]*|teaser[\w-]*|trailer[\w-]*|glimpse[\w-]*)(?=[/-]|$)|janayugo?a?m-(?:editorial|article)/i;
 /** The address of an article often names its section. */
@@ -36,9 +36,42 @@ const clean = (t: string) => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/https?
 export const headOf = (d: Pick<Doc, 'title' | 'outlet'>) => {
   // Telugu and Hindi papers often put an English label in front: "Hyderabad Crime News: …". The news comes after it.
   const t = clean(d.title).replace(/^[\x20-\x7e’‘–]{3,60}?\s?[:|]\s*(?=.*[\u0900-\u0dff])(?=.{24,})/u, ''), m = /^(.{12,}?)\s+[|–—-]\s+([^|–—]{2,40})$/u.exec(t), flat = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]/gu, '');
-  return m && (flat(d.outlet).includes(flat(m[2])) || flat(m[2]).includes(flat(d.outlet)) || /\|/.test(t.slice(m[1].length, m[1].length + 3))) ? m[1].trim() : t;
+  const one = m && (flat(d.outlet).includes(flat(m[2])) || flat(m[2]).includes(flat(d.outlet)) || /\|/.test(t.slice(m[1].length, m[1].length + 3))) ? m[1].trim() : t;
+  // "Headline | Section | Paper"
+  return one === t ? t : one.replace(/^(.{12,}?)\s+[|｜]\s+[^|｜]{2,24}$/u, '$1');
 };
+/** Papers that write about the whole world in this language. What they tell is not news from home, unless it names the country. */
+const WORLDLY = /^(BBC|CNN|DW\b|RFI|法广|德国之声|联合国|France ?24|VOA|Al Jazeera|الجزيرة|Русская служба|Sky News|Euronews|Yahoo)/i;
 const SPACELESS = /^(zh|ja)$/;
+/** What papers call these countries, besides the name in the lists of the world. The name of a president stands for his country. */
+const ALSO: Record<string, Record<string, string>> = {
+  hi: { US: 'अमेरिका|अमेरिकी|ट्रंप|ट्रम्प', GB: 'ब्रिटेन|लंदन', RU: 'पुतिन', CN: 'चीनी|शी जिनपिंग', IL: 'इजरायल|इजराइल|नेतन्याहू', PK: 'पाक ' }, ml: { US: 'അമേരിക്ക|യുഎസ്|ട്രംപ', GB: 'ബ്രിട്ട|ലണ്ടന', RU: 'റഷ്യ|പുടിന', IL: 'ഇസ്രയേല|ഇസ്രായേല', PK: 'പാകിസ്ഥാന|പാകിസ്താന|പാക് ', UA: 'യുക്രൈന|യുക്രെയ്ന', CU: 'ക്യൂബ' },
+  ta: { US: 'அமெரிக்க|டிரம்ப்|ட்ரம்ப்', GB: 'பிரிட்டன்|லண்டன்', RU: 'ரஷிய|ரஷ்ய|புதின்', PK: 'பாகிஸ்தான|பாக்\\.' }, te: { US: 'అమెరికా|ట్రంప్', GB: 'బ్రిటన్|లండన్', RU: 'రష్యా|పుతిన్', PK: 'పాక్ |పాకిస్తాన్|పాకిస్థాన్' }, bn: { US: 'যুক্তরাষ্ট্র|আমেরিকা|ট্রাম্প|মার্কিন', GB: 'ব্রিটেন|লন্ডন|যুক্তরাজ্য', RU: 'পুতিন', IN: 'ভারত|দিল্লি|কলকাতা', BD: 'ঢাকা' },
+  ja: { US: '米国|米大統領|アメリカ|トランプ|米軍|米政府', GB: '英国|ロンドン', RU: 'プーチン', KR: '韓国', KP: '北朝鮮' }, zh: { US: '美国|特朗普|白宫|美军|美司法|美外交|美联储|美股|美总统', GB: '英国|伦敦', RU: '俄罗斯|普京|俄军', UA: '乌克兰|泽连斯基', KR: '韩国' }, ar: { US: 'أمريكا|أميركا|الأمريكي|الأميركي|واشنطن|ترامب', GB: 'بريطانيا|لندن', RU: 'موسكو|بوتين|الروسي', IR: 'الإيراني|طهران', IL: 'الإسرائيلي|نتنياهو|الاحتلال' },
+  ru: { US: 'США|Трамп|Вашингтон', GB: 'Британи|Лондон', UA: 'Украин|Киев|Зеленск|ВСУ', IR: 'Иран', CN: 'Кита' }, es: { US: 'EE\\. ?UU|EEUU|estadounidense|Trump|Washington', GB: 'Reino Unido|Londres|británic', RU: 'Putin|Moscú|rus[oa]', UA: 'Zelenski|ucranian' }, pt: { US: 'EUA|Trump|Washington|americano', GB: 'Londres|britânic', RU: 'Putin|russ[oa]', UA: 'Zelensky|ucranian' },
+  fr: { US: 'États-Unis|Trump|Washington|américain', GB: 'Royaume-Uni|Londres|britannique', RU: 'Poutine|Moscou|russe', UA: 'Zelensky|ukrainien' }, de: { US: 'USA|US-|Trump|Washington|amerikanisch', GB: 'Großbritannien|London|britisch', RU: 'Russland|Putin|Moskau|russisch|Kreml', UA: 'Ukraine|Kyjiw|Kiew|Selenskyj|ukrainisch' }, id: { US: 'AS |Amerika|Trump|Washington', GB: 'Inggris|London', RU: 'Rusia|Putin' },
+};
+const maps = new Map<string, [string, RegExp][]>();
+/** The countries that a headline names, in the language of the paper. */
+export function landsNamed(text: string, code: string): string[] {
+  let list = maps.get(code);
+  if (!list) {
+    let names: Intl.DisplayNames | undefined;
+    try { names = new Intl.DisplayNames([code === 'zh' ? 'zh-Hans' : code], { type: 'region' }); } catch { /* A computer without this list only knows the names above. */ }
+    const safe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    list = Object.keys(COUNTRIES).flatMap((iso): [string, RegExp][] => {
+      let name = names?.of(iso) ?? '';
+      if (name === iso || name.length < 2) name = '';
+      // Endings change in these languages, so the last sign may differ: കേരളം, കേരളത്തിൽ.
+      const own = name ? safe(name.length > 4 && /[^\u0000-\u024f\u2e80-\uffef]/.test(name) ? name.replace(/\p{M}*$/u, '') : name) : '', all = [own, ALSO[code]?.[iso]].filter(Boolean).join('|');
+      return all ? [[iso, new RegExp(SPACELESS.test(code) ? `(?:${all})` : `(?<![\\p{L}\\p{M}])(?:${all})`, 'u')]] : [];
+    });
+    maps.set(code, list);
+  }
+  return list.map(([iso, re]) => ({ iso, at: text.search(re) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at).map((x) => x.iso);
+}
+/** Some papers put an English text below a headline in their own letters. */
+const ownLetters = (t: string, code: string) => { if (!/^(zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(code)) return true; const l = t.match(/\p{L}/gu) ?? []; return l.filter((x) => /[^\u0000-\u024f]/.test(x)).length > l.length * 0.6; };
 const split = (t: string) => t.match(/[^.!?।॥。！？؟…]+(?:[.!?।॥。！？؟…]+["”’」』)]*|$)/gu)?.map((x) => x.trim()).filter(Boolean) ?? [];
 /** Whole sentences, as many as fit on one page. */
 export function shortOwn(raw: string, code: string): string {
@@ -50,7 +83,9 @@ export function shortOwn(raw: string, code: string): string {
 }
 const near = (a: string, b: string) => { const x = new Set(tokens(a)), y = tokens(b); return y.length ? y.filter((t) => x.has(t)).length / y.length : 1; };
 
-function storyOf(c: Cluster, code: string): Story | null {
+function storyOf(all: Cluster, code: string, homes: string[]): Story | null {
+  const c = { ...all, docs: all.docs.filter((d) => ownLetters(d.title, code) && ownLetters(d.summary.slice(0, 300), code)) };
+  if (!c.docs.length) return null;
   const least = SPACELESS.test(code) ? 24 : 50, long = (d: Doc) => shortOwn(d.summary, code);
   const good = (d: Doc) => Math.min(long(d).length, 260) / 260 + (d.picture ? 0.4 : 0) + (1 - d.depth) * 0.3 - (/…$/.test(long(d)) ? 0.25 : 0) - (long(d).length < least ? 1 : 0);
   const docs = [...c.docs].sort((a, b) => good(b) - good(a)), lead = docs[0], headline = headOf(lead), summary = long(lead);
@@ -68,8 +103,11 @@ function storyOf(c: Cluster, code: string): Story | null {
   const votes = new Map<string, number>();
   for (const d of docs) { const t = partOf(d.url) ?? (d.topic !== 'world' ? d.topic : undefined); if (t) votes.set(t, (votes.get(t) ?? 0) + 1); }
   const topic = ([...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'world') as Topic, photo = lead.picture ? lead : docs.find((d) => d.picture), lands = [...new Set(docs.map((d) => d.country).filter(Boolean))];
+  // The first sentence tells the news, so it gets the highlighter when more follows.
+  const begin = split(summary), first = begin.length > 1 && begin[0].length > least * 0.7 && begin[0].length < (SPACELESS.test(code) ? 80 : 190) && summary.startsWith(begin[0]) ? begin[0] : '';
+  const named = landsNamed(headline, code), far = named.filter((iso) => !homes.includes(iso)), at = far.length ? named.slice(0, 2) : named.length || !WORLDLY.test(lead.outlet) ? [lead.country] : [];
   return {
-    id: hash([...docs].sort((a, b) => a.published - b.published)[0].url), topic, countries: [lead.country], place: countryName(lead.country), headline, summary, keyline: '', points, why: '', words: [],
+    id: hash([...docs].sort((a, b) => a.published - b.published)[0].url), topic, countries: at, place: at.map(countryName).join(', '), headline, summary, keyline: first, points, why: '', words: [],
     picture: photo?.picture ? { url: photo.picture, credit: photo.outlet, link: photo.url } : undefined,
     sources: sources.map((d) => ({ outlet: d.outlet, country: d.country, title: headOf(d), url: d.url })), outlets: c.outlets, nations: Math.max(1, lands.length),
     publishedAt: new Date(Math.min(...docs.map((d) => d.published))).toISOString(), updatedAt: new Date(c.newest).toISOString(), toldAt: new Date(lead.published).toISOString(),
@@ -85,15 +123,18 @@ export function ownNews(articles: Article[], code: string, at: number): Story[] 
   const homes = HOMES[code] ?? [], docs = articles.filter((a) => !a.kind && a.country && FITS(code, a.lang) && !NO_NEWS.test(a.title) && !NO_NEWS.test(a.summary.slice(0, 160)) && !NO_PAGE.test(a.url.replace(/^https?:\/\/[^/]+/, '').split(/[?#]/)[0]));
   if (docs.length < 8) return [];
   const papers = new Map<string, number>(), lands = new Map<string, number>(), light = new Map<Topic, number>(), out: Story[] = [];
-  const order = rank(group(docs), at).map((c) => ({ c, worth: c.score * (c.outlets > 1 ? 1.5 : shouts(c.docs[0].title)) })).sort((a, b) => b.worth - a.worth);
+  // The big news of the world is already there, in translation. This is for what happens at home, so that comes first.
+  const local = (c: Cluster) => { const n = landsNamed(c.docs.slice(0, 3).map((d) => d.title).join(' | '), code); return n.some((iso) => homes.includes(iso)) || (!n.length && !WORLDLY.test(c.docs[0].outlet)) ? 1 : 0.5; };
+  const soft = (c: Cluster) => (c.docs.filter((d) => /^(entertainment|lifestyle|culture)$/.test(partOf(d.url) ?? d.topic ?? '')).length > c.docs.length / 2 ? 0.6 : 1);
+  const order = rank(group(docs), at).map((c) => ({ c, worth: c.score * local(c) * soft(c) * (c.outlets > 1 ? 1.5 : shouts(c.docs[0].title)) })).sort((a, b) => b.worth - a.worth);
   // Where few papers write in a language, each of them gets more room, so that the page is not empty.
   const taken = new Set<Cluster>();
   for (const [room, most] of [[2, MOST], [5, 12]]) for (const { c } of order) {
     if (out.length >= most) break;
     if (taken.has(c)) continue;
-    const s = storyOf(c, code);
+    const s = storyOf(c, code, homes);
     if (!s) continue;
-    const paper = s.sources[0].outlet, land = s.countries[0];
+    const paper = s.sources[0].outlet, land = s.sources[0].country;
     // One paper alone gets two places. What several papers report always gets one.
     if (c.outlets < 2 && (light.get(s.topic) ?? 0) >= (LIGHT[s.topic] ?? MOST)) continue;
     if (c.outlets < 2 && ((papers.get(paper) ?? 0) >= room || (homes.length > 1 && (lands.get(land) ?? 0) >= 6))) continue;

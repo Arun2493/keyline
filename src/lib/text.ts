@@ -143,6 +143,7 @@ export function noPlace(s: string): string {
 const ADS = /\b(your browser does not support|stay (up[- ]to[- ]date|informed|tuned|connected|updated)|visit (the|our) [^.!?]{2,60}\b(website|page|channel|site)|provides (you )?(with )?(comprehensive |the latest |daily |up-to-date )*(news|coverage|information|insights?)|your (most )?(trusted|number one|no\.? ?1|one-stop|leading|premier) (source|destination|platform|guide|home)|latest news (from|and updates|on your)|breaking news (email|alerts)|free app or daily news podcast|download (our|the) app|live blog for (the )?latest|get our (morning|afternoon|breaking|daily|weekly)|sign up|subscribe|join (our|us on)|view the full (post|story|article)|(is|are) the full text of|all rights reserved|copyright ©|click (here|on)|read (more|on) (at|on|in|:)|follow us|this (article|story|post) (is|was) (brought|sponsored|published))\b/i;
 const NAME = "\\p{Lu}[\\p{L}'’-]+(?: (?:\\p{Lu}\\.|de|da|bin|al|el|van|von))?(?: \\p{Lu}[\\p{L}'’-]+)";
 /** "By Seedy Jobe In a ceremony ..." */
+const LATE_NAME = /^.{8,120}?\bBy (?:\p{Lu}[\p{L}.'’-]+ ){2,3}(?=\p{Lu}|\d)/u;
 const BYLINE = new RegExp(`^(?:[Bb]y |BY )(?:our |a |the )?(?:[\\p{L}]+ ){0,3}?${NAME}(?:, ${NAME})*(?:,? (?:and|&) ${NAME})?[,:]?\\s+(?=(?:An?|The|In|On|At|As|After|Before|When|While|It|He|She|They|We|For|From|With|Two|Three|More|Some|Police|Government|President|Prime|Businessman|\\d|\\p{Lu}[\\p{L}'’-]+(?:'s|’s)?\\s+[\\p{Ll}\\d]))`, 'u');
 /** "Noriko Watanabe, Chika Mori, and Kanako Mita Modern Tokyo Times At least 34 ..." and "By Felicia J. Persaud News Americas, NEW YORK, NY, Weds. Dec. 30, 2026: Eleven ..." */
 const WRITERS = new RegExp(`^(?:${NAME}, )+(?:and )?${NAME} (?:\\p{Lu}[\\p{L}]+ ){1,4}(?=(?:An?|The|In|On|At|As|After|When) )|^[Bb]y ${NAME}[^:.!?]{0,40}, [A-Z][A-Z ]{3,20}, [^:!?]{3,40}20\\d\\d: `, 'u');
@@ -154,6 +155,9 @@ export function fromPaper(text: string, title: string, outlet: string): string {
   const at = outlet.length > 7 ? t.slice(0, 120).indexOf(outlet) : -1, rest = at >= 0 ? t.slice(at + outlet.length).replace(/^[\s:|,–—-]+/, '') : '';
   if (at >= 0 && /^["“‘']?(\p{Lu}|\d)/u.test(rest) && wordCount(rest) >= 9 && (at > 3 ? /^(?:[Bb]y )?[\p{Lu}\s,.&'’-][^.!?]*$/u.test(t.slice(0, at)) && !/\b(said|says|told|reports?|according|the)\b/i.test(t.slice(0, at)) : / /.test(outlet) && /^(An?|The|In|On|At|As|After|When|It|\d)\b/.test(rest))) t = rest;
   // "…as he warns about crime By Moorosi Tsiane Deputy Commander ..." goes on from the headline.
+  // "London, 31 December 2026 — EBM Newsdesk Analysis By Brad Adams On 30 December …": the story begins after the name.
+  const after = LATE_NAME.exec(t);
+  if (after && t.length - after[0].length > 70) t = t.slice(after[0].length);
   t = noPlace(t.replace(MORE_HEAD, '').replace(BYLINE, '').replace(WRITERS, ''));
   // "* Plans for 427 homes* Government pledges ..." is a list of points without full stops.
   if (/^[*•]\s?\S/.test(t)) t = t.split(/\s*[*•]\s*/).filter(Boolean).map((x) => (/[.!?…]["”’)]?$/.test(x) ? x : `${x}.`)).join(' ');
