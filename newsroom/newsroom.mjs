@@ -74288,7 +74288,7 @@ async function work(state, at, started) {
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = (l) => l.filter((a) => a.lang === "en");
   let edition, apart2;
-  if (claude.client) {
+  if (claude.client) try {
     const events2 = await findEvents(reading.news, claude, state, at, log2);
     const news = await pickEvents(events2, claude, at, log2);
     const picks = woven(news, await pickShow(events2, news, claude, at, log2));
@@ -74309,8 +74309,12 @@ async function work(state, at, started) {
     await sayOnce(edition.lands, log2);
     if (claude.reasonStopped) log2(`Writing stopped: ${claude.reasonStopped}`);
     log2(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
-  } else {
-    log2("No ANTHROPIC_API_KEY, so stories use the outlets\u2019 own words");
+  } catch (e) {
+    edition = void 0;
+    log2(`Claude could not write this edition: ${(claude.reasonStopped ?? e.message).slice(0, 200)}. Stories use the outlets\u2019 own words`);
+  }
+  if (!edition) {
+    if (!claude.client) log2("No ANTHROPIC_API_KEY, so stories use the outlets\u2019 own words");
     const make = (apart3) => {
       reports.clear();
       abroadOut.length = 0;

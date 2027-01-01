@@ -8,7 +8,7 @@ import { flush } from './disk';
 import { refresh } from './edition';
 import { soundNews } from './guard';
 import { getJson } from './json';
-import { badWeather, bigNews, plan } from './reminders';
+import { badWeather, bigNews, plan, tellable, untold } from './reminders';
 import { now } from './time';
 import { speakUp } from './tongue';
 import { refreshWeather } from './weather';
@@ -23,8 +23,12 @@ if (Platform.OS !== 'web') {
     try {
       await useStore.persist.rehydrate();
       await speakUp();
-      if (EDITION_URL) await getJson(EDITION_URL.replace(/[^/]*$/, 'big.json'), 12000, 2e5).then((x) => bigNews(soundNews((x as { big?: BigNews[] })?.big))).catch(() => {});
-      if (now() - useStore.getState().checkedAt > 50 * 60000) {
+      let at: string | undefined;
+      const big = EDITION_URL ? await getJson(EDITION_URL.replace(/[^/]*$/, 'big.json'), 12000, 2e5).then((x) => { at = (x as { at?: string })?.at; return soundNews((x as { big?: BigNews[] })?.big); }).catch(() => undefined) : undefined;
+      await bigNews(big);
+      // In another language the words of a new alert come with the edition, so it is fetched at once.
+      const waits = at !== useStore.getState().full?.generatedAt && untold(big).some((b) => !tellable(b));
+      if (waits || now() - useStore.getState().checkedAt > 50 * 60000) {
         await Promise.allSettled([refresh(true), refreshWeather(true)]);
         await speakUp();
         await plan();

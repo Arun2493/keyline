@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import { SITE_URL } from '../config';
 import { storyOf } from '../lib/all';
 import { openLink } from '../lib/links';
-import { allowed } from '../lib/reminders';
+import { exampleBig, turnBig } from '../lib/reminders';
 import { ago, dayMonth, weekday } from '../lib/time';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
@@ -17,7 +17,7 @@ export const hasNews = (list: BigNews[] | undefined, seen = 0) => !!list?.some((
 /** The big news of the last days, and whether the phone may tell about the next one. */
 export function Bell({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { c } = useTheme();
-  const { edition, settings, setSettings, mayRemind, read, set, say } = useStore();
+  const { edition, settings, mayRemind, read, set } = useStore();
   const list = edition?.big ?? [], on = settings.big && mayRemind !== false;
   const days = [...new Set(list.map((b) => new Date(b.at).toDateString()))];
   const show = (b: BigNews) => {
@@ -30,8 +30,9 @@ export function Bell({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet open={open} onClose={onClose} title="Big news" tall>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 16 }}>
         <Txt size={16} lh={23} color={c.soft} style={{ flex: 1 }}>{Platform.OS === 'web' ? 'Only what most of the world covers. The phone app also tells you as soon as it happens, three times a day at most.' : 'Your phone tells you when most of the world covers a story. Three times a day at most, and not at night.'}</Txt>
-        {Platform.OS === 'web' ? null : <Toggle on={on} label="Big news" onPress={async () => { if (!on && !(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.'); setSettings({ big: !on }); }} />}
+        {Platform.OS === 'web' ? null : <Toggle on={on} label="Big news" onPress={() => void turnBig(!on)} />}
       </View>
+      {on && list.length && Platform.OS !== 'web' ? <Press label="Show me one" onPress={() => void exampleBig()} hit={8} style={{ alignSelf: 'flex-start', paddingBottom: 16 }}><Txt size={15} lh={21} font="bold" color={c.pen}>Show me one</Txt></Press> : null}
       {days.map((d) => {
         const t = new Date(d).getTime(), today = d === new Date().toDateString();
         return (

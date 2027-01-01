@@ -21,7 +21,7 @@ import { tongue, tr } from '../lib/lang';
 import { CONTACT } from '../lib/links';
 import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
-import { allowed, example, plan } from '../lib/reminders';
+import { allowed, example, exampleBig, plan, turnBig } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
 import { now } from '../lib/time';
 import { VOICES } from '../lib/voices';
@@ -122,8 +122,9 @@ export function You() {
           <Txt size={17} lh={23} font="bold">Big news</Txt>
           <Txt size={14.5} lh={20} color={c.soft}>Only when most of the world covers a story. Three a day at most.</Txt>
         </View>
-        <Toggle on={settings.big && s.mayRemind !== false} onPress={async () => { if (!(settings.big && s.mayRemind !== false) && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.'); setSettings({ big: !(settings.big && s.mayRemind !== false) }); }} label="Big news" />
+        <Toggle on={settings.big && s.mayRemind !== false} onPress={() => void turnBig(!(settings.big && s.mayRemind !== false))} label="Big news" />
       </View>
+      {settings.big && s.mayRemind !== false ? <Press label="Show me one" onPress={() => void exampleBig()} hit={8} style={{ alignSelf: 'flex-start', paddingBottom: 8 }}><Txt size={15} lh={21} font="bold" color={c.pen}>Show me one</Txt></Press> : null}
 
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingTop: 16 }}>
         <View style={{ flex: 1 }}>

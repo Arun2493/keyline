@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, hasNews } from '../components/Bell';
 import { Choose } from '../components/Choose';
@@ -18,7 +18,7 @@ import { iconOf } from '../components/SkyIcon';
 import { StoryThumb } from '../components/StoryPicture';
 import { Safe } from '../components/Safe';
 import { StoryCard } from '../components/StoryCard';
-import { Button, Icon, Line1, Press, tick, Txt } from '../components/ui';
+import { Button, Icon, Line1, Press, tick, Toggle, Txt } from '../components/ui';
 import { StoryTag } from '../components/StoryTag';
 import { APP_NAME, PREVIEW } from '../config';
 import { allOf } from '../lib/all';
@@ -233,12 +233,22 @@ function Outside({ narrow }: { narrow: boolean }) {
 function Offer({ visible }: { visible: boolean }) {
   const { c } = useTheme();
   const { read, offered, mayRemind, settings, set } = useStore();
+  const [big, setBig] = useState(true);
   const show = visible && !offered && mayRemind === false && Object.keys(read).length >= 4;
   return (
     <Sheet open={show} onClose={() => set({ offered: true })} title="The day in one page?">
       <View style={{ gap: 14, paddingBottom: 6 }}>
         <Txt size={18} lh={26}>Every evening at {settings.evening.at} we can send you the day around the world: what happened, what you read and what you missed. On Sunday you get the whole week.</Txt>
-        <Button onPress={() => void turnOnRecaps()}>Yes, send it</Button>
+        {Platform.OS === 'web' ? null : (
+          <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <Txt size={17} lh={23} font="bold">Big news</Txt>
+              <Txt size={14.5} lh={20} color={c.soft}>Only when most of the world covers a story. Three a day at most.</Txt>
+            </View>
+            <Toggle on={big} onPress={() => setBig(!big)} label="Big news" />
+          </View>
+        )}
+        <Button onPress={() => void turnOnRecaps(big)}>Yes, send it</Button>
         <Press onPress={() => set({ offered: true })} label="Not now" style={{ minHeight: 46, alignItems: 'center', justifyContent: 'center' }}><Txt size={16.5} lh={22} font="bold" color={c.pen}>Not now</Txt></Press>
       </View>
     </Sheet>

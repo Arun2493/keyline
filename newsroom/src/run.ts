@@ -86,8 +86,9 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const claude = new Claude(state, at);
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
-  let edition: Edition, apart: Set<string> | undefined;
-  if (claude.client) {
+  let edition: Edition | undefined, apart: Set<string> | undefined;
+  // A wrong key, no credit or a bad hour at Claude must not stop the news: then this hour comes in the papers' own words.
+  if (claude.client) try {
     const events = await findEvents(reading.news, claude, state, at, log);
     const news = await pickEvents(events, claude, at, log);
     const picks = woven(news, await pickShow(events, news, claude, at, log));
@@ -109,9 +110,13 @@ async function work(state: State, at: number, started: number): Promise<Edition>
     await sayOnce(edition.lands, log);
     if (claude.reasonStopped) log(`Writing stopped: ${claude.reasonStopped}`);
     log(`Claude: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, about $${claude.usd.toFixed(3)} this hour, $${state.spent.usd.toFixed(3)} today`);
-  } else {
-    // No key: the words of the outlets, in English only. Good for a first test, not for the stores.
-    log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
+  } catch (e) {
+    edition = undefined;
+    log(`Claude could not write this edition: ${(claude.reasonStopped ?? (e as Error).message).slice(0, 200)}. Stories use the outlets’ own words`);
+  }
+  if (!edition) {
+    // No key: the words of the outlets.
+    if (!claude.client) log('No ANTHROPIC_API_KEY, so stories use the outlets’ own words');
     const make = (apart?: Set<string>) => { reports.clear(); abroadOut.length = 0; return editionFrom(english(reading.news), english(reading.opinion), at, settings.stories, english(reading.facts), reading.older, apart); };
     edition = { ...make(), counts };
     apart = await strangers([...edition.stories, ...(edition.lands ?? [])], log);

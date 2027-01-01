@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Choice, likes, markOf, useStore } from '../store';
 import type { BigNews, Edition, Place, Weather } from '../types';
-import { tr } from './lang';
+import { speaks, stamp, tr } from './lang';
 import { nextAt, now, weekday } from './time';
+import { wanted } from './tongue';
 import { degrees, headsUp, skyName, timeText, usesFahrenheit } from './weather';
 
 const native = Platform.OS !== 'web';
@@ -103,9 +104,36 @@ export async function example(kind: Kind) {
   }
 }
 
+/** Whether there is big news that this phone has not told yet, and may tell now. */
+export function untold(list: BigNews[] | undefined): BigNews[] {
+  const { settings, read, told } = useStore.getState(), t = now(), hour = new Date(t).getHours();
+  return !settings.big || hour < 7 || hour >= 23 ? [] : (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id]);
+}
+/** In another language an alert waits until its words are on the phone. It never comes in English then. */
+export const tellable = (b: BigNews) => (wanted() === 'en' || stamp() !== 'en') && speaks(b.headline) && speaks(b.text);
+/** Switches the alerts on or off. What is in the app already is not told again. */
+export async function turnBig(on: boolean): Promise<void> {
+  const { setSettings, set, say, told, edition } = useStore.getState();
+  if (on && native && !(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.');
+  if (on) set({ told: [...new Set([...told, ...(edition?.big ?? []).map((b) => b.id)])].slice(-40) });
+  setSettings({ big: on });
+}
+/** Shows the newest big news the way the phone will tell it. */
+export async function exampleBig() {
+  const { edition, set, say } = useStore.getState(), b = (edition?.big ?? []).find(tellable);
+  if (!b) return say('No big news in the last days.');
+  if (native && (await allowed(true))) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: tr(b.headline), body: tr(b.text), data: { open: 'today', story: b.id, big: true } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 2, channelId: 'big' },
+    });
+    say('Coming in two seconds');
+  } else set({ alert: { title: b.headline, body: b.text, story: b.id, key: Date.now() } });
+}
+
 /** Tells about a story that most of the world covers, once and while it is new. The newsroom picks three a day at most. Nobody is woken up at night. */
 export async function bigNews(list: BigNews[] | undefined) {
-  const { settings, read, told, set } = useStore.getState(), t = now(), hour = new Date(t).getHours();
+  const { read, told, set } = useStore.getState(), t = now();
   const news = (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id]);
   if (!news.length) return;
   if (!native) {
@@ -114,10 +142,12 @@ export async function bigNews(list: BigNews[] | undefined) {
     if (told.length) set({ alert: { title: news[0].headline, body: news[0].text, story: news[0].id, key: Date.now() } });
     return;
   }
-  if (!settings.big || hour < 7 || hour >= 23 || !(await allowed())) return;
-  set({ told: [...told, ...news.map((b) => b.id)].slice(-40) });
+  // One at a time. The next one comes a quarter of an hour later.
+  const next = untold(list).find(tellable);
+  if (!next || !(await allowed())) return;
+  set({ told: [...told, next.id].slice(-40) });
   await Notifications.scheduleNotificationAsync({
-    content: { title: tr(news[0].headline), body: tr(news[0].text), data: { open: 'today', story: news[0].id, big: true } },
+    content: { title: tr(next.headline), body: tr(next.text), data: { open: 'today', story: next.id, big: true } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'big' },
   });
 }
@@ -164,12 +194,13 @@ export function listenForTaps(): () => void {
 }
 
 /** Asks the phone for permission and switches the evening and Sunday recaps on. */
-export async function turnOnRecaps(): Promise<void> {
+export async function turnOnRecaps(big = false): Promise<void> {
   const { settings, setSettings, set, say } = useStore.getState();
   set({ offered: true });
   if (!native) return void example('evening');
   if (!(await allowed(true))) return say('Allow notifications for this app in your phone’s settings first.');
   setSettings({ evening: { ...settings.evening, on: true }, weekly: { ...settings.weekly, on: true } });
+  if (big) await turnBig(true);
   await plan();
   say(`Your recap comes at ${timeText(settings.evening.at)}`);
 }
