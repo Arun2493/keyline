@@ -4,8 +4,8 @@ import { fit, textWidth } from '../lib/fit';
 import { tr } from '../lib/lang';
 import { EVERYWHERE, inCountry, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
-import { Choice, choiceName, deckFor, flip, homeOf, useStore } from '../store';
-import { MARKER, REGION_COLOR, useTheme } from '../theme';
+import { Choice, choiceName, deckFor, editionKey, flip, homeOf, useStore } from '../store';
+import { GOOD, MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Scene, Show, Topic } from '../types';
 import { RegionMap } from './DotMap';
 import { Sheet, useRoom } from './Sheet';
@@ -28,8 +28,8 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
   useEffect(() => { if (open) { setPicks(s.picks); setUnread(s.unread); } }, [open]);
   const counts = useMemo(() => {
     const n = (p: Choice[]) => (open && s.edition ? deckFor({ picks: p }, s.edition, s).length : undefined);
-    return new Map<Choice | 'top', number | undefined>([['top', n([])], ...(['following', 'mine', 'near', ...TOPICS.map((t) => t.key), ...REGIONS.map((r) => `at:${r.key}`)] as Choice[]).map((p) => [p, n([p])] as const)]);
-  }, [open, s.edition?.generatedAt, s.mine.length, s.follows.join(), s.home]);
+    return new Map<Choice | 'top', number | undefined>([['top', n([])], ...(['following', 'mine', 'near', 'good', ...TOPICS.map((t) => t.key), ...REGIONS.map((r) => `at:${r.key}`)] as Choice[]).map((p) => [p, n([p])] as const)]);
+  }, [open, editionKey(s), s.mine.length, s.follows.join(), s.home]);
   const same = (a: Choice[], b: Choice[]) => [...a].sort().join() === [...b].sort().join();
   const leave = (show: boolean) => {
     if (show) s.set({ picks, unread, visit: undefined, tab: 'today' });
@@ -52,6 +52,17 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
           <Txt size={14.5} lh={20} font="medium" color={ink} style={{ opacity: 0.85 }}>{counts.get('top') ? `The ${counts.get('top')} most important from everywhere` : ' '}</Txt>
         </View>
       </Press>
+      {s.edition?.good?.length ? (
+        <Press role="checkbox" selected={picks.includes('good')} label={`Good news, ${counts.get('good') ?? 0} stories`} onPress={() => { tick(); setPicks((l) => flip(l, 'good')); }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 13, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginTop: GAP, backgroundColor: picks.includes('good') ? c.ink : GOOD }}>
+          <Icon name="smile" size={27} color={picks.includes('good') ? c.bg : '#000000'} />
+          <View style={{ flex: 1 }}>
+            <Txt size={18} lh={23} font="extra" tight color={picks.includes('good') ? c.bg : '#000000'}>Good news</Txt>
+            <Txt size={14.5} lh={20} font="medium" color={picks.includes('good') ? c.bg : '#000000'}>{counts.get('good') ?? 0} {counts.get('good') === 1 ? 'story' : 'stories'}</Txt>
+          </View>
+          <Sign on={picks.includes('good')} color={picks.includes('good') ? c.bg : '#000000'} back={c.ink} />
+        </Press>
+      ) : null}
       {s.follows.length || s.mySources.length ? <View style={{ paddingTop: 10 }}><Options>{s.follows.length ? one('following') : null}{s.mySources.length ? one('mine') : null}</Options></View> : null}
       {head('Topics')}
       <View onLayout={measure} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>

@@ -4,7 +4,8 @@ import { fit, lines } from '../lib/fit';
 import { MARKER, useTheme } from '../theme';
 import type { Said, Story } from '../types';
 import { StoryArt } from './StoryArt';
-import { Icon, Marked, Press, Swatch, Txt } from './ui';
+import { Out, outLabel } from './Out';
+import { Marked, Press, Swatch, Txt } from './ui';
 
 type Panel = { story: Story; width: number; height: number };
 const SIDE = 22, BY = 21;
@@ -12,9 +13,9 @@ const SIDE = 22, BY = 21;
 /** Who says it, and the way to the whole text. */
 function By({ said, color }: { said: Said; color: string }) {
   return (
-    <Press href={said.url} label={`Read it at ${said.by}`} hit={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' }}>
+    <Press href={said.url} label={outLabel(said.by)} hit={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' }}>
       <Txt size={14} lh={BY} font="semi" color={color} numberOfLines={1} style={{ flexShrink: 1 }}>{said.by}</Txt>
-      <Icon name="external-link" size={13} color={color} />
+      <Out outlet={said.by} size={13} color={color} />
     </Press>
   );
 }

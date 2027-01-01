@@ -8,6 +8,7 @@ import { without } from '../lib/takeaway';
 import { useStore } from '../store';
 import { useTheme } from '../theme';
 import type { Opinion, SourceRef } from '../types';
+import { Out } from './Out';
 import { Icon, IconName, Press, Swatch, tick, Txt } from './ui';
 
 const SIDE = 22;
@@ -49,7 +50,7 @@ export function Behind({ item: o, shown, width, height, bg, chip }: { item: Opin
       <View key={r.url} style={{ gap: i ? 0 : 7 }}>
         {i ? null : head('What free news sites report', b)}
         <Press href={r.url} label={`Read it at ${r.outlet}`} hit={2} style={{ gap: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Txt size={14} lh={20} font="semi" color={soft} numberOfLines={1} style={{ flexShrink: 1 }}>{r.outlet}</Txt><Icon name="external-link" size={13} color={soft} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Txt size={14} lh={20} font="semi" color={soft} numberOfLines={1} style={{ flexShrink: 1 }}>{r.outlet}</Txt><Out outlet={r.outlet} size={13} color={soft} /></View>
           <Txt size={b * 1.06} lh={b * 1.36} font="bold" color={ink} numberOfLines={2}>{r.title}</Txt>
           {r.text ? <Txt size={b} lh={b * 1.4} color={ink} style={{ paddingTop: 2 }}>{r.text}</Txt> : null}
         </Press>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, hasNews } from '../components/Bell';
+import { BreakSheet } from '../components/Break';
 import { Choose } from '../components/Choose';
 import { Deck, DeckHandle } from '../components/Deck';
 import { LanguageButton, useTongues } from '../components/Language';
@@ -28,17 +29,18 @@ import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
 import { homeFor, said, tongue } from '../lib/lang';
 import { openLand, openOwn } from '../lib/land';
-import { listen, stopListening, usePlayer } from '../lib/listen';
+import { listen, pause, resume, usePlayer } from '../lib/listen';
+import { Breaks, resting, restName } from '../lib/rest';
 import { ago, dayMonth, now, weekday } from '../lib/time';
 import { dailyOf } from '../lib/daily';
 import { sectionName, sectionsOf } from '../lib/sections';
 import { degrees, skyName, usesFahrenheit } from '../lib/weather';
-import { Choice, choiceList, deckFor, homeOf, likes, Look, lookName, markOf, moreOf, useStore, phoneLand } from '../store';
+import { Choice, choiceList, deckFor, hiddenIn, homeOf, likes, Look, lookName, markOf, moreOf, restsNow, useStore, phoneLand } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Edition, Story } from '../types';
 
 /** Another language brings other news, so it is another deck. */
-const keyOf = ({ picks, visit, unread }: Look) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()}`;
+const keyOf = ({ picks, visit, unread, breaks }: Look & { breaks?: Breaks }) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()} ${restsNow({ breaks })}`;
 /** Besides the stories a section can have pages of its own: the scores in front of the sport, the markets in front of the business, and something good to know among the top stories. */
 type Extra = { page: 'scores' | 'tables' | 'markets' | 'daily'; at: number };
 type Card = { id: string; story?: Story; page?: Extra['page'] };
@@ -57,12 +59,12 @@ export function Today({ visible }: { visible: boolean }) {
   const { edition, load, read, fresh, jump } = s;
   // The first page is the newspaper of the day, so it has the name of the paper for a title, and the date below it. The tab under it says "Top".
   const key = keyOf(s), first = !s.visit && !s.picks.length && !s.unread, name = lookName(s);
-  const player = usePlayer();
+  const radio = usePlayer((p) => (p.on ? p.list[p.at]?.id : undefined)), sounds = usePlayer((p) => p.playing);
   const deck = useRef<DeckHandle>(null);
   const [at, setAt] = useState(0);
   const [turn, setTurn] = useState(0);
   const [pending, setPending] = useState(false);
-  const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | null>(null);
+  const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | 'rest' | null>(null);
   const [pulling, setPulling] = useState(false);
   const [room, setRoom] = useState(0);
   const wide = useWindowDimensions().width, narrow = wide < 350;
@@ -116,12 +118,18 @@ export function Today({ visible }: { visible: boolean }) {
     const t = setTimeout(() => { setAt(cardOf(i)); deck.current?.goTo(cardOf(i), false); s.set({ jump: undefined }); }, 60);
     return () => clearTimeout(t);
   }, [jump, built, key]);
-  useEffect(() => { if (!visible && player.on) stopListening(); }, [visible]);
 
   const done = list.filter((x) => markOf(x, read, edition?.mode) === 'read').length;
   const low = useLow();
   const pull = useCallback(async () => { setPulling(true); await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); setPulling(false); }, []);
   const goTo = (i: number) => deck.current?.goTo(cardOf(i)), here = cards[at]?.story?.id, now1 = Math.max(0, here ? list.findIndex((x) => x.id === here) : 0);
+  // The cards go along with the radio. Who reads another story meanwhile is left alone, and a tap on the headphones reads that one aloud.
+  const reads = !!radio && sounds && radio === here, before = useRef(radio);
+  useEffect(() => {
+    const i = radio ? list.findIndex((x) => x.id === radio) : -1, along = !before.current || before.current === here;
+    before.current = radio;
+    if (i >= 0 && along) goTo(i);
+  }, [radio]);
   // How old the news is, in the longest words that fit next to the count.
   const count = list.length && !edition?.part ? `${done} of ${list.length} read` : '', age = ago(edition?.generatedAt);
   const words = pulling ? ['Looking for new stories', 'Looking'] : PREVIEW && edition ? [`Preview, ${dayMonth(now())}`, dayMonth(now()), dayMonth(now()).slice(0, 6)] : load === 'offline' ? [`No connection. From ${age}`, 'No connection', 'Offline'] : edition ? [`Updated ${age}`, age] : ['Getting the news'];
@@ -156,15 +164,15 @@ export function Today({ visible }: { visible: boolean }) {
         </View>
         <Outside narrow={wide < 380} />
         <LanguageButton />
-        <Press label={player.on ? 'Stop reading aloud' : 'Read aloud'} selected={player.on} disabled={!list.length}
-          onPress={() => { tick(); player.on ? stopListening() : listen(list, at >= cards.length - 1 ? list.length - 1 : now1, goTo); }}
-          style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: player.on ? c.ink : 'transparent' }}>
-          <Icon name={player.on ? 'pause' : 'headphones'} size={player.on ? 18 : 23} color={player.on ? c.bg : c.ink} fill={player.on ? c.bg : 'none'} />
+        <Press label={reads ? 'Pause' : 'Read aloud'} selected={reads} disabled={!list.length}
+          onPress={() => { tick(); if (reads) pause(); else if (radio && radio === here) resume(); else listen(list, at >= cards.length - 1 ? list.length - 1 : now1, first ? edition?.good?.[0] : undefined); }}
+          style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: reads ? c.pen : 'transparent' }}>
+          <Icon name="headphones" size={23} color={reads ? c.bg : c.ink} />
         </Press>
         <Shade />
         <Me />
       </View>
-      {low ? null : <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} news={hasNews(edition?.big, s.bellAt)} />}
+      {low ? null : <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} onRest={restsNow(s) ? () => setSheet('rest') : undefined} news={hasNews(edition?.big, s.bellAt)} />}
       <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, paddingTop: 4, height: 13 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {list.map((x, i) => (
           <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: x.id === here ? c.pen : read[x.id] ? c.ink : c.tick }} />
@@ -195,6 +203,7 @@ export function Today({ visible }: { visible: boolean }) {
       <EditSections open={sheet === 'sections'} onClose={() => setSheet(null)} />
       <Search open={sheet === 'search'} onClose={() => setSheet(null)} onView={(o) => s.set({ tab: 'views', view: o.id })} />
       <Bell open={sheet === 'bell'} onClose={() => setSheet(null)} />
+      <BreakSheet open={sheet === 'rest'} onClose={() => setSheet(null)} />
       <Sheet open={sheet === 'list'} onClose={() => setSheet(null)} title={first ? 'Top stories' : name} tall>
         {(['unread', 'read'] as const).map((m) => {
           const rows = list.map((x, i) => ({ x, i })).filter(({ x }) => (markOf(x, read, edition?.mode) === 'read') === (m === 'read'));
@@ -286,6 +295,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
   // The next section of the reader that has something to read.
   const all = useStore(), mine = sectionsOf(all).filter((t): t is Choice => t !== 'local' && t !== 'top' && t !== 'near'), at = visit?.length === 1 ? mine.indexOf(visit[0]) : -1;
   const after = visit && visit.length !== 1 ? undefined : mine.slice(at + 1).find((t) => deckFor({ picks: [], visit: [t] }, edition, all).length);
+  const rests = resting(all.breaks, now()), hidden = rests.length ? hiddenIn(all) : 0;
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH);
   // Pictures of the stories you just saw, when there is room for them.
   const art = Math.min(room * 0.36, room - 520 * Math.max(1, k));
@@ -298,6 +308,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
         <Txt size={19} lh={27} font="medium" color="#000000">
           {list.length} {list.length === 1 ? 'story' : 'stories'} from {places} {places === 1 ? 'country' : 'countries'}. {left ? `You still have ${left} to read.` : 'You have read them all.'} {PREVIEW ? 'This preview stays the same. The real app updates every hour.' : 'New stories keep coming in.'}
         </Txt>
+        {hidden ? <Txt size={16} lh={23} font="semi" color="#000000">{`${hidden} ${hidden === 1 ? 'story is' : 'stories are'} hidden while you take a break.`}</Txt> : null}
       </View>
       <View style={{ gap: 10 }}>
         {edition?.game && !finished(edition.game, all.played) ? <Button icon="globe" onPress={() => { tick(); set({ playing: true }); }} kind="ink">Play today’s game</Button> : edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
@@ -306,7 +317,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
         {visit || unread ? <End onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</End>
           : part ? <End onPress={() => set({ visit: [] })}>{`See all ${allOf(edition).length} stories`}</End>
             : more > 0 ? <End onPress={() => set({ tab: 'world', world: 'news' })}>{`${more} more stories by continent`}</End> : null}
-        {edition?.opinions.length ? <End onPress={() => set({ tab: 'views' })}>Read the editorials</End> : null}
+        {hidden ? <End onPress={() => set({ breaks: {} })}>Show them again</End> : edition?.opinions.length ? <End onPress={() => set({ tab: 'views' })}>Read the editorials</End> : null}
         <End onPress={onAgain}>Back to the first story</End>
       </View>
     </View>
@@ -321,7 +332,7 @@ const End = ({ children, onPress }: { children: string; onPress: () => void }) =
 
 function Empty({ onChoose }: { onChoose: () => void }) {
   const { c } = useTheme();
-  const { load, progress, set, picks, visit, unread } = useStore();
+  const { load, progress, set, picks, visit, unread, breaks } = useStore(), rests = resting(breaks, now());
   const waiting = load === 'loading' || load === 'idle';
   let title = 'Nothing here yet', text = visit || !picks.length ? 'The next edition is on its way.' : `Nothing about ${choiceList(picks)} in this edition. The next one may have more.`;
   if (waiting) {
@@ -333,6 +344,9 @@ function Empty({ onChoose }: { onChoose: () => void }) {
   } else if (unread) {
     title = 'All read';
     text = 'You have read every story here.';
+  } else if (rests.length) {
+    title = 'You take a break';
+    text = `Hidden for now: ${rests.map(restName).join(', ')}.`;
   }
   return (
     <View style={{ flex: 1, padding: 28, justifyContent: 'center', gap: 14 }}>
@@ -343,6 +357,7 @@ function Empty({ onChoose }: { onChoose: () => void }) {
       {load === 'empty' ? <Button onPress={() => void refresh(true)}>Try again</Button> : null}
       {waiting || load === 'empty' ? null : (
         <>
+          {rests.length && !unread ? <Button onPress={() => set({ breaks: {} })}>End the break</Button> : null}
           {unread || visit ? <Button onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</Button>
             : picks.length ? <Button onPress={() => set({ visit: [] })}>See all stories</Button> : null}
           <Button kind="quiet" onPress={onChoose}>Choose what to read</Button>

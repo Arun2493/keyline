@@ -1,4 +1,4 @@
-import { Cluster, Doc, group, rank, tokens } from '../../src/lib/cluster';
+import { Cluster, Doc, group, landsOf, rank, tokens } from '../../src/lib/cluster';
 import { COUNTRIES, countryName } from '../../src/lib/geo';
 import { HOMES } from '../../src/lib/lang';
 import { hash } from '../../src/lib/text';
@@ -188,7 +188,7 @@ function storyOf(all: Cluster, code: string, homes: string[]): Story | null {
   return {
     id: hash([...docs].sort((a, b) => a.published - b.published)[0].url), topic, countries: at, place: at.map(countryName).join(', '), headline, summary, keyline: first, points, why: '', words: [],
     picture: photo?.picture ? { url: photo.picture, credit: photo.outlet, link: photo.url } : undefined,
-    sources: sources.map((d) => ({ outlet: d.outlet, country: d.country, title: headOf(d), url: d.url })), outlets: c.outlets, nations: Math.max(1, lands.length),
+    sources: sources.map((d) => ({ outlet: d.outlet, country: d.country, title: headOf(d), url: d.url })), outlets: c.outlets, nations: landsOf(docs),
     publishedAt: new Date(Math.min(...docs.map((d) => d.published))).toISOString(), updatedAt: new Date(c.newest).toISOString(), toldAt: new Date(lead.published).toISOString(),
   };
 }

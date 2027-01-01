@@ -1,4 +1,4 @@
-import { tokens } from '../../src/lib/cluster';
+import { landsOf, tokens } from '../../src/lib/cluster';
 import { reports } from '../../src/lib/compose';
 import { placesIn } from '../../src/lib/geo';
 import type { Story } from '../../src/types';
@@ -63,5 +63,5 @@ function join(s: Story, other: Story) {
   const docs = [...mine, ...more];
   reports.set(s.id, docs);
   s.outlets = Math.max(s.outlets, new Set(docs.map((d) => d.outlet)).size);
-  s.nations = Math.max(s.nations, new Set(docs.map((d) => d.country).filter(Boolean)).size);
+  s.nations = Math.max(s.nations, landsOf(docs));
 }

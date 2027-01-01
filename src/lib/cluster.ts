@@ -194,9 +194,12 @@ export function group(docs: Doc[], { join = 0.3, merge = 0.36, hours = 72 } = {}
 
 function finish(docs: Doc[], weights: Map<string, number>): Cluster {
   const outlets = new Set(docs.map((d) => d.outlet)).size;
-  const countries = new Set(docs.map((d) => d.country)).size;
+  const countries = landsOf(docs);
   return { docs, weights, outlets, countries, newest: Math.max(...docs.map((d) => d.published)), score: 0 };
 }
+
+/** In how many countries the papers sit. "The Local" has an edition in each of eight countries, and is still one paper. */
+export const landsOf = (docs: { outlet: string; country: string }[]): number => new Set(new Map(docs.filter((d) => d.country).map((d) => [d.outlet, d.country])).values()).size || 1;
 
 /** A story matters more when more outlets in more countries run it, near the top, and recently. */
 export function rank(clusters: Cluster[], now: number): Cluster[] {

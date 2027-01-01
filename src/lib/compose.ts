@@ -1,5 +1,5 @@
 import type { Edition, FactCheck, Opinion, Story, Topic } from '../types';
-import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './cluster';
+import { Cluster, Doc, group, isParty, landsOf, rank, sameNews, teller, tokens } from './cluster';
 import { COUNTRIES, countryName, isCountry, isWorldwide, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
@@ -134,6 +134,15 @@ const DEAD = [`\\bkill(?:s|ed|ing)? ${ABOUT}${HOW_MANY}\\b`, `\\b${HOW_MANY} (?:
 export const tollIn = (t: string): number | undefined => { for (const re of DEAD) { const m = re.exec(t)?.[1]; if (m) return COUNT[m.toLowerCase()] ?? Number(m.replace(/,/g, '')); } return undefined; };
 /** "Kills 28" when two later papers say 65. */
 const isLow = (d: Doc, all: Doc[]) => { const n = tollIn(d.title); return n !== undefined && new Set(all.filter((x) => { const m = x.published > d.published + 1.8e6 ? tollIn(x.title) : undefined; return m !== undefined && m > n && m < n * 40; }).map((x) => x.outlet)).size > (all.length < 5 ? 0 : 1); };
+/** The papers to name under a story, twelve at most: the best ones, one from every country where it happens, one from each other country, and then the rest. */
+function spread(docs: Doc[], places: string[]): Doc[] {
+  const seen = new Set<string>(), all = docs.filter((d) => !seen.has(d.outlet) && seen.add(d.outlet)), out = all.slice(0, 4), lands = new Set(out.map((d) => d.country));
+  const add = (d?: Doc) => { if (d && !out.includes(d)) { out.push(d); lands.add(d.country); } };
+  for (const iso of places) if (!lands.has(iso)) add(all.find((d) => d.country === iso));
+  for (const d of all) if (d.country && !lands.has(d.country)) add(d);
+  for (const d of all) add(d);
+  return out.slice(0, 12);
+}
 /** The reports behind each story that was made, the best one first. The newsroom looks into them once more for the five Ws. */
 export const reports = new Map<string, Doc[]>();
 /** Builds a story straight from what the outlets say, with no AI. `used` counts how often each outlet already told a story, so others get their turn. */
@@ -159,7 +168,7 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const mixed = others.length > 3 && others.filter((w) => w.some((x) => at.includes(x))).length < others.length * 0.5, here = best.length < 5 || mixed ? at : [];
   const far = abroadFrom(lead, best);
   const docs = (here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best).filter((d) => { const out = far(d); if (out && abroadOut.length < 400) abroadOut.push(`"${d.title}" (${d.outlet}) is not about "${lead.title}"`); return !out; });
-  const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
+  const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, landsOf(docs)];
   const summary = closed(shorten(notTwice(tidyText(lead.summary), lead.title), 60));
   // "Pakistan fuel prices, 2026. Official prices (PKR/litre)" stands above a table. Nothing happens in it.
   if (/^[\p{L} ]{5,60}, 20\d\d\. /u.test(summary) && !ACTS.test(summary)) return null;
@@ -177,11 +186,7 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const hint = [...votes].sort((a, b) => b[1] - a[1])[0];
   // More than half of the outlets have to put it under a topic. One of two is not enough.
   const topic = guessTopic(lead.title, summary, hint && hint[1] * 2 > docs.length ? hint[0] : undefined);
-  const seen = new Set<string>();
-  const sources = [lead, ...docs.filter((d) => d !== lead)]
-    .filter((d) => !seen.has(d.outlet) && seen.add(d.outlet))
-    .slice(0, 12)
-    .map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
+  const sources = spread([lead, ...docs.filter((d) => d !== lead)], places).map((d) => ({ outlet: d.outlet, country: d.country, title: d.title, url: d.url }));
   const withPicture = lead.picture ? lead : docs.find((d) => d.picture);
   const oldest = Math.min(...docs.map((d) => d.published)), id = storyId({ ...c, docs });
   reports.set(id, docs);

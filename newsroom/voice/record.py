@@ -3,7 +3,7 @@ Reads the stories aloud, so nobody has to listen to the voice of a phone.
 
 Runs right after the newsroom. It opens site/edition.json, records every story that has no recording yet, and puts the sound next
 to the edition. Every story is read by four voices, because the reader can choose one, or let them take turns. A recording is kept
-for as long as its story does not change. The voices are from Kokoro, which is free (Apache 2.0) and runs on this computer: it costs
+for as long as its story does not change. What the radio says between the stories is recorded here as well. The voices are from Kokoro, which is free (Apache 2.0) and runs on this computer: it costs
 nothing, needs no key, and no text leaves it.
 
 If this fails, the edition still goes out. Phones then read with their own voice.
@@ -19,12 +19,14 @@ import sys
 import time
 import unicodedata
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 # The names that the app knows (src/lib/voices.ts, in the same order), and what Kokoro calls them. af_ and am_ are American, bf_ and bm_ are British.
 VOICES = {'heart': 'af_heart', 'michael': 'am_michael', 'emma': 'bf_emma', 'george': 'bm_george'}
-# Goes up when the sound changes, so everything is recorded again.
+# Goes up when the sound changes, so everything is recorded again. The second one is for the lines of the radio.
 VERSION = 1
+RADIO = 1
 RATE = 24000
 
 MONTHS = {'Jan': 'January', 'Feb': 'February', 'Mar': 'March', 'Apr': 'April', 'Jun': 'June', 'Jul': 'July', 'Aug': 'August', 'Sep': 'September', 'Sept': 'September', 'Oct': 'October', 'Nov': 'November', 'Dec': 'December'}
@@ -109,6 +111,43 @@ def spoken(story: dict) -> list[str]:
     return [p for p in parts if p]
 
 
+# ---- What the radio says between the stories. src/lib/radio.ts has the same names. ----
+ORDINALS = 'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth twenty-fifth twenty-sixth twenty-seventh twenty-eighth twenty-ninth thirtieth thirty-first'.split()
+
+
+def radio(today: date, british: bool) -> dict[str, str]:
+    """The name of every line, and its words."""
+    lines = {
+        'morning': 'Good morning. This is Keyline.', 'afternoon': 'Good afternoon. This is Keyline.', 'evening': 'Good evening. This is Keyline.',
+        'news': 'Here is the news.',
+        'world': 'Around the world.', 'politics': 'In politics.', 'business': 'In business.', 'tech': 'In technology.', 'science': 'In science.', 'health': 'In health.', 'climate': 'On the climate.',
+        'sport': 'In sport.' if british else 'In sports.', 'entertainment': 'In entertainment.', 'lifestyle': 'Now to life and style.', 'culture': 'In culture.',
+        'good': 'And finally, some good news.',
+        'end': 'That is the news for now. Thank you for listening.',
+    }
+    # Somewhere it is still yesterday, and somewhere it is tomorrow already.
+    for n in (-1, 0, 1):
+        d = today + timedelta(days=n)
+        nth = ORDINALS[d.day - 1]
+        lines[d.isoformat()] = f'Here is the news for {d:%A}, the {nth} of {d:%B}.' if british else f'Here is the news for {d:%A}, {d:%B} {nth}.'
+    return lines
+
+
+def notes(tones: list[tuple[float, float]], loud: float, fade: float, seconds: float):
+    """A few soft notes, like those of a small bell. Each one has its time and its height."""
+    import numpy as np
+    out = np.zeros(int(RATE * seconds), dtype=np.float32)
+    for at, hertz in tones:
+        t = np.arange(len(out) - int(RATE * at)) / RATE
+        # The higher parts of a bell are gone first.
+        ring = sum(np.sin(2 * np.pi * hertz * k * t) * part * np.exp(-t * k ** 0.6 / fade) for k, part in ((1, 1.0), (2, 0.28), (3, 0.1), (4.2, 0.04)))
+        out[int(RATE * at):] += (ring * np.minimum(1, t / 0.008) * loud).astype(np.float32)
+    # It ends in silence, and not with a click.
+    last = int(RATE * 0.25)
+    out[-last:] *= np.linspace(1, 0, last, dtype=np.float32)
+    return out
+
+
 def name_of(parts: list[str]) -> str:
     return hashlib.sha1('\n'.join([str(VERSION), *parts]).encode()).hexdigest()[:16]
 
@@ -140,10 +179,9 @@ def pieces(sounds: str, most: int = 440) -> list[str]:
     return [p.strip() for p in out if p.strip()]
 
 
-def record(parts: list[str], who: str, to: str) -> float:
-    """Records one story with one voice and returns how many seconds it lasts."""
+def record(parts: list[str], who: str, to: str, line: str = '') -> float:
+    """Records one story, or one line of the radio, with one voice and returns how many seconds it lasts."""
     import numpy as np
-    import soundfile
     voice = VOICES[who]
     kokoro, sounds_of = READER[0], READER[1][voice[0] == 'b']
     quiet = lambda seconds: np.zeros(int(RATE * seconds), dtype=np.float32)
@@ -160,9 +198,21 @@ def record(parts: list[str], who: str, to: str) -> float:
     # Every story is equally loud.
     loud = np.sqrt(np.mean(np.square(sound[np.abs(sound) > 0.01]))) if np.any(np.abs(sound) > 0.01) else 1.0
     sound = sound * min(0.12 / loud, 0.92 / max(1e-6, float(np.max(np.abs(sound)))))
+    if line in ('morning', 'afternoon', 'evening'):
+        # The voice begins while the last note still rings.
+        bell, sound = notes([(0.1, 392.0), (0.3, 523.25), (0.5, 659.25)], 0.085, 0.55, 2.6), np.concatenate([quiet(1.25), sound])
+        sound[:len(bell)] += bell[:len(sound)]
+    elif line == 'end':
+        bell = notes([(0, 659.25), (0.22, 523.25), (0.44, 392.0)], 0.085, 0.6, 2.8)
+        sound = np.concatenate([sound, bell])
+    save(sound, to)
+    return round(len(sound) / RATE, 1)
+
+
+def save(sound, to: str) -> None:
+    import soundfile
     soundfile.write(to + '.part', sound, RATE, format='MP3', subtype='MPEG_LAYER_III', bitrate_mode='CONSTANT', compression_level=0.66)
     os.replace(to + '.part', to)
-    return round(len(sound) / RATE, 1)
 
 
 def main() -> int:
@@ -181,12 +231,16 @@ def main() -> int:
     known: dict[str, float] = json.loads(known_at.read_text('utf-8')) if known_at.exists() else {}
     known = {k: v for k, v in known.items() if (cache / f'{k}.mp3').exists()}
 
-    stories = [(s, parts) for s in edition['stories'] if (parts := spoken(s))]
+    stories = [(s, parts) for s in [*edition['stories'], *edition.get('good', [])] if (parts := spoken(s))]
     names = [name_of(parts) for _, parts in stories]
     order = list(VOICES)
     # First one voice for every story, in turns. Then the other three, again from the top of the edition.
     jobs = {(names[i], order[(i + turn) % len(order)]): stories[i][1] for turn in range(len(order)) for i in range(len(stories))}
-    todo = [(n, who, parts) for (n, who), parts in jobs.items() if f'{n}-{who}' not in known]
+    # The few words between the stories are short, and every show needs them.
+    today = datetime.now(timezone.utc).date()
+    lines = {(line, who): (name_of(['radio', str(RADIO), line, words]), words) for who in order for line, words in radio(today, VOICES[who][0] == 'b').items()}
+    todo = [(n, who, [words], line) for (line, who), (n, words) in lines.items() if f'{n}-{who}' not in known]
+    todo += [(n, who, parts, '') for (n, who), parts in jobs.items() if f'{n}-{who}' not in known]
     made, failed = 0, 0
     if todo:
         cpus = os.cpu_count() or 2
@@ -196,8 +250,8 @@ def main() -> int:
             # The first stories of the edition come first. What does not fit into this hour is recorded in the next one.
             while todo or running:
                 while todo and len(running) < workers and time.time() - began < a.minutes * 60:
-                    n, who, parts = todo.pop(0)
-                    running[pool.submit(record, parts, who, str(cache / f'{n}-{who}.mp3'))] = f'{n}-{who}'
+                    n, who, parts, line = todo.pop(0)
+                    running[pool.submit(record, parts, who, str(cache / f'{n}-{who}.mp3'), line)] = f'{n}-{who}'
                 if not running:
                     break
                 for job in wait(running, return_when=FIRST_COMPLETED).done:
@@ -220,11 +274,20 @@ def main() -> int:
             (out / f'{n}-{who}.mp3').write_bytes((cache / f'{n}-{who}.mp3').read_bytes())
         if by:
             # The address of a recording is this, a dash, the name of the voice and ".mp3".
-            story['voice'] = {'at': f'{base}/voice/{n}', 'by': by}
+            story['voice'] = {'at': f'{base}/voice/{n}', 'by': by, 'sec': round(known[f'{n}-{by[0]}'])}
             with_voice += 1
             complete += len(by) == len(order)
+    # A line that one voice has not said yet is left out for all of them.
+    said = [line for line in dict.fromkeys(line for line, _ in lines) if all(f'{lines[line, who][0]}-{who}' in known for who in order)]
+    if said:
+        for line in said:
+            for who in order:
+                (out / f'radio-{line}-{who}.mp3').write_bytes((cache / f'{lines[line, who][0]}-{who}.mp3').read_bytes())
+        # One soft note between two stories.
+        save(notes([(0.3, 523.25)], 0.03, 0.32, 1.1), str(out / 'radio-gap.mp3'))
+        edition['radio'] = {'at': f'{base}/voice/radio', 'by': order, 'has': ['gap', *said]}
     # Only what is in this edition is kept.
-    now = {f'{n}-{who}' for n in names for who in order}
+    now = {f'{n}-{who}' for n in names for who in order} | {f'{n}-{who}' for (_, who), (n, _) in lines.items()}
     for f in cache.glob('*.mp3'):
         if f.stem not in now:
             f.unlink()

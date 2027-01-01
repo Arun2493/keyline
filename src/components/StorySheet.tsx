@@ -5,12 +5,14 @@ import { storyOf } from '../lib/all';
 import { countryName } from '../lib/geo';
 import { speaks, tr } from '../lib/lang';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
-import { OWNER_LABEL, ownerOf } from '../lib/owners';
+import { isPaid } from '../lib/paid';
 import { isStory, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
+import { BreakSheet } from './Break';
+import { Out, ownerLine } from './Out';
 import { Sheet } from './Sheet';
-import { Button, Icon, Line1, Press, Row, Swatch, tick, Txt } from './ui';
+import { Button, Line1, Press, Row, Swatch, tick, Txt } from './ui';
 
 /** The English text behind a translation. It only shows when somebody wants to compare, so a page in Hindi stays in Hindi. */
 function Original({ s }: { s: Story }) {
@@ -36,7 +38,7 @@ export function StorySheet() {
     return id ? (storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id) ?? Object.values(s.more).flatMap((l) => l.stories).find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
   });
   const close = () => useStore.getState().set({ explain: undefined });
-  const last = React.useRef<Story | undefined>(undefined);
+  const last = React.useRef<Story | undefined>(undefined), [resting, setResting] = React.useState(false);
   if (story) last.current = story;
   const s = story ?? last.current;
   if (!s) return null;
@@ -56,20 +58,20 @@ export function StorySheet() {
         </View>
       ) : null}
       <Txt size={18} lh={24} font="bold">How the world reports it</Txt>
-      <Txt size={14} lh={20} color={c.soft} style={{ paddingBottom: 12 }}>Tap one to read the full report.</Txt>
+      <Txt size={14} lh={20} color={c.soft} style={{ paddingBottom: 12 }}>{`Tap one to read the full report.${s.sources.some((r) => isPaid(r.outlet)) ? ' A lock means that the paper may ask for money.' : ''}`}</Txt>
       <View style={{ gap: 9 }}>
       {s.sources.map((r, i) => {
-        const owner = ownerOf(r.outlet);
+        const owner = ownerLine(r.outlet, r.url, r.country);
         return (
           <Press key={i} href={r.url} label={speaks(r.title) && r.title ? `${r.outlet}: ${tr(r.title)}` : `Read it at ${r.outlet}`} style={{ backgroundColor: c.surface, borderRadius: 12 }}>
             <View style={{ paddingTop: 12, paddingBottom: 14, paddingHorizontal: 15, gap: 5 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Txt size={16.5} lh={22} font="extra" tight style={{ flex: 1 }}>{r.outlet}</Txt>
-                <Icon name="external-link" size={16} color={c.soft} />
+                <Out outlet={r.outlet} size={16} color={c.soft} />
               </View>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 {r.country ? <Swatch color={marker} size={13}>{countryName(r.country)}</Swatch> : null}
-                <Txt size={13.5} lh={18} color={c.soft}>{[owner && OWNER_LABEL[owner], r.lang && `in ${r.lang}`].filter(Boolean).join(', ')}</Txt>
+                <Txt size={13.5} lh={18} color={c.soft}>{[owner, r.lang && `in ${r.lang}`].filter(Boolean).join(', ')}</Txt>
               </View>
               {/* In another language an English headline helps nobody. Then the name of the paper stands alone. */}
               {speaks(r.title) ? <Txt size={19} lh={25} font="serif" style={{ paddingTop: 2 }}>{r.title || 'Open the report'}</Txt> : null}
@@ -108,7 +110,10 @@ export function StorySheet() {
         <Row icon="search" title="Look for fact checks" href={factSearch(q)} />
         <Line1 />
         <Row icon="mail" title="Report a mistake" onPress={() => void reportMistake()} />
+        <Line1 />
+        <Row icon="coffee" title="Take a break from this" onPress={() => { tick(); setResting(true); }} />
       </View>
+      <BreakSheet open={resting} onClose={() => setResting(false)} story={s} />
     </Sheet>
   );
 }

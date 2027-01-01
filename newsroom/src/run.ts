@@ -37,6 +37,7 @@ import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
 import { calm } from './net';
 import { gameFor } from './game';
+import { goodNews } from './good';
 import { settings } from './settings';
 import { keepScores, leaguesFrom, scoresFrom, withLists } from './scores';
 import { sitesOf } from './sites';
@@ -144,6 +145,8 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   await addPoints(edition.opinions, state, at, log, undefined, [...edition.stories, ...(edition.lands ?? [])]);
   addViewPictures(edition.opinions, reading.opinion, state, log);
   edition.big = addBigNews(edition.stories, state, at);
+  // A bad hour here must not stop the news.
+  try { edition.good = await goodNews(reading.good, english(reading.news), [...edition.stories, ...(edition.lands ?? [])], at, log); } catch (e) { log(`Good news: ${(e as Error).message}`); }
   edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   const winners = await lastWinners(state, at, log), tables = await leagueTables(state, at, log), scores = leaguesFrom(keepScores(state, [...winners, ...withLists(scoresFrom(english([...reading.results, ...reading.news]), at), await cricketResults(at, log))], at), tables);
   if (tables.length) edition.tables = tables;
@@ -220,6 +223,9 @@ function report(edition: Edition, feeds: FeedReport[]) {
   console.log('::endgroup::');
   console.log('::group::The top story of every other country');
   [...(edition.lands ?? [])].sort((a, b) => String(partOf(a)).localeCompare(String(partOf(b)))).forEach(tell);
+  console.log('::endgroup::');
+  console.log('::group::The good news');
+  (edition.good ?? []).forEach((s) => { tell(s); say(`  from: ${s.sources.map((x) => x.outlet).join(', ')}${s.picture ? '' : ', no picture'}`); });
   console.log('::endgroup::');
   const silent = feeds.filter((r) => !r.ok);
   console.log(`::group::${silent.length} feeds that did not answer`);
@@ -328,7 +334,7 @@ async function publish(edition: Edition, state: State, reports: FeedReport[], at
 /** A page for every story and every view, so that a shared link shows what it is about and leads into the app. */
 function sharedPages(edition: Edition, stories: Story[], state: State, put: (name: string, text: string) => void) {
   mkdirSync(join(settings.out, 's'), { recursive: true });
-  const ours = edition.mode === 'newsroom', now = [...stories, ...(edition.lands ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
+  const ours = edition.mode === 'newsroom', now = [...stories, ...(edition.lands ?? []), ...(edition.good ?? [])], here = new Set(now.map((s) => s.id)), done = new Set<string>();
   const add = (id: string, make: () => string) => { if (/^[a-z0-9]{4,40}$/i.test(id) && !done.has(id)) try { put(`s/${id}.html`, make()); done.add(id); } catch (e) { log(`Page for ${id}: ${(e as Error).message}`); } };
   // A story from yesterday leads to what it says today.
   const by = new Map(now.flatMap((s) => s.sources.map((x) => [x.url, s.id] as const)));

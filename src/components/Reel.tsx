@@ -7,7 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fit, lines, textWidth } from '../lib/fit';
 import { regionName } from '../lib/geo';
 import { lastWeek, now, shortDay, weekday } from '../lib/time';
-import { likes, markOf, useStore } from '../store';
+import { editionKey, likes, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 import { Rise } from './Rise';
@@ -24,7 +24,7 @@ const count = (t: string) => t.split(/\s+/).length;
 const time = (s: Slide) => Math.min(13000, 2600 + (count(s.text) + (s.title ? 3 : 0) + (s.steps ?? []).reduce((n, x) => n + count(x.text) + 2, 0) + (s.number ? 6 : 0)) * 300);
 
 function useSlides(kind: 'day' | 'week'): Slide[] {
-  const edition = useStore((s) => s.edition), picks = useStore((s) => s.picks);
+  const edition = useStore((s) => s.edition), picks = useStore((s) => s.picks), key = useStore(editionKey);
   return useMemo(() => {
     const story = (id?: string) => edition?.stories.find((s) => s.id === id);
     const numbers = (list: { value: string; label: string; storyId?: string }[]) => list.map((n, i): Slide => { const s = story(n.storyId); return { key: `n${i}`, color: s ? MARKER[s.topic] : MARKER.world, text: n.label, number: n, story: s }; });
@@ -46,7 +46,7 @@ function useSlides(kind: 'day' | 'week'): Slide[] {
       ...more.slice(0, 4).map((m, i): Slide => ({ key: `m${i}`, color: MARKER[m.topic], tag: 'Also this week', text: m.text, story: story(m.storyId) })),
       ...numbers(w.numbers), { key: 'end', color: MARKER.tech, text: '', end: true },
     ];
-  }, [edition?.generatedAt, kind, picks]);
+  }, [key, kind, picks]);
 }
 
 /** With a screen reader on, nothing moves on by itself. A browser cannot tell, and what it answers is always yes, so there we do not ask. */

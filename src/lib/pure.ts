@@ -17,6 +17,8 @@ function once<T extends object, R>(x: T, make: (x: T) => R): R {
 /** Somebody sent the reader a link to this story. It opens in any case. */
 let held = '';
 export const hold = (id: string) => { held = id; };
+/** It opens also when the reader takes a break from such news. */
+export const isHeld = (id: string) => !!id && id === held;
 
 const ok = <T extends { text: string }>(x: T | undefined): T | undefined => (x && speaks(x.text) ? x : undefined);
 const some = <T>(list: T[] | undefined, fits: (x: T) => boolean): T[] | undefined => { const l = list?.filter(fits); return l?.length ? l : undefined; };
@@ -82,7 +84,7 @@ export function pureEdition(e: Edition): Edition {
     const stories = pureList(e.stories), lands = e.lands && pureList(e.lands), ids = new Set([...stories, ...(lands ?? [])].map((s) => s.id)), had = new Set([...e.stories, ...(e.lands ?? [])].map((s) => s.id));
     const there = (id?: string) => !id || ids.has(id) || !had.has(id), rounds = e.game?.rounds.filter((r) => speaks(r.text) && speaks(r.headline));
     return {
-      ...e, stories, ...(lands ? { lands } : {}), opinions: e.opinions.flatMap((o) => pureView(o) ?? []), day: pureDay(e.day, there), week: pureWeek(e.week),
+      ...e, stories, ...(lands ? { lands } : {}), ...(e.good ? { good: pureList(e.good) } : {}), opinions: e.opinions.flatMap((o) => pureView(o) ?? []), day: pureDay(e.day, there), week: pureWeek(e.week),
       facts: some(e.facts, (f) => speaks(f.claim) && speaks(f.truth)), coming: some(e.coming, (c) => speaks(c.text) && speaks(c.when)), big: some(e.big, (b) => speaks(b.headline) && speaks(b.text)),
       game: e.game && rounds && rounds.length > 2 ? { ...e.game, rounds } : undefined,
       // The word of the day is an English word, so it only stands in the English edition.

@@ -4,19 +4,21 @@ import { COUNTRIES, countryName, isCountry } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { ALL_SECTIONS, flag, landIn, Section, sectionName, sectionsOf } from '../lib/sections';
 import { homeOf, useStore } from '../store';
-import { MARKER, REGION_COLOR, useTheme } from '../theme';
+import { GOOD, MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Topic } from '../types';
 import { Sheet } from './Sheet';
 import { Icon, Line1, Press, tick, Txt, typing } from './ui';
 
-const OWN: Record<string, string> = { local: '#BFD3FF', following: '#FFD27A', mine: '#CFE8D5' };
+const OWN: Record<string, string> = { good: GOOD, local: '#BFD3FF', following: '#FFD27A', mine: '#CFE8D5' };
 /** Every section has a colour of its own, the one its stories have. */
 export const sectionColor = (t: Section): string => OWN[t] ?? MARKER[t as Topic] ?? (t.startsWith('at:') ? REGION_COLOR[t.slice(3) as Region] : '#E3DDF7');
 
 /** The sections as tabs, one tap away. Search and the big news of the last days stand in front of them. */
-export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; onSearch: () => void; onBell: () => void; news: boolean }) {
+export function Tabs({ onEdit, onSearch, onBell, onRest, news }: { onEdit: () => void; onSearch: () => void; onBell: () => void; /** Only while the reader takes a break from something. */ onRest?: () => void; news: boolean }) {
   const { c } = useTheme();
-  const s = useStore(), home = homeOf(s), list = sectionsOf(s);
+  const s = useStore(), home = homeOf(s), e = s.edition;
+  // An edition without good news has no page for it.
+  const list = sectionsOf(s).filter((t) => t !== 'good' || !e || e.part || e.good?.length);
   const now: Section | undefined = s.visit === undefined ? 'top' : s.visit.length === 1 ? s.visit[0] : undefined;
   // Something from the map or a search that is no section of the reader stands next to "Top" for as long as it is open.
   const all: Section[] = ['top', ...(now && now !== 'top' && !list.includes(now) ? [now] : []), ...list];
@@ -35,6 +37,7 @@ export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; o
         <Icon name="bell" size={20} weight={2.2} />
         {news ? <View style={{ position: 'absolute', top: 7, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5383B', borderWidth: 1.5, borderColor: c.bg }} /> : null}
       </Press>
+      {onRest ? <Press label="Your break from the news" onPress={() => { tick(); onRest(); }} hit={2} style={small}><Icon name="coffee" size={20} weight={2.2} color={c.pen} /></Press> : null}
       <View accessibilityRole="tablist" onLayout={(e) => { start.current = e.nativeEvent.layout.x; }} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
       {all.map((t) => {
         const on = t === now, top = t === 'top', iso = landIn(t);
@@ -42,7 +45,7 @@ export function Tabs({ onEdit, onSearch, onBell, news }: { onEdit: () => void; o
           <View key={t} onLayout={(e) => { at.current[t] = e.nativeEvent.layout.x; }}>
             <Press role="tab" selected={on} label={sectionName(t, home)} onPress={() => open(t)} hit={0}
               style={{ height: on ? 39 : 34, paddingHorizontal: 13, borderTopLeftRadius: 9, borderTopRightRadius: 9, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: top ? c.ink : sectionColor(t), borderBottomWidth: on ? 4 : 0, borderBottomColor: top ? c.pen : '#000000' }}>
-              {t === 'local' ? <Icon name="map-pin" size={15} color="#000000" weight={2.6} /> : iso ? <Txt asIs size={15} lh={20} maxFontSizeMultiplier={1.05}>{flag(iso)}</Txt> : null}
+              {t === 'local' || t === 'good' ? <Icon name={t === 'good' ? 'smile' : 'map-pin'} size={15} color="#000000" weight={2.6} /> : iso ? <Txt asIs size={15} lh={20} maxFontSizeMultiplier={1.05}>{flag(iso)}</Txt> : null}
               <Txt size={15} lh={20} font={on ? 'extra' : 'bold'} color={top ? c.bg : '#000000'} numberOfLines={1} maxFontSizeMultiplier={1.05}>{sectionName(t, home)}</Txt>
             </Press>
           </View>
@@ -63,7 +66,7 @@ export function EditSections({ open, onClose }: { open: boolean; onClose: () => 
   const move = (i: number, by: number) => { const l = [...mine], [x] = l.splice(i, 1); l.splice(i + by, 0, x); save(l); };
   const word = q.trim().toLowerCase();
   const lands = word.length > 1 ? Object.keys(COUNTRIES).filter((iso) => !mine.includes(`in:${iso}`) && (countryName(iso).toLowerCase().includes(word) || tr(countryName(iso)).toLowerCase().includes(word) || iso.toLowerCase() === word)).sort((a, b) => Number(isCountry(b)) - Number(isCountry(a)) || countryName(a).localeCompare(countryName(b))).slice(0, 6) : [];
-  const dot = (t: Section) => { const iso = landIn(t); return <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: sectionColor(t), alignItems: 'center', justifyContent: 'center' }}>{t === 'local' ? <Icon name="map-pin" size={16} color="#000000" weight={2.4} /> : iso ? <Txt asIs size={17} lh={22}>{flag(iso)}</Txt> : null}</View>; };
+  const dot = (t: Section) => { const iso = landIn(t); return <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: sectionColor(t), alignItems: 'center', justifyContent: 'center' }}>{t === 'local' || t === 'good' ? <Icon name={t === 'good' ? 'smile' : 'map-pin'} size={16} color="#000000" weight={2.4} /> : iso ? <Txt asIs size={17} lh={22}>{flag(iso)}</Txt> : null}</View>; };
   const full = (t: Section) => { const iso = landIn(t); return iso ? countryName(iso) : sectionName(t, home); };
   const arrow = { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' } as const;
   return (
@@ -85,7 +88,7 @@ export function EditSections({ open, onClose }: { open: boolean; onClose: () => 
       <Txt size={19} lh={24} font="extra" tight accessibilityRole="header" style={{ paddingTop: 24, paddingBottom: 8 }}>Add a country</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.surface, borderRadius: 8, paddingHorizontal: 14 }}>
         <Icon name="search" size={19} color={c.soft} />
-        <TextInput value={q} onChangeText={setQ} placeholder={tr('For example: India')} placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel={tr('Add a country')} style={{ flex: 1, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
+        <TextInput value={q} onChangeText={setQ} placeholder={tr('For example: India')} placeholderTextColor={c.soft} autoCorrect={false} returnKeyType="search" accessibilityLabel={tr('Add a country')} style={{ flex: 1, minWidth: 0, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as object} />
       </View>
       {lands.map((iso) => <Add key={iso} name={countryName(iso)} dot={dot(`in:${iso}`)} onPress={() => { save([...mine.slice(0, 1), `in:${iso}`, ...mine.slice(1)]); setQ(''); }} />)}
       {rest.length ? <Txt size={19} lh={24} font="extra" tight accessibilityRole="header" style={{ paddingTop: 24, paddingBottom: 4 }}>More sections</Txt> : null}

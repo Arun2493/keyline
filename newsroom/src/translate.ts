@@ -13,6 +13,7 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { gunzipSync } from 'node:zlib';
 import { COUNTRIES, countryName, inCountry, placesIn } from '../../src/lib/geo';
 import { HOMES, TONGUES } from '../../src/lib/lang';
+import { sidesOf } from '../../src/lib/sides';
 import { hash, sentences } from '../../src/lib/text';
 import { isSoft } from '../../src/lib/topics';
 import type { Edition, Opinion, Story } from '../../src/types';
@@ -126,8 +127,12 @@ export function linesOf(e: Edition, more: Story[] = []): string[] {
   for (const f of e.facts ?? []) add(f.claim, f.truth);
   if (e.week) add(e.week.lead, ...e.week.threads.flatMap((t) => [t.title, ...t.steps.map((x) => x.text)]), ...e.week.more.map((m) => m.text), ...e.week.numbers.map((n) => n.label));
   for (const c of e.coming ?? []) add(c.text, c.when);
+  (e.good ?? []).forEach(lead);
   (e.lands ?? []).forEach(lead);
   e.opinions.forEach(behind);
+  // How papers in other countries put the same news.
+  for (const s of e.stories) add(...sidesOf(s).map((x) => x.ref.title));
+  (e.good ?? []).forEach(rest);
   (e.lands ?? []).forEach(rest);
   more.forEach(lead);
   // What the papers wrote above their own reports, for the sheet with the sources.
@@ -355,7 +360,7 @@ function onlyNew(dir: string, code: string, e: Edition, table: Record<string, st
 }
 
 /** The first stories of the front page in a file of their own, thirty times smaller than the edition. */
-export const startOf = ({ version, generatedAt, mode, counts, tongues, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
+export const startOf = ({ version, generatedAt, mode, counts, tongues, radio, stories }: Edition): Edition => ({ version, generatedAt, mode, counts, tongues, radio, part: true, stories: stories.filter((s) => !isSoft(s.topic)).slice(0, 12), opinions: [] });
 
 export async function translate(minutes: number) {
   const started = Date.now(), until = started + minutes * 60000, out = SITE, keep = join(CACHE, 'lang');

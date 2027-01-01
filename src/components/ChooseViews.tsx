@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { EVERYWHERE, REGIONS } from '../lib/geo';
 import { TOPICS } from '../lib/topics';
-import { flip, piecesOf, tagsOf, useStore, viewPickName, ViewPart, ViewPick, viewsFor } from '../store';
+import { editionKey, flip, piecesOf, tagsOf, useStore, ViewPart, ViewPick, viewPickName, viewsFor } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import { ART, GAP, PIC, Sign, Tile } from './Choose';
 import { RegionMap } from './DotMap';
@@ -23,7 +23,7 @@ export function ChooseViews({ part, open, onClose }: { part: ViewPart; open: boo
   // The page behind this sheet changes when the sheet closes, so every tap here is instant.
   const [picks, setPicks] = useState<ViewPick[]>(viewPicks[part]);
   useEffect(() => { if (open) setPicks(viewPicks[part]); }, [open, part]);
-  const all = useMemo(() => piecesOf(part, edition, outletsOff), [part, edition?.generatedAt, outletsOff]);
+  const all = useMemo(() => piecesOf(part, edition, outletsOff), [part, useStore(editionKey), outletsOff]);
   const count = useMemo(() => {
     const m = new Map<ViewPick, number>();
     for (const o of all) for (const t of tagsOf(o)) m.set(t, (m.get(t) ?? 0) + 1);

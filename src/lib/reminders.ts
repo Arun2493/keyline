@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Choice, likes, markOf, useStore } from '../store';
 import type { BigNews, Edition, Place, Weather } from '../types';
 import { speaks, stamp, tr } from './lang';
+import { resting, restTest } from './rest';
 import { nextAt, now, weekday } from './time';
 import { wanted } from './tongue';
 import { degrees, headsUp, skyName, timeText, usesFahrenheit } from './weather';
@@ -106,8 +107,8 @@ export async function example(kind: Kind) {
 
 /** Whether there is big news that this phone has not told yet, and may tell now. */
 export function untold(list: BigNews[] | undefined): BigNews[] {
-  const { settings, read, told } = useStore.getState(), t = now(), hour = new Date(t).getHours();
-  return !settings.big || hour < 7 || hour >= 23 ? [] : (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id]);
+  const { settings, read, told, breaks } = useStore.getState(), t = now(), hour = new Date(t).getHours(), rests = restTest(resting(breaks, t), tr);
+  return !settings.big || hour < 7 || hour >= 23 ? [] : (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id] && !rests(b));
 }
 /** In another language an alert waits until its words are on the phone. It never comes in English then. */
 export const tellable = (b: BigNews) => (wanted() === 'en' || stamp() !== 'en') && speaks(b.headline) && speaks(b.text);
@@ -133,8 +134,8 @@ export async function exampleBig() {
 
 /** Tells about a story that most of the world covers, once and while it is new. The newsroom picks three a day at most. Nobody is woken up at night. */
 export async function bigNews(list: BigNews[] | undefined) {
-  const { read, told, set } = useStore.getState(), t = now();
-  const news = (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id]);
+  const { read, told, set, breaks } = useStore.getState(), t = now(), rests = restTest(resting(breaks, t), tr);
+  const news = (list ?? []).filter((b) => t - Date.parse(b.at) < 9 * 3.6e6 && !told.includes(b.id) && !read[b.id] && !rests(b));
   if (!news.length) return;
   if (!native) {
     // In a browser it shows on the page. The first visit already begins with the big stories.

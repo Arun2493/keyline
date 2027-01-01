@@ -27,7 +27,7 @@ export function sectionsOf(s: Reader): Section[] {
   if (s.sections) return s.sections;
   // The country where the language is spoken comes first, and then the one where the reader is.
   const lands = [...new Set([homeFor(tongue(), phoneLand()), homeOf(s)?.country ?? phoneLand()])].filter((x): x is string => !!x);
-  return ['local', ...lands.map((x) => `in:${x}` as const), ...(s.follows.length ? ['following' as const] : []), ...(s.mySources.length ? ['mine' as const] : []), 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture'];
+  return ['local', ...lands.map((x) => `in:${x}` as const), 'good', ...(s.follows.length ? ['following' as const] : []), ...(s.mySources.length ? ['mine' as const] : []), 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture'];
 }
 /** Everything that can be a section, besides countries. */
-export const ALL_SECTIONS: Section[] = ['local', 'following', 'mine', 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture', 'at:africa', 'at:asia', 'at:middle-east', 'at:europe', 'at:north-america', 'at:south-america', 'at:oceania'];
+export const ALL_SECTIONS: Section[] = ['local', 'good', 'following', 'mine', 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture', 'at:africa', 'at:asia', 'at:middle-east', 'at:europe', 'at:north-america', 'at:south-america', 'at:oceania'];

@@ -1752,5 +1752,21 @@
 {"url":"https://www.revengeofthebirds.com/rss/index.xml","outlet":"Revenge of the Birds","country":"US","topic":"sport","kind":"score","part":"nfl"},
 {"url":"https://www.turfshowtimes.com/rss/index.xml","outlet":"Turf Show Times","country":"US","topic":"sport","kind":"score","part":"nfl"},
 {"url":"https://www.ninersnation.com/rss/index.xml","outlet":"Niners Nation","country":"US","topic":"sport","kind":"score","part":"nfl"},
-{"url":"https://www.fieldgulls.com/rss/index.xml","outlet":"Field Gulls","country":"US","topic":"sport","kind":"score","part":"nfl"}
+{"url":"https://www.fieldgulls.com/rss/index.xml","outlet":"Field Gulls","country":"US","topic":"sport","kind":"score","part":"nfl"},
+{"url":"https://www.positive.news/feed/","outlet":"Positive News","country":"GB","topic":"world","kind":"good"},
+{"url":"https://www.goodnewsnetwork.org/feed/","outlet":"Good News Network","country":"US","topic":"world","kind":"good"},
+{"url":"https://reasonstobecheerful.world/feed/","outlet":"Reasons to be Cheerful","country":"US","topic":"world","kind":"good"},
+{"url":"https://www.optimistdaily.com/feed/","outlet":"The Optimist Daily","country":"US","topic":"world","kind":"good"},
+{"url":"https://www.goodgoodgood.co/articles/rss.xml","outlet":"Good Good Good","country":"US","topic":"world","kind":"good"},
+{"url":"https://thebetterindia.com/feed/","outlet":"The Better India","country":"IN","topic":"world","kind":"good"},
+{"url":"https://www.goodthingsguy.com/feed/","outlet":"Good Things Guy","country":"ZA","topic":"world","kind":"good"},
+{"url":"https://goodnewspilipinas.com/feed/","outlet":"Good News Pilipinas","country":"PH","topic":"world","kind":"good"},
+{"url":"https://news.janegoodall.org/feed/","outlet":"Jane Goodall’s Good for All News","country":"US","topic":"world","kind":"good"},
+{"url":"https://nicenews.com/feed/","outlet":"Nice News","country":"US","topic":"world","kind":"good"},
+{"url":"https://goodblacknews.org/feed/","outlet":"Good Black News","country":"US","topic":"world","kind":"good"},
+{"url":"https://goodnews.eu/en/feed/","outlet":"Good News","country":"DE","topic":"world","kind":"good"},
+{"url":"https://www.brightvibes.com/feed/","outlet":"BrightVibes","country":"NL","topic":"world","kind":"good"},
+{"url":"https://www.theguardian.com/world/series/the-upside/rss","outlet":"The Guardian","country":"GB","topic":"world","kind":"good"},
+{"url":"https://www.sunnyskyz.com/rss","outlet":"Sunny Skyz","country":"US","topic":"world","kind":"good"},
+{"url":"https://www.tanksgoodnews.com/feed/","outlet":"Tank’s Good News","country":"US","topic":"world","kind":"good"}
 ]

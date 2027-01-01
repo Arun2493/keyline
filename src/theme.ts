@@ -10,6 +10,9 @@ export const MARKER: Record<Topic, string> = {
   entertainment: '#86F2C6', lifestyle: '#EBD59B',
 };
 
+/** The good news has a colour that no topic has. */
+export const GOOD = '#FFD9B8';
+
 /** Every part of the world has its own colour as well. */
 export const REGION_COLOR: Record<Region, string> = { africa: MARKER.business, asia: MARKER.sport, 'middle-east': MARKER.science, europe: MARKER.tech, 'north-america': MARKER.climate, 'south-america': MARKER.entertainment, oceania: MARKER.health };
 

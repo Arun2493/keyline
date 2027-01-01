@@ -35,6 +35,8 @@ console.log('\nThe app (app.json)');
 const a = json('app.json').expo;
 test(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(a.android.package) && a.android.package === a.ios.bundleIdentifier, `Id: ${a.android.package}. It can never change after the first upload.`, 'The Android and iPhone ids differ', 'Use the same id for both in app.json.');
 test(/^\d+\.\d+\.\d+$/.test(a.version), `Version ${a.version}`, 'The version has the wrong form', 'Use three numbers, such as 1.0.0');
+const sound = a.plugins.find((p) => p[0] === 'expo-audio')?.[1]?.enableBackgroundPlayback === true;
+test(sound === (s.screenOff === true), sound ? 'The radio plays on with the screen off. Google Play asks about it under App content, Foreground service permissions' : 'The radio stops with the screen', 'The radio is told two different things', 'screenOff in site.json and enableBackgroundPlayback in app.json must be both true or both false.');
 const png = (f) => { const b = readFileSync(f); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20), alpha: b[25] === 6 || b[25] === 4 }; };
 const icon = png('assets/icon.png');
 test(icon.w === 1024 && icon.h === 1024 && !icon.alpha, 'iPhone icon is 1024 by 1024 and not see-through', 'The iPhone icon has the wrong size or is see-through', 'Run: python3 tools/brand/make-icons.py');

@@ -11,11 +11,12 @@ This repository has what is needed to run and build the app. The tests, the stor
 | `newsroom/src/prompts.ts` | What Claude is asked to do. Change the tone here |
 | `newsroom/src/check.ts` | The checks every story has to pass |
 | `newsroom/src/background.ts` | The context under a story when there is no key for Claude: the first lines of the Wikipedia article that fits |
-| `newsroom/voice/` | Records every story with four natural voices |
+| `newsroom/src/good.ts` | The page with good news only. What has death, war, crime, accidents or illness in it stays out |
+| `newsroom/voice/` | Records every story with four natural voices, and the few words that the radio says between them |
 | `newsroom/web/` | The app for the browser, ready made |
 | `assets/` | Icons and the start screen |
 | `tools/` | Builds the source list, the local news list, the maps and the icons. Some of them need the full project |
-| `site.json` | The publisher's name and the web address |
+| `site.json` | The publisher's name, the web address, and whether the radio plays on with the screen off |
 | `settings.json` | The address for readers. It stands only on the support page |
 
 ```
@@ -31,6 +32,8 @@ npm run feeds           which news sites answer right now
 A test app for Android: Actions, Android test app, Run workflow. The file then appears under Releases.
 
 How it works: the newsroom writes `edition.json`. Phones download that one file, so news sites are read once an hour and not by every phone. Next to it are the recordings for “Read aloud”. For "Near you" the newsroom writes one small file for every local news site (`near/`), and a phone reads a site by itself only when that file is missing. If the newsroom cannot be reached for six hours, the app reads about 120 feeds itself and shows the outlets' own words.
+
+The radio with the screen off: the website and the test app can do it. For the app in the stores, write `"screenOff": true` in `site.json` and `"enableBackgroundPlayback": true` in `app.json`, and build it again. Google Play then asks about a service for playing sound (App content, Foreground service permissions) and wants a link to a short film of the radio on the lock screen.
 
 What protects the app against attacks, and what its owner has to do: [SECURITY.md](.github/SECURITY.md).
 

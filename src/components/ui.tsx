@@ -149,6 +149,15 @@ export function Option({ on, onPress, children, color, count, label }: { on: boo
   );
 }
 export const Options = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
+/** One of several, of which only one can be chosen. */
+export function Chip({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
+  const { c } = useTheme();
+  return (
+    <Press role="radio" selected={on} label={children} onPress={() => { tick(); onPress(); }} style={{ minHeight: 42, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? c.ink : c.surface }}>
+      <Txt size={15.5} lh={21} font="bold" color={on ? c.bg : c.soft}>{children}</Txt>
+    </Press>
+  );
+}
 
 export function Row({ title, note, right, onPress, href, icon }: { title: string; note?: string; right?: React.ReactNode; onPress?: () => void; href?: string; icon?: IconName }) {
   const { c } = useTheme();

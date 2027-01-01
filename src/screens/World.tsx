@@ -15,7 +15,7 @@ import { FOREIGN, said, tr } from '../lib/lang';
 import { ago, now } from '../lib/time';
 import { newsSearch, xSearch } from '../lib/links';
 import { isSoft } from '../lib/topics';
-import { Choice, flip, homeOf, matches, useStore } from '../store';
+import { Choice, editionKey, flip, homeOf, matches, useStore } from '../store';
 import { MARKER, REGION_COLOR, useTheme } from '../theme';
 import type { Region, Story } from '../types';
 import { Earth, PIN, useEarth } from './Earth';
@@ -33,10 +33,10 @@ export function World() {
   const { edition, read, set, continents, world: part, kinds, places: mine } = useStore();
   const [q, setQ] = useState('');
   const { events, load } = useEarth(part !== 'news');
-  const home = homeOf(useStore());
+  const home = homeOf(useStore()), news = useStore(editionKey);
   // Films, music and games are for those who choose them.
-  const stories = useMemo(() => allOf(edition).filter((s) => !isSoft(s.topic)), [edition?.generatedAt]);
-  const parts = useMemo(() => REGIONS.map((r) => ({ ...r, list: storiesIn(stories, r.key) })), [edition?.generatedAt]);
+  const stories = useMemo(() => allOf(edition).filter((s) => !isSoft(s.topic)), [news]);
+  const parts = useMemo(() => REGIONS.map((r) => ({ ...r, list: storiesIn(stories, r.key) })), [news]);
   const chosen = continents.length > 0, one = part === 'news' && continents.length === 1 ? continents[0] : undefined;
   const field = part === 'earth' ? MARKER.tech : part === 'near' ? MARKER.entertainment : one ? REGION_COLOR[one] : MARKER.world;
   const shown = chosen ? parts.filter((r) => continents.includes(r.key)) : parts;

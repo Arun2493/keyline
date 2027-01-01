@@ -5,6 +5,7 @@ import { fit, lines, textWidth } from '../lib/fit';
 import { countryName } from '../lib/geo';
 import { tr } from '../lib/lang';
 import { shareItem } from '../lib/links';
+import { byState, ownerOf } from '../lib/owners';
 import { isPaid } from '../lib/paid';
 import { claimOf, cleanStart, partIn, pointIn, without } from '../lib/takeaway';
 import { sentences, shorten } from '../lib/text';
@@ -17,6 +18,7 @@ import { Rise } from './Rise';
 import { Shrink } from './Shrink';
 import { MAX_WIDTH } from './Sheet';
 import { paler } from './StoryArt';
+import { Out, ownerLine } from './Out';
 import { ReadMark } from './StoryCard';
 import { Framed, useAddress } from './StoryPicture';
 import { ViewArt } from './ViewArt';
@@ -96,7 +98,7 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
       <View style={{ height: HEAD, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: SIDE, paddingTop: 6 }}>
         <View style={{ flex: 1 }}>
           <Txt size={fit([18, 17, 16, 15, 14, 13], (x) => textWidth(item.outlet, x * k, 'extra', true), width - 96 * k)} lh={24} font="extra" tight color={fg} numberOfLines={1}>{item.outlet}</Txt>
-          <Txt size={14} lh={19} color={soft} numberOfLines={1}>{[item.kind, item.author === 'Editorial board' ? '' : item.author, item.country ? countryName(item.country) : '', item.author === 'Editorial board' || !item.author ? ago(item.publishedAt) : ''].filter(Boolean).join(', ')}</Txt>
+          <Txt size={14} lh={19} color={soft} numberOfLines={1}>{[item.kind, byState(ownerOf(item.outlet, item.url)) ? ownerLine(item.outlet, item.url, item.country) : '', item.author === 'Editorial board' ? '' : item.author, item.country ? countryName(item.country) : '', item.author === 'Editorial board' || !item.author ? ago(item.publishedAt) : ''].filter(Boolean).join(', ')}</Txt>
         </View>
         <ReadMark id={item.id} mark={mark} on={fg} />
       </View>
@@ -124,21 +126,21 @@ export const OpinionCard = memo(function OpinionCard({ item, active, height, onN
             <Txt size={n} lh={n * 1.36} font="semi" color="#000000">{item.other!.text}</Txt>
             <Press href={item.other!.url} hit={9} label={`Read ${item.other!.outlet}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 7, alignSelf: 'flex-start' }}>
               <Txt size={n * 0.96} lh={n * 1.4} font="extra" color="#000000" style={{ textDecorationLine: 'underline' }}>Read {item.other!.outlet}</Txt>
-              <Icon name="external-link" size={14} color="#000000" weight={2.5} />
+              <Out outlet={item.other!.outlet} size={14} color="#000000" weight={2.5} />
             </Press>
           </View>
         </Rise>
       ) : item.other ? (
         <Press href={item.other.url} label={`The other side: read ${item.other.outlet}`} style={{ height: 38, marginHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Txt size={14.5} lh={20} font="bold" color={fg} numberOfLines={1} style={{ textDecorationLine: 'underline', flexShrink: 1 }}>The other side: {item.other.outlet}</Txt>
-          <Icon name="external-link" size={14} color={fg} />
+          <Out outlet={item.other.outlet} size={14} color={fg} />
         </Press>
       ) : null}
       {below.map((x) => (
         <View key={x.key} style={{ marginHorizontal: SIDE - 6, marginTop: 9, backgroundColor: mag ? paler(bg) : c.onView, borderRadius: 14, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, gap: 3 }}>
           {x.word ? <Swatch color={mag ? '#FFFFFF' : MARKER.world} size={n} font="extra">{x.title}</Swatch> : <Txt size={n * 0.9} lh={n * 1.4} font="extra" color={fg}>{x.title}</Txt>}
           <Txt size={n} lh={n * 1.36} font="medium" color={fg} asIs={x.own}>{x.own ? `“${tr(x.text)}”` : x.text}</Txt>
-          {x.by ? <Press href={x.by.url} hit={12} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Icon name="external-link" size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
+          {x.by ? <Press href={x.by.url} hit={12} label={`Read it at ${x.by.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 2 }}><Txt size={13.5} lh={20} font="semi" color={mag ? '#2B2B2B' : soft} numberOfLines={1} style={{ flexShrink: 1 }}>{x.by.name}</Txt><Out outlet={x.by.name} size={12.5} color={mag ? '#2B2B2B' : soft} /></Press> : null}
         </View>
       ))}
     </>

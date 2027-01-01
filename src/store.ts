@@ -6,7 +6,8 @@ import { disk } from './lib/disk';
 import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import type { Played, Streak } from './lib/game';
 import { homeFor, HOMES, tongue, tr } from './lib/lang';
-import { pureEdition, pureList } from './lib/pure';
+import { isHeld, pureEdition, pureList } from './lib/pure';
+import { Breaks, rested, resting, restTest } from './lib/rest';
 import { now } from './lib/time';
 import { isSoft, TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
@@ -32,7 +33,7 @@ export interface Settings {
 }
 export interface MySource { url: string; name: string; /** The newsroom reads this site, and its stories lie next to the edition under this name. */ file?: string }
 /** What a reader can choose to read. Any number of these can be on at once. */
-export type Choice = 'following' | 'mine' | 'near' | Topic | `at:${Region}` | `in:${string}`;
+export type Choice = 'following' | 'mine' | 'near' | 'good' | Topic | `at:${Region}` | `in:${string}`;
 /**
  * What the deck shows. `picks` is the reader's own choice, and empty means top stories.
  * `visit` is a deck that another page opened, such as Africa from the world map. Empty means every story. The reader's choice stays as it is.
@@ -65,6 +66,8 @@ interface State {
   saved: (Story | Opinion)[];
   follows: string[];
   outletsOff: string[];
+  /** What the reader takes a break from, and until when. See src/lib/rest.ts. */
+  breaks: Breaks;
   mySources: MySource[];
   /** Companies that the reader follows, as the exchanges write them: "LRCX". */
   stocks: string[];
@@ -132,6 +135,8 @@ interface State {
   markUnread: (id: string) => void;
   toggleSaved: (x: Story | Opinion) => void;
   toggleOutlet: (o: string) => void;
+  /** Takes breaks that are over off the list, so what rested comes back. */
+  wake: () => void;
   follow: (w: string) => void;
   unfollow: (w: string) => void;
   togglePlace: (p: Place) => void;
@@ -157,6 +162,7 @@ export const useStore = create<State>()(
       saved: [],
       follows: [],
       outletsOff: [],
+      breaks: {},
       mySources: [],
       stocks: [],
       places: [],
@@ -179,7 +185,12 @@ export const useStore = create<State>()(
       kinds: [],
       recap: 'day',
       // Hands nothing back: saving returns a promise, and an effect must never return one.
-      set: (p) => { set('edition' in p ? { ...p, full: p.edition, edition: p.edition && pureEdition(p.edition) } : p); },
+      set: (p) => {
+        if (!('edition' in p) && !p.breaks) return set(p);
+        const s = get(), full = 'edition' in p ? p.edition : s.full ?? s.edition;
+        set({ ...p, full, edition: shown(full, p.breaks ?? s.breaks) });
+      },
+      wake: () => { const { breaks, set: put } = get(), t = now(), left = Object.entries(breaks).filter(([, until]) => !until || until > t); if (left.length < Object.keys(breaks).length) put({ breaks: Object.fromEntries(left) }); },
       setSettings: (p) => { set({ settings: { ...get().settings, ...p } }); },
       markRead: (id) => {
         const s = get();
@@ -222,15 +233,24 @@ export const useStore = create<State>()(
       storage: disk as PersistStorage<Partial<State>>,
       partialize: (s) => ({
         edition: s.full?.part ? undefined : s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
+        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, breaks: s.breaks, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, full: k.edition, edition: k.edition && pureEdition(k.edition), been: k.been ?? {}, more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, full: k.edition, edition: shown(k.edition, k.breaks ?? {}), breaks: k.breaks ?? {}, been: k.been ?? {}, more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
 );
+
+/** What the reader sees: what is there in the own language, without what the reader takes a break from. */
+const shown = (e: Edition | undefined, breaks: Breaks) => e && rested(pureEdition(e), resting(breaks, now()), tr);
+/** What rests now, as one text, so that a page knows when to draw itself again. */
+export const restsNow = (s: { breaks?: Breaks }): string => resting(s.breaks, now()).sort().join();
+/** The edition on the screen: another one, or the same one with something taken out of it. */
+export const editionKey = (s: { edition?: Edition; breaks?: Breaks }): string => `${s.edition?.generatedAt} ${restsNow(s)}`;
+/** How many stories of this edition rest. */
+export const hiddenIn = (s: { full?: Edition; breaks?: Breaks }): number => { const keys = resting(s.breaks, now()), test = restTest(keys, tr); return keys.length && s.full ? allOf(pureEdition(s.full)).filter((x) => test(x)).length : 0; };
 
 /** The news from home in the language of the reader is kept, so that it is there without internet too. The news of single countries is not. */
 function homeNews(more: unknown): State['more'] {
@@ -262,13 +282,13 @@ export const likes = (topic: Topic | undefined, picks: Choice[]) => !isSoft(topi
 /** How many stories the front page holds. The rest is one tap away under World and the topics. */
 export const FRONT = 40;
 
-const CHOICES = new Set<string>(['following', 'mine', 'near', ...TOPICS.map((t) => t.key), ...REGIONS.map((x) => `at:${x.key}`)]);
+const CHOICES = new Set<string>(['following', 'mine', 'near', 'good', ...TOPICS.map((t) => t.key), ...REGIONS.map((x) => `at:${x.key}`)]);
 const known = (p: string): p is Choice => CHOICES.has(p) || (p.startsWith('in:') && !!COUNTRIES[p.slice(3)]);
 /** On if it was off, off if it was on. */
 export const flip = <T>(list: T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
 export const choiceName = (p: Choice) =>
-  p === 'following' ? 'Following' : p === 'mine' ? 'My sites' : p === 'near' ? 'Near you'
+  p === 'following' ? 'Following' : p === 'mine' ? 'My sites' : p === 'near' ? 'Near you' : p === 'good' ? 'Good news'
     : p.startsWith('at:') ? regionName(p.slice(3) as Region) : p.startsWith('in:') ? countryName(p.slice(3)) : topicName(p as Topic);
 /** Every name in full: "Tech, Asia and Science". */
 export function choiceList(picks: Choice[]): string {
@@ -333,7 +353,7 @@ export function ownFirst(e: Edition | undefined, s: Partial<Pick<State, 'more' |
 }
 
 /** The deck for a choice. A story is in when it fits one of the picks. What you follow and have not read comes first. */
-export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more'>>): Story[] {
+export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more' | 'breaks'>>): Story[] {
   const seen = (x: Story) => (markOf(x, s.read, e?.mode) === 'read' ? 1 : 0);
   const want = visit ?? picks;
   const places = want.filter((p) => p.startsWith('at:')).map((p) => p.slice(3) as Region);
@@ -361,5 +381,10 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   // Your own sites are mixed in between.
   const mine = want.includes('mine') ? s.mine.filter((x) => !place.has(x.id)) : [];
   mine.forEach((x, i) => place.set(x.id, list.length ? i * 2 + 0.5 : i));
-  return [...list, ...mine].filter((x) => !unread || !seen(x)).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
+  // Good news has a list of its own. Beside something else the two take turns.
+  const good = want.includes('good') ? (e?.good ?? []).filter((x) => !place.has(x.id)) : [];
+  good.forEach((x, i) => place.set(x.id, list.length || mine.length ? i * 2 + 0.7 : i));
+  // The edition is without them already. News of a single country and of the reader's own sites comes from elsewhere.
+  const rests = restTest(resting(s.breaks, now()), tr);
+  return [...list, ...mine, ...good].filter((x) => (!unread || !seen(x)) && (!rests(x) || isHeld(x.id))).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
 }

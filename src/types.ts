@@ -80,7 +80,7 @@ export interface Story {
   words: Word[];
   picture?: Picture;
   /** The story read aloud by the newsroom: where the recordings are, and which voices are ready. See src/lib/voices.ts. */
-  voice?: { at: string; by: string[] };
+  voice?: { at: string; by: string[]; /** How many seconds the first one of them takes. */ sec?: number };
   posts?: XPost[];
   /** Encyclopedia articles for readers who want to know more. */
   more?: { title: string; url: string }[];
@@ -270,6 +270,10 @@ export interface Edition {
   stories: Story[];
   /** The top story of every country that has none among `stories`, so that no country is left out. */
   lands?: Story[];
+  /** What is said between the stories of the radio: greetings, "In sport." and the end. Where the recordings are, in which voices, and which there are. */
+  radio?: { at: string; by: string[]; has: string[] };
+  /** Only good news, for a page of its own. Some of it also stands among the stories. */
+  good?: Story[];
   opinions: Opinion[];
   day?: DayRecap;
   week?: WeekRecap;

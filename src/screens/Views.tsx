@@ -17,7 +17,7 @@ import { countryName } from '../lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
 import { DRAWINGS, matchScene } from '../lib/scenes';
 import { ago } from '../lib/time';
-import { piecesOf, useStore, viewName, ViewPart, viewsFor } from '../store';
+import { editionKey, piecesOf, useStore, viewName, ViewPart, viewsFor } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { FactCheck, Opinion } from '../types';
 
@@ -53,7 +53,7 @@ export function Views({ visible }: { visible: boolean }) {
   const mag = part === 'magazines', low = useLow();
   const facts = part === 'facts';
   const kind: ViewPart = mag ? 'magazines' : 'editorials', picks = viewPicks[kind];
-  const list = useMemo(() => viewsFor(kind, picks, edition, off), [edition?.generatedAt, kind, picks, off]);
+  const list = useMemo(() => viewsFor(kind, picks, edition, off), [useStore(editionKey), kind, picks, off]);
   const more = useMemo(() => piecesOf(kind, edition, off).length - list.length, [list]);
   const name = viewName(kind, picks), done = list.filter((x) => read[x.id]).length;
   // Another choice is another deck, and that starts at the top.

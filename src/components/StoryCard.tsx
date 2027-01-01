@@ -5,6 +5,7 @@ import { tokens } from '../lib/cluster';
 import { countryName } from '../lib/geo';
 import { guessOf } from '../lib/guess';
 import { speaks, tongue, tr } from '../lib/lang';
+import { byState, ownerOf } from '../lib/owners';
 import { shareItem } from '../lib/links';
 import { ago } from '../lib/time';
 import { showName, topicName } from '../lib/topics';
@@ -14,7 +15,9 @@ import type { SourceRef, Story } from '../types';
 import { AidPanel } from './AidPanel';
 import { DotMap, MAP_SHAPE } from './DotMap';
 import { Facts, othersFit, Why } from './Known';
+import { Out, outLabel, ownerLine } from './Out';
 import { Numbers, People, peopleFit, Reason } from './Reason';
+import { Sides, sidesFor } from './Sides';
 import { StoryPicture } from './StoryPicture';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
@@ -36,11 +39,13 @@ export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string
   );
 }
 
-const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
+const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'Country by country': 'Countries', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const coverage = (s: Story) => {
   const n = s.nations > 1 ? ` in ${s.nations} countries` : '';
-  return s.outlets === 1 ? `Reported by ${s.sources[0]?.outlet}` : `Reported by ${plural(s.outlets, 'outlet', 'outlets')}${n}`;
+  // Only one paper tells it. Then the reader should know at once when a government owns that one.
+  const one = s.sources[0], owner = s.outlets === 1 && one && byState(ownerOf(one.outlet, one.url)) ? `, ${ownerLine(one.outlet, one.url, one.country)}` : '';
+  return s.outlets === 1 ? `Reported by ${one?.outlet}${owner}` : `Reported by ${plural(s.outlets, 'outlet', 'outlets')}${n}`;
 };
 
 /** One story as a few panels, side by side. Swipe left to understand it better. */
@@ -66,6 +71,8 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const room = { story, width: W, height: height - FOOT };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
   else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
+  const sides = sidesFor(story, W, height - FOOT, k);
+  if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...room} list={sides} /> });
   // On a small phone, or with large text, the two parts get a panel each.
   if (story.who?.length || story.background) {
     const both = !!story.who?.length && !!story.background;
@@ -84,7 +91,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
     if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
     else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
   }
-  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} others={beside} /> });
+  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} others={beside} told={sides.length > 0} /> });
 
   const go = (i: number) => {
     pager.current?.scrollTo({ x: i * W, animated: true });
@@ -210,7 +217,7 @@ function headlinesOf(s: Story): SourceRef[] {
 }
 const VOICE = 15.5, voiceTall = (x: SourceRef, width: number, k: number) => 19 + 19 * k + Math.min(3, lines(x.title, VOICE * k, width, 'semi')) * VOICE * 1.36 * k;
 
-function WordsAndWorld({ story, width, height, others }: { story: Story; width: number; height: number; others?: boolean }) {
+function WordsAndWorld({ story, width, height, others, told }: { story: Story; width: number; height: number; others?: boolean; /** Their headlines stand on a page of their own. */ told?: boolean }) {
   const { c } = useTheme();
   const marker = MARKER[story.topic];
   const { k } = useTheme();
@@ -225,7 +232,7 @@ function WordsAndWorld({ story, width, height, others }: { story: Story; width: 
   const b = fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => tall(n, x), left);
   // A page with nothing but the map has room for how others put it.
   const voices: SourceRef[] = [];
-  if (!story.words.length && !others) { let h = under + 8; for (const x of headlinesOf(story)) { h += voiceTall(x, room, k); if (h > free) break; voices.push(x); } }
+  if (!story.words.length && !others && !told) { let h = under + 8; for (const x of headlinesOf(story)) { h += voiceTall(x, room, k); if (h > free) break; voices.push(x); } }
   return (
     <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', gap: 14 }}>
       {story.words.length ? (
@@ -248,7 +255,7 @@ function WordsAndWorld({ story, width, height, others }: { story: Story; width: 
         {voices.length ? (
           <View>
             {voices.map((x) => (
-              <Press key={x.url} href={x.url} label={`Read it at ${x.outlet}`} hit={0} style={{ borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 9 }}>
+              <Press key={x.url} href={x.url} label={outLabel(x.outlet)} hit={0} style={{ borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 9 }}>
                 <Txt size={14} lh={19} color={c.soft} numberOfLines={1}><Txt size={14} lh={19} font="bold" color={c.pen}>{x.outlet}</Txt>{countryName(x.country) ? `  ${countryName(x.country)}` : ''}</Txt>
                 <Txt asIs size={VOICE} lh={VOICE * 1.36} font="semi" numberOfLines={3}>{x.title}</Txt>
               </Press>

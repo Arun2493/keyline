@@ -8,4 +8,4 @@ export function allOf(e?: Edition | null): Story[] {
   if (!list) made.set(e, (list = e.lands?.length ? [...e.stories, ...e.lands] : e.stories));
   return list;
 }
-export const storyOf = (e: Edition | null | undefined, id: string): Story | undefined => allOf(e).find((s) => s.id === id);
+export const storyOf = (e: Edition | null | undefined, id: string): Story | undefined => allOf(e).find((s) => s.id === id) ?? e?.good?.find((s) => s.id === id);

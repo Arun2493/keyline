@@ -1,4 +1,4 @@
-import { Cluster, group, rank, tokens } from '../../src/lib/cluster';
+import { Cluster, group, landsOf, rank, tokens } from '../../src/lib/cluster';
 import { choose, storyId } from '../../src/lib/compose';
 import { countryName, placesIn, REGIONS, regionName, regionOf } from '../../src/lib/geo';
 import { guessTopic, isSoft } from '../../src/lib/topics';
@@ -50,7 +50,7 @@ export async function findEvents(news: Article[], claude: Claude, state: State, 
   const events = ranked.map((c) => {
     const all = articles(c).flatMap((a) => stand.get(a.id) ?? [a]);
     const outlets = new Set(all.map((a) => a.outlet)).size;
-    const nations = new Set(all.map((a) => a.country).filter(Boolean)).size;
+    const nations = landsOf(all);
     const age = Math.max(0, at - c.newest) / HOUR;
     const top = Math.max(...all.map((a) => 1 - a.depth));
     return { all, cluster: c, outlets, nations, score: Math.log2(1 + outlets) + 1.3 * Math.log2(1 + nations) + 0.8 * top - age / 9 };
@@ -179,7 +179,7 @@ export async function pickShow(events: Event[], taken: Event[], claude: Claude, 
 
 function join(a: Event, b: Event): Event {
   const all = [...new Map([...a.all, ...b.all].map((x) => [x.id, x])).values()];
-  return { all, cluster: { ...a.cluster, docs: [...a.cluster.docs, ...b.cluster.docs], newest: Math.max(a.cluster.newest, b.cluster.newest) }, outlets: new Set(all.map((x) => x.outlet)).size, nations: new Set(all.map((x) => x.country).filter(Boolean)).size, score: Math.max(a.score, b.score) };
+  return { all, cluster: { ...a.cluster, docs: [...a.cluster.docs, ...b.cluster.docs], newest: Math.max(a.cluster.newest, b.cluster.newest) }, outlets: new Set(all.map((x) => x.outlet)).size, nations: landsOf(all), score: Math.max(a.score, b.score) };
 }
 
 /** The story we already have about this event, if there is one. */

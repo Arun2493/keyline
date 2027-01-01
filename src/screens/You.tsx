@@ -2,16 +2,19 @@ import React, { useState } from 'react';
 import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BreakRows, BreakSheet } from '../components/Break';
 import { Choose } from '../components/Choose';
 import { LanguageRow } from '../components/Language';
 import { Where } from '../components/Where';
 import { DotMap, QUIET } from '../components/DotMap';
 import { Shade } from '../components/Me';
 import { ViewThumb } from '../components/ViewArt';
+import { ownerLine } from '../components/Out';
+import { Readers, Speeds } from '../components/Radio';
 import { MAX_WIDTH, Sheet } from '../components/Sheet';
 import { HAS_FRAME } from '../components/StockFrame';
 import { StoryThumb } from '../components/StoryPicture';
-import { along, Button, Icon, Line1, Press, Row, tick, Toggle, Txt, typing } from '../components/ui';
+import { along, Button, Chip, Icon, Line1, Options, Press, Row, tick, Toggle, Txt, typing } from '../components/ui';
 import { APP_NAME, EDITION_URL, PREVIEW, PUBLISHER_NAME, SITE_URL } from '../config';
 import { timeText } from '../lib/weather';
 import { allOf, storyOf } from '../lib/all';
@@ -19,18 +22,16 @@ import { AddSite, dropSite } from '../components/AddSite';
 import { countryName, partOf, REGIONS, regionOf } from '../lib/geo';
 import { tongue, tr } from '../lib/lang';
 import { CONTACT } from '../lib/links';
-import { OWNER_LABEL, ownerOf } from '../lib/owners';
 import { placeNote } from '../lib/places';
 import { allowed, example, exampleBig, plan, turnBig } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
 import { now } from '../lib/time';
-import { VOICES } from '../lib/voices';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
 import { MARKER, TEXT_STEPS, useTheme } from '../theme';
 import type { Opinion, Story } from '../types';
 
-type Page = 'where' | 'choose' | 'add' | 'saved' | 'sites' | 'how' | 'privacy' | null;
+type Page = 'where' | 'choose' | 'break' | 'add' | 'saved' | 'sites' | 'how' | 'privacy' | null;
 const TIMES = { morning: ['06:30', '07:30', '08:30', '09:30'], evening: ['18:30', '19:30', '20:30', '21:30'], weekly: ['10:00', '16:00', '18:00', '20:00'] };
 const KINDS = [
   { key: 'evening', name: 'Evening recap', note: 'The day around the world, what you read and what you missed' },
@@ -45,7 +46,7 @@ export function You() {
   const { settings, setSettings } = s, home = homeOf(s);
   const [page, setPage] = useState<Page>(null);
   const [word, setWord] = useState('');
-  const input = { flex: 1, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any;
+  const input = { flex: 1, minWidth: 0, height: 48, ...typing(), fontSize: sz(17), color: c.ink, outlineStyle: 'none' } as any;
   const addWord = () => { s.follow(word); setWord(''); };
   const turn = async (k: (typeof KINDS)[number]['key'], on: boolean) => {
     if (on && !PREVIEW && !(await allowed(true))) return s.say('Allow notifications for this app in your phone’s settings first.');
@@ -76,6 +77,11 @@ export function You() {
       <H>What you want to read</H>
       <Row title={choiceList(s.picks)} note="Choose as many topics and places as you like" onPress={() => setPage('choose')} />
       <LanguageRow />
+
+      <H>A break from the news</H>
+      <Note>Hide war, crime or anything else for a while. It comes back by itself.</Note>
+      <BreakRows />
+      <Button icon="coffee" kind="quiet" onPress={() => setPage('break')} style={{ marginTop: 8 }}>Take a break</Button>
 
       <H>My sites</H>
       <Note>Add any news site, magazine or blog. Its stories get a section of their own at the top of Today.</Note>
@@ -136,15 +142,15 @@ export function You() {
 
       <H>Reading</H>
       <Label>Text size</Label>
-      <Chips>{TEXT_STEPS.map((_, i) => <Chip key={i} on={settings.textSize === i} onPress={() => setSettings({ textSize: i })}>{['Small', 'Normal', 'Large', 'Extra large'][i]}</Chip>)}</Chips>
+      <Options>{TEXT_STEPS.map((_, i) => <Chip key={i} on={settings.textSize === i} onPress={() => setSettings({ textSize: i })}>{['Small', 'Normal', 'Large', 'Extra large'][i]}</Chip>)}</Options>
       <Label>Colours</Label>
-      <Chips>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'White', dark: 'Dark' }[t]}</Chip>)}</Chips>
+      <Options>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'White', dark: 'Dark' }[t]}</Chip>)}</Options>
       <Note>The moon at the top of Today changes this too.</Note>
       {/* These four speak English only. In another language the phone reads. */}
       {tongue() === 'en' ? <><Label>Who reads aloud</Label>
-      <Chips>{VOICES.map((v) => <Chip key={v.key} on={settings.voice === v.key} onPress={() => setSettings({ voice: v.key })}>{v.name}</Chip>)}</Chips></> : null}
+      <Readers /></> : null}
       <Label>How fast</Label>
-      <Chips>{[0.85, 1, 1.2].map((v, i) => <Chip key={v} on={settings.speech === v} onPress={() => setSettings({ speech: v })}>{['Slow', 'Normal', 'Fast'][i]}</Chip>)}</Chips>
+      <Speeds />
       <Note>{tongue() === 'en' ? 'Tap the headphones on a story to listen. Without a connection, your phone reads with its own voice.' : 'Tap the headphones to listen. Your phone reads the news in your language, with its own voice.'}</Note>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 18 }}>
         <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Show photos</Txt><Txt size={14.5} lh={20} color={c.soft}>Off saves data. You get drawings instead.</Txt></View>
@@ -161,6 +167,7 @@ export function You() {
       <Sheet open={page === 'saved'} onClose={() => setPage(null)} title="Saved for later" tall>{s.saved.map((x) => <SavedRow key={x.id} x={x} onOpen={() => setPage(null)} />)}</Sheet>
       <Where open={page === 'where'} onClose={() => setPage(null)} />
       <Choose open={page === 'choose'} onClose={() => setPage(null)} />
+      <BreakSheet open={page === 'break'} onClose={() => setPage(null)} />
       <AddSite open={page === 'add'} onClose={() => setPage(null)} />
       <Sites open={page === 'sites'} onClose={() => setPage(null)} />
       <Sheet open={page === 'how'} onClose={() => setPage(null)} title={`How ${APP_NAME} works`} tall><How /></Sheet>
@@ -195,15 +202,6 @@ const names = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).jo
 const H = ({ children }: { children: string }) => <Txt size={22} lh={27} font="extra" tight accessibilityRole="header" style={{ paddingTop: 32, paddingBottom: 4 }}>{children}</Txt>;
 const Label = ({ children }: { children: string }) => <Txt size={16} lh={22} font="bold" style={{ paddingTop: 14, paddingBottom: 8 }}>{children}</Txt>;
 const Note = ({ children }: { children: string }) => { const { c } = useTheme(); return <Txt size={15} lh={22} color={c.soft} style={{ paddingTop: 6 }}>{children}</Txt>; };
-const Chips = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
-function Chip({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
-  const { c } = useTheme();
-  return (
-    <Press role="radio" selected={on} label={children} onPress={() => { tick(); onPress(); }} style={{ minHeight: 42, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? c.ink : c.surface }}>
-      <Txt size={15.5} lh={21} font="bold" color={on ? c.bg : c.soft}>{children}</Txt>
-    </Press>
-  );
-}
 
 function SavedRow({ x, onOpen }: { x: Story | Opinion; onOpen?: () => void }) {
   const { c } = useTheme();
@@ -236,16 +234,16 @@ function Sites({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { c, sz } = useTheme();
   const s = useStore();
   const list = PREVIEW || s.edition?.mode === 'newsroom'
-    ? [...new Map((s.edition ? [...allOf(s.edition).flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
+    ? [...new Map((s.edition ? [...allOf(s.edition).flatMap((x) => x.sources), ...s.edition.opinions] : []).map((r) => [r.outlet, { outlet: r.outlet, country: r.country, url: r.url }])).values()].sort((a, b) => a.outlet.localeCompare(b.outlet))
     : [...new Map(SOURCES.map((r) => [r.outlet, r])).values()];
   return (
     <Sheet open={open} onClose={onClose} title="News sites" tall>
       <Txt size={15} lh={21} color={c.soft} style={{ paddingBottom: 6 }}>{list.length} outlets in this edition. Switch off any you do not want.</Txt>
       {list.map((r) => {
-        const owner = ownerOf(r.outlet);
+        const owner = ownerLine(r.outlet, r.url, r.country);
         return (
           <View key={r.outlet}>
-            <Row title={r.outlet} note={[countryName(r.country), owner && OWNER_LABEL[owner]].filter(Boolean).join(', ')} right={<Toggle on={!s.outletsOff.includes(r.outlet)} onPress={() => s.toggleOutlet(r.outlet)} label={r.outlet} />} />
+            <Row title={r.outlet} note={[countryName(r.country), owner].filter(Boolean).join(', ')} right={<Toggle on={!s.outletsOff.includes(r.outlet)} onPress={() => s.toggleOutlet(r.outlet)} label={r.outlet} />} />
             <Line1 />
           </View>
         );

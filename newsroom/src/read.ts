@@ -14,7 +14,7 @@ import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
 import type { State } from './state';
 
-export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact' | 'score' | 'market'; /** The sport, or the market, that a feed for results is about. */ part?: string; /** It writes about its own country, also when it does not name it. */ home?: boolean; /** It publishes only a few times a week, so its pieces stay for three weeks. */ slow?: boolean; /** The news site of a town. */ town?: boolean; /** The site has no feed. Then `url` is its page of new articles, and this is how the address of an article looks. */ links?: string }
+export interface SourceRow { url: string; outlet: string; country: string; topic: string; lang?: string; kind?: 'opinion' | 'magazine' | 'fact' | 'score' | 'market' | /** A site that reports nothing but good news. */ 'good'; /** The sport, or the market, that a feed for results is about. */ part?: string; /** It writes about its own country, also when it does not name it. */ home?: boolean; /** It publishes only a few times a week, so its pieces stay for three weeks. */ slow?: boolean; /** The news site of a town. */ town?: boolean; /** The site has no feed. Then `url` is its page of new articles, and this is how the address of an article looks. */ links?: string }
 /** An article as the newsroom sees it. `lang` is a language code, "en" for English. */
 export interface Article extends Doc { lang: string; kind?: SourceRow['kind']; part?: string; /** Every feed that has it. */ feeds?: string[] }
 export interface FeedReport { url: string; outlet: string; country: string; ok: boolean; note: string; items: number }
@@ -76,7 +76,7 @@ export function outletName(title: string, url: string): string {
 }
 const initials = (s: string) => letters(s.split(/\s+/).map((w) => w[0] ?? '').join(''));
 
-export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[]; /** English news of the last three weeks that is too old for the edition. It stands in for a country without any news. */ older: Article[]; /** Reports of matches and of the markets, for the results. Most of them do not stand among the news. */ results: Article[]; markets: Article[] }
+export interface Reading { news: Article[]; opinion: Article[]; facts: Article[]; reports: FeedReport[]; /** English news of the last three weeks that is too old for the edition. It stands in for a country without any news. */ older: Article[]; /** Reports of matches and of the markets, for the results. Most of them do not stand among the news. */ results: Article[]; markets: Article[]; /** From sites that report nothing but good news. */ good: Article[] }
 const THREE_WEEKS = 21 * 24;
 /** What the BBC plays in Britain alone: its programmes, and the videos of its sports pages. Everybody else only sees an error there. */
 /** The services that send out what companies write about themselves. */
@@ -140,7 +140,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);
       // In a small country few papers write in English, and not every day.
-      const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
+      const maxAge = s.kind === 'score' ? 200 : plain ? 50 : s.kind === 'fact' || s.kind === 'magazine' || s.slow ? THREE_WEEKS : s.kind === 'good' ? 12 * 24 : s.kind ? 7 * 24 : s.town ? 96 : !s.country || isLarge(s.country) ? 40 : 110;
       let kept = 0;
       const feedLang = lang, clean = plain ? (t: string) => t : refrains(feed.items.map((i) => i.summary)), end = plain ? (t: string) => t : unfinished(feed.items.map((i) => i.summary)), head = plain ? (t: string) => t : sameEnd(feed.items.map((i) => i.title));
       items.forEach((it, i) => {
@@ -200,5 +200,5 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
   const good = reports.filter((r) => r.ok);
   log(`Read ${good.length} of ${reports.length} feeds${resting ? `, ${resting} resting` : ''}, ${all.size} recent articles`);
   const list = [...all.values()];
-  return { older: [...older.values()].filter((a) => !all.has(a.id)), news: list.filter((a) => !a.kind), opinion: list.filter((a) => a.kind === 'opinion' || a.kind === 'magazine'), facts: list.filter((a) => a.kind === 'fact'), results: list.filter((a) => a.kind === 'score' || (a.topic === 'sport' && !a.kind)), markets: list.filter((a) => a.kind === 'market' || (a.topic === 'business' && !a.kind)), reports };
+  return { older: [...older.values()].filter((a) => !all.has(a.id)), news: list.filter((a) => !a.kind), opinion: list.filter((a) => a.kind === 'opinion' || a.kind === 'magazine'), facts: list.filter((a) => a.kind === 'fact'), results: list.filter((a) => a.kind === 'score' || (a.topic === 'sport' && !a.kind)), markets: list.filter((a) => a.kind === 'market' || (a.topic === 'business' && !a.kind)), good: list.filter((a) => a.kind === 'good' && a.lang === 'en'), reports };
 }

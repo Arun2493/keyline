@@ -86,6 +86,8 @@ export function soundEdition(raw: unknown): Edition {
     ...e, stories,
     counts: { outlets: number(c?.outlets, 0), countries: number(c?.countries, 0), articles: number(c?.articles, 0) },
     ...(e.lands ? { lands: list<Story>(e.lands, () => true).flatMap((s) => story(s) ?? []) } : {}),
+    radio: e.radio && is(e.radio.at) && Array.isArray(e.radio.by) && Array.isArray(e.radio.has) ? { at: e.radio.at, by: e.radio.by.filter(is), has: e.radio.has.filter(is) } : undefined,
+    ...(e.good ? { good: list<Story>(e.good, () => true).flatMap((s) => story(s) ?? []).slice(0, 40) } : {}),
     opinions: list(e.opinions, view).map((o) => ({ ...o, takeaway: words(o.takeaway) ? o.takeaway : undefined, quoted: o.quoted === true || undefined, means: said(o.means), picture: pictureOf(o.picture), known: knownOf(o.known), reads: o.reads ? list<SourceRef>(o.reads, ref) : undefined, same: o.same && ref(o.same) ? o.same : undefined, story: is(o.story) ? o.story : undefined })),
     ...(e.facts ? { facts: list(e.facts, check) } : {}),
     day: d && is(d.lead) && Array.isArray(d.lines) && Array.isArray(d.numbers) ? d : undefined,

@@ -12,6 +12,7 @@ import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grot
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { Reel } from './src/components/Reel';
+import { RadioBar } from './src/components/Radio';
 import { Root } from './src/components/Root';
 import { Safe } from './src/components/Safe';
 import { MAX_WIDTH, useLow } from './src/components/Sheet';
@@ -29,6 +30,7 @@ import { sharedGame, sharedStory } from './src/lib/entry';
 import { hold } from './src/lib/pure';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
+import { pause, usePlayer } from './src/lib/listen';
 import { bigNews, listenForTaps, plan } from './src/lib/reminders';
 import { tongueOf } from './src/lib/lang';
 import { speakUp, wanted } from './src/lib/tongue';
@@ -77,7 +79,7 @@ function Shell() {
 
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
-    const update = async () => { await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); }), refreshWeather(), refreshNear()]); await plan(); };
+    const update = async () => { useStore.getState().wake(); await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); }), refreshWeather(), refreshNear()]); await plan(); };
     const shared = sharedStory();
     // A story that somebody sent opens in any language.
     if (shared) hold(shared);
@@ -119,6 +121,8 @@ function Shell() {
     },
   }, (tell) => useStore.subscribe(tell)), []);
   const covered = !!reel || playing, below = useQuiet(covered), bar = useQuiet(covered);
+  // Two voices at once help nobody: a film tells its story in words as well.
+  useEffect(() => { if (reel) pause(); }, [!!reel]);
 
   return (
     <View style={{ flex: 1, backgroundColor: wide ? c.surface : c.bg, alignItems: 'center' }}>
@@ -126,9 +130,12 @@ function Shell() {
       <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH + (low ? RAIL : 0), flexDirection: low ? 'row-reverse' : 'column' }}>
       <View style={{ flex: 1, backgroundColor: c.bg, overflow: 'hidden' }}>
         <View ref={below} role="main" style={{ flex: 1 }} aria-hidden={covered || undefined}>
-          {/* Today stays alive so you come back to the same story. */}
-          <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
-          {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
+          <View style={{ flex: 1 }}>
+            {/* Today stays alive so you come back to the same story. */}
+            <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
+            {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
+          </View>
+          <Safe what="extra"><RadioBar /></Safe>
         </View>
         {low ? null : <View ref={bar} role="navigation" aria-hidden={covered || undefined}><TabBar /></View>}
         <Safe what="extra"><Game /></Safe>
@@ -190,7 +197,7 @@ function TabBar({ side }: { side?: boolean }) {
 
 function Toast() {
   const { c } = useTheme();
-  const toast = useStore((s) => s.toast);
+  const toast = useStore((s) => s.toast), radio = usePlayer((p) => p.on);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => useStore.getState().set({ toast: undefined }), 2600);
@@ -198,7 +205,7 @@ function Toast() {
   }, [toast?.key]);
   if (!toast) return null;
   return (
-    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: 78, alignItems: 'center' }}>
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: radio ? 139 : 78, alignItems: 'center' }}>
       <View style={{ backgroundColor: c.ink, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 11 }}><Txt size={15.5} lh={21} font="semi" color={c.bg}>{toast.text}</Txt></View>
     </View>
   );

@@ -13,6 +13,12 @@ export const SITE_URL = own.site.replace(/\/+$/, '');
 /** The edition your newsroom writes every hour. Until site.json has your address, the app reads the outlets in src/lib/sources.ts by itself. */
 export const EDITION_URL = process.env.EXPO_PUBLIC_EDITION_URL ?? (/YOURNAME/i.test(SITE_URL) ? '' : `${SITE_URL}/edition.json`);
 
+/**
+ * The radio goes on with the screen off, with its buttons on the lock screen. Google Play asks about this, and wants a short film of it.
+ * It goes together with `enableBackgroundPlayback` in app.json. A browser can do it in any case.
+ */
+export const SCREEN_OFF = own.screenOff === true;
+
 /** Minutes between checks for a new edition while the app is open. */
 export const CHECK_EVERY_MIN = 15;
 /** Minutes after which the app reads the outlets again when there is no newsroom. */
