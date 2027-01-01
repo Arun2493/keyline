@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "Ищите среди новостных сайтов всего мира ({1}).",
  "{#} sites found": "Найдено сайтов: {1}",
  "Add a news site": "Добавить новостной сайт",
- "Added {}": "Добавлено: {1}"
+ "Added {}": "Добавлено: {1}",
+ "How strong": "Сила",
+ "From you": "Расстояние",
+ "About {#} km": "Около {1} км",
+ "About {#} miles": "Около {1} миль",
+ "Live maps": "Живые карты",
+ "Live weather maps": "Живые карты погоды",
+ "What helps": "Что поможет",
+ "What it can do": "Чем это опасно",
+ "In the news": "В новостях",
+ "Since": "С"
 }

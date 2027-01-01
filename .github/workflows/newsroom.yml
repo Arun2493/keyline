@@ -185,8 +185,8 @@ jobs:
 
       - name: Put it into more languages
         continue-on-error: true
-        timeout-minutes: 18
-        run: node newsroom/translate.mjs 13
+        timeout-minutes: 23
+        run: node newsroom/translate.mjs 18
 
       # Also after a failed run, so nothing that was already written and paid for is lost.
       - name: Remember it for the next run

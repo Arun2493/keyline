@@ -17,7 +17,8 @@ import { hash, sentences } from '../../src/lib/text';
 import type { Edition, Opinion, Story } from '../../src/types';
 
 interface NpmModel { npm: string; version: string; sum: string }
-interface FileModel { mozilla: string; folder: string; files: Record<string, { name: string; sha256: string; size: number }> }
+/** `mozilla` is the folder with the files. Each has the checksum of the packed file, and where we know it also of what is in it. */
+interface FileModel { mozilla: string; files: Record<string, { name: string; sha256: string; plain?: string; size: number }> }
 /** This program needs to know only where things lie. It holds no names, no keys and no addresses. */
 const HOME = process.env.TONGUES_DIR || `${process.env.HOME}/keyline-tongues`, SITE = process.env.SITE_DIR || 'site', CACHE = process.env.CACHE_DIR || 'newsroom/.cache';
 /** GitHub reads "::" at the start of a line and "##[" anywhere as an order. */
@@ -46,14 +47,16 @@ async function fromNpm({ npm, version, sum }: NpmModel, dir: string) {
   rmSync(join(dir, 'package.tgz'));
 }
 /** The same from Mozilla's own collection, for languages that are not in a package. */
-async function fromMozilla({ mozilla, folder, files }: FileModel, dir: string) {
+async function fromMozilla({ mozilla, files }: FileModel, dir: string) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const list: Record<string, unknown> = {};
   for (const [role, f] of Object.entries(files)) {
-    const data = await get(`https://media.githubusercontent.com/media/mozilla/firefox-translations-models/${mozilla}/${folder}/${f.name}.gz`);
-    if (createHash('sha256').update(data).digest('hex') !== f.sha256) throw new Error(`${f.name} is not the file we know`);
-    writeFileSync(join(dir, f.name), gunzipSync(data));
+    const data = await get(`${mozilla}/${f.name}.gz`), sum = (x: Buffer) => createHash('sha256').update(x).digest('hex');
+    // Some servers unpack a file on the way.
+    const packed = data[0] === 0x1f && data[1] === 0x8b, plain = packed ? gunzipSync(data) : data;
+    if (sum(data) !== f.sha256 && !(f.plain && sum(plain) === f.plain)) throw new Error(`${f.name} is not the file we know: ${sum(data)} ${data.length}, unpacked ${sum(plain)} ${plain.length}`);
+    writeFileSync(join(dir, f.name), plain);
     list[role] = { parts: [{ path: f.name }] };
   }
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ gemmPrecision: 'int8shiftAlphaAll', files: list }));

@@ -19,7 +19,7 @@ const OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefor
 const POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
 
 /** "She has been following horses for years" helps nobody who has not read who she is. */
-const WHO = /\b(he|she|they|him|her|them|his)\b/i, NAMED = /(?<=\S\s)\p{Lu}[\p{L}’'-]{2,}/u;
+const WHO = /\b(he|she|they|him|her|them|his)\b/i, NAMED = /\S\s\p{Lu}[\p{L}’'-]{2,}/u;
 /** Promises something that comes in the next lines: "There are three reasons." */
 const PROMISE = /\b(two|three|four|five|six|several|a few|the following) ([\w-]+ ){0,2}(challenges|reasons|ways|things|questions|lessons|points|factors|steps|problems|options|scenarios|possibilities|issues)\b|\b(here (is|are)|let us|let’s|let's|consider|take|as follows)\b/i;
 /** A quotation begins like a sentence, so "But the lesson is…" becomes "The lesson is…". */

@@ -40441,6 +40441,7 @@ var placesOf = (title, body, paper, sure = false) => {
   return found.length || !paper || LARGE.has(paper) && !sure || !COUNTRIES[paper] || !HOME.test(`${title} ${body}`) ? found : [paper];
 };
 function placesIn(title, body = "") {
+  [title, body] = [title, body].map((t2) => t2.replace(/\b(?:the )?(?:U\.?S\.?|United States|American) (?:Geological Survey|National Hurricane Cent(?:er|re))\b|\bUSGS\b/gi, " "));
   const score = /* @__PURE__ */ new Map(), all4 = `${title} ${body}`;
   const people = /* @__PURE__ */ new Set(), words2 = all4.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").match(/[\p{L}'-]+/gu) ?? [];
   words2.forEach((x, i3) => {
@@ -40652,7 +40653,8 @@ var GAME = new RegExp([
   /(?:^|[,:;.!?“"(–—-]\s*|\b(?!(?:nuclear|weapons|missile|military|its|his|their|Nuclear|Weapons|Missile|Military|Its|His|Their)\b)[A-Za-z]{2,} )Arsenal\b/,
   /\b(Djokovic|Alcaraz|Sinner|Swiatek|Sabalenka|Gauff|Messi|Ronaldo|McIlroy|Scheffler|Tiger Woods|Mbapp[eé]|Haaland|Verstappen|Lewis Hamilton|LeBron|Ohtani|Kohli|Bumrah|Neymar)\b/,
   /\b([Ff]irst|[Ss]econd|[Tt]hird|[Ff]ourth|[Ff]ifth|[Mm]en[’']?s|[Ww]omen[’']?s|Boxing Day|MCG|SCG) Test\b(?! ([Ff]light|[Ll]aunch|[Oo]f|[Ss]hows?|[Rr]esults?|[Pp]ositive|[Ss]core|[Ss]ite))/,
-  /\b(PGA|LIV Golf|Ryder Cup|golf|[Gg]olfers?)\b/,
+  /\b(PGA|LIV Golf|Ryder Cup|golf(?! (?:course|club|resort))|[Gg]olfers?)\b/,
+  /\b(Adelaide Strikers|Sydney (Sixers|Thunder)|Melbourne (Stars|Renegades)|Perth Scorchers|Brisbane Heat|Hobart Hurricanes|Six Kings Slam|Leeds United|Everton|Fulham|Brentford|Sunderland AFC|Musetti|Medvedev|Zverev|Rublev|Rybakina|Osaka Naomi|[Bb]all[- ]tampering|[Aa]ll-round(er|ers| show)|[Ss]trikers? (signs|scores|joins)|signs new (contract|deal) with (high-flying )?(Leeds|Chelsea|Liverpool|Everton|Rangers|Celtic|Spurs))\b/,
   /\b([Cc]ricket(ers?)?|[Ff]ootball(ers?)?|[Ss]occer|[Rr]ugby|[Tt]ennis|[Hh]at-?tricks?|[Pp]oints clear|[Cc]omeback win|[Ii]njury (blow|time)|[Tt]itle race|[Rr]elegation|[Tt]ransfer window|[Mm]idfielders?|[Gg]oalkeepers?|[Qq]uarterbacks?|[Tt]ouchdowns?|[Hh]ome runs?|[Pp]enalty shoot-?out|[Cc]lean sheet|[Bb]atsm[ae]n|[Bb]owlers?|[Ww]ickets?|[Ii]nnings|[Hh]eavyweight|[Ss]emi-?finals?|[Qq]uarter-?finals?|[Mm]atch(day| report| preview)|[Kk]ick-?off|(MCG|SCG) (draw|fightback|win))\b/
 ].map((r) => r.source).join("|"));
 var SCORE = /\b(beats?|win|wins|won|edge|thrash(es|ed)?|defeats?|draws?|drew|holds?|held|lose|loses|lost|down)\b.{0,60}\b\d{1,3}[-–]\d{1,3}\b/i;
@@ -40661,10 +40663,16 @@ var GRIEF = /\b(martyr\w*|funerals?|farewell|assassinat\w*|killed|murder\w*)\b/i
 var POLL = /\b(voters?|elections?|polls?|ballots?|campaign rally)\b/i;
 var QUARREL = /\b(strikes? (on|threaten|against)|troops|war|spying|spies|missiles?|sanctions|embargo|blockade)\b/i;
 function guessTopic(title, body, hint) {
+  title = title.replace(/\b(where|his|her|whose|their) ashes\b/gi, " ");
   const hard = HARD.test(title);
+  if (/\bhono(u)?rs list\b/i.test(title)) return "culture";
+  if (/\b(weather (warning|alert)|(yellow|amber|red) (weather|snow|ice|wind|rain) warning|cold health alert|heatwave)\b/i.test(title)) return "climate";
+  if (/\b(OpenAI|Anthropic|ChatGPT|Gemini|Claude|AI (model|chip|job|agent|lab|boss|research\w*)s?)\b/.test(title) && hint !== "business" && !QUARREL.test(title)) return "tech";
+  if (hint && /^(entertainment|lifestyle|sport|science|culture)$/.test(hint) && /\b(gov(ernorship)? candidate|governorship|APC|PDP|INEC|polls|by-election|senator|lawmakers?|ballot)\b/.test(title) && !GAME.test(title)) return "politics";
+  if (hint === "sport" && !GAME.test(`${title} ${body}`) && !/\b(sport\w*|match|team|club|coach|player|league|cup|season|goal|champion\w*|race|medal|athlet\w*|squad|captain|title)\b/i.test(`${title} ${body}`)) hint = void 0;
   if (GAME.test(title) || SCORE.test(title) && !VOTE.test(title)) return "sport";
   if (hint && hint !== "world" && !(hard && (hint === "entertainment" || hint === "politics" || hint === "lifestyle")) && !(hint === "politics" && QUARREL.test(title))) return hint;
-  for (const [t2, re2] of HINTS) if (re2.test(title) && !(hard && t2 === "entertainment") && !(t2 === "science" && GRIEF.test(title)) && !(t2 === "tech" && POLL.test(title)) && !(t2 === "climate" && QUARREL.test(title)) && !((t2 === "politics" || t2 === "lifestyle") && (hard || QUARREL.test(title)))) return t2;
+  for (const [t2, re2] of HINTS) if (re2.test(title) && !(hard && t2 === "entertainment") && !(t2 === "science" && GRIEF.test(title)) && !(t2 === "tech" && POLL.test(title)) && !(t2 === "climate" && (QUARREL.test(title) || /\b(warship|submarine|aircraft carrier)\b/i.test(title))) && !((t2 === "politics" || t2 === "lifestyle") && (hard || QUARREL.test(title)))) return t2;
   let best = "world", n2 = 1;
   for (const [t2, re2] of HINTS) {
     const c2 = body.match(new RegExp(re2.source, "gi"))?.length ?? 0;
@@ -41116,7 +41124,7 @@ var notTwice = (text4, title) => {
   const rest = text4.slice(t2.length).replace(/^[\s.:;,!?…–—-]+/, "");
   return wordCount(rest) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(rest) ? rest : text4;
 };
-var NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b/iu;
+var NO_NEWS = /^(how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|resolutions)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 var TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 var headOf = (d) => {
   const t2 = tidyTitle(d.title, d.outlet), m3 = /^([A-Z][A-Z0-9 &’'/-]{4,34}):\s+(?=\S+\s+\S+\s+\S)/.exec(t2);
@@ -43809,7 +43817,7 @@ var SPOKEN = /\b(said|says|told|asked|asks|added|adds|explained|recalled|accordi
 var OPENER = /^(but|and|yet|so|still|also|indeed|instead|however|thus|therefore|hence|moreover|furthermore|meanwhile|in short|in other words|ultimately|in the end|above all|of course|after all|clearly|for (example|instance)|in fact|then),? +(?=\S)/i;
 var POINTS_BACK = /^(this|that|these|those|they|he|she|his|her|their|its|such|both|neither|one of (them|these)|here|then|there(?! (is|are|will|must|should|can|may)\b)|it(?! (is|was|would|will|may|takes|remains|has become)\b))\b/i;
 var WHO = /\b(he|she|they|him|her|them|his)\b/i;
-var NAMED2 = new RegExp("(?<=\\S\\s)\\p{Lu}[\\p{L}\u2019'-]{2,}", "u");
+var NAMED2 = new RegExp("\\S\\s\\p{Lu}[\\p{L}\u2019'-]{2,}", "u");
 var PROMISE = /\b(two|three|four|five|six|several|a few|the following) ([\w-]+ ){0,2}(challenges|reasons|ways|things|questions|lessons|points|factors|steps|problems|options|scenarios|possibilities|issues)\b|\b(here (is|are)|let us|let’s|let's|consider|take|as follows)\b/i;
 var cleanStart = (s2) => {
   const t2 = s2.trim().replace(OPENER, "");
@@ -48382,6 +48390,72 @@ function western(bytes) {
   return s2;
 }
 
+// newsroom/src/names.ts
+var NAMES2 = Object.assign(/* @__PURE__ */ Object.create(null), {
+  "Business Recorder Group": "Business Recorder",
+  "Australian Broadcasting Corporation": "ABC News Australia",
+  "Caribbean Broadcasting Corporation": "CBC Barbados",
+  "Al-Masry Al-Youm": "Egypt Independent",
+  "RTE News": "RT\xC9 News",
+  "IRNA English": "IRNA",
+  "OnlineKhabar English News": "Onlinekhabar",
+  "News in English": "NewsinEnglish.no",
+  "SoraNews24 \u2014Japan News\u2014": "SoraNews24",
+  "Kachin News Group (KNG)": "Kachin News Group",
+  "DailyGuide Network": "Daily Guide",
+  "Adomonline.com": "Adom Online",
+  "Algemeiner.com": "The Algemeiner",
+  "Autosport.com": "Autosport",
+  "Awate.com": "Awate",
+  "Ebuzztt.com": "E-Buzz TT",
+  "AfricaBusiness.com": "Africa Business",
+  "Meskerem.net": "Meskerem",
+  "VIBE.com": "VIBE",
+  "aimnews.org": "AIM News",
+  "amabhungane.org": "amaBhungane",
+  "caribbeannews.net": "Caribbean News",
+  "commission.europa.eu": "European Commission",
+  "manchestereveningnews.co.uk": "Manchester Evening News",
+  "spectator.sme.sk": "The Slovak Spectator",
+  "techbuzzireland.com": "Techbuzz Ireland",
+  "theindependent.sg": "The Independent Singapore",
+  "WINNFM 98.9": "WINN FM",
+  mint: "Mint",
+  darkreading: "Dark Reading",
+  "from Kiplinger": "Kiplinger",
+  "i (newspaper)": "The i Paper",
+  kigalitimes: "Kigali Times",
+  "MACAU DAILY TIMES \u6FB3\u9580\u6BCF\u65E5\u6642\u5831": "Macau Daily Times",
+  "Associated Press of Pakistan (APP)": "APP",
+  FINCHANNEL: "The Financial"
+});
+var HOSTS = Object.assign(/* @__PURE__ */ Object.create(null), {
+  "lemonde.fr": "Le Monde",
+  "nouvelobs.com": "Le Nouvel Obs",
+  "smh.com.au": "The Sydney Morning Herald",
+  "theage.com.au": "The Age",
+  "brisbanetimes.com.au": "Brisbane Times",
+  "watoday.com.au": "WAtoday",
+  "courrierinternational.com": "Courrier international",
+  "telerama.fr": "T\xE9l\xE9rama",
+  "huffingtonpost.fr": "Le HuffPost",
+  "pitchfork.com": "Pitchfork",
+  "n1info.ba": "N1 Bosnia",
+  "n1info.rs": "N1 Serbia",
+  "n1info.hr": "N1 Croatia",
+  "independent.co.uk": "The Independent",
+  "independent.ie": "Irish Independent",
+  "independent.com.mt": "The Malta Independent"
+});
+var hostOf = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+};
+var paperName = (outlet, url) => (/^(Groupe Le Monde|Nine Publishing|News|N1|independent)$/.test(outlet) ? HOSTS[hostOf(url)] : void 0) ?? NAMES2[outlet] ?? outlet;
+
 // newsroom/src/net.ts
 async function bodyOf(res, most) {
   const stop2 = async () => {
@@ -48568,7 +48642,7 @@ async function readAll(sources, state, at, log3) {
       const feed = s2.links ? await lookAt(s2, state, at) : parseFeed(await download(s2.url));
       if (!feed.items.length) throw new Error("no articles in it");
       const own2 = s2.outlet || outletName(feed.title, s2.url), taken = !s2.outlet && owner.get(letters(own2));
-      const outlet = taken && taken !== siteOf(s2.url) ? siteOf(s2.url) : own2;
+      const outlet = paperName(taken && taken !== siteOf(s2.url) ? siteOf(s2.url) : own2, feed.items[0].link || s2.url);
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i3) => `${i3.title}. ${i3.summary.slice(0, 160)}`).join(" ");
       const lang = languageOf(sample, s2.lang);

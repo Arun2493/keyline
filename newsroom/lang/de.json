@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "Suche unter {1} Nachrichtenseiten aus aller Welt.",
  "{#} sites found": "{1} Seiten gefunden",
  "Add a news site": "Nachrichtenseite hinzufügen",
- "Added {}": "Hinzugefügt: {1}"
+ "Added {}": "Hinzugefügt: {1}",
+ "How strong": "Stärke",
+ "From you": "Entfernung",
+ "About {#} km": "Etwa {1} km",
+ "About {#} miles": "Etwa {1} Meilen",
+ "Live maps": "Live-Karten",
+ "Live weather maps": "Wetterkarten live",
+ "What helps": "Was hilft",
+ "What it can do": "Was passieren kann",
+ "In the news": "In den Nachrichten",
+ "Since": "Seit"
 }

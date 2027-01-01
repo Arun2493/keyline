@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "ابحث بين {1} موقع أخبار من أنحاء العالم.",
  "{#} sites found": "عُثر على {1} موقع",
  "Add a news site": "إضافة موقع أخبار",
- "Added {}": "أُضيف {1}"
+ "Added {}": "أُضيف {1}",
+ "How strong": "القوة",
+ "From you": "المسافة منك",
+ "About {#} km": "نحو {1} كم",
+ "About {#} miles": "نحو {1} ميل",
+ "Live maps": "خرائط مباشرة",
+ "Live weather maps": "خرائط الطقس المباشرة",
+ "What helps": "ما الذي يساعد",
+ "What it can do": "ما الذي قد يسببه",
+ "In the news": "في الأخبار",
+ "Since": "منذ"
 }

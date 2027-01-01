@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "Cari di antara {1} situs berita dari seluruh dunia.",
  "{#} sites found": "{1} situs ditemukan",
  "Add a news site": "Tambah situs berita",
- "Added {}": "Ditambahkan: {1}"
+ "Added {}": "Ditambahkan: {1}",
+ "How strong": "Kekuatan",
+ "From you": "Jarak",
+ "About {#} km": "Sekitar {1} km",
+ "About {#} miles": "Sekitar {1} mil",
+ "Live maps": "Peta langsung",
+ "Live weather maps": "Peta cuaca langsung",
+ "What helps": "Yang membantu",
+ "What it can do": "Yang bisa terjadi",
+ "In the news": "Dalam berita",
+ "Since": "Sejak"
 }

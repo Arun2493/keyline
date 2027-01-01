@@ -89,15 +89,18 @@ export function RegionMap({ region, lit, wrong, width, height, middle, onCountry
 }
 
 /** The world in dots. Countries in `lit` stand out. With `only`, the other parts of the world step back. `pins` mark exact places. */
-export function DotMap({ lit, width, color, dim, only, onCountry, pins }: { lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[] }) {
+export function DotMap({ lit, width, color, dim, only, onCountry, pins, around }: { lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[]; /** Shows only the part of the world around this place. */ around?: { lat: number; lng: number } }) {
   const key = lit.join(), parts = only?.join();
   const l = useMemo(() => {
     const set = new Set(lit), near = only?.length ? new Set(only) : undefined;
     return layers(W, (d) => d.of.some((iso) => set.has(iso)), (d) => !near || d.of.some((iso) => near.has(regionOf(iso)!)));
   }, [key, parts]);
   const height = width * MAP_SHAPE;
+  // A third of the world, moved so that it never looks over the edge.
+  const near = around && spot(around.lat, around.lng), cols = near ? W.cols / 3 : W.cols, rows = near ? W.rows / 3 : W.rows;
+  const left = near ? Math.min(W.cols - cols, Math.max(0, near.x - cols / 2)) : 0, top = near ? Math.min(W.rows - rows, Math.max(0, near.y - rows / 2)) : 0;
   const map = (
-    <Svg width={width} height={height} viewBox={`0 0 ${W.cols} ${W.rows}`}>
+    <Svg width={width} height={height} viewBox={`${left} ${top} ${cols} ${rows}`}>
       <Dots d={l.far} color={FAR} size={0.8} />
       <Dots d={l.off} color={dim} size={0.8} />
       <Dots d={l.on} color={color} size={0.98} />

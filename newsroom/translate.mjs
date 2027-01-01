@@ -224,14 +224,15 @@ async function fromNpm({ npm, version, sum }, dir) {
   if (r.status !== 0) throw new Error(`${npm}: ${String(r.stderr).slice(0, 200)}`);
   rmSync(join(dir, "package.tgz"));
 }
-async function fromMozilla({ mozilla, folder, files }, dir) {
+async function fromMozilla({ mozilla, files }, dir) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const list = {};
   for (const [role, f] of Object.entries(files)) {
-    const data = await get(`https://media.githubusercontent.com/media/mozilla/firefox-translations-models/${mozilla}/${folder}/${f.name}.gz`);
-    if (createHash("sha256").update(data).digest("hex") !== f.sha256) throw new Error(`${f.name} is not the file we know`);
-    writeFileSync(join(dir, f.name), gunzipSync(data));
+    const data = await get(`${mozilla}/${f.name}.gz`), sum = (x) => createHash("sha256").update(x).digest("hex");
+    const packed = data[0] === 31 && data[1] === 139, plain = packed ? gunzipSync(data) : data;
+    if (sum(data) !== f.sha256 && !(f.plain && sum(plain) === f.plain)) throw new Error(`${f.name} is not the file we know: ${sum(data)} ${data.length}, unpacked ${sum(plain)} ${plain.length}`);
+    writeFileSync(join(dir, f.name), plain);
     list[role] = { parts: [{ path: f.name }] };
   }
   writeFileSync(join(dir, "manifest.json"), JSON.stringify({ gemmPrecision: "int8shiftAlphaAll", files: list }));

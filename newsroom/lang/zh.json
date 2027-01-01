@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "在全球{1}个新闻网站中搜索。",
  "{#} sites found": "找到{1}个网站",
  "Add a news site": "添加新闻网站",
- "Added {}": "已添加{1}"
+ "Added {}": "已添加{1}",
+ "How strong": "强度",
+ "From you": "距离你",
+ "About {#} km": "约{1}公里",
+ "About {#} miles": "约{1}英里",
+ "Live maps": "实时地图",
+ "Live weather maps": "实时天气地图",
+ "What helps": "怎么应对",
+ "What it can do": "可能的影响",
+ "In the news": "相关新闻",
+ "Since": "开始于"
 }

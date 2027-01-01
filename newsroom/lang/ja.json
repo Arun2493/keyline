@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "世界{1}のニュースサイトから検索。",
  "{#} sites found": "{1}件のサイトが見つかりました",
  "Add a news site": "ニュースサイトを追加",
- "Added {}": "{1}を追加しました"
+ "Added {}": "{1}を追加しました",
+ "How strong": "強さ",
+ "From you": "ここからの距離",
+ "About {#} km": "約{1}km",
+ "About {#} miles": "約{1}マイル",
+ "Live maps": "ライブ地図",
+ "Live weather maps": "ライブ天気図",
+ "What helps": "身を守るには",
+ "What it can do": "起こりうること",
+ "In the news": "関連ニュース",
+ "Since": "開始"
 }

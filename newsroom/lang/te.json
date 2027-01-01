@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "ప్రపంచవ్యాప్త {1} వార్తా సైట్లలో వెతకండి.",
  "{#} sites found": "{1} సైట్లు దొరికాయి",
  "Add a news site": "వార్తా సైట్ చేర్చండి",
- "Added {}": "{1} చేర్చబడింది"
+ "Added {}": "{1} చేర్చబడింది",
+ "How strong": "ఎంత తీవ్రం",
+ "From you": "మీ నుంచి",
+ "About {#} km": "సుమారు {1} కి.మీ.",
+ "About {#} miles": "సుమారు {1} మైళ్లు",
+ "Live maps": "లైవ్ మ్యాపులు",
+ "Live weather maps": "వాతావరణ లైవ్ మ్యాపులు",
+ "What helps": "ఏం చేయాలి",
+ "What it can do": "ఏం జరగవచ్చు",
+ "In the news": "వార్తల్లో",
+ "Since": "ఎప్పటి నుంచి"
 }

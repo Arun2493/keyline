@@ -53,7 +53,8 @@ const GAME = new RegExp([
   /(?:^|[,:;.!?“"(–—-]\s*|\b(?!(?:nuclear|weapons|missile|military|its|his|their|Nuclear|Weapons|Missile|Military|Its|His|Their)\b)[A-Za-z]{2,} )Arsenal\b/,
   /\b(Djokovic|Alcaraz|Sinner|Swiatek|Sabalenka|Gauff|Messi|Ronaldo|McIlroy|Scheffler|Tiger Woods|Mbapp[eé]|Haaland|Verstappen|Lewis Hamilton|LeBron|Ohtani|Kohli|Bumrah|Neymar)\b/,
   /\b([Ff]irst|[Ss]econd|[Tt]hird|[Ff]ourth|[Ff]ifth|[Mm]en[’']?s|[Ww]omen[’']?s|Boxing Day|MCG|SCG) Test\b(?! ([Ff]light|[Ll]aunch|[Oo]f|[Ss]hows?|[Rr]esults?|[Pp]ositive|[Ss]core|[Ss]ite))/,
-  /\b(PGA|LIV Golf|Ryder Cup|golf|[Gg]olfers?)\b/,
+  /\b(PGA|LIV Golf|Ryder Cup|golf(?! (?:course|club|resort))|[Gg]olfers?)\b/,
+  /\b(Adelaide Strikers|Sydney (Sixers|Thunder)|Melbourne (Stars|Renegades)|Perth Scorchers|Brisbane Heat|Hobart Hurricanes|Six Kings Slam|Leeds United|Everton|Fulham|Brentford|Sunderland AFC|Musetti|Medvedev|Zverev|Rublev|Rybakina|Osaka Naomi|[Bb]all[- ]tampering|[Aa]ll-round(er|ers| show)|[Ss]trikers? (signs|scores|joins)|signs new (contract|deal) with (high-flying )?(Leeds|Chelsea|Liverpool|Everton|Rangers|Celtic|Spurs))\b/,
   /\b([Cc]ricket(ers?)?|[Ff]ootball(ers?)?|[Ss]occer|[Rr]ugby|[Tt]ennis|[Hh]at-?tricks?|[Pp]oints clear|[Cc]omeback win|[Ii]njury (blow|time)|[Tt]itle race|[Rr]elegation|[Tt]ransfer window|[Mm]idfielders?|[Gg]oalkeepers?|[Qq]uarterbacks?|[Tt]ouchdowns?|[Hh]ome runs?|[Pp]enalty shoot-?out|[Cc]lean sheet|[Bb]atsm[ae]n|[Bb]owlers?|[Ww]ickets?|[Ii]nnings|[Hh]eavyweight|[Ss]emi-?finals?|[Qq]uarter-?finals?|[Mm]atch(day| report| preview)|[Kk]ick-?off|(MCG|SCG) (draw|fightback|win))\b/,
 ].map((r) => r.source).join('|'));
 /** "beat Lakers 112-104" is sport. "won the vote 52-48" is not. */
@@ -66,10 +67,19 @@ const POLL = /\b(voters?|elections?|polls?|ballots?|campaign rally)\b/i, QUARREL
 
 /** Best guess from the words, used when a feed does not say. */
 export function guessTopic(title: string, body: string, hint?: string): Topic {
+  // The ashes of somebody are no cricket.
+  title = title.replace(/\b(where|his|her|whose|their) ashes\b/gi, ' ');
   const hard = HARD.test(title);
+  // A list of honours has all kinds of people on it, and a paper's page for science also has the weather.
+  if (/\bhono(u)?rs list\b/i.test(title)) return 'culture';
+  if (/\b(weather (warning|alert)|(yellow|amber|red) (weather|snow|ice|wind|rain) warning|cold health alert|heatwave)\b/i.test(title)) return 'climate';
+  if (/\b(OpenAI|Anthropic|ChatGPT|Gemini|Claude|AI (model|chip|job|agent|lab|boss|research\w*)s?)\b/.test(title) && hint !== 'business' && !QUARREL.test(title)) return 'tech';
+  if (hint && /^(entertainment|lifestyle|sport|science|culture)$/.test(hint) && /\b(gov(ernorship)? candidate|governorship|APC|PDP|INEC|polls|by-election|senator|lawmakers?|ballot)\b/.test(title) && !GAME.test(title)) return 'politics';
+  // The page of a paper for sport has other things on it as well.
+  if (hint === 'sport' && !GAME.test(`${title} ${body}`) && !/\b(sport\w*|match|team|club|coach|player|league|cup|season|goal|champion\w*|race|medal|athlet\w*|squad|captain|title)\b/i.test(`${title} ${body}`)) hint = undefined;
   if (GAME.test(title) || (SCORE.test(title) && !VOTE.test(title))) return 'sport';
   if (hint && hint !== 'world' && !(hard && (hint === 'entertainment' || hint === 'politics' || hint === 'lifestyle')) && !(hint === 'politics' && QUARREL.test(title))) return hint as Topic;
-  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment') && !(t === 'science' && GRIEF.test(title)) && !(t === 'tech' && POLL.test(title)) && !(t === 'climate' && QUARREL.test(title)) && !((t === 'politics' || t === 'lifestyle') && (hard || QUARREL.test(title)))) return t;
+  for (const [t, re] of HINTS) if (re.test(title) && !(hard && t === 'entertainment') && !(t === 'science' && GRIEF.test(title)) && !(t === 'tech' && POLL.test(title)) && !(t === 'climate' && (QUARREL.test(title) || /\b(warship|submarine|aircraft carrier)\b/i.test(title))) && !((t === 'politics' || t === 'lifestyle') && (hard || QUARREL.test(title)))) return t;
   let best: Topic = 'world', n = 1;
   for (const [t, re] of HINTS) {
     const c = body.match(new RegExp(re.source, 'gi'))?.length ?? 0;

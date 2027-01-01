@@ -72,6 +72,8 @@ export const placesOf = (title: string, body: string, paper?: string, sure = fal
 
 /** Countries a text talks about, most mentioned first. */
 export function placesIn(title: string, body = ''): string[] {
+  // The office that measures an earthquake or a storm is not where it happens.
+  [title, body] = [title, body].map((t) => t.replace(/\b(?:the )?(?:U\.?S\.?|United States|American) (?:Geological Survey|National Hurricane Cent(?:er|re))\b|\bUSGS\b/gi, ' '));
   const score = new Map<string, number>(), all = `${title} ${body}`;
   // Who is named in full once is meant by the last name alone as well: "Lyon has 562 wickets". The town of Lyon has none.
   const people = new Set<string>(), words = all.normalize('NFD').replace(/\p{M}/gu, '').match(/[\p{L}'-]+/gu) ?? [];

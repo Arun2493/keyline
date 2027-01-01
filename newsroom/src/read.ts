@@ -6,6 +6,7 @@ import { decodeBody, parseFeed } from '../../src/lib/rss';
 import { isLarge } from '../../src/lib/geo';
 import { fromPaper, hash } from '../../src/lib/text';
 import { languageOf, splitWords } from './language';
+import { paperName } from './names';
 import { lookAt } from './look';
 import { bodyOf, getPublic } from './net';
 import { settings } from './settings';
@@ -94,7 +95,7 @@ export async function readAll(sources: SourceRow[], state: State, at: number, lo
       const feed = s.links ? await lookAt(s, state, at) : parseFeed(await download(s.url));
       if (!feed.items.length) throw new Error('no articles in it');
       const own = s.outlet || outletName(feed.title, s.url), taken = !s.outlet && owner.get(letters(own));
-      const outlet = taken && taken !== siteOf(s.url) ? siteOf(s.url) : own;
+      const outlet = paperName(taken && taken !== siteOf(s.url) ? siteOf(s.url) : own, feed.items[0].link || s.url);
       const items = feed.items.slice(0, 30);
       const sample = items.slice(0, 12).map((i) => `${i.title}. ${i.summary.slice(0, 160)}`).join(' ');
       const lang = languageOf(sample, s.lang);

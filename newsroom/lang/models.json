@@ -71,13 +71,13 @@
    "sum": "sha512-OfAbTM5oh4Ti6c5S7Stubx0dC+aVtc03bXeKRyik99x/u2S7BjmX6NJPMhWeOxSyRc/n4xBuMUpr6cn0US43xg=="
   },
   "ml": {
-   "mozilla": "e7957fc407441a5e3e35bbcbf9d60d9b35764618",
-   "folder": "models/tiny/enml",
+   "mozilla": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/models/en-ml/h1-2025_UylcthuMRoelqd6lsCbXJw/exported",
    "files": {
     "model": {
      "name": "model.enml.intgemm.alphas.bin",
      "sha256": "276ea5a40a974ac039ff83e0594986a8110820602eedff616838e8914e2e6d91",
-     "size": 12570038
+     "size": 12570038,
+     "plain": "c461749c8315f6417104cf4df32e5063e86cb101203f9629512294c1c8ab5337"
     },
     "lex": {
      "name": "lex.50.50.enml.s2t.bin",

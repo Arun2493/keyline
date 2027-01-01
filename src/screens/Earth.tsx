@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { CityFinder, CityHead, useSuggestions } from '../components/Cities';
+import { EventPage, LiveMaps } from '../components/EventPage';
 import { Sheet } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { useFindMe } from '../components/Where';
@@ -39,12 +40,19 @@ export function Earth({ events, load }: { events: EarthEvent[] | 'busy' | 'offli
   return (
     <View style={{ paddingHorizontal: 22, paddingTop: 22 }}>
       <MyPlaces />
+      <Maps />
       <Planet events={events} load={load} />
       <InTheNews />
       <Txt size={14} lh={20} color={useTheme().c.soft} style={{ paddingTop: 26 }}>For your own safety, follow your local authorities. This page is for information only.</Txt>
       <Txt size={14} lh={20} color={useTheme().c.soft} style={{ paddingTop: 8 }}>Weather: Open-Meteo.com and MET Norway. Warnings in the US: National Weather Service. Nature: GDACS of the UN and the EU, NASA and the US Geological Survey. Cities: GeoNames.</Txt>
     </View>
   );
+}
+
+/** Maps that move, for the first place of the reader. Without a place they show the Atlantic with land on both sides. */
+function Maps() {
+  const { places } = useStore(), home = useStore(homeOf), p = home ?? places[0] ?? { lat: 30, lng: -20 };
+  return <View style={{ paddingTop: 30 }}><Head>Live weather maps</Head><LiveMaps lat={p.lat} lng={p.lng} /></View>;
 }
 
 const Head = ({ children, right }: { children: string; right?: React.ReactNode }) => (
@@ -233,10 +241,11 @@ export const farAway = (km: number, miles: boolean) => { const n = miles ? km * 
 /** One event with its drawing. When we know where the reader is and it is not too far, it says how far. */
 export function EventRow({ event: e }: { event: EarthEvent }) {
   const { c } = useTheme();
+  const [open, setOpen] = useState(false);
   const f = usesFahrenheit(useStore((s) => s.settings.fahrenheit)), home = useStore(homeOf), km = home ? kmBetween(home, e) : Infinity;
   return (
     <>
-      <Press href={e.url} label={`${eventName(e)}, ${eventPlace(e)}`} style={{ paddingVertical: 14, flexDirection: 'row', gap: 14 }}>
+      <Press onPress={() => { tick(); setOpen(true); }} label={`${eventName(e)}, ${eventPlace(e)}`} style={{ paddingVertical: 14, flexDirection: 'row', gap: 14 }}>
         <View style={{ width: 68, height: 68 }}>
           <View style={{ borderRadius: 12, overflow: 'hidden' }}><Drawing art={SCENE[e.kind]} marker={TINT[e.kind]} width={68} height={68} /></View>
           <View style={{ position: 'absolute', right: -5, bottom: -5, width: 22, height: 22, borderRadius: 11, backgroundColor: PIN[e.kind], borderWidth: 3, borderColor: c.bg }} />
@@ -247,9 +256,10 @@ export function EventRow({ event: e }: { event: EarthEvent }) {
           <Txt size={14.5} lh={20} color={c.soft}>{[e.since ? `Since ${dayMonth(Date.parse(`${e.since.slice(0, 10)}T12:00:00`))}.` : `${ago(e.at).replace(/^./, (x) => x.toUpperCase())}.`, eventNote(e, f)].filter(Boolean).join(' ')}</Txt>
           {km < 3000 ? <Txt size={14.5} lh={20} font="bold" color={c.pen}>{farAway(km, f)}</Txt> : null}
         </View>
-        <Icon name="external-link" size={17} color={c.soft} />
+        <Icon name="chevron-right" size={19} color={c.soft} />
       </Press>
       <Line1 />
+      <EventPage event={open ? e : undefined} color={TINT[e.kind]} pin={PIN[e.kind]} onClose={() => setOpen(false)} />
     </>
   );
 }

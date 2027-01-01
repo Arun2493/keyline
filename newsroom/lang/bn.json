@@ -377,5 +377,15 @@
  "Search {#} news sites from all over the world.": "সারা বিশ্বের {1}টি সংবাদ সাইটে খুঁজুন।",
  "{#} sites found": "{1}টি সাইট পাওয়া গেছে",
  "Add a news site": "সংবাদ সাইট যোগ করুন",
- "Added {}": "{1} যোগ হয়েছে"
+ "Added {}": "{1} যোগ হয়েছে",
+ "How strong": "কতটা তীব্র",
+ "From you": "আপনার থেকে",
+ "About {#} km": "প্রায় {1} কিমি",
+ "About {#} miles": "প্রায় {1} মাইল",
+ "Live maps": "লাইভ মানচিত্র",
+ "Live weather maps": "আবহাওয়ার লাইভ মানচিত্র",
+ "What helps": "কী করবেন",
+ "What it can do": "কী হতে পারে",
+ "In the news": "খবরে",
+ "Since": "কবে থেকে"
 }
