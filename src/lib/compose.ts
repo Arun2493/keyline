@@ -3,7 +3,7 @@ import { Cluster, Doc, group, isParty, rank, sameNews, teller, tokens } from './
 import { COUNTRIES, countryName, isCountry, isWorldwide, placesIn, placesOf, regionOf } from './geo';
 import { hardWords } from './glossary';
 import { guessShow, guessTopic, isSoft, viewTopic } from './topics';
-import { closed, even, hash, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
+import { closed, even, hash, hasMenu, sentences, shorten, tidyText, tidyTitle, viewText, viewTitle, wordCount } from './text';
 import { explain } from './explain';
 import { coverWorld, factFrom, spreadOut, takeTurns } from './world';
 
@@ -131,8 +131,8 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
     - (/^[^,.]{4,90}, (?:who|which|whose|where|seen|pictured)\b[^,.]*\.?$/.test(tidyText(d.summary).trim()) ? 0.8 : 0)
     - (used.get(d.outlet) ?? 0) * 0.25 - (/(…|\.\.\.)["”’)]?$/.test(d.summary) ? 0.3 : 0) - (NO_NEWS.test(d.title) ? 0.9 : TALKS.test(d.title) ? 0.45 : SPEECH.test(d.title) ? 0.6 : CITES.test(d.title) ? 0.5 : 0);
   const best = [...c.docs].sort((a, b) => quality(b) - quality(a));
-  const lead = best.find((d) => wordCount(d.summary) >= 9) ?? best[0];
-  if (wordCount(lead.summary) < 9) return null;
+  const lead = best.find((d) => wordCount(d.summary) >= 9 && !hasMenu(d.summary)) ?? best[0];
+  if (wordCount(lead.summary) < 9 || hasMenu(lead.summary)) return null;
   // The same words about another country are another story: an appeal for blood donors in the Cayman Islands is not the one in South Africa.
   const where = (d: Doc) => placesIn(d.title, d.summary.slice(0, 400)), at = where(lead), others = best.length < 5 || isParty(lead.title) ? [] : best.filter((d) => d !== lead).map(where).filter((w) => w.length);
   // Petrol gets cheaper in five countries on one day, and each of them has its own honours list: one pile of papers, and no story of all of them.
@@ -141,8 +141,6 @@ export const storyFrom = careful((c: Cluster, used: Map<string, number> = new Ma
   const docs = (here.length ? best.filter((d) => { const w = d === lead ? [] : where(d); return mixed ? w.some((x) => here.includes(x)) || d === lead : !w.length || w.some((x) => here.includes(x)); }) : best).filter((d) => { const out = far(d); if (out && abroadOut.length < 400) abroadOut.push(`"${d.title}" (${d.outlet}) is not about "${lead.title}"`); return !out; });
   const [outlets, nations] = docs.length === best.length ? [c.outlets, c.countries] : [new Set(docs.map((d) => d.outlet)).size, new Set(docs.map((d) => d.country).filter(Boolean)).size || 1];
   const summary = closed(shorten(notTwice(tidyText(lead.summary), lead.title), 60));
-  // Only the menu of a page was there, and no text.
-  if (wordCount(summary) < 5) return null;
   // "Pakistan fuel prices, 2026. Official prices (PKR/litre)" stands above a table. Nothing happens in it.
   if (/^[\p{L} ]{5,60}, 20\d\d\. /u.test(summary) && !ACTS.test(summary)) return null;
   const text = `${lead.title}. ${summary}`;

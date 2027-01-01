@@ -25,6 +25,7 @@ var countryName = (iso) => iso === "UN" ? "United Nations" : COUNTRIES[iso]?.nam
 var PLACES = new Set("AW AI AX AS BL SH BM BQ CC CK CW CX KY EH FK FO GG GI GP GL GF GU HK IM IO JE XK MO MF MP MS MQ YT NC NF NU PN PR PF RE SJ PM SX TC TK TW UM VG VI WF".split(" "));
 var EVERYWHERE = Object.keys(COUNTRIES);
 var WORDS = table({ ...gazetteer_default, korea: "KR" });
+for (const [k, iso] of Object.entries(gazetteer_default)) if (new RegExp("\\p{L}{4,}-\\p{L}{4,}", "u").test(k)) WORDS[k.replace(/-/g, " ")] ??= iso;
 var LONGEST = /* @__PURE__ */ new Map();
 for (const w of Object.keys(WORDS)) {
   const parts = w.split(" ");

@@ -206,6 +206,9 @@ function report(edition: Edition, feeds: FeedReport[]) {
     for (const c of k?.context ?? []) say(`  context: ${cut(c.text)} (${c.by === 'Wikipedia' ? decodeURIComponent(c.url.split('/').pop() ?? '') : c.by})`);
     for (const f of k?.facts ?? []) say(`  fact: ${f.text} (${f.by})`);
     for (const x of s.points) say(`  others: ${x}`);
+    if (s.ws?.why) say(`  5 Ws, why: ${s.ws.why.text} (${s.ws.why.by ?? ''})`);
+    if (s.ws?.how) say(`  5 Ws, how: ${s.ws.how.text} (${s.ws.how.by ?? ''})`);
+    for (const x of (s.whys ?? []).slice(1)) say(`  why that: ${x.text} (${x.by ?? ''})`);
   };
   console.log('::group::What every story says');
   edition.stories.forEach(tell);

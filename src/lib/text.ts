@@ -222,11 +222,10 @@ export const withStops = (s: string) => s.replace(/(^|[^\p{L}\p{N}])(\p{Ll}{4,})
   // "Riyadh alert Early on Thursday, ..." and "Swiss tragedy recalled In Switzerland people ...": a small headline without an end.
   .replace(/(^|[.!?]["”’)]?\s)(\p{Lu}[\p{L}'’-]*(?:\s[\p{Ll}][\p{L}'’-]*){1,4})(\s+)(?=(?:In|On|At|Early|Earlier|Late|Last|Since|Before|During|According|Speaking|Asked)\s+[\p{L}\d]+[\s,])/gu, '$1$2.$3').replace(/(\p{Lu}\p{Ll}{2,})(\s+)(?=(?:It|He|She|They) (?:said|says|is|was|has|had|will|would|also|told|added|called|came|were|have)\b)/gu, '$1.$2');
 
+/** "Today's APOD Archive Submissions Search APOD Calendar RSS Education About Discuss" is the menu of a page and no text. */
+export const hasMenu = (s: string) => (s.match(/(?:\p{Lu}[\p{L}\p{M}’'&]*[ |•·]+){9,}/gu) ?? []).some((m) => /\b(?:Search|Menu|Home|About|Archive|Contact|RSS|Login|Subscribe|Submissions|Newsletter|Skip)\b/.test(m));
 /** A text without the place it was written, without lines from under a photo, and without a last sentence that its site cut off. */
 export function tidyText(s: string): string {
-  // "Today's APOD Archive Submissions Search APOD Calendar RSS Education About Discuss" is the menu of a page.
-  const menu = s.replace(/(?:\p{Lu}[\p{L}\p{M}’'&]*[ |•·]+){9,}/gu, (m) => (/\b(?:Search|Menu|Home|About|Archive|Contact|RSS|Login|Subscribe|Submissions|Newsletter|Skip)\b/.test(m) ? ' ' : m));
-  if (menu !== s) s = sentences(menu).filter((x) => wordCount(x) > 7 && /[.!?]["”’)]*$/.test(x)).join(' ');
   // Two paragraphs that lost the space between them: "... intelligence.Incoming House ..."
   // Some feeds wrap their text twice, so the signs of the page itself are still in it.
   let t = withStops(noPlace(s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<\/?(?:span|time|p|div|a|br|b|i|em|strong|img|ul|ol|li|h[1-6]|figure|article|section)\b[^<>]{0,400}>/gi, ' ').replace(/\s{2,}/g, ' ').trim().replace(/([\p{Ll}\d]{3}[.!?][”"’)]?)(?=\p{Lu}\p{Ll})/gu, '$1 ')));

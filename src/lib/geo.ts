@@ -36,6 +36,8 @@ export const partOf = (s: { countries: string[] }): Region | undefined => region
 export const regionsOf = (isos: string[]): Region[] => [...new Set(isos.map(regionOf).filter(Boolean) as Region[])];
 
 const WORDS = table<string>({ ...gazetteer, korea: 'KR' });
+// Some papers write "Crans Montana" and "Emilia Romagna", and Montana alone is somewhere else.
+for (const [k, iso] of Object.entries(gazetteer as Record<string, string>)) if (/\p{L}{4,}-\p{L}{4,}/u.test(k)) WORDS[k.replace(/-/g, ' ')] ??= iso;
 /** How many words the longest name has that starts with a word: "democratic" 5, for the Democratic Republic of the Congo. */
 const LONGEST = new Map<string, number>();
 for (const w of Object.keys(WORDS)) { const parts = w.split(' '); LONGEST.set(parts[0], Math.max(LONGEST.get(parts[0]) ?? 0, parts.length)); }

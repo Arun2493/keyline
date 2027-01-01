@@ -346,6 +346,10 @@ export function another(s: Pick<Story, 'headline' | 'summary'>, effect: string):
   const words = (t: string) => flat(t).split(' ').filter((w) => w.length > 2), known = new Set(words(`${s.headline} ${s.summary}`)), here = new Set(words(effect));
   return !words(name.replace(KIND_OF_NAME, '')).some((w) => known.has(w)) && (REACTS.test(effect) || !(s.headline.replace(KIND_OF_NAME, '').match(/\p{Lu}[\p{L}'’-]{2,}/gu) ?? []).some((w) => here.has(flat(w))));
 }
+/** What somebody did or what was done to somebody, in words that no other news has by chance. */
+const DEED = /\b(resign|quit|step(?:ped|s|ping)? down|retir|sack(?:ed|s)?\b|dismiss|arrest|charg(?:ed|es)\b|sue[sd]?\b|fine[sd]\b|suspend|cancel|postpon|divorc|withdr[ae]w|banned|expel|evict|deport|disqualif|extradit)/gi;
+/** "The fire chief had resigned due to bad relations" gives a reason for something that this news does not tell. */
+export const otherDeed = (s: Pick<Story, 'headline' | 'summary'>, effect: string): boolean => { const all = (effect.match(DEED) ?? []).map((w) => w.toLowerCase().slice(0, 5)), cover = `${s.headline} ${s.summary}`.toLowerCase(); return all.length > 0 && !all.some((w) => cover.includes(w)); };
 /** Nearly all of it stands in the headline already. */
 const repeats = (headline: string, t: string) => { const h = [...new Set(tokens(headline))], x = new Set(tokens(t)); return h.length > 3 && h.filter((w) => x.has(w)).length >= h.length * 0.85 && x.size <= h.length + 5; };
 /** The sentences that give a reason, taken apart into what happened and why. */
@@ -423,7 +427,7 @@ export function chain(s: Story, list: Piece[], reasons: Reason[], v: Float32Arra
       if (link < (last ? (weak ? 0.6 : 0.52) : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole < (last ? 0.34 : r.points ? 0.4 : open ? (weak ? 0.55 : 0.53) : 0.48)) return;
       // "Soldiers were hurt after a grenade attack during the protests": there the news is the reason, and not the other way round.
       if (!last && (weak || (r.force < 2.35 && !r.aim && !r.points)) && !mishap && again > link) return;
-      if (!last && (link < (r.least ?? 0) || (!r.points && another(s, r.effect)) || repeats(s.headline, r.s))) return;
+      if (!last && (link < (r.least ?? 0) || (!r.points && another(s, r.effect)) || otherDeed(s, r.effect) || repeats(s.headline, r.s))) return;
       // "The killing has led to protests" says why people protest, and not why it happened.
       if (r.turned && !last && again > link + 0.05) return;
       // An aim is the reason of an act, never of an accident, and only for this very act. Nobody's own words lead on to the next step.
@@ -495,9 +499,12 @@ export function pickHow(hows: Piece[], v: Float32Array[], event: Float32Array, u
   return undefined;
 }
 
+/** A sentence that stands on the cover already, in nearly the same words, tells nothing new about how it happened. */
+const onFront = (s: Story, t: string) => { const T = new Set(tokens(t)); return sentences(s.summary).some((c) => { const C = new Set(tokens(c)); let n = 0; for (const x of T) if (C.has(x)) n++; return n >= T.size * 0.7; }); };
+
 // ---- For every story of the edition ----
 
-const REASONS = 40, RULE = 12;
+const REASONS = 40, RULE = 13;
 /** How many articles are read behind one story. */
 const PER_STORY = (outlets: number) => (outlets > 4 ? 4 : outlets > 1 ? 2 : 1);
 export interface KeptWs { at: number; n: number; rule: number; head: string; /** The day on which it happened. */ day?: number; ws: Story['ws']; whys?: Line[]; /** Why it matters, what came before and facts from the full text. */ more?: ReturnType<typeof pickDeeper>; /** An article did not answer in time, so it gets another try. */ again?: true }
@@ -537,7 +544,7 @@ export async function addWs(stories: Story[], state: State, at: number, log: (s:
     const whys = mine ? chain(s, w.pieces, w.reasons, [...mine.slice(0, after), ...mine.slice(after + w.hows.length)], shown, gone) : [];
     // Nobody knows why yet, and a report says so.
     if (!whys.length && mine && unknown) { let best = -1, top = 0.36; w.open.forEach((p, k) => { const near = unknown[k] ? alike(unknown[k], mine[0]) : 0; if (near > top && !gone.has(p.s)) { top = near; best = k; } }); if (best >= 0) whys.push(w.open[best]); }
-    const said1 = pickWhat(w.whats, whatV, mine?.[0], head), what = whys[0]?.s === said1.text ? { ...said1, text: `${s.headline.replace(/[.!]$/, '')}.` } : said1, how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone], `${s.headline}. ${s.summary}`) : undefined;
+    const said1 = pickWhat(w.whats, whatV, mine?.[0], head), what = whys[0]?.s === said1.text ? { ...said1, text: `${s.headline.replace(/[.!]$/, '')}.` } : said1, how = mine ? pickHow(w.hows, mine.slice(after, after + w.hows.length), mine[0], [...whys.map((x) => x.s), what.text, ...gone, ...w.hows.filter((h) => onFront(s, h.s)).map((h) => h.s)], `${s.headline}. ${s.summary}`) : undefined;
     const who = whoIn(docs, media, s.headline), where = whereIn(docs, s.countries), when = day !== undefined ? long(day) : `First reported on ${long(Date.parse(s.publishedAt))}`;
     kept[s.id] = { at, n: docs.length, rule: RULE, head: s.headline, ...(day !== undefined ? { day } : {}), ws: { ...(who ? { who: { text: who } } : {}), what, when: { text: when }, ...(where ? { where: { text: where } } : {}), ...(whys[0] ? { why: reasonOnly(whys[0], shown) } : {}), ...(how ? { how: line(how) } : {}) }, ...(whys.length ? { whys: whys.map(line) } : {}), ...(docs.some((d) => pages.late.has(d.url)) && !kept[s.id]?.again ? { again: true as const } : {}) };
     const now = kept[s.id], more = mine && deep ? pickDeeper(s, w.deeper, deep, mine[0], [...(relevant(s, now.ws!) ? [...whys.map((x) => x.s), what.text, ...(how ? [how.s] : [])] : []), ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p, k) => deep[k] && otherDay(p.s, p.published, alike(deep[k], mine[0]))).map((p) => p.s)]) : {};
