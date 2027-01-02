@@ -73493,7 +73493,7 @@ async function goodNews(own3, news, stories, at, log3) {
 var SUBJECTS = ["world", "politics", "business", "tech", "science", "health", "climate", "sport", "culture", "lifestyle", "entertainment"];
 var LOOK = `You are the last editor who looks over the list of stories in a news app before it goes out. You get numbered headlines, each with its subject, the countries and how many hours ago it was last reported. Some stand under "Good news".
 
-You give back four lists. Each may be empty, and only clear cases belong in them.
+You give back four lists. Each may be empty, and only clear cases belong in them. Read the list once, decide quickly, and do not weigh the others.
 1. "subjects": stories under a wrong subject, with the right one. The subjects:
    world: war, diplomacy, disasters, accidents, crime, police, courts, aviation incidents, religion, and everything that fits nowhere else.
    politics: governments, elections, parliaments, laws and parties. business: companies, markets, trade, jobs, prices. tech: technology, AI, cyberattacks, gadgets. science: research, space, nature. health: illness, medicine, hospitals as such. climate: weather, storms, floods, the environment. sport: everything about matches, players, coaches and clubs, also their deaths and honours. culture: books, art, museums, traditions. lifestyle: food, travel, home, fashion, family. entertainment: films, series, music and famous entertainers.
@@ -73513,7 +73513,7 @@ async function lastLook(stories, good, at, log3, claude) {
   const row = (s2, i3) => `${i3 + 1}. [${s2.topic}] ${s2.headline} (${s2.countries.join(", ") || "-"}, ${Math.max(0, Math.round((at - when2(s2)) / 36e5))} h)`;
   let data;
   try {
-    ({ data } = await claude.ask({ system: LOOK, schema: SHAPE, effort: "low", maxTokens: 6e3 }, [{ role: "user", content: `${stories.map(row).join("\n")}
+    ({ data } = await claude.ask({ system: LOOK, schema: SHAPE, effort: "low", maxTokens: 16e3 }, [{ role: "user", content: `${stories.map(row).join("\n")}
 
 Good news:
 ${good.map((g3) => row(g3, all4.findIndex((x) => x.id === g3.id))).join("\n")}` }]));
