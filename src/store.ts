@@ -5,6 +5,7 @@ import { allOf, storyOf } from './lib/all';
 import { disk } from './lib/disk';
 import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
 import type { Played, Streak } from './lib/game';
+import { inMinutes, newIn } from './lib/grown';
 import { homeFor, HOMES, tongue, tr } from './lib/lang';
 import { isHeld, pureEdition, pureList } from './lib/pure';
 import { Breaks, rested, resting, restTest } from './lib/rest';
@@ -33,6 +34,10 @@ export interface Settings {
   /** Undefined until the reader chooses: then the language of the phone counts. */
   lang?: string;
 }
+/** A story that the reader follows: what it said last, and what was new then. */
+export interface Track { id: string; headline: string; summary: string; countries: string[]; topic: Topic; at: number; seen: number; text: string; lang: string; news?: string; newsAt?: number }
+/** How long the news may take. */
+export type Minutes = 2 | 5 | 10;
 export interface MySource { url: string; name: string; /** The newsroom reads this site, and its stories lie next to the edition under this name. */ file?: string }
 /** What a reader can choose to read. Any number of these can be on at once. */
 export type Choice = 'following' | 'mine' | 'near' | 'good' | 'few' | Topic | `at:${Region}` | `in:${string}`;
@@ -63,6 +68,16 @@ interface State {
   /** Ids that arrived with the latest update. */
   fresh: string[];
   read: Record<string, number>;
+  /** What a story said when it was read, so that the app can show what is new in it. */
+  was: Record<string, { t: string; l: string; at: number; /** When the story had its last report then. */ u: number }>;
+  /** Stories that the reader follows. */
+  tracks: Track[];
+  /** The topics that come first. */
+  fond: Topic[];
+  /** So many minutes of top stories at a time. Undefined means all of them. */
+  minutes?: Minutes;
+  /** The first questions were answered or skipped. */
+  begun: boolean;
   /** Countries you have read about, and when that was. It stays on this phone. */
   been: Record<string, number>;
   saved: (Story | Opinion)[];
@@ -168,6 +183,10 @@ export const useStore = create<State>()(
       checkedAt: 0,
       fresh: [],
       read: {},
+      was: {},
+      tracks: [],
+      fond: [],
+      begun: false,
       been: {},
       days: [],
       saved: [],
@@ -205,9 +224,9 @@ export const useStore = create<State>()(
       setSettings: (p) => { set({ settings: { ...get().settings, ...p } }); },
       markRead: (id) => {
         const s = get();
-        if (s.read[id]) return;
         const story = storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id);
-        set({ read: { ...s.read, [id]: now() }, ...(story?.countries.length ? { been: { ...s.been, ...Object.fromEntries(story.countries.slice(0, 4).map((c) => [c, now()])) } } : {}) });
+        if (s.read[id] && !(story && grewOf(story))) return;
+        set({ ...(story ? { was: { ...s.was, [id]: { t: `${tr(story.headline)}\n${tr(story.summary)}`, l: tongue(), at: now(), u: Date.parse(story.updatedAt ?? story.publishedAt) } } } : {}), read: { ...s.read, [id]: now() }, ...(story?.countries.length ? { been: { ...s.been, ...Object.fromEntries(story.countries.slice(0, 4).map((c) => [c, now()])) } } : {}) });
       },
       markUnread: (id) => { const read = { ...get().read }; delete read[id]; set({ read }); },
       toggleSaved: (x) => {
@@ -243,12 +262,12 @@ export const useStore = create<State>()(
       version: 1,
       storage: disk as PersistStorage<Partial<State>>,
       partialize: (s) => ({
-        edition: s.full?.part ? undefined : s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
+        edition: s.full?.part ? undefined : s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), was: Object.fromEntries(Object.entries(s.was).sort((a, b) => b[1].at - a[1].at).slice(0, 150)), tracks: s.tracks, fond: s.fond, minutes: s.minutes, begun: s.begun, been: trim(s.been), saved: s.saved, follows: s.follows,
         picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, breaks: s.breaks, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak, seenAt: s.seenAt, days: s.days.slice(-400),
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, full: k.edition, edition: shown(k.edition, k.breaks ?? {}), breaks: k.breaks ?? {}, been: k.been ?? {}, days: k.days ?? [], more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, full: k.edition, edition: shown(k.edition, k.breaks ?? {}), breaks: k.breaks ?? {}, was: k.was ?? {}, tracks: k.tracks ?? [], fond: k.fond ?? [], begun: k.begun ?? !!(k.seenAt || Object.keys(k.read ?? {}).length), been: k.been ?? {}, days: k.days ?? [], more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
@@ -273,12 +292,20 @@ function trim(read: Record<string, number>) {
   return Object.fromEntries(Object.entries(read).filter(([, t]) => t > old));
 }
 
+const grew = new WeakMap<Story, { was: string; text?: string }>();
+/** The sentence that is new in a story since the reader read it, in the language on the screen. */
+export function grewOf(x: Story): string | undefined {
+  const { was, read } = useStore.getState(), w = was[x.id];
+  if (!w || !read[x.id] || w.l !== tongue() || Date.parse(x.updatedAt ?? x.publishedAt) <= w.u) return undefined;
+  const text = tr(x.summary), key = `${w.at} ${w.l} ${text.length}`, had = grew.get(x);
+  if (had?.was === key) return had.text;
+  const fresh = newIn(text, w.t);
+  grew.set(x, { was: key, text: fresh });
+  return fresh;
+}
 export type Mark = 'unread' | 'read' | 'updated';
-export function markOf(x: Story | Opinion, read: Record<string, number>, mode?: string): Mark {
-  const at = read[x.id];
-  if (!at) return 'unread';
-  if (mode === 'newsroom' && isStory(x) && x.updatedAt && Date.parse(x.updatedAt) > at + 30 * 60000) return 'updated';
-  return 'read';
+export function markOf(x: Story | Opinion, read: Record<string, number>): Mark {
+  return !read[x.id] ? 'unread' : isStory(x) && grewOf(x) ? 'updated' : 'read';
 }
 
 export const matches = (x: Story | Opinion, words: string[]) => {
@@ -372,19 +399,20 @@ export function fewTell(e: Edition | undefined, front = new Set<string>()): Stor
 }
 
 /** The deck for a choice. A story is in when it fits one of the picks. What you follow and have not read comes first. */
-export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more' | 'breaks'>>): Story[] {
-  const seen = (x: Story) => (markOf(x, s.read, e?.mode) === 'read' ? 1 : 0);
+export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more' | 'breaks' | 'tracks' | 'fond' | 'minutes'>>): Story[] {
+  const followed = new Set(s.tracks?.map((t) => t.id)), fond = (x: Story) => !!s.fond?.includes(x.topic);
+  const seen = (x: Story) => (markOf(x, s.read) === 'read' ? 1 : 0);
   const want = visit ?? picks;
   const places = want.filter((p) => p.startsWith('at:')).map((p) => p.slice(3) as Region);
   // Films, music and games have their own choice, so a place brings its news only.
   const there = (x: Story) => !isSoft(x.topic) && places.includes(partOf(x)!);
   const land = homeOf(s)?.country;
-  const other = (x: Story) => want.some((p) => (p.startsWith('in:') ? !isSoft(x.topic) && x.countries.includes(p.slice(3)) : p === 'following' ? matches(x, s.follows) : p === 'near' ? !!land && !isSoft(x.topic) && x.countries.includes(land) : p === x.topic));
+  const other = (x: Story) => want.some((p) => (p.startsWith('in:') ? !isSoft(x.topic) && x.countries.includes(p.slice(3)) : p === 'following' ? matches(x, s.follows) || followed.has(x.id) : p === 'near' ? !!land && !isSoft(x.topic) && x.countries.includes(land) : p === x.topic));
   const front = !want.length && !visit;
   // The front page takes the big stories. The top story of every other country is there for those who choose or follow something.
   const all = allOf(e).filter((x) => !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet)));
   // Top stories are the news. Films, music and games are for those who choose them.
-  const news = front ? all.filter((x) => !isSoft(x.topic) || matches(x, s.follows)) : all;
+  const news = front ? all.filter((x) => !isSoft(x.topic) || fond(x) || matches(x, s.follows)) : all;
   // A country brings what happens there. Where that is little, also what other news says about it.
   const iso = want.length === 1 && want[0].startsWith('in:') ? want[0].slice(3) : undefined, own = iso ? all.filter((x) => !isSoft(x.topic) && x.countries[0] === iso) : [];
   const spoken = iso && HOMES[tongue()]?.includes(iso) ? moreOf(s, `~${tongue()}`).filter((x) => x.countries[0] === iso) : [];
@@ -392,10 +420,10 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   // In another language the news from there and the big stories of the world take turns.
   const near = front ? ownFirst(e, s) : [], big = news.slice(0, FRONT).filter((x) => !near.some((y) => y.id === x.id));
   const turns = near.flatMap((x, i) => (big[i] ? [x, big[i]] : [x]));
-  const list = home.length >= 8 ? home : near.length ? [...turns, ...big.slice(near.length), ...news.slice(FRONT).filter((x) => matches(x, s.follows) && !near.some((y) => y.id === x.id))] : want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows))] : all;
+  const list = home.length >= 8 ? home : near.length ? [...turns, ...big.slice(near.length), ...news.slice(FRONT).filter((x) => matches(x, s.follows) && !near.some((y) => y.id === x.id))] : want.length ? all.filter((x) => other(x) || there(x)) : front ? [...news.slice(0, FRONT), ...news.slice(FRONT).filter((x) => matches(x, s.follows) || followed.has(x.id))] : all;
   const place = new Map<string, number>();
   list.forEach((x, i) => {
-    place.set(x.id, i - (front && matches(x, s.follows) ? 6 : 0));
+    place.set(x.id, i - (!front ? 0 : matches(x, s.follows) || followed.has(x.id) ? 6 : i > 2 && fond(x) ? 5 : 0));
   });
   // Your own sites are mixed in between.
   const mine = want.includes('mine') ? s.mine.filter((x) => !place.has(x.id)) : [];
@@ -408,5 +436,6 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   few.forEach((x, i) => place.set(x.id, list.length || mine.length || good.length ? i * 2 + 0.8 : i));
   // The edition is without them already. News of a single country and of the reader's own sites comes from elsewhere.
   const rests = restTest(resting(s.breaks, now()), tr);
-  return [...list, ...mine, ...good, ...few].filter((x) => (!unread || !seen(x)) && (!rests(x) || isHeld(x.id))).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
+  const deck = [...list, ...mine, ...good, ...few].filter((x) => (!unread || !seen(x)) && (!rests(x) || isHeld(x.id))).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
+  return front && s.minutes ? deck.slice(0, inMinutes(deck, s.minutes)) : deck;
 }

@@ -12,6 +12,7 @@ import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grot
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { Edge } from './src/components/Edge';
+import { First } from './src/components/First';
 import { Reel } from './src/components/Reel';
 import { Rise } from './src/components/Rise';
 import { RadioBar } from './src/components/Radio';
@@ -39,7 +40,7 @@ import { hold } from './src/lib/pure';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
 import { pause, usePlayer } from './src/lib/listen';
-import { bigNews, listenForTaps, plan } from './src/lib/reminders';
+import { bigNews, listenForTaps, plan, trackNews } from './src/lib/reminders';
 import { tongue, tongueOf } from './src/lib/lang';
 import { speakUp, wanted } from './src/lib/tongue';
 import { refreshWeather } from './src/lib/weather';
@@ -84,10 +85,12 @@ function Shell() {
   const tab = useStore((s) => s.tab);
   const reel = useStore((s) => s.reel), playing = useStore((s) => !!s.playing);
   const wide = width > MAX_WIDTH, low = useLow();
+  // Somebody new answers three questions first. A story or a game that a friend sent opens at once, and the questions wait for the next time.
+  const asks = useStore((s) => !s.begun && !s.greets && !!s.edition) && !sharedStory() && !sharedGame();
 
   // New edition when the app opens, when it comes back, and while it stays open.
   useEffect(() => {
-    const update = async () => { useStore.getState().wake(); await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); }), refreshWeather(), refreshNear()]); await plan(); };
+    const update = async () => { useStore.getState().wake(); await followMe(); await Promise.allSettled([refresh().then(async () => { await speakUp(); await bigNews(useStore.getState().edition?.big); await trackNews(); }), refreshWeather(), refreshNear()]); await plan(); };
     const shared = sharedStory();
     // A story that somebody sent opens in any language.
     if (shared) hold(shared);
@@ -129,7 +132,7 @@ function Shell() {
       else s.set({ visit: undefined, unread: false });
     },
   }, (tell) => useStore.subscribe(tell)), []);
-  const covered = !!reel || playing, below = useQuiet(covered), bar = useQuiet(covered);
+  const covered = !!reel || playing || asks, below = useQuiet(covered), bar = useQuiet(covered);
   // Two voices at once help nobody: a film tells its story in words as well.
   useEffect(() => { if (reel) pause(); }, [!!reel]);
 
@@ -141,7 +144,7 @@ function Shell() {
         <View ref={below} role="main" style={{ flex: 1 }} aria-hidden={covered || undefined}>
           <View style={{ flex: 1 }}>
             {/* Today stays alive so you come back to the same story. */}
-            <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
+            <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today' && !asks} /></Safe></View>
             {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
             {tab === 'world' || tab === 'recap' || tab === 'you' ? <Edge page /> : null}
           </View>
@@ -150,6 +153,7 @@ function Shell() {
         {low ? null : <View ref={bar} role="navigation" aria-hidden={covered || undefined}><TabBar /></View>}
         <Safe what="extra"><Game /></Safe>
         {reel ? <Safe key={reel} what="extra"><Reel kind={reel} /></Safe> : null}
+        {asks ? <Safe what="extra"><First /></Safe> : null}
         <Alert />
         <Toast />
       </View>

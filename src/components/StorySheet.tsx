@@ -6,6 +6,7 @@ import { countryName } from '../lib/geo';
 import { speaks, tr } from '../lib/lang';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
 import { isPaid } from '../lib/paid';
+import { toggleTrack } from '../lib/reminders';
 import { relatedTo } from '../lib/related';
 import { isStory, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
@@ -31,6 +32,16 @@ function Original({ s }: { s: Story }) {
   );
 }
 
+function Follow({ s }: { s: Story }) {
+  const { c } = useTheme(), on = useStore((x) => x.tracks.some((t) => t.id === s.id));
+  return (
+    <View style={{ gap: 8, paddingBottom: 24 }}>
+      <Button kind={on ? 'quiet' : 'solid'} icon={on ? 'check' : 'bell'} onPress={() => { tick(); void toggleTrack(s); }}>{on ? 'Stop following this story' : 'Follow this story'}</Button>
+      {on ? null : <Txt size={14} lh={20} color={c.soft}>We tell you when something new happens in it.</Txt>}
+    </View>
+  );
+}
+
 /** Everyone who reports a story, what people post about it on X, and ways to dig deeper. */
 export function StorySheet() {
   const { c } = useTheme();
@@ -49,6 +60,7 @@ export function StorySheet() {
     <Sheet open={!!explain && !!story} onClose={close} title={s.headline} tall>
       {tr(s.headline) !== s.headline ? <Original key={s.id} s={s} /> : null}
       {(s.ours || s.known?.why?.by === 'Keyline') && s.sources[0] ? <Txt size={14} lh={20} color={c.soft} style={{ paddingBottom: 20 }}>{`AI tells this story in easy words, from the report of ${s.sources[0].outlet}. AI can make mistakes, so have a look at the reports as well.`}</Txt> : null}
+      <Follow s={s} />
       {s.points.length ? (
         <View style={{ gap: 12, paddingBottom: 22 }}>
           <Txt size={18} lh={24} font="bold">More on this</Txt>

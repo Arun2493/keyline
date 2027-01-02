@@ -257,7 +257,7 @@ function Poster({ slide: s, width, top, height, still }: { slide: Slide; width: 
 
 function End({ kind, onAgain, onClose, top }: { kind: 'day' | 'week'; onAgain: () => void; onClose: () => void; top: number }) {
   const { edition, read, set } = useStore();
-  const all = edition?.stories ?? [], done = all.filter((s) => markOf(s, read, edition?.mode) === 'read').length, left = all.length - done;
+  const all = edition?.stories ?? [], done = all.filter((s) => markOf(s, read) === 'read').length, left = all.length - done;
   const line = !left ? 'You have read every story. Well done.' : done ? `You have read ${done} of ${all.length} stories.` : `${all.length} stories are waiting for you.`;
   const B = ({ children, onPress, dark }: { children: string; onPress: () => void; dark?: boolean }) => (
     <Press label={children} onPress={() => { tick(); onPress(); }} style={{ minHeight: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: dark ? '#000000' : 'transparent', borderWidth: 2, borderColor: '#000000' }}><Txt size={17.5} lh={23} font="bold" color={dark ? '#FFFFFF' : '#000000'}>{children}</Txt></Press>

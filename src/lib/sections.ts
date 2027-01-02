@@ -1,6 +1,6 @@
 import { choiceName, homeOf, phoneLand } from '../store';
 import type { Choice } from '../store';
-import type { Place } from '../types';
+import type { Place, Topic } from '../types';
 import { COUNTRIES, countryName } from './geo';
 import { homeFor, tongue } from './lang';
 
@@ -21,13 +21,14 @@ export const sectionName = (t: Section, home?: Place) => {
   return t === 'top' ? 'Top' : t === 'local' ? (home ? home.name.replace(/^Near /, '') : 'Near you') : iso ? (tongue() === 'en' ? SHORT[iso] : undefined) ?? countryName(iso) : choiceName(t);
 };
 
-type Reader = { sections?: Section[]; follows: string[]; mySources: unknown[]; home?: string; places: Place[] };
+type Reader = { sections?: Section[]; fond?: Topic[]; tracks?: unknown[]; follows: string[]; mySources: unknown[]; home?: string; places: Place[] };
 /** The sections in the order the reader wants, or in an order that suits most. "Top" always comes first and is not in the list. */
 export function sectionsOf(s: Reader): Section[] {
   if (s.sections) return s.sections;
   // The country where the language is spoken comes first, and then the one where the reader is.
   const lands = [...new Set([homeFor(tongue(), phoneLand()), homeOf(s)?.country ?? phoneLand()])].filter((x): x is string => !!x);
-  return ['local', ...lands.map((x) => `in:${x}` as const), 'good', 'few', ...(s.follows.length ? ['following' as const] : []), ...(s.mySources.length ? ['mine' as const] : []), 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture'];
+  const fond = s.fond ?? [], rest: Topic[] = ['politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture'];
+  return ['local', ...lands.map((x) => `in:${x}` as const), ...fond, 'good', 'few', ...(s.follows.length || s.tracks?.length ? ['following' as const] : []), ...(s.mySources.length ? ['mine' as const] : []), ...rest.filter((t) => !fond.includes(t))];
 }
 /** Everything that can be a section, besides countries. */
 export const ALL_SECTIONS: Section[] = ['local', 'good', 'few', 'following', 'mine', 'politics', 'world', 'business', 'sport', 'entertainment', 'lifestyle', 'tech', 'health', 'science', 'climate', 'culture', 'at:africa', 'at:asia', 'at:middle-east', 'at:europe', 'at:north-america', 'at:south-america', 'at:oceania'];

@@ -29,6 +29,7 @@ import { refresh } from '../lib/edition';
 import { finished } from '../lib/game';
 import { fit, textWidth } from '../lib/fit';
 import { turnOnRecaps } from '../lib/reminders';
+import { TimeSheet } from '../components/Minutes';
 import { homeFor, said, tongue } from '../lib/lang';
 import { openLand, openOwn } from '../lib/land';
 import { listen, pause, resume, usePlayer } from '../lib/listen';
@@ -42,7 +43,7 @@ import { MARKER, useTheme } from '../theme';
 import type { Edition, Story } from '../types';
 
 /** Another language brings other news, so it is another deck. */
-const keyOf = ({ picks, visit, unread, breaks }: Look & { breaks?: Breaks }) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()} ${restsNow({ breaks })}`;
+const keyOf = ({ picks, visit, unread, breaks, minutes, fond }: Look & { breaks?: Breaks; minutes?: number; fond?: string[] }) => `${visit ? `visit ${visit.join()}` : picks.join() || `top ${minutes ?? ''} ${fond?.join() ?? ''}`} ${!!unread} ${tongue()} ${restsNow({ breaks })}`;
 /** Besides the stories a section can have pages of its own: the scores in front of the sport, the markets in front of the business, and something good to know among the top stories. */
 type Extra = { page: 'scores' | 'tables' | 'markets' | 'daily' | 'quiz'; at: number };
 type Card = { id: string; story?: Story; page?: Extra['page'] };
@@ -67,7 +68,7 @@ export function Today({ visible }: { visible: boolean }) {
   const [at, setAt] = useState(0);
   const [turn, setTurn] = useState(0);
   const [pending, setPending] = useState(false);
-  const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | 'rest' | null>(null);
+  const [sheet, setSheet] = useState<'choose' | 'list' | 'sections' | 'search' | 'bell' | 'rest' | 'time' | null>(null);
   const [pulling, setPulling] = useState(false);
   const [room, setRoom] = useState(0);
   const wide = useWindowDimensions().width, narrow = wide < 350;
@@ -122,7 +123,7 @@ export function Today({ visible }: { visible: boolean }) {
     return () => clearTimeout(t);
   }, [jump, built, key]);
 
-  const done = list.filter((x) => markOf(x, read, edition?.mode) === 'read').length;
+  const done = list.filter((x) => markOf(x, read) === 'read').length;
   const low = useLow();
   const pull = useCallback(async () => { setPulling(true); await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); setPulling(false); }, []);
   const goTo = (i: number) => deck.current?.goTo(cardOf(i)), here = cards[at]?.story?.id, now1 = Math.max(0, here ? list.findIndex((x) => x.id === here) : 0);
@@ -175,7 +176,7 @@ export function Today({ visible }: { visible: boolean }) {
         <Shade />
         <Me />
       </View>
-      {low ? null : <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} onRest={restsNow(s) ? () => setSheet('rest') : undefined} news={hasNews(edition?.big, s.bellAt)} />}
+      {low ? null : <Tabs onEdit={() => setSheet('sections')} onSearch={() => setSheet('search')} onBell={() => { setSheet('bell'); s.set({ bellAt: now() }); }} onTime={() => setSheet('time')} onRest={restsNow(s) ? () => setSheet('rest') : undefined} news={hasNews(edition?.big, s.bellAt, s.tracks)} />}
       <View style={{ flexDirection: 'row', gap: list.length > 40 ? 2 : 3, paddingHorizontal: 20, paddingTop: 4, height: 13 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {list.map((x, i) => (
           <View key={x.id} style={{ flex: 1, height: 5, backgroundColor: x.id === here ? c.pen : read[x.id] ? c.ink : c.tick }} />
@@ -190,7 +191,7 @@ export function Today({ visible }: { visible: boolean }) {
           hint={!s.swiped && visible && !sheet}
           onRefresh={pull}
           refreshing={pulling}
-          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'quiz' ? <QuizCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} />}</Safe>}
+          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'quiz' ? <QuizCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} onMore={rebuild} />}</Safe>}
         />
       )}
       {pending ? (
@@ -206,10 +207,11 @@ export function Today({ visible }: { visible: boolean }) {
       <EditSections open={sheet === 'sections'} onClose={() => setSheet(null)} />
       <Search open={sheet === 'search'} onClose={() => setSheet(null)} onView={(o) => s.set({ tab: 'views', view: o.id })} />
       <Bell open={sheet === 'bell'} onClose={() => setSheet(null)} />
+      <TimeSheet open={sheet === 'time'} onClose={() => setSheet(null)} />
       <BreakSheet open={sheet === 'rest'} onClose={() => setSheet(null)} />
       <Sheet open={sheet === 'list'} onClose={() => setSheet(null)} title={first ? 'Top stories' : name} tall>
         {(['unread', 'read'] as const).map((m) => {
-          const rows = list.map((x, i) => ({ x, i })).filter(({ x }) => (markOf(x, read, edition?.mode) === 'read') === (m === 'read'));
+          const rows = list.map((x, i) => ({ x, i })).filter(({ x }) => (markOf(x, read) === 'read') === (m === 'read'));
           if (!rows.length) return null;
           return (
             <View key={m} style={{ paddingBottom: 18 }}>
@@ -286,17 +288,17 @@ export function StoryRow({ story, onPress, faded }: { story: Story; onPress: () 
   );
 }
 
-function EndCard({ height: room, list, onAgain }: { height: number; list: Story[]; onAgain: () => void }) {
+function EndCard({ height: room, list, onAgain, onMore }: { height: number; list: Story[]; onAgain: () => void; onMore: () => void }) {
   const { k } = useTheme();
   // Larger text needs a taller phone, so both decide how much fits.
   const height = room / Math.max(1, k);
-  const { read, set, edition, picks, visit, unread } = useStore();
-  const left = list.filter((x) => !read[x.id]).length;
+  const all = useStore(), { read, set, edition, picks, visit, unread } = all;
+  const left = list.filter((x) => !read[x.id]).length, minutes = !visit && !picks.length && !unread ? edition && all.minutes : undefined;
   const places = new Set(list.flatMap((x) => x.countries).filter(isCountry)).size;
   const more = allOf(edition).filter((x) => likes(x.topic, picks) && !list.some((y) => y.id === x.id)).length;
   const part = !!visit?.length || (!visit && picks.length > 0);
   // The next section of the reader that has something to read.
-  const all = useStore(), mine = sectionsOf(all).filter((t): t is Choice => t !== 'local' && t !== 'top' && t !== 'near'), at = visit?.length === 1 ? mine.indexOf(visit[0]) : -1;
+  const mine = sectionsOf(all).filter((t): t is Choice => t !== 'local' && t !== 'top' && t !== 'near'), at = visit?.length === 1 ? mine.indexOf(visit[0]) : -1;
   const after = visit && visit.length !== 1 ? undefined : mine.slice(at + 1).find((t) => deckFor({ picks: [], visit: [t] }, edition, all).length);
   const rests = resting(all.breaks, now()), hidden = rests.length ? hiddenIn(all) : 0;
   const W = Math.min(useWindowDimensions().width, MAX_WIDTH);
@@ -307,19 +309,19 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
     {art > 90 ? <Mosaic list={list} width={W} height={art} rows={art > 210 ? 2 : 1} /> : null}
     <View style={{ flex: 1, padding: height < 500 ? 18 : 24, paddingBottom: 18, justifyContent: 'space-between' }}>
       <View style={{ gap: height < 500 ? 8 : 14, paddingTop: height < 500 ? 0 : 20 }}>
-        <Txt size={height < 500 ? 32 : 46} lh={height < 500 ? 35 : 48} font="extra" tight color="#000000">{!left ? 'You are up to date.' : part ? 'That is all for now.' : 'That is the edition.'}</Txt>
+        <Txt size={height < 500 ? 32 : 46} lh={height < 500 ? 35 : 48} font="extra" tight color="#000000">{minutes ? `Your ${minutes} minutes are done.` : !left ? 'You are up to date.' : part ? 'That is all for now.' : 'That is the edition.'}</Txt>
         <Txt size={19} lh={27} font="medium" color="#000000">
           {list.length} {list.length === 1 ? 'story' : 'stories'} from {places} {places === 1 ? 'country' : 'countries'}. {left ? `You still have ${left} to read.` : 'You have read them all.'} {PREVIEW ? 'This preview stays the same. The real app updates every hour.' : 'New stories keep coming in.'}
         </Txt>
         {hidden ? <Txt size={16} lh={23} font="semi" color="#000000">{`${hidden} ${hidden === 1 ? 'story is' : 'stories are'} hidden while you take a break.`}</Txt> : null}
       </View>
       <View style={{ gap: 10 }}>
-        {edition?.game && !finished(edition.game, all.played) ? <Button icon="globe" onPress={() => { tick(); set({ playing: true }); }} kind="ink">Play today’s game</Button> : edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
-        {left && left < list.length ? <Button onPress={() => set({ unread: true })} kind="line">Show what is left</Button> : null}
-        {after ? <End onPress={() => set({ visit: [after], unread: false })}>{`Go on with ${sectionName(after)}`}</End> : null}
+        {minutes ? <Button icon="timer" onPress={() => { tick(); onMore(); }} kind="ink">{`${minutes} more minutes`}</Button> : edition?.game && !finished(edition.game, all.played) ? <Button icon="globe" onPress={() => { tick(); set({ playing: true }); }} kind="ink">Play today’s game</Button> : edition?.day ? <Button icon="play" onPress={() => set({ reel: 'day' })} kind="ink">Play the day</Button> : null}
+        {minutes ? <End onPress={() => set({ minutes: undefined })}>Show all top stories</End> : left && left < list.length ? <Button onPress={() => set({ unread: true })} kind="line">Show what is left</Button> : null}
+        {after && !minutes ? <End onPress={() => set({ visit: [after], unread: false })}>{`Go on with ${sectionName(after)}`}</End> : null}
         {visit || unread ? <End onPress={() => set({ visit: undefined, unread: false })}>{picks.length ? 'Back to my choice' : 'Back to top stories'}</End>
           : part ? <End onPress={() => set({ visit: [] })}>{`See all ${allOf(edition).length} stories`}</End>
-            : more > 0 ? <End onPress={() => set({ tab: 'world', world: 'news' })}>{`${more} more stories by continent`}</End> : null}
+            : more > 0 && !minutes ? <End onPress={() => set({ tab: 'world', world: 'news' })}>{`${more} more stories by continent`}</End> : null}
         {hidden ? <End onPress={() => set({ breaks: {} })}>Show them again</End> : edition?.opinions.length ? <End onPress={() => set({ tab: 'views' })}>Read the editorials</End> : null}
         <End onPress={onAgain}>Back to the first story</End>
       </View>

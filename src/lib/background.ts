@@ -8,7 +8,7 @@ import { flush } from './disk';
 import { refresh } from './edition';
 import { soundNews } from './guard';
 import { getJson } from './json';
-import { badWeather, bigNews, plan, tellable, untold } from './reminders';
+import { badWeather, bigNews, plan, tellable, trackNews, untold } from './reminders';
 import { now } from './time';
 import { speakUp } from './tongue';
 import { refreshWeather } from './weather';
@@ -33,6 +33,7 @@ if (Platform.OS !== 'web') {
         await speakUp();
         await plan();
         await bigNews(useStore.getState().edition?.big);
+        await trackNews();
         await badWeather();
       }
       // The phone can close the app right after this.

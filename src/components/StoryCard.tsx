@@ -9,7 +9,8 @@ import { byState, ownerOf } from '../lib/owners';
 import { shareItem } from '../lib/links';
 import { ago } from '../lib/time';
 import { showName, topicName } from '../lib/topics';
-import { Mark, markOf, useStore } from '../store';
+import { toggleTrack } from '../lib/reminders';
+import { grewOf, Mark, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { SourceRef, Story } from '../types';
 import { AidPanel } from './AidPanel';
@@ -55,7 +56,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const { c, k } = useTheme();
   const win = useWindowDimensions();
   const W = Math.min(win.width, MAX_WIDTH);
-  const mark = useStore((s) => markOf(story, s.read, s.edition?.mode));
+  const mark = useStore((s) => markOf(story, s.read));
   const saved = useStore((s) => s.saved.some((x) => x.id === story.id));
   const { markRead, toggleSaved, set } = useStore.getState();
   const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -152,8 +153,10 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
   const photo = useStore((x) => x.settings.pictures) ? story.picture : undefined, [uri, failed] = useAddress([photo?.url, photo?.back]);
   const [box, setBox] = useState(0);
   const marker = MARKER[story.topic], from = `${coverage(story)}, ${ago(story.updatedAt ?? story.publishedAt)}`;
+  // Who read this story before sees under the highlighter what is new in it. It stays there until the card is made anew.
+  const [grown] = useState(() => grewOf(story)), text = grown ? tr(story.summary) : story.summary, key = grown ?? story.keyline;
   // In long languages or with large text, this needs two lines.
-  const foot = lines(from, 14 * k, width - 40, 'regular');
+  const foot = lines(from, 14 * k, width - 84, 'regular') + (grown ? 1.2 : 0);
   // The largest text that still leaves room for the picture.
   const need = (b: number) => lines(story.headline, b * 1.55 * k, width - 40, 'extra', true) * b * 1.78 * k + lines(story.summary, b * k, width - 40, 'medium') * b * 1.47 * k + 58 + 24 * k + foot * 19 * k;
   const easy = fit([18.5, 17.5, 16.5, 15.5, 14.5], need, height - Math.max(110, height * 0.27));
@@ -181,8 +184,8 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
           {photo.link ? <Press href={photo.link} label={`Photo: ${credit}. Opens its page.`} hit={10} style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 5 }}><Credit>{credit}</Credit></Press> : <View style={{ paddingTop: 5 }}><Credit>{credit}</Credit></View>}
         </CoverPhoto></View>
         <View style={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 15, gap: 9 }}>
-          <Marked text={story.summary} keyline={story.keyline} marker={marker} size={size} lh={size * 1.47} draw={active} words={story.words} />
-          <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}><Txt size={14} lh={19} color={c.soft}>{from}</Txt></Press>
+          <Marked text={text} keyline={key} marker={marker} size={size} lh={size * 1.47} draw={active} words={story.words} />
+          <Foot story={story} from={from} grown={!!grown} />
         </View>
       </View>
     );
@@ -198,11 +201,25 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
           <ReadMark id={story.id} mark={mark} />
         </View>
         <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
-        <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} draw={active} words={story.words} />
-        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}>
-          <Txt size={14} lh={19} color={c.soft}>{from}</Txt>
-        </Press>
+        <Marked text={text} keyline={key} marker={marker} size={body} lh={body * 1.47} draw={active} words={story.words} />
+        <Foot story={story} from={from} grown={!!grown} />
       </View>
+    </View>
+  );
+}
+
+/** Who reports the story, what the yellow part means when something is new, and the bell to follow the story. */
+function Foot({ story, from, grown }: { story: Story; from: string; grown: boolean }) {
+  const { c } = useTheme(), on = useStore((s) => s.tracks.some((t) => t.id === story.id));
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1, gap: 3 }}>
+        {grown ? <Txt size={14} lh={19} font="bold" color={c.pen}>New since you read it: the marked part</Txt> : null}
+        <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}><Txt size={14} lh={19} color={c.soft}>{from}</Txt></Press>
+      </View>
+      <Press label={on ? 'Stop following this story' : 'Follow this story'} selected={on} hit={8} onPress={() => { tick(); void toggleTrack(story); }} style={{ width: 36, height: 30, marginVertical: -6, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: on ? c.pen : 'transparent' }}>
+        <Icon name="bell" size={19} color={on ? c.bg : c.soft} weight={2.2} />
+      </Press>
     </View>
   );
 }

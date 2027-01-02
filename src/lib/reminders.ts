@@ -1,10 +1,11 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Choice, likes, markOf, useStore } from '../store';
-import type { BigNews, Edition, Place, Weather } from '../types';
+import type { BigNews, Edition, Place, Story, Weather } from '../types';
 import { speaks, stamp, tr } from './lang';
 import { resting, restTest } from './rest';
 import { nextAt, now, weekday } from './time';
+import { moveOn, trackOf } from './tracks';
 import { wanted } from './tongue';
 import { degrees, headsUp, skyName, timeText, usesFahrenheit } from './weather';
 
@@ -24,6 +25,7 @@ export async function allowed(ask = false): Promise<boolean> {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Morning edition and recaps', importance: Notifications.AndroidImportance.DEFAULT });
       await Notifications.setNotificationChannelAsync('big', { name: 'Big news', importance: Notifications.AndroidImportance.HIGH });
+      await Notifications.setNotificationChannelAsync('stories', { name: 'Stories you follow', importance: Notifications.AndroidImportance.DEFAULT });
       await Notifications.setNotificationChannelAsync('weather', { name: 'Bad weather', importance: Notifications.AndroidImportance.HIGH });
     }
     let p = await Notifications.getPermissionsAsync();
@@ -46,7 +48,7 @@ export function weatherLine(date: Date, places: Place[], weather: Record<string,
 /** The words of each reminder. `live` is false for days we cannot know yet. */
 export function wording(kind: Kind, e: Edition | undefined, read: Record<string, number>, live: boolean, picks: Choice[] = []): { title: string; body: string } {
   const stories = (e?.stories ?? []).filter((s) => likes(s.topic, picks));
-  const left = stories.filter((s) => markOf(s, read, e?.mode) !== 'read');
+  const left = stories.filter((s) => markOf(s, read) !== 'read');
   if (kind === 'morning') {
     return { title: 'Your morning edition', body: live && stories.length ? `${few(stories.map((s) => s.headline), 2)}.` : 'The stories the world is talking about, in plain words.' };
   }
@@ -150,6 +152,27 @@ export async function bigNews(list: BigNews[] | undefined) {
   await Notifications.scheduleNotificationAsync({
     content: { title: tr(next.headline), body: tr(next.text), data: { open: 'today', story: next.id, big: true } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'big' },
+  });
+}
+
+/** Follows a story, or stops. On a phone it asks once whether it may tell. */
+export async function toggleTrack(s: Story): Promise<void> {
+  const { tracks, set, say } = useStore.getState();
+  if (tracks.some((t) => t.id === s.id)) { set({ tracks: tracks.filter((t) => t.id !== s.id) }); return say('You no longer follow this story.'); }
+  set({ tracks: [trackOf(s), ...tracks].slice(0, 30) });
+  say(native && !(await allowed(true)) ? 'You follow this story. What is new stands behind the bell.' : 'You follow this story. We tell you when something new happens.');
+}
+let lastTrack = 0;
+/** Tells what is new in the stories that the reader follows. One at a time, and not at night. Everything else waits behind the bell. */
+export async function trackNews(): Promise<void> {
+  const list = moveOn(useStore.getState().edition), x = list[0], hour = new Date(now()).getHours();
+  if (!x || now() - lastTrack < 3e5) return;
+  lastTrack = now();
+  if (!native) return useStore.getState().set({ alert: { title: x.title, body: x.body, story: x.id, key: Date.now() } });
+  if (hour < 7 || hour >= 23 || !(await allowed())) return;
+  await Notifications.scheduleNotificationAsync({
+    content: { title: x.title, body: x.body, data: { open: 'today', story: x.id } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1, channelId: 'stories' },
   });
 }
 

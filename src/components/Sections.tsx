@@ -14,7 +14,7 @@ const OWN: Record<string, string> = { good: GOOD, few: '#B9EBDD', local: '#BFD3F
 export const sectionColor = (t: Section): string => OWN[t] ?? MARKER[t as Topic] ?? (t.startsWith('at:') ? REGION_COLOR[t.slice(3) as Region] : '#E3DDF7');
 
 /** The sections as tabs, one tap away. Search and the big news of the last days stand in front of them. */
-export function Tabs({ onEdit, onSearch, onBell, onRest, news }: { onEdit: () => void; onSearch: () => void; onBell: () => void; /** Only while the reader takes a break from something. */ onRest?: () => void; news: boolean }) {
+export function Tabs({ onEdit, onSearch, onBell, onTime, onRest, news }: { onTime: () => void; onEdit: () => void; onSearch: () => void; onBell: () => void; /** Only while the reader takes a break from something. */ onRest?: () => void; news: boolean }) {
   const { c } = useTheme();
   const s = useStore(), home = homeOf(s), e = s.edition;
   // An edition without good news has no page for it.
@@ -36,6 +36,10 @@ export function Tabs({ onEdit, onSearch, onBell, onRest, news }: { onEdit: () =>
       <Press label="Big news of the last days" onPress={() => { tick(); onBell(); }} hit={2} style={small}>
         <Icon name="bell" size={20} weight={2.2} />
         {news ? <View style={{ position: 'absolute', top: 7, right: 7, width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5383B', borderWidth: 1.5, borderColor: c.bg }} /> : null}
+      </Press>
+      <Press label={s.minutes ? `${s.minutes} minutes of news. Change` : 'How much time do you have?'} onPress={() => { tick(); onTime(); }} hit={2} style={s.minutes ? { height: 30, marginBottom: 4, marginHorizontal: 3, paddingHorizontal: 9, borderRadius: 15, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: c.pen } : small}>
+        <Icon name="timer" size={s.minutes ? 16 : 20} weight={2.2} color={s.minutes ? c.bg : c.ink} />
+        {s.minutes ? <Txt size={13.5} lh={18} font="bold" color={c.bg} maxFontSizeMultiplier={1.05}>{`${s.minutes} min`}</Txt> : null}
       </Press>
       {onRest ? <Press label="Your break from the news" onPress={() => { tick(); onRest(); }} hit={2} style={small}><Icon name="coffee" size={20} weight={2.2} color={c.pen} /></Press> : null}
       <View accessibilityRole="tablist" onLayout={(e) => { start.current = e.nativeEvent.layout.x; }} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>

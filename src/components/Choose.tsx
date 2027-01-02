@@ -29,7 +29,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
   const counts = useMemo(() => {
     const n = (p: Choice[]) => (open && s.edition ? deckFor({ picks: p }, s.edition, s).length : undefined);
     return new Map<Choice | 'top', number | undefined>([['top', n([])], ...(['following', 'mine', 'near', 'good', ...TOPICS.map((t) => t.key), ...REGIONS.map((r) => `at:${r.key}`)] as Choice[]).map((p) => [p, n([p])] as const)]);
-  }, [open, editionKey(s), s.mine.length, s.follows.join(), s.home]);
+  }, [open, editionKey(s), s.mine.length, s.follows.join(), s.home, s.tracks.length, s.minutes]);
   const same = (a: Choice[], b: Choice[]) => [...a].sort().join() === [...b].sort().join();
   const leave = (show: boolean) => {
     if (show) s.set({ picks, unread, visit: undefined, tab: 'today' });
@@ -63,7 +63,7 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
           <Sign on={picks.includes('good')} color={picks.includes('good') ? c.bg : '#000000'} back={c.ink} />
         </Press>
       ) : null}
-      {s.follows.length || s.mySources.length ? <View style={{ paddingTop: 10 }}><Options>{s.follows.length ? one('following') : null}{s.mySources.length ? one('mine') : null}</Options></View> : null}
+      {s.follows.length || s.tracks.length || s.mySources.length ? <View style={{ paddingTop: 10 }}><Options>{s.follows.length || s.tracks.length ? one('following') : null}{s.mySources.length ? one('mine') : null}</Options></View> : null}
       {head('Topics')}
       <View onLayout={measure} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
         {TOPICS.map((t) => tile(t.key, MARKER[t.key], third, <Drawing art={ART[t.key]} marker={MARKER[t.key]} width={third} height={PIC} />))}
@@ -97,12 +97,12 @@ export function Choose({ open, onClose }: { open: boolean; onClose: () => void }
 export const PIC = 66;
 const STORIES = ['story', 'stories'] as const;
 /** One choice with its picture. A choice that is on turns its name around and has a tick. */
-export function Tile({ name, count, on, color, width, onPress, children, unit = STORIES }: { name: string; count?: number; on: boolean; color: string; width: number; onPress: () => void; children: React.ReactNode; unit?: readonly [string, string] }) {
+export function Tile({ name, count, bare, on, color, width, onPress, children, unit = STORIES }: { name: string; count?: number; /** No number of stories, not even for those who listen. */ bare?: boolean; on: boolean; color: string; width: number; onPress: () => void; children: React.ReactNode; unit?: readonly [string, string] }) {
   const { c, k } = useTheme();
   // The heavy letters of Indian scripts are wider than the average that we reckon with.
   const size = fit([16, 15, 14, 13, 12, 11], (x) => textWidth(name, x * k, 'extra', true) * (/[\u0900-\u0DFF]/.test(tr(name)) ? 1.2 : 1), width - 20);
   return (
-    <Press role="checkbox" selected={on} label={`${name}, ${count ?? 0} ${unit[count === 1 ? 0 : 1]}`} hit={3} onPress={() => { tick(); onPress(); }}
+    <Press role="checkbox" selected={on} label={bare ? name : `${name}, ${count ?? 0} ${unit[count === 1 ? 0 : 1]}`} hit={3} onPress={() => { tick(); onPress(); }}
       style={{ width, borderRadius: 13, overflow: 'hidden', backgroundColor: color }}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{children}</View>
       <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 9, backgroundColor: on ? c.ink : color }}>

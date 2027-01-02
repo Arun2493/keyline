@@ -155,7 +155,7 @@ function DateTile({ date, when, color, today }: { date: string; when?: string; c
 const useSplit = () => {
   const { edition, read, picks } = useStore();
   const all = (edition?.stories ?? []).filter((s) => likes(s.topic, picks));
-  return { all, done: all.filter((s) => markOf(s, read, edition?.mode) === 'read'), left: all.filter((s) => markOf(s, read, edition?.mode) !== 'read') };
+  return { all, done: all.filter((s) => markOf(s, read) === 'read'), left: all.filter((s) => markOf(s, read) !== 'read') };
 };
 
 /** The recap is a film or a list, never both at once, so nothing stands there twice. Who wants less motion starts with the list. */
