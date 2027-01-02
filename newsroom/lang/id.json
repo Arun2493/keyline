@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "Kualitas udara {1}: {2}.",
  "Official warning: {}": "Peringatan resmi: {1}",
  "Show all {#}": "Tampilkan semua {1}",
- "You have read about {#} countries this month.": "Anda sudah membaca tentang {1} negara bulan ini.",
+ "You have read about {#} countries in the last {#} days.": "Anda sudah membaca tentang {1} negara dalam {2} hari terakhir.",
  "Sleet": "Hujan es basah",
  "poor for sensitive people": "buruk bagi orang yang peka",
  "very unhealthy": "sangat tidak sehat",
@@ -565,7 +565,7 @@
  "Language: {}": "Bahasa: {1}",
  "Show an example of the {}": "Tampilkan contoh: {1}",
  "Keyline is published by {}.": "Keyline diterbitkan oleh {1}.",
- "You have read about {#} country this month.": "Bulan ini Anda membaca tentang {1} negara.",
+ "You have read about {#} country in the last {#} days.": "Dalam {2} hari terakhir Anda membaca tentang {1} negara.",
  "Showing {}. Choose topics, places and publications": "Menampilkan: {1}. Pilih topik, tempat, dan media",
  "{}: {}. Open the page about your place": "{1}: {2}. Buka halaman tentang tempat Anda",
  "Picture: {}": "Gambar: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "Perbesar",
  "Make it smaller": "Perkecil",
  "Articles read": "Artikel yang dibaca",
- "This month": "Bulan ini"
+ "Last {#} days": "{1} hari terakhir"
 }

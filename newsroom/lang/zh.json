@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "空气质量{1}：{2}。",
  "Official warning: {}": "官方警报：{1}",
  "Show all {#}": "显示全部{1}个",
- "You have read about {#} countries this month.": "本月你读到了{1}个国家的新闻。",
+ "You have read about {#} countries in the last {#} days.": "最近{2}天你读到了{1}个国家的新闻。",
  "Sleet": "雨夹雪",
  "poor for sensitive people": "对敏感人群不佳",
  "very unhealthy": "非常不健康",
@@ -565,7 +565,7 @@
  "Language: {}": "语言：{1}",
  "Show an example of the {}": "显示示例：{1}",
  "Keyline is published by {}.": "Keyline 由 {1} 发布。",
- "You have read about {#} country this month.": "本月你读过{1}个国家的新闻。",
+ "You have read about {#} country in the last {#} days.": "最近{2}天你读过{1}个国家的新闻。",
  "Showing {}. Choose topics, places and publications": "正在显示：{1}。选择主题、地区和媒体",
  "{}: {}. Open the page about your place": "{1}：{2}。打开你所在地的页面",
  "Picture: {}": "图片：{1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "放大",
  "Make it smaller": "缩小",
  "Articles read": "已读文章",
- "This month": "本月"
+ "Last {#} days": "最近{1}天"
 }

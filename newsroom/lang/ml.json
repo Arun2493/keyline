@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "വായുനിലവാരം {1}: {2}.",
  "Official warning: {}": "ഔദ്യോഗിക മുന്നറിയിപ്പ്: {1}",
  "Show all {#}": "എല്ലാം കാണിക്കുക ({1})",
- "You have read about {#} countries this month.": "ഈ മാസം നിങ്ങൾ {1} രാജ്യങ്ങളെക്കുറിച്ച് വായിച്ചു.",
+ "You have read about {#} countries in the last {#} days.": "കഴിഞ്ഞ {2} ദിവസത്തിൽ നിങ്ങൾ {1} രാജ്യങ്ങളെക്കുറിച്ച് വായിച്ചു.",
  "Sleet": "ആലിപ്പഴം കലർന്ന മഴ",
  "poor for sensitive people": "അസ്വസ്ഥതയുള്ളവർക്ക് മോശം",
  "very unhealthy": "വളരെ അനാരോഗ്യകരം",
@@ -565,7 +565,7 @@
  "Language: {}": "ഭാഷ: {1}",
  "Show an example of the {}": "ഉദാഹരണം കാണിക്കുക: {1}",
  "Keyline is published by {}.": "Keyline പ്രസിദ്ധീകരിക്കുന്നത് {1} ആണ്.",
- "You have read about {#} country this month.": "ഈ മാസം നിങ്ങൾ {1} രാജ്യത്തെക്കുറിച്ച് വായിച്ചു.",
+ "You have read about {#} country in the last {#} days.": "കഴിഞ്ഞ {2} ദിവസത്തിൽ നിങ്ങൾ {1} രാജ്യത്തെക്കുറിച്ച് വായിച്ചു.",
  "Showing {}. Choose topics, places and publications": "കാണിക്കുന്നത്: {1}. വിഷയങ്ങളും സ്ഥലങ്ങളും പ്രസിദ്ധീകരണങ്ങളും തിരഞ്ഞെടുക്കുക",
  "{}: {}. Open the page about your place": "{1}: {2}. നിങ്ങളുടെ സ്ഥലത്തിന്റെ പേജ് തുറക്കുക",
  "Picture: {}": "ചിത്രം: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "വലുതാക്കുക",
  "Make it smaller": "ചെറുതാക്കുക",
  "Articles read": "വായിച്ച ലേഖനങ്ങൾ",
- "This month": "ഈ മാസം"
+ "Last {#} days": "കഴിഞ്ഞ {1} ദിവസം"
 }

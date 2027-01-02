@@ -187,7 +187,10 @@ async function work(state: State, at: number, started: number): Promise<Edition>
 async function finish(edition: Edition, state: State, at: number, claude: Claude) {
   const all = [...edition.stories, ...(edition.good ?? []).filter((s) => !edition.stories.includes(s) && !edition.lands?.includes(s)), ...(edition.lands ?? [])];
   writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(jobsFor(all, at)));
+  // The free writer can tell a story as well. Only Claude can take the last look and say why something matters, so these get their part of the money.
+  claude.leave(0.5);
   try { await ownWords(all, at, log, claude.client ? claude : undefined, new Set([...edition.stories, ...(edition.good ?? [])].map((s) => s.id))); if (claude.client) log(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ''}`); } catch (e) { log(`Own words: ${(e as Error).message}`); }
+  claude.leave(0);
   if (claude.client) try { const x = await lastLook(edition.stories, edition.good ?? [], at, log, claude); edition.stories = x.stories; if (edition.good) edition.good = x.good; } catch (e) { log(`The last look: ${(e as Error).message}`); }
   if (claude.client) try { await reasons(edition.stories, at, log, claude); } catch (e) { log(`Why it matters: ${(e as Error).message}`); }
   // How a story came to this point, from what we told on the days before.

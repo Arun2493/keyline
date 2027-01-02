@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "గాలి నాణ్యత {1}: {2}.",
  "Official warning: {}": "అధికారిక హెచ్చరిక: {1}",
  "Show all {#}": "అన్నీ చూపించు ({1})",
- "You have read about {#} countries this month.": "ఈ నెల మీరు {1} దేశాల గురించి చదివారు.",
+ "You have read about {#} countries in the last {#} days.": "గత {2} రోజుల్లో మీరు {1} దేశాల గురించి చదివారు.",
  "Sleet": "మంచుతో కూడిన వర్షం",
  "poor for sensitive people": "సున్నిత వ్యక్తులకు మంచిది కాదు",
  "very unhealthy": "చాలా అనారోగ్యకరం",
@@ -565,7 +565,7 @@
  "Language: {}": "భాష: {1}",
  "Show an example of the {}": "ఉదాహరణ చూపించు: {1}",
  "Keyline is published by {}.": "Keylineను {1} ప్రచురిస్తుంది.",
- "You have read about {#} country this month.": "ఈ నెలలో మీరు {1} దేశం గురించి చదివారు.",
+ "You have read about {#} country in the last {#} days.": "గత {2} రోజుల్లో మీరు {1} దేశం గురించి చదివారు.",
  "Showing {}. Choose topics, places and publications": "చూపిస్తున్నది: {1}. అంశాలు, ప్రదేశాలు, ప్రచురణలు ఎంచుకోండి",
  "{}: {}. Open the page about your place": "{1}: {2}. మీ ప్రాంతం పేజీ తెరవండి",
  "Picture: {}": "చిత్రం: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "పెద్దది చేయండి",
  "Make it smaller": "చిన్నది చేయండి",
  "Articles read": "చదివిన కథనాలు",
- "This month": "ఈ నెల"
+ "Last {#} days": "గత {1} రోజులు"
 }

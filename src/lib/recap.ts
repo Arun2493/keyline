@@ -103,7 +103,7 @@ export function trailsOf(today: Story[], before: Story[], now: number): Map<stri
 /** A group is loose: the price of oil stands next to the war. The steps of a story only come from those that share words of its headline. */
 function about(lead: Story, g: Story[]): Story[] {
   const head = [...new Set(tokens(lead.headline))], all = new Set(tokens(`${lead.headline} ${lead.summary}`));
-  return g.filter((s) => s === lead || (head.filter((w) => tokens(`${s.headline} ${s.summary}`).includes(w)).length >= 2 && tokens(s.headline).some((w) => all.has(w))));
+  return g.filter((s) => s === lead || (s.countries.some((c) => lead.countries.includes(c)) && head.filter((w) => tokens(`${s.headline} ${s.summary}`).includes(w)).length >= 2 && tokens(s.headline).some((w) => all.has(w))));
 }
 
 /** Follows each big story through the week, day by day. */

@@ -194,7 +194,7 @@ function YourWorld() {
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
       <DotMap lit={lit} width={width} color="#000000" dim={QUIET} />
-      <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} this month.` : 'Every story you read lights up its country here.'}</Txt>
+      <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} in the last 30 days.` : 'Every story you read lights up its country here.'}</Txt>
       {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
       <Days />
       {next && lit.length ? <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${next.key}`], unread: false }); }}>{`Read about ${inText(next)}`}</Button>
@@ -202,11 +202,11 @@ function YourWorld() {
     </View>
   );
 }
-/** How many days in a row the reader was here, and how many articles were read: on each of the last seven days, today, this week and this month. */
+/** How many days in a row the reader was here, and how many articles were read: on each of the last seven days, today, and in the last 7 and 30 days. */
 function Days() {
   const kept = useStore((s) => s.days), read = useStore((s) => s.read), at = now(), times = Object.values(read), days = daysWith(kept, times), n = inARow(days, at), week = lastWeek(days, at).map((d) => ({ ...d, n: times.filter((x) => dayOf(x) === dayOf(d.at)).length }));
   if (!n) return null;
-  const sums: [string, number][] = [['Today', week[6].n], ['This week', week.reduce((m, d) => m + d.n, 0)], ['This month', times.filter((x) => at - x < 30 * 864e5).length]];
+  const sums: [string, number][] = [['Today', week[6].n], ['Last 7 days', week.reduce((m, d) => m + d.n, 0)], ['Last 30 days', times.filter((x) => at - x < 30 * 864e5).length]];
   return (
     <View style={{ backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 14, paddingHorizontal: 15, paddingTop: 13, paddingBottom: 15, gap: 13 }}>
       <Txt size={19} lh={25} font="extra" tight color="#000000">{n > 1 ? `${n} days in a row` : 'A new streak starts today'}</Txt>

@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "Luftqualität {1}: {2}.",
  "Official warning: {}": "Amtliche Warnung: {1}",
  "Show all {#}": "Alle {1} zeigen",
- "You have read about {#} countries this month.": "Sie haben diesen Monat über {1} Länder gelesen.",
+ "You have read about {#} countries in the last {#} days.": "Sie haben in den letzten {2} Tagen über {1} Länder gelesen.",
  "Sleet": "Schneeregen",
  "poor for sensitive people": "schlecht für empfindliche Menschen",
  "very unhealthy": "sehr ungesund",
@@ -565,7 +565,7 @@
  "Language: {}": "Sprache: {1}",
  "Show an example of the {}": "Beispiel zeigen: {1}",
  "Keyline is published by {}.": "Keyline wird von {1} herausgegeben.",
- "You have read about {#} country this month.": "Diesen Monat haben Sie über {1} Land gelesen.",
+ "You have read about {#} country in the last {#} days.": "In den letzten {2} Tagen haben Sie über {1} Land gelesen.",
  "Showing {}. Choose topics, places and publications": "Angezeigt: {1}. Themen, Orte und Blätter wählen",
  "{}: {}. Open the page about your place": "{1}: {2}. Seite über Ihren Ort öffnen",
  "Picture: {}": "Bild: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "Vergrößern",
  "Make it smaller": "Verkleinern",
  "Articles read": "Gelesene Artikel",
- "This month": "Diesen Monat"
+ "Last {#} days": "Letzte {1} Tage"
 }

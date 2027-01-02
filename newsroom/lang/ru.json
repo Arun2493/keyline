@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "Качество воздуха {1}: {2}.",
  "Official warning: {}": "Официальное предупреждение: {1}",
  "Show all {#}": "Показать все ({1})",
- "You have read about {#} countries this month.": "Стран, о которых вы читали в этом месяце: {1}.",
+ "You have read about {#} countries in the last {#} days.": "Стран, о которых вы читали за последние {2} дней: {1}.",
  "Sleet": "Мокрый снег",
  "poor for sensitive people": "плохо для чувствительных людей",
  "very unhealthy": "очень вредный",
@@ -565,7 +565,7 @@
  "Language: {}": "Язык: {1}",
  "Show an example of the {}": "Показать пример: {1}",
  "Keyline is published by {}.": "Keyline издаёт {1}.",
- "You have read about {#} country this month.": "В этом месяце вы читали о {1} стране.",
+ "You have read about {#} country in the last {#} days.": "За последние {2} дней вы читали о {1} стране.",
  "Showing {}. Choose topics, places and publications": "Показано: {1}. Выберите темы, места и издания",
  "{}: {}. Open the page about your place": "{1}: {2}. Открыть страницу о вашем месте",
  "Picture: {}": "Изображение: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "Увеличить",
  "Make it smaller": "Уменьшить",
  "Articles read": "Прочитано статей",
- "This month": "В этом месяце"
+ "Last {#} days": "За {1} дней"
 }

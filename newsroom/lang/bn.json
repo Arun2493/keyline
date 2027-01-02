@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "বায়ুমান {1}: {2}।",
  "Official warning: {}": "সরকারি সতর্কতা: {1}",
  "Show all {#}": "সব {1}টি দেখান",
- "You have read about {#} countries this month.": "এই মাসে আপনি {1}টি দেশের খবর পড়েছেন।",
+ "You have read about {#} countries in the last {#} days.": "গত {2} দিনে আপনি {1}টি দেশের খবর পড়েছেন।",
  "Sleet": "শিলাবৃষ্টি মেশানো বৃষ্টি",
  "poor for sensitive people": "সংবেদনশীল মানুষের জন্য খারাপ",
  "very unhealthy": "খুব অস্বাস্থ্যকর",
@@ -565,7 +565,7 @@
  "Language: {}": "ভাষা: {1}",
  "Show an example of the {}": "উদাহরণ দেখুন: {1}",
  "Keyline is published by {}.": "Keyline প্রকাশ করে {1}।",
- "You have read about {#} country this month.": "এই মাসে আপনি {1}টি দেশ নিয়ে পড়েছেন।",
+ "You have read about {#} country in the last {#} days.": "গত {2} দিনে আপনি {1}টি দেশ নিয়ে পড়েছেন।",
  "Showing {}. Choose topics, places and publications": "দেখানো হচ্ছে: {1}। বিষয়, জায়গা ও প্রকাশনা বেছে নিন",
  "{}: {}. Open the page about your place": "{1}: {2}। আপনার জায়গার পাতা খুলুন",
  "Picture: {}": "ছবি: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "বড় করুন",
  "Make it smaller": "ছোট করুন",
  "Articles read": "পড়া নিবন্ধ",
- "This month": "এই মাসে"
+ "Last {#} days": "গত {1} দিন"
 }

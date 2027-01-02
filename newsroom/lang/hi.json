@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "वायु गुणवत्ता {1}: {2}।",
  "Official warning: {}": "आधिकारिक चेतावनी: {1}",
  "Show all {#}": "सभी {1} दिखाएँ",
- "You have read about {#} countries this month.": "इस महीने आपने {1} देशों की खबरें पढ़ीं।",
+ "You have read about {#} countries in the last {#} days.": "पिछले {2} दिनों में आपने {1} देशों की खबरें पढ़ीं।",
  "Sleet": "ओले मिली बारिश",
  "poor for sensitive people": "संवेदनशील लोगों के लिए खराब",
  "very unhealthy": "बहुत अस्वस्थ",
@@ -565,7 +565,7 @@
  "Language: {}": "भाषा: {1}",
  "Show an example of the {}": "उदाहरण देखें: {1}",
  "Keyline is published by {}.": "Keyline को {1} प्रकाशित करता है।",
- "You have read about {#} country this month.": "इस महीने आपने {1} देश के बारे में पढ़ा।",
+ "You have read about {#} country in the last {#} days.": "पिछले {2} दिनों में आपने {1} देश के बारे में पढ़ा।",
  "Showing {}. Choose topics, places and publications": "दिख रहा है: {1}। विषय, जगहें और प्रकाशन चुनें",
  "{}: {}. Open the page about your place": "{1}: {2}। अपनी जगह का पन्ना खोलें",
  "Picture: {}": "तस्वीर: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "बड़ा करें",
  "Make it smaller": "छोटा करें",
  "Articles read": "पढ़े गए लेख",
- "This month": "इस महीने"
+ "Last {#} days": "पिछले {1} दिन"
 }

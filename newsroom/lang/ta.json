@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "காற்றுத் தரம் {1}: {2}.",
  "Official warning: {}": "அதிகாரப்பூர்வ எச்சரிக்கை: {1}",
  "Show all {#}": "அனைத்தையும் காட்டு ({1})",
- "You have read about {#} countries this month.": "இந்த மாதம் {1} நாடுகளைப் பற்றிப் படித்தீர்கள்.",
+ "You have read about {#} countries in the last {#} days.": "கடந்த {2} நாட்களில் {1} நாடுகளைப் பற்றிப் படித்தீர்கள்.",
  "Sleet": "பனிமழை",
  "poor for sensitive people": "உணர்திறன் உள்ளோருக்கு நல்லதல்ல",
  "very unhealthy": "மிகவும் ஆரோக்கியமற்றது",
@@ -565,7 +565,7 @@
  "Language: {}": "மொழி: {1}",
  "Show an example of the {}": "எடுத்துக்காட்டைக் காட்டு: {1}",
  "Keyline is published by {}.": "Keyline-ஐ {1} வெளியிடுகிறது.",
- "You have read about {#} country this month.": "இந்த மாதம் {1} நாட்டைப் பற்றிப் படித்தீர்கள்.",
+ "You have read about {#} country in the last {#} days.": "கடந்த {2} நாட்களில் {1} நாட்டைப் பற்றிப் படித்தீர்கள்.",
  "Showing {}. Choose topics, places and publications": "காட்டப்படுவது: {1}. தலைப்புகள், இடங்கள், வெளியீடுகளைத் தேர்ந்தெடுக்கவும்",
  "{}: {}. Open the page about your place": "{1}: {2}. உங்கள் இடத்தின் பக்கத்தைத் திற",
  "Picture: {}": "படம்: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "பெரிதாக்கு",
  "Make it smaller": "சிறிதாக்கு",
  "Articles read": "படித்த கட்டுரைகள்",
- "This month": "இந்த மாதம்"
+ "Last {#} days": "கடந்த {1} நாட்கள்"
 }

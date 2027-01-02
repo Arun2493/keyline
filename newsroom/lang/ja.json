@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "大気質{1}：{2}。",
  "Official warning: {}": "公式の警報：{1}",
  "Show all {#}": "すべて表示（{1}）",
- "You have read about {#} countries this month.": "今月は{1}か国のニュースを読みました。",
+ "You have read about {#} countries in the last {#} days.": "過去{2}日間に{1}か国のニュースを読みました。",
  "Sleet": "みぞれ",
  "poor for sensitive people": "敏感な人には悪い",
  "very unhealthy": "非常に悪い",
@@ -565,7 +565,7 @@
  "Language: {}": "言語：{1}",
  "Show an example of the {}": "例を見る：{1}",
  "Keyline is published by {}.": "Keyline は {1} が発行しています。",
- "You have read about {#} country this month.": "今月は{1}か国のニュースを読みました。",
+ "You have read about {#} country in the last {#} days.": "過去{2}日間に{1}か国のニュースを読みました。",
  "Showing {}. Choose topics, places and publications": "表示中：{1}。テーマ、地域、媒体を選ぶ",
  "{}: {}. Open the page about your place": "{1}：{2}。あなたの地域のページを開く",
  "Picture: {}": "画像：{1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "拡大する",
  "Make it smaller": "縮小する",
  "Articles read": "読んだ記事",
- "This month": "今月"
+ "Last {#} days": "過去{1}日間"
 }

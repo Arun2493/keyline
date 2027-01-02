@@ -347,7 +347,7 @@
  "Air quality {#}: {}.": "جودة الهواء {1}: {2}.",
  "Official warning: {}": "تحذير رسمي: {1}",
  "Show all {#}": "عرض الكل ({1})",
- "You have read about {#} countries this month.": "قرأت عن {1} دولة هذا الشهر.",
+ "You have read about {#} countries in the last {#} days.": "قرأت عن {1} دولة في آخر {2} يومًا.",
  "Sleet": "مطر ثلجي",
  "poor for sensitive people": "سيئة لذوي الحساسية",
  "very unhealthy": "غير صحية جداً",
@@ -565,7 +565,7 @@
  "Language: {}": "اللغة: {1}",
  "Show an example of the {}": "عرض مثال: {1}",
  "Keyline is published by {}.": "تنشر {1} تطبيق Keyline.",
- "You have read about {#} country this month.": "قرأت هذا الشهر عن {1} بلد.",
+ "You have read about {#} country in the last {#} days.": "قرأت في آخر {2} يومًا عن {1} بلد.",
  "Showing {}. Choose topics, places and publications": "المعروض: {1}. اختر المواضيع والأماكن والصحف",
  "{}: {}. Open the page about your place": "{1}: {2}. افتح صفحة مكانك",
  "Picture: {}": "صورة: {1}",
@@ -1020,5 +1020,5 @@
  "Make it larger": "تكبير",
  "Make it smaller": "تصغير",
  "Articles read": "المقالات المقروءة",
- "This month": "هذا الشهر"
+ "Last {#} days": "الأيام الـ{1} الأخيرة"
 }

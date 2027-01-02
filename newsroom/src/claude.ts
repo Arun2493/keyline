@@ -14,6 +14,8 @@ export class Claude {
   read = 0;
   wrote = 0;
   private stopped?: string;
+  /** Money that the work going on now has to leave for what comes after it. */
+  private spare = 0;
   /** How much of today's budget may be used up by the end of this run. */
   private readonly limit: number;
 
@@ -31,11 +33,14 @@ export class Claude {
     return (this.read * r + this.wrote * w) / 1e6;
   }
   get reasonStopped() { return this.stopped; }
+  /** Leaves this share of what is left for later. With 0 everything may be used. */
+  leave(share: number) { this.spare = Math.max(0, this.limit - this.state.spent.usd) * share; }
 
   /** Sends one job and returns the answer as data in the agreed shape. */
   async ask<T>(job: Job, turns: Turn[]): Promise<{ data: T; text: string }> {
     if (!this.client) throw new StopWriting('No API key');
     if (this.stopped) throw new StopWriting(this.stopped);
+    if (this.spare && this.state.spent.usd >= this.limit - this.spare) throw new StopWriting('The rest is for later');
     if (this.state.spent.usd >= this.limit) {
       this.stopped = this.limit >= settings.dailyUsd - 1e-9 ? `Today's budget of $${settings.dailyUsd} is used up` : `This hour's share of the budget is used up`;
       throw new StopWriting(this.stopped);

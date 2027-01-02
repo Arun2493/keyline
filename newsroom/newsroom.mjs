@@ -42077,7 +42077,7 @@ function trailsOf(today, before3, now2) {
 }
 function about(lead, g3) {
   const head = [...new Set(tokens(lead.headline))], all4 = new Set(tokens(`${lead.headline} ${lead.summary}`));
-  return g3.filter((s2) => s2 === lead || head.filter((w) => tokens(`${s2.headline} ${s2.summary}`).includes(w)).length >= 2 && tokens(s2.headline).some((w) => all4.has(w)));
+  return g3.filter((s2) => s2 === lead || s2.countries.some((c2) => lead.countries.includes(c2)) && head.filter((w) => tokens(`${s2.headline} ${s2.summary}`).includes(w)).length >= 2 && tokens(s2.headline).some((w) => all4.has(w)));
 }
 function weekRecap(stories, now2) {
   const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
@@ -42245,6 +42245,8 @@ var Claude = class {
   read = 0;
   wrote = 0;
   stopped;
+  /** Money that the work going on now has to leave for what comes after it. */
+  spare = 0;
   /** How much of today's budget may be used up by the end of this run. */
   limit;
   get usd() {
@@ -42254,10 +42256,15 @@ var Claude = class {
   get reasonStopped() {
     return this.stopped;
   }
+  /** Leaves this share of what is left for later. With 0 everything may be used. */
+  leave(share2) {
+    this.spare = Math.max(0, this.limit - this.state.spent.usd) * share2;
+  }
   /** Sends one job and returns the answer as data in the agreed shape. */
   async ask(job, turns) {
     if (!this.client) throw new StopWriting("No API key");
     if (this.stopped) throw new StopWriting(this.stopped);
+    if (this.spare && this.state.spent.usd >= this.limit - this.spare) throw new StopWriting("The rest is for later");
     if (this.state.spent.usd >= this.limit) {
       this.stopped = this.limit >= settings.dailyUsd - 1e-9 ? `Today's budget of $${settings.dailyUsd} is used up` : `This hour's share of the budget is used up`;
       throw new StopWriting(this.stopped);
@@ -75301,12 +75308,14 @@ async function work(state, at, started) {
 async function finish2(edition, state, at, claude) {
   const all4 = [...edition.stories, ...(edition.good ?? []).filter((s2) => !edition.stories.includes(s2) && !edition.lands?.includes(s2)), ...edition.lands ?? []];
   writeFileSync6(join10(settings.cache, "pen-jobs.json"), JSON.stringify(jobsFor(all4, at)));
+  claude.leave(0.5);
   try {
     await ownWords(all4, at, log2, claude.client ? claude : void 0, new Set([...edition.stories, ...edition.good ?? []].map((s2) => s2.id)));
     if (claude.client) log2(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ""}`);
   } catch (e) {
     log2(`Own words: ${e.message}`);
   }
+  claude.leave(0);
   if (claude.client) try {
     const x = await lastLook(edition.stories, edition.good ?? [], at, log2, claude);
     edition.stories = x.stories;
