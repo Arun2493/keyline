@@ -188,7 +188,7 @@ export function Row({ title, note, right, onPress, href, icon }: { title: string
   const { c } = useTheme();
   const body = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingVertical: 10 }}>
-      {icon ? <Icon name={icon} size={21} /> : null}
+      {icon ? <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={19} color={c.pen} weight={2.3} /></View> : null}
       <View style={{ flex: 1 }}>
         <Txt size={17} lh={23} font="medium">{title}</Txt>
         {note ? <Txt size={14} lh={20} color={c.soft}>{note}</Txt> : null}

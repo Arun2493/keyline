@@ -22,10 +22,11 @@ import { Sides, sidesFor } from './Sides';
 import { StoryPicture, useAddress } from './StoryPicture';
 import { CoverPhoto } from './CoverPhoto';
 import { Trail } from './Trail';
+import { Band, bandTall } from './Page';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
 import { hasWhys, hasWs, whysFit, Ws, wsFit, wsTitle } from './Ws';
-import { ACROSS, along, Button, Icon, Marked, Press, Swatch, tick, Txt } from './ui';
+import { ACROSS, along, Button, Icon, type IconName, Marked, Press, Swatch, tick, Txt } from './ui';
 import { StoryTag } from './StoryTag';
 
 export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string }) {
@@ -68,34 +69,34 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
     return () => clearTimeout(t);
   }, [active, story.id]);
 
-  const panels: { key: string; next: string; view: React.ReactNode }[] = [
+  const panels: { key: string; next: string; view: React.ReactNode; /** The sign on the band above the page. */ sign?: IconName }[] = [
     { key: 'what', next: '', view: <Cover story={story} width={W} height={height - FOOT} mark={mark} active={active && panel === 0} /> },
   ];
-  const room = { story, width: W, height: height - FOOT };
+  const room = { story, width: W, height: height - FOOT }, band = bandTall(height - FOOT, k), under = { ...room, height: height - FOOT - band };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
   else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
-  if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...room} /> });
-  const sides = sidesFor(story, W, height - FOOT, k);
-  if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...room} list={sides} /> });
+  if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...under} />, sign: 'history' });
+  const sides = sidesFor(story, W, under.height, k);
+  if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...under} list={sides} />, sign: 'globe' });
   // On a small phone, or with large text, the two parts get a panel each.
   if (story.who?.length || story.background) {
     const both = !!story.who?.length && !!story.background;
     if (both && !peopleFit(story, W, height - FOOT, k)) panels.push({ key: 'who', next: 'Who feels it', view: <People {...room} only="who" /> }, { key: 'root', next: 'How it began', view: <People {...room} only="root" /> });
     else panels.push({ key: 'who', next: story.who?.length ? 'Who feels it' : 'How it began', view: <People {...room} only={both ? undefined : story.who?.length ? 'who' : 'root'} /> });
   }
-  const together = othersFit(story, W, height - FOOT, k);
-  if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...room} others={together} /> });
+  const together = othersFit(story, W, under.height, k);
+  if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...under} others={together} />, sign: 'chart-line' });
   if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
   const beside = !story.why && !!story.points.length && !together && !story.words.length && pointsTall(story.points, 16, W, k) + underTall(W, k) + 58 <= height - FOOT;
-  if (!story.why && story.points.length && !together && !beside) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} width={W} height={height - FOOT} /> });
+  if (!story.why && story.points.length && !together && !beside) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} width={W} height={under.height} />, sign: 'quote' });
   if (wsFit(story, W, height - FOOT, k)) panels.push({ key: 'ws', next: wsTitle(story), view: <Ws {...room} part="all" /> });
   else {
     if (hasWs(story)) panels.push({ key: 'ws', next: wsTitle(story), view: <Ws {...room} part="ws" /> });
     if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
     else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
   }
-  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={height - FOOT} others={beside} told={sides.length > 0} /> });
+  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={story.words.length ? under.height : height - FOOT} others={beside} told={sides.length > 0} />, ...(story.words.length ? { sign: 'book-open' as const } : {}) });
 
   const go = (i: number) => {
     pager.current?.scrollTo({ x: i * W, animated: true });
@@ -126,7 +127,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
         }}
         style={[{ flex: 1 }, SIDEWAYS]}
       >
-        {panels.map((p) => <View key={p.key} style={[{ width: W, height: height - FOOT }, along()]}>{p.key === 'what' ? p.view : <Shrink height={height - FOOT}>{p.view}</Shrink>}</View>)}
+        {panels.map((p) => <View key={p.key} style={[{ width: W, height: height - FOOT }, along()]}>{p.sign ? <Band title={p.next} icon={p.sign} color={MARKER[story.topic]} width={W} tall={band} /> : null}{p.key === 'what' ? p.view : <Shrink height={p.sign ? under.height : height - FOOT}>{p.view}</Shrink>}</View>)}
       </ScrollView>
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: side, borderTopWidth: 1, borderTopColor: c.line }}>
         <Press label={next ? `Next: ${next.next}` : onNext ? 'Next story' : 'Back to the start'} onPress={() => { tick(); if (next || !onNext) go(next ? panel + 1 : 0); else onNext(); }}
@@ -229,9 +230,9 @@ const Credit = ({ children }: { children: string }) => <Txt asIs size={11.5} lh=
 const pointsTall = (points: string[], b: number, width: number, k: number) => 31 * k + points.reduce((h, p) => h + 20 + 27 * k + 5 + lines(p.split(': ').slice(1).join(': '), b * k, width - 44, 'regular') * b * 1.43 * k, 0);
 /** The map with the countries, its title and its button. */
 const underTall = (width: number, k: number) => (width - 44) * MAP_SHAPE + 24 * k + 40 * k + 48 + 36;
-const Others = ({ points, marker, size }: { points: string[]; marker: string; size: number }) => (
+const Others = ({ points, marker, size, bare }: { points: string[]; marker: string; size: number; /** The name stands on a band above it. */ bare?: boolean }) => (
   <>
-    <Txt size={27} lh={31} font="extra" tight accessibilityRole="header">What others add</Txt>
+    {bare ? null : <Txt size={27} lh={31} font="extra" tight accessibilityRole="header">What others add</Txt>}
     {points.map((p, i) => {
       const [who, ...rest] = p.split(': ');
       return (
@@ -244,8 +245,8 @@ const Others = ({ points, marker, size }: { points: string[]; marker: string; si
   </>
 );
 function Points({ points, marker, width, height }: { points: string[]; marker: string; width: number; height: number }) {
-  const { k } = useTheme(), size = fit([21, 20, 19, 18, 17.5, 17, 16, 15, 14], (b) => pointsTall(points, b, width, k) + 44, height);
-  return <View style={{ flex: 1, padding: 22, gap: 20, justifyContent: 'center' }}><Others points={points} marker={marker} size={size} /></View>;
+  const { k } = useTheme(), size = fit([21, 20, 19, 18, 17.5, 17, 16, 15, 14], (b) => pointsTall(points, b, width, k) + 13 - 31 * k, height);
+  return <View style={{ flex: 1, paddingHorizontal: 22, paddingVertical: 16, gap: 20, justifyContent: 'center' }}><Others points={points} marker={marker} size={size} bare /></View>;
 }
 
 /** The same news in the words of other papers: first the headlines that differ most from ours and from each other, each from another country. */
@@ -274,8 +275,8 @@ function WordsAndWorld({ story, width, height, others, told }: { story: Story; w
   const map = (width - 44) * MAP_SHAPE;
   // The words take the room that the map leaves, as large as that allows.
   const under = underTall(width, k), room = width - 44;
-  const tall = (n: number, x: number) => story.words.slice(0, n).reduce((h, w) => h + x * 1.95 * k + lines(w.meaning, x * k, room - 34, 'medium') * x * 1.38 * k + 44, 0) + 46 * k;
-  const free = height - 44, showMap = !story.words.length || tall(1, 15) + under <= free;
+  const tall = (n: number, x: number) => story.words.slice(0, n).reduce((h, w) => h + x * 1.95 * k + lines(w.meaning, x * k, room - 34, 'medium') * x * 1.38 * k + 44, 0);
+  const free = height - 44 + (story.words.length ? 6 : 0), showMap = !story.words.length || tall(1, 15) + under <= free;
   const left = free - (showMap ? under : under - map);
   const n = [3, 2, 1].find((i) => i <= story.words.length && tall(i, 15) <= left) ?? 1;
   const b = fit([21, 20, 19, 18, 17, 16, 15, 14, 13], (x) => tall(n, x), left);
@@ -283,10 +284,9 @@ function WordsAndWorld({ story, width, height, others, told }: { story: Story; w
   const voices: SourceRef[] = [];
   if (!story.words.length && !others && !told) { let h = under + 8; for (const x of headlinesOf(story)) { h += voiceTall(x, room, k); if (h > free) break; voices.push(x); } }
   return (
-    <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', gap: 14 }}>
+    <View style={{ flex: 1, padding: 22, paddingTop: story.words.length ? 16 : 22, justifyContent: 'space-between', gap: 14 }}>
       {story.words.length ? (
         <View style={{ gap: 12 }}>
-          <Txt size={29} lh={34} font="extra" tight accessibilityRole="header">Hard words</Txt>
           {story.words.slice(0, n).map((w) => (
             <View key={w.term} style={{ backgroundColor: c.surface, borderRadius: 14, paddingHorizontal: 17, paddingTop: 13, paddingBottom: 15, gap: 5 }}>
               <Swatch color={marker} size={b * 1.24} font="extra">{w.term}</Swatch>

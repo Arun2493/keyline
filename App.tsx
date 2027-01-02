@@ -51,7 +51,7 @@ import { Views } from './src/screens/Views';
 import { World } from './src/screens/World';
 import { You } from './src/screens/You';
 import { Tab, useStore } from './src/store';
-import { useTheme } from './src/theme';
+import { MARKER, useTheme } from './src/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -263,7 +263,7 @@ function TabBar({ side }: { side?: boolean }) {
         return (
           <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: side ? undefined : 48, gap: 2 }}>
             {/* The first tab carries the logo, so the name of the app is in sight on every page. */}
-            {t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={23} radius={6} /></View> : <Icon name={t.icon} size={22} color={on ? c.ink : c.soft} weight={on ? 2.5 : 1.9} />}
+            <View style={{ width: 54, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? MARKER.world : 'transparent' }}>{t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={21} radius={6} /></View> : <Icon name={t.icon} size={21} color={on ? '#000000' : c.soft} weight={on ? 2.5 : 1.9} />}</View>
             <Txt size={size} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{named(t.name)}</Txt>
           </Press>
         );

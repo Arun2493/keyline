@@ -11,13 +11,13 @@ import type { Story } from '../types';
 import { Out, outLabel, ownerLine } from './Out';
 import { Marked, Press, Txt } from './ui';
 
-const SIDE = 22, FLAG = 38, HEAD = 20, LEAST = 3;
+const SIDE = 22, FLAG = 52, HEAD = 20, LEAST = 3;
 const SIZES = [20, 19, 18, 17, 16.2, 15.4, 14.6, 13.8];
 /** Only a government behind a paper stands here. Who pays for the others is in the list with all sources. */
 const owned = (x: Side) => byState(ownerOf(x.ref.outlet, x.ref.url));
 const rowTall = (x: Side, b: number, width: number, k: number) => 23 + HEAD * k + (owned(x) ? 19 * k : 0) + 2 + lines(x.ref.title, b * k, width - 2 * SIDE - FLAG, 'semi') * b * 1.32 * k;
 const noteOf = (list: Side[]) => tongue() === 'en' && list.some((x) => x.strong);
-const top = (list: Side[], k: number) => 34 * k + 4 + 20 * k + (noteOf(list) ? 20 * k : 0) + 10 + 36;
+const top = (list: Side[], k: number) => 20 * k + (noteOf(list) ? 20 * k : 0) + 8 + 24;
 const tall = (list: Side[], b: number, width: number, k: number) => top(list, k) + list.reduce((h, x) => h + rowTall(x, b, width, k), 0);
 /** As many countries as can be read well on this phone, and none when those are fewer than three. */
 export function sidesFor(s: Story, width: number, height: number, k: number): Side[] {
@@ -30,9 +30,8 @@ export function sidesFor(s: Story, width: number, height: number, k: number): Si
 export function Sides({ story: s, width, height, list }: { story: Story; width: number; height: number; list: Side[] }) {
   const { c, k } = useTheme(), marker = MARKER[s.topic], b = fit(SIZES, (x) => tall(list, x, width, k), height);
   return (
-    <View style={{ flex: 1, paddingHorizontal: SIDE, paddingVertical: 18, justifyContent: 'center' }}>
-      <Txt size={28} lh={34} font="extra" tight accessibilityRole="header">Country by country</Txt>
-      <View style={{ paddingTop: 4, paddingBottom: 10 }}>
+    <View style={{ flex: 1, paddingHorizontal: SIDE, paddingVertical: 12, justifyContent: 'center' }}>
+      <View style={{ paddingBottom: 8 }}>
         <Txt size={14} lh={20} color={c.soft}>The same news in the headlines of their papers.</Txt>
         {noteOf(list) ? <Txt size={14} lh={20} color={c.soft}>Marked: a word that no other paper here uses.</Txt> : null}
       </View>
@@ -40,7 +39,7 @@ export function Sides({ story: s, width, height, list }: { story: Story; width: 
         const { ref } = x, owner = owned(x) ? ownerLine(ref.outlet, ref.url, ref.country) : '';
         return (
           <Press key={ref.url} href={ref.url} label={outLabel(ref.outlet)} hit={0} style={{ flexDirection: 'row', borderTopWidth: i ? 1 : 0, borderTopColor: c.line, paddingVertical: 11 }}>
-            <View style={{ width: FLAG }}><Txt asIs size={24} lh={30} maxFontSizeMultiplier={1}>{flag(ref.country)}</Txt></View>
+            <View style={{ width: FLAG }}><View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Txt asIs size={24} lh={31} maxFontSizeMultiplier={1}>{flag(ref.country)}</Txt></View></View>
             <View style={{ flex: 1, gap: 2 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                 <Txt size={15} lh={HEAD} font="extra" numberOfLines={1} style={{ flexShrink: 1 }}>{countryName(ref.country)}</Txt>
