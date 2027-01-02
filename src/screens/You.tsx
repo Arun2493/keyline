@@ -25,7 +25,7 @@ import { CONTACT } from '../lib/links';
 import { placeNote } from '../lib/places';
 import { allowed, example, exampleBig, plan, turnBig } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
-import { inARow, lastWeek } from '../lib/days';
+import { daysWith, inARow, lastWeek } from '../lib/days';
 import { now, shortDay } from '../lib/time';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
@@ -204,7 +204,7 @@ function YourWorld() {
 }
 /** How many days in a row the reader was here, and how many articles were read: on each of the last seven days, today, this week and this month. */
 function Days() {
-  const days = useStore((s) => s.days), read = useStore((s) => s.read), at = now(), n = inARow(days, at), times = Object.values(read), week = lastWeek(days, at).map((d) => ({ ...d, n: times.filter((x) => dayOf(x) === dayOf(d.at)).length }));
+  const kept = useStore((s) => s.days), read = useStore((s) => s.read), at = now(), times = Object.values(read), days = daysWith(kept, times), n = inARow(days, at), week = lastWeek(days, at).map((d) => ({ ...d, n: times.filter((x) => dayOf(x) === dayOf(d.at)).length }));
   if (!n) return null;
   const sums: [string, number][] = [['Today', week[6].n], ['This week', week.reduce((m, d) => m + d.n, 0)], ['This month', times.filter((x) => at - x < 30 * 864e5).length]];
   return (
