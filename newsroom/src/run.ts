@@ -11,7 +11,7 @@ import { strangers } from './apart';
 import { collectEarth } from '../../src/lib/earth';
 import { COUNTRIES, countryName, isCountry, partOf, placesIn, regionOf, REGIONS } from '../../src/lib/geo';
 import { TONGUES } from '../../src/lib/lang';
-import { dayRecap, weekRecap } from '../../src/lib/recap';
+import { dayRecap, trailsOf, weekRecap } from '../../src/lib/recap';
 import { hash } from '../../src/lib/text';
 import { isSoft } from '../../src/lib/topics';
 import { coverWorld } from '../../src/lib/world';
@@ -35,7 +35,7 @@ import { Article, FeedReport, readAll, SourceRow } from './read';
 import { HOMES } from '../../src/lib/lang';
 import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
-import { jobsFor, ownWords, reasons } from './pen';
+import { jobsFor, ownWords, quizOf, reasons } from './pen';
 import { calm } from './net';
 import { gameFor } from './game';
 import { goodNews } from './good';
@@ -188,6 +188,12 @@ async function finish(edition: Edition, state: State, at: number, claude: Claude
   writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(jobsFor(all, at)));
   try { await ownWords(all, at, log, claude.client ? claude : undefined, new Set([...edition.stories, ...(edition.good ?? [])].map((s) => s.id))); if (claude.client) log(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ''}`); } catch (e) { log(`Own words: ${(e as Error).message}`); }
   if (claude.client) try { await reasons(edition.stories, at, log, claude); } catch (e) { log(`Why it matters: ${(e as Error).message}`); }
+  // How a story came to this point, from what we told on the days before.
+  const trails = trailsOf(edition.stories, Object.values(state.briefs).map((b) => b.story).filter((s) => !edition.stories.some((x) => x.id === s.id && x.headline === s.headline)).map((s) => ({ ...s, id: `~${s.id}` })), at);
+  for (const s of edition.stories) { const t = trails.get(s.id); if (t) s.trail = t; }
+  log(`How it unfolded: ${trails.size} stories have steps on several days`);
+  console.log(`::group::How it unfolded\n${edition.stories.filter((s) => s.trail).map((s) => `${s.headline}\n${s.trail!.map((x) => `    ${x.date.slice(0, 10)} ${x.text}`).join('\n')}`).join('\n')}\n::endgroup::`);
+  try { const quiz = await quizOf(edition.stories, at, log, claude.client ? claude : undefined); if (quiz) edition.quiz = quiz; } catch (e) { log(`Quiz: ${(e as Error).message}`); }
   for (const s of edition.stories) {
     // What the same story said on another day is a step of its own in the week.
     const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;

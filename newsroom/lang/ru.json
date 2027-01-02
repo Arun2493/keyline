@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "Когда ИИ не совсем уверен, вы читаете слова самого издания.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "На других страницах новости стоят фразы указанных там изданий. В разделе «Контекст» часто стоят первые строки статьи из Википедии, иногда сокращённые (CC BY-SA 4.0).",
  "Welcome": "Добро пожаловать",
- "Welcome sound": "Звук приветствия"
+ "Welcome sound": "Звук приветствия",
+ "Quiz of the day": "Викторина дня",
+ "Questions about today’s news": "Вопросы о сегодняшних новостях",
+ "You know the news by heart.": "Вы знаете новости наизусть.",
+ "Well done. You followed the news.": "Отлично. Вы следили за новостями.",
+ "New questions come twice a day.": "Новые вопросы появляются дважды в день.",
+ "How it unfolded": "Как развивались события",
+ "Timeline": "Хронология",
+ "Under the radar": "Вне поля зрения",
+ "Read next": "Читайте далее",
+ "{#} new stories since your last visit.": "Новых новостей с вашего последнего визита: {1}.",
+ "A new streak starts today": "Сегодня начинается новая серия",
+ "See the whole photo": "Посмотреть фото целиком",
+ "Close the photo": "Закрыть фото",
+ "Make it larger": "Увеличить",
+ "Make it smaller": "Уменьшить"
 }

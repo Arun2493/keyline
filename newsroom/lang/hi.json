@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "जब AI को पूरा भरोसा नहीं होता, तब आप उसी संस्थान के अपने शब्द पढ़ते हैं।",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "खबर के बाकी पन्नों पर वहीं लिखे संस्थानों के वाक्य होते हैं। “संदर्भ” में अक्सर विकिपीडिया लेख की पहली पंक्तियाँ होती हैं, कभी-कभी छोटी की हुई (CC BY-SA 4.0)।",
  "Welcome": "स्वागत है",
- "Welcome sound": "स्वागत ध्वनि"
+ "Welcome sound": "स्वागत ध्वनि",
+ "Quiz of the day": "आज की क्विज़",
+ "Questions about today’s news": "आज की ख़बरों पर सवाल",
+ "You know the news by heart.": "आपको ख़बरें ज़ुबानी याद हैं।",
+ "Well done. You followed the news.": "बहुत अच्छा। आपने ख़बरों पर नज़र रखी।",
+ "New questions come twice a day.": "नए सवाल दिन में दो बार आते हैं।",
+ "How it unfolded": "यह कैसे हुआ",
+ "Timeline": "घटनाक्रम",
+ "Under the radar": "कम चर्चित ख़बरें",
+ "Read next": "आगे पढ़ें",
+ "{#} new stories since your last visit.": "आपकी पिछली यात्रा के बाद {1} नई ख़बरें।",
+ "A new streak starts today": "आज से नई शुरुआत",
+ "See the whole photo": "पूरी फ़ोटो देखें",
+ "Close the photo": "फ़ोटो बंद करें",
+ "Make it larger": "बड़ा करें",
+ "Make it smaller": "छोटा करें"
 }

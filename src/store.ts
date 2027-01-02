@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
-import type { Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
+import type { Picture, Edition, EarthKind, Headline, Opinion, Place, Region, Story, Topic, Weather } from './types';
 import { allOf, storyOf } from './lib/all';
 import { disk } from './lib/disk';
 import { COUNTRIES, countryName, partOf, REGIONS, regionName, regionOf } from './lib/geo';
@@ -35,7 +35,7 @@ export interface Settings {
 }
 export interface MySource { url: string; name: string; /** The newsroom reads this site, and its stories lie next to the edition under this name. */ file?: string }
 /** What a reader can choose to read. Any number of these can be on at once. */
-export type Choice = 'following' | 'mine' | 'near' | 'good' | Topic | `at:${Region}` | `in:${string}`;
+export type Choice = 'following' | 'mine' | 'near' | 'good' | 'few' | Topic | `at:${Region}` | `in:${string}`;
 /**
  * What the deck shows. `picks` is the reader's own choice, and empty means top stories.
  * `visit` is a deck that another page opened, such as Africa from the world map. Empty means every story. The reader's choice stays as it is.
@@ -118,7 +118,15 @@ interface State {
   /** A story to open in the deck as soon as it is there. */
   jump?: string;
   explain?: { id: string; part?: 'coverage' };
-  toast?: { text: string; key: number };
+  /** The welcome page lies over everything. */
+  greets?: boolean;
+  /** A photo that fills the screen. */
+  photo?: Picture;
+  /** When the app was open the last time, and on which days, as "2027-01-02". It stays on this phone. */
+  seenAt?: number;
+  days: string[];
+  /** `word` is a hard word, and the text says what it means. */
+  toast?: { text: string; key: number; word?: string };
   alert?: { title: string; body: string; period?: 'day' | 'week'; story?: string; key: number };
   recap: 'day' | 'week' | 'next';
   /** The reader would rather read the recap than watch it. */
@@ -161,6 +169,7 @@ export const useStore = create<State>()(
       fresh: [],
       read: {},
       been: {},
+      days: [],
       saved: [],
       follows: [],
       outletsOff: [],
@@ -235,11 +244,11 @@ export const useStore = create<State>()(
       storage: disk as PersistStorage<Partial<State>>,
       partialize: (s) => ({
         edition: s.full?.part ? undefined : s.full ?? s.edition, checkedAt: s.checkedAt, read: trim(s.read), been: trim(s.been), saved: s.saved, follows: s.follows,
-        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, breaks: s.breaks, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak,
+        picks: s.picks, sections: s.sections, bellAt: s.bellAt, told: s.told, viewPicks: s.viewPicks, outletsOff: s.outletsOff, breaks: s.breaks, mySources: s.mySources, stocks: s.stocks, league: s.league, places: s.places, home: s.home, homeMoves: s.homeMoves, near: s.near, more: homeNews(s.more), weather: s.weather, warned: s.warned, settings: s.settings, swiped: s.swiped, offered: s.offered, recapText: s.recapText, played: s.played, streak: s.streak, seenAt: s.seenAt, days: s.days.slice(-400),
       }),
       merge: (kept, base) => {
         const k = (kept ?? {}) as Partial<State>;
-        return { ...base, ...k, full: k.edition, edition: shown(k.edition, k.breaks ?? {}), breaks: k.breaks ?? {}, been: k.been ?? {}, more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
+        return { ...base, ...k, full: k.edition, edition: shown(k.edition, k.breaks ?? {}), breaks: k.breaks ?? {}, been: k.been ?? {}, days: k.days ?? [], more: homeNews(k.more), told: k.told ?? [], stocks: k.stocks ?? [], picks: (k.picks ?? []).filter(known), sections: k.sections?.filter((t) => t === 'local' || known(t)), viewPicks: { ...base.viewPicks, ...(k.viewPicks ?? {}) }, settings: { ...base.settings, ...(k.settings ?? {}) } };
       },
     },
   ),
@@ -284,13 +293,13 @@ export const likes = (topic: Topic | undefined, picks: Choice[]) => !isSoft(topi
 /** How many stories the front page holds. The rest is one tap away under World and the topics. */
 export const FRONT = 40;
 
-const CHOICES = new Set<string>(['following', 'mine', 'near', 'good', ...TOPICS.map((t) => t.key), ...REGIONS.map((x) => `at:${x.key}`)]);
+const CHOICES = new Set<string>(['following', 'mine', 'near', 'good', 'few', ...TOPICS.map((t) => t.key), ...REGIONS.map((x) => `at:${x.key}`)]);
 const known = (p: string): p is Choice => CHOICES.has(p) || (p.startsWith('in:') && !!COUNTRIES[p.slice(3)]);
 /** On if it was off, off if it was on. */
 export const flip = <T>(list: T[], x: T): T[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
 export const choiceName = (p: Choice) =>
-  p === 'following' ? 'Following' : p === 'mine' ? 'My sites' : p === 'near' ? 'Near you' : p === 'good' ? 'Good news'
+  p === 'following' ? 'Following' : p === 'mine' ? 'My sites' : p === 'near' ? 'Near you' : p === 'good' ? 'Good news' : p === 'few' ? 'Under the radar'
     : p.startsWith('at:') ? regionName(p.slice(3) as Region) : p.startsWith('in:') ? countryName(p.slice(3)) : topicName(p as Topic);
 /** Every name in full: "Tech, Asia and Science". */
 export function choiceList(picks: Choice[]): string {
@@ -354,6 +363,14 @@ export function ownFirst(e: Edition | undefined, s: Partial<Pick<State, 'more' |
   return [...papers, ...told].filter((x) => !off(x) && !seen.has(x.id) && !!seen.add(x.id)).slice(0, OWN);
 }
 
+/** News that only papers from one or two countries tell: one story from each country, the ones with a photo and with more papers first. */
+export function fewTell(e: Edition | undefined, front = new Set<string>()): Story[] {
+  const lands = new Set<string>();
+  return allOf(e).filter((x) => x.nations <= 2 && !isSoft(x.topic) && !front.has(x.id) && !!x.countries[0] && x.summary.length > 80)
+    .map((x) => ({ x, n: (x.picture ? 3 : 0) + Math.min(3, x.outlets - 1) + (x.ours ? 1 : 0) - (/^(?:US|GB)$/.test(x.countries[0]) ? 2 : 0) })).sort((a, b) => b.n - a.n).map(({ x }) => x)
+    .filter((x) => !lands.has(x.countries[0]) && !!lands.add(x.countries[0])).slice(0, 30);
+}
+
 /** The deck for a choice. A story is in when it fits one of the picks. What you follow and have not read comes first. */
 export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, s: Pick<State, 'read' | 'follows' | 'outletsOff' | 'mine'> & Partial<Pick<State, 'home' | 'places' | 'more' | 'breaks'>>): Story[] {
   const seen = (x: Story) => (markOf(x, s.read, e?.mode) === 'read' ? 1 : 0);
@@ -386,7 +403,10 @@ export function deckFor({ picks, visit, unread }: Look, e: Edition | undefined, 
   // Good news has a list of its own. Beside something else the two take turns.
   const good = want.includes('good') ? (e?.good ?? []).filter((x) => !place.has(x.id)) : [];
   good.forEach((x, i) => place.set(x.id, list.length || mine.length ? i * 2 + 0.7 : i));
+  // What hardly anybody outside tells.
+  const few = want.includes('few') ? fewTell(e, new Set(news.slice(0, FRONT).map((x) => x.id))).filter((x) => !place.has(x.id) && !(x.sources.length === 1 && s.outletsOff.includes(x.sources[0].outlet))) : [];
+  few.forEach((x, i) => place.set(x.id, list.length || mine.length || good.length ? i * 2 + 0.8 : i));
   // The edition is without them already. News of a single country and of the reader's own sites comes from elsewhere.
   const rests = restTest(resting(s.breaks, now()), tr);
-  return [...list, ...mine, ...good].filter((x) => (!unread || !seen(x)) && (!rests(x) || isHeld(x.id))).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
+  return [...list, ...mine, ...good, ...few].filter((x) => (!unread || !seen(x)) && (!rests(x) || isHeld(x.id))).sort((a, b) => seen(a) - seen(b) || place.get(a.id)! - place.get(b.id)!);
 }

@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "AI போதுமான அளவு உறுதியாக இல்லாதபோது, அந்த ஊடகத்தின் சொந்தச் சொற்களையே படிக்கிறீர்கள்.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "செய்தியின் மற்ற பக்கங்களில் அங்கே பெயரிட்ட ஊடகங்களின் வாக்கியங்கள் இருக்கும். “பின்னணி”யில் பெரும்பாலும் விக்கிப்பீடியா கட்டுரையின் முதல் வரிகள் இருக்கும், சிலசமயம் சுருக்கப்பட்டு (CC BY-SA 4.0).",
  "Welcome": "நல்வரவு",
- "Welcome sound": "வரவேற்பு ஒலி"
+ "Welcome sound": "வரவேற்பு ஒலி",
+ "Quiz of the day": "இன்றைய வினாடி வினா",
+ "Questions about today’s news": "இன்றைய செய்திகள் பற்றிய கேள்விகள்",
+ "You know the news by heart.": "செய்திகள் உங்களுக்கு அத்துப்படி.",
+ "Well done. You followed the news.": "நன்று. நீங்கள் செய்திகளைத் தொடர்ந்துள்ளீர்கள்.",
+ "New questions come twice a day.": "ஒரு நாளைக்கு இரண்டு முறை புதிய கேள்விகள் வரும்.",
+ "How it unfolded": "இது எப்படி நடந்தது",
+ "Timeline": "காலவரிசை",
+ "Under the radar": "அதிகம் பேசப்படாதவை",
+ "Read next": "அடுத்து படிக்க",
+ "{#} new stories since your last visit.": "நீங்கள் கடைசியாக வந்த பிறகு {1} புதிய செய்திகள்.",
+ "A new streak starts today": "இன்று புதிய தொடக்கம்",
+ "See the whole photo": "முழுப் படத்தையும் பார்க்க",
+ "Close the photo": "படத்தை மூடு",
+ "Make it larger": "பெரிதாக்கு",
+ "Make it smaller": "சிறிதாக்கு"
 }

@@ -48,6 +48,7 @@ export function pureStory(s: Story): Story | undefined {
     return {
       ...s, summary, ws, whys, picture: s.picture && !speaks(s.picture.caption) ? { ...s.picture, caption: undefined } : s.picture, known: known(s.known), points: s.points.filter(point), why: speaks(s.why) ? s.why : '',
       background: speaks(s.background) ? s.background : undefined, hook: speaks(s.hook) ? s.hook : undefined, next: speaks(s.next) ? s.next : undefined,
+      trail: ((l) => (l && l.length > 1 ? l : undefined))(some(s.trail, (x) => speaks(x.text))),
       shift: s.shift && speaks(s.shift.before) && speaks(s.shift.now) ? s.shift : undefined, who: some(s.who, (w) => speaks(w.text)), posts: some(s.posts, (p) => speaks(p.text)),
       number: s.number && speaks(s.number.label) ? s.number : undefined, aid: aid(s.aid), words: s.words.filter((w) => speaks(w.meaning)),
     };
@@ -87,6 +88,7 @@ export function pureEdition(e: Edition): Edition {
       ...e, stories, ...(lands ? { lands } : {}), ...(e.good ? { good: pureList(e.good) } : {}), opinions: e.opinions.flatMap((o) => pureView(o) ?? []), day: pureDay(e.day, there), week: pureWeek(e.week),
       facts: some(e.facts, (f) => speaks(f.claim) && speaks(f.truth)), coming: some(e.coming, (c) => speaks(c.text) && speaks(c.when)), big: some(e.big, (b) => speaks(b.headline) && speaks(b.text)),
       game: e.game && rounds && rounds.length > 2 ? { ...e.game, rounds } : undefined,
+      quiz: ((l) => (l && l.length > 2 ? l : undefined))(some(e.quiz, (q) => speaks(q.q) && speaks(q.why) && q.options.every((x) => speaks(x)))),
       // The word of the day is an English word, so it only stands in the English edition.
       daily: e.daily?.map((d) => ({ ...d, word: undefined, then: d.then.filter((t) => speaks(t.text)), fact: ok(d.fact) })),
     };

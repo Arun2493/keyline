@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "AIに十分な確信がないときは、媒体そのものの文章を表示します。",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "記事のほかのページには、そこに名前のあるメディアの文が載っています。「背景」にはウィキペディアの冒頭が出ることが多く、短くしている場合もあります（CC BY-SA 4.0）。",
  "Welcome": "ようこそ",
- "Welcome sound": "起動時のサウンド"
+ "Welcome sound": "起動時のサウンド",
+ "Quiz of the day": "今日のクイズ",
+ "Questions about today’s news": "今日のニュースからの問題",
+ "You know the news by heart.": "ニュースは完璧ですね。",
+ "Well done. You followed the news.": "よくできました。ニュースをよく見ていますね。",
+ "New questions come twice a day.": "新しい問題は1日2回届きます。",
+ "How it unfolded": "これまでの経緯",
+ "Timeline": "経緯",
+ "Under the radar": "あまり報じられないニュース",
+ "Read next": "次に読む",
+ "{#} new stories since your last visit.": "前回から{1}件の新しいニュース。",
+ "A new streak starts today": "今日から新しい記録",
+ "See the whole photo": "写真全体を見る",
+ "Close the photo": "写真を閉じる",
+ "Make it larger": "拡大する",
+ "Make it smaller": "縮小する"
 }

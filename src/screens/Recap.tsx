@@ -23,7 +23,8 @@ import { plan, turnOnRecaps } from '../lib/reminders';
 import { dayMonth, lastWeek, now, shortDay, weekday } from '../lib/time';
 import { likes, markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
-import type { Fact, Question, Story } from '../types';
+import type { Fact, Story } from '../types';
+import { DAY_ENDS, QuizBox } from '../components/Quiz';
 import { StoryRow } from './Today';
 import { Switch2 } from './Views';
 
@@ -217,6 +218,7 @@ function DayBody() {
         {day.lines.map((l, i) => <PartTile key={l.region} name={regionName(l.region)} text={l.text} story={edition?.stories.find((s) => s.id === l.storyId)} wide={i === 0 || (day.lines.length % 2 === 0 && i === day.lines.length - 1)} onPress={() => open(l.storyId)} />)}
       </View></>}
       <Numbers title="Today in numbers" facts={day.numbers} open={open} />
+      {edition?.quiz?.length ? <><H>Quiz of the day</H><QuizBox list={edition.quiz} ends={DAY_ENDS} /></> : null}
       <ScoresDoor />
       <DailyPart width={room} />
       {had.length ? <><H>You also read</H>{had.map((s) => <StoryRow key={s.id} story={s} faded onPress={() => open(s.id)} />)}</> : null}
@@ -335,7 +337,7 @@ function WeekBody() {
         </View>
       ))}
       <Numbers title="The week in numbers" facts={week.numbers} open={open} />
-      {week.quiz?.length ? <Quiz list={week.quiz} /> : null}
+      {week.quiz?.length ? <><H>How well do you know the week?</H><QuizBox list={week.quiz} ends={['You know the week by heart.', 'Well done. You followed the week.', 'A new week starts tomorrow.']} /></> : null}
       <Reminder kind="weekly" />
     </>
   );
@@ -391,48 +393,6 @@ function Numbers({ title, facts, open }: { title: string; facts: Fact[]; open: (
             </Press>
           );
         })}
-      </View>
-    </>
-  );
-}
-
-/** One question at a time, and a score at the end. */
-function Quiz({ list }: { list: Question[] }) {
-  const [at, setAt] = useState(0);
-  const [picked, setPicked] = useState<Record<number, number>>({});
-  const right = list.filter((q, i) => picked[i] === q.answer).length, q = list[at], asked = picked[at] !== undefined, over = at >= list.length;
-  return (
-    <>
-      <H>How well do you know the week?</H>
-      <View style={{ backgroundColor: MARKER.world, borderRadius: 14, padding: 18, gap: 14, marginTop: 6 }}>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={tr(over ? 'Finished' : `Question ${at + 1} of ${list.length}`)}>
-          {list.map((x, i) => <View key={i} style={{ flex: 1, height: 7, borderRadius: 4, backgroundColor: picked[i] === undefined ? 'rgba(0,0,0,0.18)' : picked[i] === x.answer ? '#000000' : 'rgba(0,0,0,0.45)' }} />)}
-        </View>
-        {over ? (
-          <>
-            <Txt size={72} lh={74} font="extra" tight color="#000000">{right} of {list.length}</Txt>
-            <Txt size={19} lh={27} font="medium" color="#000000">{right === list.length ? 'You know the week by heart.' : right >= list.length / 2 ? 'Well done. You followed the week.' : 'A new week starts tomorrow.'}</Txt>
-            <Button onPress={() => { setPicked({}); setAt(0); }} kind="ink">Try again</Button>
-          </>
-        ) : (
-          <>
-            <Txt size={22} lh={28} font="extra" tight color="#000000">{q.q}</Txt>
-            <View style={{ gap: 8 }}>
-              {q.options.map((o, i) => {
-                const best = asked && i === q.answer, mine = asked && picked[at] === i && !best;
-                return (
-                  <Press key={i} disabled={asked} selected={picked[at] === i} label={o} onPress={() => { tick(); setPicked({ ...picked, [at]: i }); }}
-                    style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15, paddingVertical: 11, borderRadius: 10, backgroundColor: best ? '#000000' : asked ? 'rgba(255,255,255,0.45)' : '#FFFFFF', opacity: asked && !best && !mine ? 0.7 : 1 }}>
-                    <Txt size={17} lh={23} font="bold" color={best ? '#FFFFFF' : '#000000'} style={{ flex: 1 }}>{o}</Txt>
-                    {best ? <Icon name="check" size={21} weight={3.2} color="#FFFFFF" /> : mine ? <Icon name="x" size={20} weight={3} color="#000000" /> : null}
-                  </Press>
-                );
-              })}
-            </View>
-            {asked ? <Txt size={16.5} lh={24} font="medium" color="#000000">{q.why}</Txt> : null}
-            {asked ? <Button onPress={() => { tick(); setAt(at + 1); }} kind="ink">{at + 1 < list.length ? 'Next question' : 'See how you did'}</Button> : null}
-          </>
-        )}
       </View>
     </>
   );

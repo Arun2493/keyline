@@ -4,7 +4,9 @@ import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from '../lib/move';
 import type { Picture } from '../types';
+import { useStore } from '../store';
 import { focus, from } from './StoryPicture';
+import { Press } from './ui';
 
 /** What lies below the words on a photo. */
 const NIGHT = '#101114';
@@ -36,6 +38,7 @@ export function CoverPhoto({ picture: p, uri, onError, width, height, words, act
           </Svg>
         </View>
       </View>
+      <Press label="See the whole photo" hit={0} onPress={() => useStore.getState().set({ photo: { ...p, url: uri } })} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(40, height - words) }}>{null}</Press>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, bottom: 12 }}>{children}</View>
     </View>
   );

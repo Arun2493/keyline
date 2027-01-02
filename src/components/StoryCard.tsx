@@ -20,6 +20,7 @@ import { Numbers, People, peopleFit, Reason } from './Reason';
 import { Sides, sidesFor } from './Sides';
 import { StoryPicture, useAddress } from './StoryPicture';
 import { CoverPhoto } from './CoverPhoto';
+import { Trail } from './Trail';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
 import { hasWhys, hasWs, whysFit, Ws, wsFit, wsTitle } from './Ws';
@@ -40,7 +41,7 @@ export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string
   );
 }
 
-const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'Country by country': 'Countries', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
+const SHORT: Record<string, string> = { 'Why it matters': 'Why', 'How it unfolded': 'Timeline', 'What others add': 'Others', '5 Ws and 1 H': '5 Ws', 'The five whys': '5 whys', 'Country by country': 'Countries', 'And why that?': 'Why', 'Hard words': 'Words', 'Who reports it': 'Sources', 'Next story': 'Next', 'Start again': 'Again' };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const coverage = (s: Story) => {
   const n = s.nations > 1 ? ` in ${s.nations} countries` : '';
@@ -72,6 +73,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const room = { story, width: W, height: height - FOOT };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
   else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
+  if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...room} /> });
   const sides = sidesFor(story, W, height - FOOT, k);
   if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...room} list={sides} /> });
   // On a small phone, or with large text, the two parts get a panel each.
@@ -179,7 +181,7 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
           {photo.link ? <Press href={photo.link} label={`Photo: ${credit}. Opens its page.`} hit={10} style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 5 }}><Credit>{credit}</Credit></Press> : <View style={{ paddingTop: 5 }}><Credit>{credit}</Credit></View>}
         </CoverPhoto></View>
         <View style={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 15, gap: 9 }}>
-          <Marked text={story.summary} keyline={story.keyline} marker={marker} size={size} lh={size * 1.47} />
+          <Marked text={story.summary} keyline={story.keyline} marker={marker} size={size} lh={size * 1.47} draw={active} words={story.words} />
           <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}><Txt size={14} lh={19} color={c.soft}>{from}</Txt></Press>
         </View>
       </View>
@@ -196,7 +198,7 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
           <ReadMark id={story.id} mark={mark} />
         </View>
         <Txt size={body * 1.55} lh={body * 1.78} font="extra" tight accessibilityRole="header">{story.headline}</Txt>
-        <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} />
+        <Marked text={story.summary} keyline={story.keyline} marker={marker} size={body} lh={body * 1.47} draw={active} words={story.words} />
         <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}>
           <Txt size={14} lh={19} color={c.soft}>{from}</Txt>
         </Press>

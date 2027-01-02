@@ -1,4 +1,4 @@
-import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, League, Line, Match, Opinion, Picture, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
+import type { BigNews, ComingUp, Daily, EarthEvent, Edition, FactCheck, Game, Headline, League, Line, Match, Opinion, Picture, Question, Quote, Round, Said, SourceRef, Story, Topic } from '../types';
 import { webLink } from './address';
 import { COUNTRIES } from './geo';
 import { hash } from './text';
@@ -36,6 +36,8 @@ function story(s: Story): Story | undefined {
     known: knownOf(s.known), ours: s.ours === true ? true : undefined,
     ws: wsOf(s.ws),
     whys: s.whys ? list<Line>(s.whys, (x) => !!lineOf(x)).map((x) => lineOf(x)!).slice(0, 5) : undefined,
+    next: words(s.next) ? s.next : undefined,
+    trail: s.trail ? list<NonNullable<Story['trail']>[number]>(s.trail, (x) => day(x.date) && words(x.text)).slice(-6) : undefined,
     voice: s.voice && is(s.voice.at) && Array.isArray(s.voice.by) ? s.voice : undefined,
     aid: s.aid && is(s.aid.title) && Array.isArray(s.aid.items) ? s.aid : undefined,
     who: s.who ? list(s.who, (w) => is(w.name) && is(w.text)) : undefined,
@@ -97,6 +99,7 @@ export function soundEdition(raw: unknown): Edition {
     ...(e.skip ? { skip: list<string>(e.skip, is) } : {}),
     ...(e.big ? { big: soundNews(e.big) } : {}),
     ...(soundGame(e.game) ? { game: soundGame(e.game) } : {}),
+    ...(e.quiz ? { quiz: list<Question>(e.quiz, (q) => words(q.q) && words(q.why) && Array.isArray(q.options) && q.options.length > 1 && q.options.length < 5 && q.options.every(words) && Number.isInteger(q.answer) && !!q.options[q.answer]).slice(0, 8) } : {}),
     ...(e.scores ? { scores: list(e.scores, match).slice(0, 200) } : {}),
     ...(e.tables ? { tables: list(e.tables, league).slice(0, 60) } : {}),
     ...(e.markets ? { markets: list(e.markets, quote).slice(0, 60) } : {}),

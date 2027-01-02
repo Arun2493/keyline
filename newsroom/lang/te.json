@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "AIకి తగినంత నమ్మకం లేనప్పుడు, మీరు ఆ సంస్థ సొంత మాటలనే చదువుతారు.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "వార్తలోని ఇతర పేజీల్లో అక్కడ పేరున్న సంస్థల వాక్యాలు ఉంటాయి. “నేపథ్యం”లో తరచూ వికీపీడియా వ్యాసం మొదటి వాక్యాలు ఉంటాయి, కొన్నిసార్లు కుదించినవి (CC BY-SA 4.0).",
  "Welcome": "స్వాగతం",
- "Welcome sound": "స్వాగత ధ్వని"
+ "Welcome sound": "స్వాగత ధ్వని",
+ "Quiz of the day": "నేటి క్విజ్",
+ "Questions about today’s news": "నేటి వార్తలపై ప్రశ్నలు",
+ "You know the news by heart.": "వార్తలన్నీ మీకు బాగా తెలుసు.",
+ "Well done. You followed the news.": "చాలా బాగుంది. మీరు వార్తలను అనుసరించారు.",
+ "New questions come twice a day.": "రోజుకు రెండుసార్లు కొత్త ప్రశ్నలు వస్తాయి.",
+ "How it unfolded": "ఇది ఎలా జరిగింది",
+ "Timeline": "కాలక్రమం",
+ "Under the radar": "అంతగా వినిపించనివి",
+ "Read next": "తర్వాత చదవండి",
+ "{#} new stories since your last visit.": "మీరు చివరిగా వచ్చిన తర్వాత {1} కొత్త వార్తలు.",
+ "A new streak starts today": "ఈ రోజు కొత్త ప్రారంభం",
+ "See the whole photo": "పూర్తి ఫోటో చూడండి",
+ "Close the photo": "ఫోటో మూసివేయండి",
+ "Make it larger": "పెద్దది చేయండి",
+ "Make it smaller": "చిన్నది చేయండి"
 }

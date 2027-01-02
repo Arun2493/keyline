@@ -6,12 +6,14 @@ import { countryName } from '../lib/geo';
 import { speaks, tr } from '../lib/lang';
 import { factSearch, newsSearch, reportMistake, searchWords, xSearch } from '../lib/links';
 import { isPaid } from '../lib/paid';
+import { relatedTo } from '../lib/related';
 import { isStory, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
 import { BreakSheet } from './Break';
 import { Out, ownerLine } from './Out';
 import { Sheet } from './Sheet';
+import { StoryThumb } from './StoryPicture';
 import { Button, Line1, Press, Row, Swatch, tick, Txt } from './ui';
 
 /** The English text behind a translation. It only shows when somebody wants to compare, so a page in Hindi stays in Hindi. */
@@ -37,12 +39,12 @@ export function StorySheet() {
     const id = s.explain?.id;
     return id ? (storyOf(s.edition, id) ?? s.mine.find((x) => x.id === id) ?? Object.values(s.more).flatMap((l) => l.stories).find((x) => x.id === id) ?? (s.saved.find((x) => x.id === id && isStory(x)) as Story | undefined)) : undefined;
   });
-  const close = () => useStore.getState().set({ explain: undefined });
+  const edition = useStore((x) => x.edition), close = () => useStore.getState().set({ explain: undefined });
   const last = React.useRef<Story | undefined>(undefined), [resting, setResting] = React.useState(false);
   if (story) last.current = story;
   const s = story ?? last.current;
   if (!s) return null;
-  const q = searchWords(s), marker = MARKER[s.topic];
+  const q = searchWords(s), marker = MARKER[s.topic], near = explain ? relatedTo(s, edition) : [];
   return (
     <Sheet open={!!explain && !!story} onClose={close} title={s.headline} tall>
       {tr(s.headline) !== s.headline ? <Original key={s.id} s={s} /> : null}
@@ -54,6 +56,20 @@ export function StorySheet() {
             <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.pen, marginTop: 9 }} />
               <Txt size={16.5} lh={24} style={{ flex: 1 }}>{p}</Txt>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {near.length ? (
+        <View style={{ paddingBottom: 24 }}>
+          <Txt size={18} lh={24} font="bold" style={{ paddingBottom: 3 }}>Read next</Txt>
+          {near.map((x) => (
+            <View key={x.id}>
+              <Press label={x.headline} onPress={() => { tick(); useStore.getState().set({ explain: undefined, tab: 'today', jump: x.id }); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: 11 }}>
+                <Txt size={16.5} lh={23} font="semi" numberOfLines={4} style={{ flex: 1 }}>{x.headline}</Txt>
+                <StoryThumb story={x} width={84} height={64} />
+              </Press>
+              <Line1 />
             </View>
           ))}
         </View>

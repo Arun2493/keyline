@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "عندما لا يكون الذكاء الاصطناعي واثقًا بما يكفي، تقرأ كلمات الوسيلة الإعلامية نفسها.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "في الصفحات الأخرى من الخبر جمل من الوسائل المذكورة فيها. تحت «السياق» ترى غالبًا الأسطر الأولى من مقال في ويكيبيديا، مختصرة أحيانًا (CC BY-SA 4.0).",
  "Welcome": "أهلاً بك",
- "Welcome sound": "صوت الترحيب"
+ "Welcome sound": "صوت الترحيب",
+ "Quiz of the day": "اختبار اليوم",
+ "Questions about today’s news": "أسئلة عن أخبار اليوم",
+ "You know the news by heart.": "أنت تعرف الأخبار عن ظهر قلب.",
+ "Well done. You followed the news.": "أحسنت. لقد تابعت الأخبار.",
+ "New questions come twice a day.": "تصل أسئلة جديدة مرتين في اليوم.",
+ "How it unfolded": "كيف تطورت الأحداث",
+ "Timeline": "التسلسل",
+ "Under the radar": "بعيداً عن الأضواء",
+ "Read next": "اقرأ أيضاً",
+ "{#} new stories since your last visit.": "عدد الأخبار الجديدة منذ زيارتك الأخيرة: {1}.",
+ "A new streak starts today": "سلسلة جديدة تبدأ اليوم",
+ "See the whole photo": "عرض الصورة كاملة",
+ "Close the photo": "إغلاق الصورة",
+ "Make it larger": "تكبير",
+ "Make it smaller": "تصغير"
 }

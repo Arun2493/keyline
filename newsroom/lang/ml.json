@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "AI-ക്ക് വേണ്ടത്ര ഉറപ്പില്ലാത്തപ്പോൾ, ആ മാധ്യമത്തിന്റെ സ്വന്തം വാക്കുകളാണ് നിങ്ങൾ വായിക്കുന്നത്.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "വാർത്തയുടെ മറ്റു പേജുകളിൽ അവിടെ പേരുള്ള മാധ്യമങ്ങളുടെ വാക്യങ്ങളാണ്. “പശ്ചാത്തലം” എന്നതിൽ മിക്കപ്പോഴും വിക്കിപീഡിയ ലേഖനത്തിന്റെ ആദ്യ വരികളാണ്, ചിലപ്പോൾ ചുരുക്കിയത് (CC BY-SA 4.0).",
  "Welcome": "സ്വാഗതം",
- "Welcome sound": "സ്വാഗത ശബ്ദം"
+ "Welcome sound": "സ്വാഗത ശബ്ദം",
+ "Quiz of the day": "ഇന്നത്തെ ക്വിസ്",
+ "Questions about today’s news": "ഇന്നത്തെ വാർത്തകളെക്കുറിച്ചുള്ള ചോദ്യങ്ങൾ",
+ "You know the news by heart.": "വാർത്തകൾ നിങ്ങൾക്ക് മനഃപാഠമാണ്.",
+ "Well done. You followed the news.": "നന്നായി. നിങ്ങൾ വാർത്തകൾ ശ്രദ്ധിച്ചിട്ടുണ്ട്.",
+ "New questions come twice a day.": "ദിവസത്തിൽ രണ്ടുതവണ പുതിയ ചോദ്യങ്ങൾ വരും.",
+ "How it unfolded": "ഇത് എങ്ങനെ സംഭവിച്ചു",
+ "Timeline": "നാൾവഴി",
+ "Under the radar": "അധികം ശ്രദ്ധിക്കപ്പെടാത്തവ",
+ "Read next": "അടുത്തത് വായിക്കാം",
+ "{#} new stories since your last visit.": "നിങ്ങൾ അവസാനം വന്നതിനു ശേഷം {1} പുതിയ വാർത്തകൾ.",
+ "A new streak starts today": "ഇന്ന് പുതിയ തുടക്കം",
+ "See the whole photo": "മുഴുവൻ ചിത്രവും കാണുക",
+ "Close the photo": "ചിത്രം അടയ്ക്കുക",
+ "Make it larger": "വലുതാക്കുക",
+ "Make it smaller": "ചെറുതാക്കുക"
 }

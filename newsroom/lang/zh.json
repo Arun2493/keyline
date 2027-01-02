@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "如果 AI 没有足够把握，你读到的就是媒体自己的文字。",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "新闻的其他页面上是所标注媒体的原句。“背景”中常有维基百科条目的开头几行，有时经过删减（CC BY-SA 4.0）。",
  "Welcome": "欢迎",
- "Welcome sound": "欢迎音效"
+ "Welcome sound": "欢迎音效",
+ "Quiz of the day": "每日问答",
+ "Questions about today’s news": "关于今日新闻的问题",
+ "You know the news by heart.": "您对新闻了如指掌。",
+ "Well done. You followed the news.": "很好，您一直在关注新闻。",
+ "New questions come twice a day.": "每天更新两次题目。",
+ "How it unfolded": "事件经过",
+ "Timeline": "时间线",
+ "Under the radar": "少有人报道",
+ "Read next": "接着读",
+ "{#} new stories since your last visit.": "自您上次访问以来有{1}条新消息。",
+ "A new streak starts today": "今天开始新的记录",
+ "See the whole photo": "查看完整照片",
+ "Close the photo": "关闭照片",
+ "Make it larger": "放大",
+ "Make it smaller": "缩小"
 }

@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "Quando a IA não tem certeza suficiente, você lê as palavras do próprio veículo.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "Nas outras páginas de uma notícia há frases dos veículos citados ali. Em “Contexto” você costuma ver as primeiras linhas de um artigo da Wikipédia, às vezes encurtadas (CC BY-SA 4.0).",
  "Welcome": "Boas-vindas",
- "Welcome sound": "Som de boas-vindas"
+ "Welcome sound": "Som de boas-vindas",
+ "Quiz of the day": "Quiz do dia",
+ "Questions about today’s news": "Perguntas sobre as notícias de hoje",
+ "You know the news by heart.": "Você sabe as notícias de cor.",
+ "Well done. You followed the news.": "Muito bem. Você acompanhou as notícias.",
+ "New questions come twice a day.": "Há novas perguntas duas vezes por dia.",
+ "How it unfolded": "Como tudo aconteceu",
+ "Timeline": "Cronologia",
+ "Under the radar": "Fora do radar",
+ "Read next": "Leia a seguir",
+ "{#} new stories since your last visit.": "{1} novas notícias desde a sua última visita.",
+ "A new streak starts today": "Uma nova sequência começa hoje",
+ "See the whole photo": "Ver a foto inteira",
+ "Close the photo": "Fechar a foto",
+ "Make it larger": "Ampliar",
+ "Make it smaller": "Reduzir"
 }

@@ -25,6 +25,7 @@ import { CONTACT } from '../lib/links';
 import { placeNote } from '../lib/places';
 import { allowed, example, exampleBig, plan, turnBig } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
+import { inARow, lastWeek } from '../lib/days';
 import { now } from '../lib/time';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
@@ -195,8 +196,20 @@ function YourWorld() {
       <DotMap lit={lit} width={width} color="#000000" dim={QUIET} />
       <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} this month.` : 'Every story you read lights up its country here.'}</Txt>
       {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${stories} ${stories === 1 ? 'story' : 'stories'} so far. ${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
+      <Days />
       {next && lit.length ? <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${next.key}`], unread: false }); }}>{`Read about ${inText(next)}`}</Button>
         : lit.length ? null : <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: undefined, unread: false }); }}>Read the first one</Button>}
+    </View>
+  );
+}
+/** The last seven days, and how many in a row the reader was here. */
+function Days() {
+  const days = useStore((s) => s.days), at = now(), n = inARow(days, at);
+  if (!n) return null;
+  return (
+    <View accessible accessibilityLabel={`${n} days in a row`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 4 }}>
+      <Txt size={17} lh={23} font="extra" tight color="#000000" style={{ flexShrink: 1 }}>{n > 1 ? `${n} days in a row` : 'A new streak starts today'}</Txt>
+      <View style={{ flexDirection: 'row', gap: 6 }}>{lastWeek(days, at).map((d) => <View key={d.at} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: d.on ? '#000000' : 'rgba(0,0,0,0.13)', alignItems: 'center', justifyContent: 'center' }}>{d.on ? <Icon name="check" size={13} color="#FFFFFF" weight={3.4} /> : null}</View>)}</View>
     </View>
   );
 }

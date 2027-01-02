@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleProp, Text, TextProps, TextStyle, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
@@ -6,6 +6,8 @@ import icons from '../data/icons.json';
 import { webLink } from '../lib/address';
 import { FOREIGN, LEFTWARD, roomFor, tongue, tr, trKey } from '../lib/lang';
 import { openLink } from '../lib/links';
+import { useReducedMotion } from '../lib/move';
+import { useStore } from '../store';
 import { F, MARKER, MAX_SCALE, useTheme, WEIGHT } from '../theme';
 import type { Show, Topic } from '../types';
 import { showName, topicName } from '../lib/topics';
@@ -80,15 +82,38 @@ export function Press({ onPress, onPressIn, onPressOut, href: raw, label, childr
   );
 }
 
-/** Text with its key line under the highlighter. */
-export function Marked({ text: raw, keyline: key, marker, ...rest }: TxtProps & { text: string; keyline?: string; marker: string }) {
-  const { text, key: keyline } = trKey(raw, key), i = keyline ? text.indexOf(keyline) : -1;
-  if (i < 0 || !keyline) return <Txt {...rest} asIs>{text}</Txt>;
+/** How much of the key line is under the highlighter already, word by word, once `draw` turns true. Without `draw` all of it is. */
+function useDrawn(keyline: string, draw?: boolean): number {
+  const still = useReducedMotion() || draw === undefined, ends = [...keyline.matchAll(/\S+\s*/g)].map((m) => (m.index ?? 0) + m[0].trimEnd().length), [n, setN] = useState(0), all = ends.length;
+  const waits = useStore((s) => !!s.greets);
+  useEffect(() => setN(0), [keyline]);
+  useEffect(() => {
+    if (still || waits || !draw || n >= all) return;
+    const t = setTimeout(() => setN(n + 1), n ? Math.min(60, 900 / all) : 500);
+    return () => clearTimeout(t);
+  }, [draw, still, waits, n, all]);
+  return still ? keyline.length : n ? ends[Math.min(n, all) - 1] ?? 0 : 0;
+}
+const LETTER = /[\p{L}\p{N}]/u;
+/** Where a word stands by itself in a text. */
+function placeOf(term: string, text: string): number {
+  const t = text.toLowerCase(), w = term.toLowerCase();
+  for (let i = w ? t.indexOf(w) : -1; i >= 0; i = t.indexOf(w, i + 1)) if (!LETTER.test(text[i - 1] ?? ' ') && !LETTER.test(text[i + w.length] ?? ' ')) return i;
+  return -1;
+}
+/** Text with its key line under the highlighter. Hard words in it are underlined, and a tap says what they mean. */
+export function Marked({ text: raw, keyline: key, marker, draw, words, ...rest }: TxtProps & { text: string; keyline?: string; marker: string; draw?: boolean; words?: { term: string; meaning: string }[] }) {
+  const { text, key: keyline } = trKey(raw, key), i = keyline ? text.indexOf(keyline) : -1, to = useDrawn(i < 0 ? '' : keyline ?? '', draw);
+  const hard = (words ?? []).slice(0, 3).flatMap((w) => { const a = placeOf(w.term, text); return a < 0 ? [] : [{ ...w, a, b: a + w.term.length }]; });
+  if (i < 0 && !hard.length) return <Txt {...rest} asIs>{text}</Txt>;
+  const cuts = [...new Set([0, text.length, ...(i < 0 ? [] : [i, i + to]), ...hard.flatMap((w) => [w.a, w.b])])].sort((x, y) => x - y);
   return (
     <Txt {...rest} asIs>
-      {text.slice(0, i)}
-      <Text style={{ backgroundColor: marker, color: '#000000' }}>{keyline}</Text>
-      {text.slice(i + keyline.length)}
+      {cuts.slice(0, -1).map((a, n) => {
+        const b = cuts[n + 1], on = i >= 0 && a >= i && b <= i + to, w = hard.find((x) => a >= x.a && b <= x.b), part = text.slice(a, b);
+        if (!on && !w) return part;
+        return <Text key={a} {...(w ? { onPress: () => { tick(); useStore.getState().set({ toast: { text: w.meaning, word: w.term[0].toUpperCase() + w.term.slice(1), key: Date.now() } }); } } : {})} style={[on ? { backgroundColor: marker, color: '#000000' } : undefined, w ? { textDecorationLine: 'underline', textDecorationStyle: 'dotted' } : undefined]}>{part}</Text>;
+      })}
     </Txt>
   );
 }

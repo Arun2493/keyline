@@ -147,10 +147,12 @@ export function Numbers({ story: s, width, height }: Panel) {
   const { k } = useTheme();
   const room = width - 2 * SIDE, n = s.number, guess = guessOf(s);
   const [pick, setPick] = useState<number>();
+  // Alone on the page it can be large.
+  const NEXT = n ? 21 : 31;
   const open = !guess || pick !== undefined, right = pick === guess?.answer;
   // As large as the width allows, on one line.
   const base = n ? fit(guess ? [118, 104, 92, 80, 70, 60, 52, 44] : [176, 160, 146, 132, 118, 104, 92, 80, 70, 60, 52, 44], (x) => textWidth(n.value, x * k, 'extra', true), room - 10) : 0;
-  const need = (q: number) => 44 + (n ? (guess ? 28 * k : 0) + base * q * 1.02 * k + lines(n.label, 22 * q * k, room, 'medium') * 22 * q * 1.34 * k + (guess ? 3 * ROW + 16 + 20 : 0) : 0) + (s.next ? 40 * k + lines(s.next, 21 * q * k, room, 'medium') * 21 * q * 1.4 * k + 18 : 0);
+  const need = (q: number) => 44 + (n ? (guess ? 28 * k : 0) + base * q * 1.02 * k + lines(n.label, 22 * q * k, room, 'medium') * 22 * q * 1.34 * k + (guess ? 3 * ROW + 16 + 20 : 0) : 0) + (s.next ? 40 * k + lines(s.next, NEXT * q * k, room, 'extra') * NEXT * q * 1.4 * k + 18 : 0);
   const q = fit([1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52], need, height);
   return (
     <View style={{ flex: 1, backgroundColor: MARKER[s.topic], padding: SIDE, justifyContent: n && s.next ? 'space-between' : 'center' }}>
@@ -169,7 +171,7 @@ export function Numbers({ story: s, width, height }: Panel) {
       {s.next ? (
         <View style={{ gap: 4, borderTopWidth: n ? 2 : 0, borderTopColor: '#000000', paddingTop: n ? 13 : 0 }}>
           <Txt size={17} lh={24} font="bold" color="#000000" accessibilityRole="header">What to watch</Txt>
-          <Txt size={21 * q} lh={21 * q * 1.4} font="medium" color="#000000">{s.next}</Txt>
+          <Txt size={NEXT * q} lh={NEXT * q * (n ? 1.4 : 1.25)} font={n ? 'medium' : 'extra'} tight={!n} color="#000000">{s.next}</Txt>
         </View>
       ) : null}
     </View>

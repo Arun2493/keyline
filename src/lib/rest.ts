@@ -63,7 +63,7 @@ export function rested(e: Edition, keys: string[], own?: (t: string) => string):
   const day = e.day && restDay(e.day, line), week = e.week && restWeek(e.week, line, rests, gone);
   return {
     ...e, stories, ...(lands ? { lands } : {}), opinions: e.opinions.filter((o: Opinion) => !rests(o)), day, week,
-    ...(e.good ? { good: awake(e.good) } : {}), ...(e.big ? { big: e.big.filter((b: BigNews) => !rests(b)) } : {}), ...(e.coming ? { coming: e.coming.filter((c) => line(c.text, c.storyId)) } : {}), ...(e.facts ? { facts: e.facts.filter((f) => !rests({ headline: f.claim, summary: f.truth, topic: f.topic })) } : {}),
+    ...(e.good ? { good: awake(e.good) } : {}), ...(e.quiz ? { quiz: e.quiz.filter((q) => line(q.q, q.storyId) && line(q.why)) } : {}), ...(e.big ? { big: e.big.filter((b: BigNews) => !rests(b)) } : {}), ...(e.coming ? { coming: e.coming.filter((c) => line(c.text, c.storyId)) } : {}), ...(e.facts ? { facts: e.facts.filter((f) => !rests({ headline: f.claim, summary: f.truth, topic: f.topic })) } : {}),
   };
 }
 function restDay(d: DayRecap, line: (t: string, id?: string) => boolean): DayRecap | undefined {

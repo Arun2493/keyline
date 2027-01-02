@@ -10,6 +10,7 @@ import { Mark, Word, wordWide } from '../components/Mark';
 import { Me, Shade } from '../components/Me';
 import { Mosaic } from '../components/Reel';
 import { DailyCard } from '../components/DailyPage';
+import { QuizCard } from '../components/Quiz';
 import { MarketsCard } from '../components/Markets';
 import { ScoresCard } from '../components/Scores';
 import { Search } from '../components/Search';
@@ -43,14 +44,15 @@ import type { Edition, Story } from '../types';
 /** Another language brings other news, so it is another deck. */
 const keyOf = ({ picks, visit, unread, breaks }: Look & { breaks?: Breaks }) => `${visit ? `visit ${visit.join()}` : picks.join()} ${!!unread} ${tongue()} ${restsNow({ breaks })}`;
 /** Besides the stories a section can have pages of its own: the scores in front of the sport, the markets in front of the business, and something good to know among the top stories. */
-type Extra = { page: 'scores' | 'tables' | 'markets' | 'daily'; at: number };
+type Extra = { page: 'scores' | 'tables' | 'markets' | 'daily' | 'quiz'; at: number };
 type Card = { id: string; story?: Story; page?: Extra['page'] };
 const extrasFor = ({ visit, picks, unread }: Look, e: Edition | undefined, n: number): Extra[] => {
   if (unread) return [];
   const only = visit?.length === 1 ? visit[0] : !visit && picks.length === 1 ? picks[0] : undefined;
   if (only === 'sport') return [...((e?.scores?.length ?? 0) > 2 ? [{ page: 'scores' as const, at: 0 }] : []), ...(e?.tables?.length ? [{ page: 'tables' as const, at: 0 }] : [])];
   if (only === 'business') return (e?.markets?.filter((q) => q.kind === 'index').length ?? 0) > 1 ? [{ page: 'markets', at: 0 }] : [];
-  return !visit && !picks.length && n > 12 && dailyOf(e) ? [{ page: 'daily', at: 8 }] : [];
+  if (visit || picks.length) return [];
+  return [...(n > 12 && dailyOf(e) ? [{ page: 'daily' as const, at: 8 }] : []), ...(n > 18 && e?.quiz?.length ? [{ page: 'quiz' as const, at: 15 }] : [])];
 };
 
 export function Today({ visible }: { visible: boolean }) {
@@ -188,7 +190,7 @@ export function Today({ visible }: { visible: boolean }) {
           hint={!s.swiped && visible && !sheet}
           onRefresh={pull}
           refreshing={pulling}
-          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} />}</Safe>}
+          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'quiz' ? <QuizCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} />}</Safe>}
         />
       )}
       {pending ? (

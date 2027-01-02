@@ -41714,7 +41714,7 @@ import { readFileSync } from "node:fs";
 var site_default = {
   publisher: "Keyline Studio",
   site: "https://arun2493.github.io/keyline",
-  screenOff: false
+  screenOff: true
 };
 
 // src/config.ts
@@ -42032,40 +42032,61 @@ function dayRecap(stories, now2) {
   lines.sort((a, b3) => weight(pool.find((s2) => s2.id === b3.storyId)) - weight(pool.find((s2) => s2.id === a.storyId)));
   return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : top2.ours ? lineOf(top2).replace(/[.!?]$/, "") : "", lines, numbers: numbersIn(pool, taken2) };
 }
-function weekRecap(stories, now2) {
-  const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
-  if (pool.length < 3) return void 0;
+function stepsOf(g3, lead) {
+  const days = /* @__PURE__ */ new Map();
+  const more2 = (s2) => {
+    const line2 = lineOf(s2);
+    return line2.replace(/[.!?]$/, "") === s2.headline.replace(/[.!?]$/, "") ? sentences(noPlace(s2.summary))[0] ?? line2 : line2;
+  };
+  for (const s2 of g3) {
+    const text4 = s2 === lead ? more2(s2) : s2.headline, k2 = new Date(dayIn(text4, Date.parse(s2.toldAt ?? s2.updatedAt ?? s2.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k2}T10:30:00Z`), old = days.get(k2);
+    if (!old || weight(s2) > weight(old.s)) days.set(k2, { s: s2, text: text4, on });
+  }
+  const steps = [...days.values()].sort((a, b3) => a.on - b3.on).reduce((out3, x) => {
+    const mine = new Set(tokens(x.text)), twice = out3.findIndex((y) => {
+      const t2 = [...new Set(tokens(y.text))], n2 = t2.filter((w) => mine.has(w)).length;
+      return n2 > 2 && n2 >= Math.min(t2.length, mine.size) * 0.5;
+    });
+    if (twice < 0) return [...out3, x];
+    if (x.s === lead) out3[twice] = x;
+    return out3;
+  }, []);
+  return steps.map(({ text: text4, on }) => ({ date: new Date(on).toISOString(), text: text4 }));
+}
+function groupsIn(pool) {
   const byId = new Map(pool.map((s2) => [s2.id, s2]));
-  const groups2 = group(
+  return group(
     pool.map((s2) => ({ id: s2.id, title: s2.headline, summary: s2.summary, outlet: s2.id, country: s2.countries[0] ?? "", url: s2.id, published: Date.parse(s2.publishedAt), depth: 0 })),
     { join: 0.24, merge: 0.3, hours: 200 }
   ).map((g3) => g3.docs.map((d) => byId.get(d.id)).sort((a, b3) => Date.parse(a.publishedAt) - Date.parse(b3.publishedAt)));
+}
+function trailsOf(today, before3, now2) {
+  const out3 = /* @__PURE__ */ new Map(), pool = [...today, ...before3.filter((s2) => !/;|: live\b|\bbriefing\b/i.test(s2.headline))].filter((s2) => now2 - when(s2) < 9 * DAY2);
+  const bag = new Map(pool.map((s2) => [s2.id, { head: new Set(tokens(s2.headline)), all: new Set(tokens(`${s2.headline} ${s2.summary}`)) }]));
+  for (const s2 of today) {
+    const a = bag.get(s2.id), near4 = a && pool.filter((x) => {
+      if (x === s2) return true;
+      const b3 = bag.get(x.id), heads = [...a.head].filter((w) => b3.all.has(w)).length, both2 = [...a.all].filter((w) => b3.all.has(w)).length;
+      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].some((w) => b3.head.has(w)) && both2 >= 4 && both2 >= Math.min(a.all.size, b3.all.size) * 0.3 && x.countries.some((c2) => s2.countries.includes(c2));
+    });
+    if (!near4 || near4.length < 2) continue;
+    const steps = stepsOf(near4, s2).slice(-5);
+    if (steps.length > 1) out3.set(s2.id, steps);
+  }
+  return out3;
+}
+function weekRecap(stories, now2) {
+  const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
+  if (pool.length < 3) return void 0;
+  const groups2 = groupsIn(pool);
   groups2.sort((a, b3) => b3.reduce((n2, s2) => n2 + weight(s2), 0) - a.reduce((n2, s2) => n2 + weight(s2), 0));
   const threads = groups2.slice(0, 5).map((g3) => {
     const lead = [...g3].sort((a, b3) => weight(b3) - weight(a))[0];
-    const days = /* @__PURE__ */ new Map();
-    const more3 = (s2) => {
-      const line2 = lineOf(s2);
-      return line2.replace(/[.!?]$/, "") === s2.headline.replace(/[.!?]$/, "") ? sentences(noPlace(s2.summary))[0] ?? line2 : line2;
-    };
-    for (const s2 of g3) {
-      const text4 = s2 === lead ? more3(s2) : s2.headline, k2 = new Date(dayIn(text4, Date.parse(s2.toldAt ?? s2.updatedAt ?? s2.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k2}T10:30:00Z`), old = days.get(k2);
-      if (!old || weight(s2) > weight(old.s)) days.set(k2, { s: s2, text: text4, on });
-    }
-    const steps = [...days.values()].sort((a, b3) => a.on - b3.on).reduce((out3, x) => {
-      const mine = new Set(tokens(x.text)), twice = out3.findIndex((y) => {
-        const t2 = [...new Set(tokens(y.text))], n2 = t2.filter((w) => mine.has(w)).length;
-        return n2 > 2 && n2 >= Math.min(t2.length, mine.size) * 0.5;
-      });
-      if (twice < 0) return [...out3, x];
-      if (x.s === lead) out3[twice] = x;
-      return out3;
-    }, []);
     return {
       title: lead.headline,
       topic: lead.topic,
       countries: [...new Set(g3.flatMap((s2) => s2.countries))].slice(0, 6),
-      steps: steps.map(({ text: text4, on }) => ({ date: new Date(on).toISOString(), text: text4 })),
+      steps: stepsOf(g3, lead),
       storyIds: g3.map((s2) => s2.id)
     };
   });
@@ -72790,20 +72811,31 @@ var share = (a, b3) => {
   const x = stems(a), y = new Set(stems(b3));
   return x.length ? x.filter((w) => y.has(w)).length / x.length : 1;
 };
-var WHY = `You write one line for a news app, below the title "Why it matters". People in every country read it, and many of them are still learning English. So you use everyday words.
+var WHY = `You write two lines for a news app. "why" stands below the title "Why it matters", and "next" below "What to watch". People in every country read it, and many of them are still learning English. So you use everyday words.
 
-You get a story and what is known around it. Say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
+You get a story and what is known around it. In "why", say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
 Rules:
 1. Use only what the notes say. Add no cause, effect, number, name or opinion of your own.
-2. One or two short sentences, 10 to 32 words in all.
+2. "why" has one or two short sentences, 10 to 32 words in all.
 3. The reader has just read the story. Do not tell it again.
 4. Say it in your own words. Never write "this matters because", "the notes" or "we".
 5. Keep who says something: a claim stays a claim, and "may" stays "may".
-6. When the notes give no real reason, answer with an empty text. That is right for many stories.`;
-var REASON2 = { type: "object", properties: { why: { type: "string" } }, required: ["why"], additionalProperties: false };
+6. When the notes give no real reason, "why" is an empty text. That is right for many stories.
+7. "next" is one sentence of 7 to 22 words about one thing that is still to come: a vote, a court day, a meeting, a deadline, a start, a return. The notes or the story have to say that it will come, and when or under which condition. Name the date as they do, never only a day of the week. Leave it empty when nothing like that is there, which is so for most stories. A fear or a hope is not enough.`;
+var REASON2 = { type: "object", properties: { why: { type: "string" }, next: { type: "string" } }, required: ["why", "next"], additionalProperties: false };
+function toCome(t2, at) {
+  if (!/\b(?:will|to be|is set|are set|set to|due|plans? to|expected|scheduled|until|deadline|must|starts?|begins?|returns?|ends?)\b/i.test(t2) || /\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/.test(t2) || /\b(?:could|may|might|hopes?|fears?)\b/i.test(t2)) return false;
+  const dates = [...t2.matchAll(new RegExp(`\\b(${MONTHS3.map((m3) => m3.slice(0, 3)).join("|")})[a-z]*\\.? (\\d{1,2})\\b(?:, (\\d{4}))?|\\b(\\d{1,2}) (${MONTHS3.map((m3) => m3.slice(0, 3)).join("|")})[a-z]*\\b(?: (\\d{4}))?`, "g"))];
+  return dates.every((m3) => {
+    const mo = MONTHS3.findIndex((x) => x.startsWith(m3[1] ?? m3[5])), d = +(m3[2] ?? m3[4]), y = +(m3[3] ?? m3[6] ?? 0), now2 = new Date(at);
+    let on = Date.UTC(y || now2.getUTCFullYear(), mo, d, 23);
+    if (!y && on < at - 200 * 864e5) on = Date.UTC(now2.getUTCFullYear() + 1, mo, d, 23);
+    return on >= at;
+  });
+}
 var REASONS = 45;
 async function reasons(stories, at, log3, claude) {
-  const file2 = join8(settings.cache, "reasons.json"), list7 = stories.filter((s2) => !s2.why).slice(0, REASONS), before3 = claude.usd, n2 = { set: 0, made: 0, none: 0, wrong: 0 }, show = [];
+  const file2 = join8(settings.cache, "reasons.json"), list7 = stories.filter((s2) => !s2.why).slice(0, REASONS), before3 = claude.usd, n2 = { set: 0, made: 0, none: 0, wrong: 0, next: 0 }, show = [];
   if (!list7.length || claude.reasonStopped) return;
   let kept = {};
   try {
@@ -72817,14 +72849,22 @@ async function reasons(stories, at, log3, claude) {
     n2.set++;
   };
   await inParallel(list7, 5, async (s2) => {
-    const k2 = s2.known ?? {}, notes2 = [...k2.why ? [k2.why.text] : [], ...s2.points.map((p4) => p4.replace(/^[^:]{2,40}: /, "")), ...(k2.context ?? []).map((x) => x.text), ...(k2.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`2 ${s2.headline}
+    const k2 = s2.known ?? {}, notes2 = [...k2.why ? [k2.why.text] : [], ...s2.points.map((p4) => p4.replace(/^[^:]{2,40}: /, "")), ...(k2.context ?? []).map((x) => x.text), ...(k2.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`3 ${s2.headline}
 ${notes2.join("\n")}`), old = kept[key];
     if (wordCount(notes2.join(" ")) < 25) return;
+    const soon = (t2) => {
+      if (t2 && !s2.next && toCome(t2, at)) {
+        s2.next = t2;
+        n2.next++;
+      }
+    };
     if (old) {
       old.at = at;
       if (old.why) put2(s2, old.why);
+      soon(old.next);
       return;
     }
+    let next2 = "";
     const turns = [{ role: "user", content: `The story:
 ${s2.headline}. ${s2.summary}
 
@@ -72835,6 +72875,8 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
         const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, turns);
         let why = asked(mend(dots(tidy(data.why)), notes2.join(" "))).trim(), all4 = `${notes2.join(" ")} ${s2.headline}. ${s2.summary}`, place4 = s2.countries.filter(Boolean).map(countryName).join(" "), count2 = wordCount(why), parts4 = sentences(why);
         const bad = !why ? "nothing to say" : count2 < 7 || count2 > 40 ? `${count2} words` : strangeNumbers(why, `${all4} ${place4}`, [at]).length || strangeNames(why, `${all4} ${place4}`).length ? "a strange number or name" : share(why, `${s2.headline} ${s2.summary}`) > 0.7 ? "tells the story again" : (k2.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes2.join(" "), 9) ? "copied" : "";
+        const to = next2 ? "" : asked(mend(dots(tidy(data.next)), notes2.join(" "))).trim(), long2 = wordCount(to);
+        if (to && long2 > 5 && long2 < 28 && sentences(to).length === 1 && toCome(to, at) && !strangeNumbers(to, `${all4} ${place4}`, [at]).length && !strangeNames(to, `${all4} ${place4}`).length && share(to, why) < 0.7 && Math.max(...await Promise.all([all4, ...notes2].map(async (t2) => (await checker.ask(t2, [to]))[0]))) >= SURE) next2 = to;
         let low = 1, wrong = [];
         if (!bad) {
           const sure = await Promise.all(parts4.map(async (x) => Math.max(...await Promise.all([all4, ...notes2, `${s2.headline}. ${s2.summary}`].map(async (t2) => (await checker.ask(t2, [x]))[0])))));
@@ -72848,16 +72890,18 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
         }
         const ok = !bad && !wrong.length;
         if (!ok && why && !i3) {
-          turns.push({ role: "assistant", content: JSON.stringify({ why }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
+          turns.push({ role: "assistant", content: JSON.stringify({ why, next: to }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
           continue;
         }
-        kept[key] = { at, why: ok ? why : "" };
+        kept[key] = { at, why: ok ? why : "", ...next2 ? { next: next2 } : {} };
+        soon(next2);
         if (ok) {
           put2(s2, why);
           n2.made++;
         } else if (!why) n2.none++;
         else n2.wrong++;
-        show.push(`${ok ? "GOES " : "STAYS"} | ${s2.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i3 ? " (second try)" : ""}`);
+        show.push(`${ok ? "GOES " : "STAYS"} | ${s2.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i3 ? " (second try)" : ""}${next2 ? `
+NEXT  | ${next2}` : ""}`);
         break;
       }
     } catch (e) {
@@ -72867,11 +72911,60 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
   checker.stop();
   for (const [k2, v2] of Object.entries(kept)) if (at - v2.at > 5 * 864e5) delete kept[k2];
   writeFileSync5(file2, JSON.stringify(kept));
-  log3(`Why it matters: ${n2.set} of ${list7.length} stories in our own words, ${n2.made} of them new. ${n2.none} have no reason in their reports, ${n2.wrong} were not good enough. $${(claude.usd - before3).toFixed(4)}`);
+  log3(`Why it matters: ${n2.set} of ${list7.length} stories in our own words, ${n2.made} of them new. ${n2.none} have no reason in their reports, ${n2.wrong} were not good enough. ${n2.next} say what comes next. $${(claude.usd - before3).toFixed(4)}`);
   console.log(`::group::Why it matters
 ${show.join("\n")}
 ::endgroup::`);
 }
+var ASKS = `You make a short quiz for a news app. People in every country play it, and many of them are still learning English. So you use everyday words.
+
+You get today's stories, each with a number. Make 7 questions, each about another story, easy to medium.
+Rules:
+1. Ask about the main thing of a story: who, where, what, how many. Somebody who read it knows the answer. Never ask about deaths, victims or crimes, and nothing that hurts people who lived through it.
+2. "right" is the right answer, 1 to 5 words, taken from the story. "wrong" are two other answers of the same kind and length that sound possible and are clearly wrong. No jokes.
+3. The question does not give the answer away, and it can be understood without the story: say which country or person it is about. 7 to 20 words, and it ends with a question mark. Do not write "today" or "the story".
+4. "fact" is one full sentence of 8 to 20 words that holds the right answer. It says only what the story says.`;
+var QUIZ = { type: "object", properties: { questions: { type: "array", items: { type: "object", properties: { story: { type: "integer" }, q: { type: "string" }, right: { type: "string" }, wrong: { type: "array", items: { type: "string" } }, fact: { type: "string" } }, required: ["story", "q", "right", "wrong", "fact"], additionalProperties: false } } }, required: ["questions"], additionalProperties: false };
+async function quizOf(stories, at, log3, claude) {
+  const file2 = join8(settings.cache, "quiz.json"), part = `2 ${new Date(at).toISOString().slice(0, 10)} ${new Date(at).getUTCHours() < 12 ? "a" : "b"}`;
+  let old;
+  try {
+    old = JSON.parse(readFileSync7(file2, "utf8"));
+  } catch {
+  }
+  const had = old && at - old.at < 30 * 36e5 && old.list.length ? old.list : void 0;
+  if (old?.part === part || !claude || claude.reasonStopped) return had;
+  const list7 = stories.filter((s2) => s2.ours && s2.outlets > 2 && !GRAVE.test(`${s2.headline} ${s2.summary}`)).slice(0, 16);
+  if (list7.length < 7) return had;
+  const checker = await openChecker(log3);
+  if (!checker) return had;
+  const out3 = [], show = [];
+  try {
+    const { data } = await claude.ask({ system: ASKS, schema: QUIZ, effort: "low", maxTokens: 4e3 }, [{ role: "user", content: list7.map((s2, i3) => `${i3 + 1}. ${s2.headline}. ${s2.summary}`).join("\n") }]);
+    for (const x of data.questions) {
+      const s2 = list7[x.story - 1], [q, right, fact, ...wrong] = [x.q, x.right, x.fact, ...x.wrong.slice(0, 2)].map((t2) => dots(tidy(t2))), text4 = s2 && `${s2.headline}. ${s2.summary}`, all4 = s2 && `${text4} ${s2.countries.map(countryName).join(" ")}`, same4 = (a) => fold4(a).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const bad = !s2 ? "no story" : out3.some((o) => o.storyId === s2.id) ? "twice" : wrong.length < 2 || new Set([right, ...wrong].map(same4)).size < 3 ? "the answers" : !/\?$/.test(q) || wordCount(q) > 24 || [right, ...wrong].some((t2) => t2.length > 42) ? "too long" : same4(q).includes(same4(right)) ? "gives it away" : !stems(right).every((w) => stems(fact).includes(w)) || !(right.match(/\d[\d.,]*/g) ?? []).every((d) => fact.includes(d)) ? "the fact has no answer" : wrong.some((w) => same4(all4).includes(same4(w))) ? "a wrong answer stands in the story" : strangeNumbers(`${q} ${fact}`, all4, [at]).length || strangeNames(`${q} ${fact}`, all4).length ? "a strange number or name" : GRAVE.test(`${q} ${right} ${wrong.join(" ")}`) ? "sad" : "";
+      const sure = bad ? 0 : (await checker.ask(text4, [fact]))[0], ok = !bad && sure >= SURE;
+      show.push(`${ok ? "GOES " : "STAYS"} | ${q} | ${right} | ${wrong.join(" / ")} | ${fact} | ${bad || sure.toFixed(2)}`);
+      if (!ok || out3.length > 4) continue;
+      const place4 = parseInt(hash(`${part}${q}`).replace(/\D/g, "").slice(0, 6) || "1", 10) % 3, options = [...wrong];
+      options.splice(place4, 0, right);
+      out3.push({ q, options, answer: place4, why: /[.!?]$/.test(fact) ? fact : `${fact}.`, storyId: s2.id });
+    }
+  } catch (e) {
+    if (!(e instanceof StopWriting)) log3(`Quiz: ${e.message}`);
+  } finally {
+    checker.stop();
+  }
+  log3(`Quiz: ${out3.length} questions`);
+  console.log(`::group::Quiz
+${show.join("\n")}
+::endgroup::`);
+  if (out3.length < 4) return had;
+  writeFileSync5(file2, JSON.stringify({ part, at, list: out3 }));
+  return out3;
+}
+var GRAVE = /\b(?:kill\w*|dead|deadly|die[sd]?|death\w*|murder\w*|shot|shooting|wound\w*|injur\w*|victims?|abus\w*|rape\w*|massacre\w*|avalanche|attack\w*|strikes?|bomb\w*|missiles?|hostages?|assault\w*|suicid\w*|funeral\w*|mourn\w*)\b/i;
 function again(t2) {
   const big = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen = [];
   for (const s2 of sentences(t2)) {
@@ -75147,6 +75240,22 @@ async function finish2(edition, state, at, claude) {
     await reasons(edition.stories, at, log2, claude);
   } catch (e) {
     log2(`Why it matters: ${e.message}`);
+  }
+  const trails = trailsOf(edition.stories, Object.values(state.briefs).map((b3) => b3.story).filter((s2) => !edition.stories.some((x) => x.id === s2.id && x.headline === s2.headline)).map((s2) => ({ ...s2, id: `~${s2.id}` })), at);
+  for (const s2 of edition.stories) {
+    const t2 = trails.get(s2.id);
+    if (t2) s2.trail = t2;
+  }
+  log2(`How it unfolded: ${trails.size} stories have steps on several days`);
+  console.log(`::group::How it unfolded
+${edition.stories.filter((s2) => s2.trail).map((s2) => `${s2.headline}
+${s2.trail.map((x) => `    ${x.date.slice(0, 10)} ${x.text}`).join("\n")}`).join("\n")}
+::endgroup::`);
+  try {
+    const quiz = await quizOf(edition.stories, at, log2, claude.client ? claude : void 0);
+    if (quiz) edition.quiz = quiz;
+  } catch (e) {
+    log2(`Quiz: ${e.message}`);
   }
   for (const s2 of edition.stories) {
     const was = state.briefs[s2.id], on = (x) => x.toldAt ?? x.updatedAt ?? x.publishedAt;

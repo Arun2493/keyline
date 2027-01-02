@@ -1067,7 +1067,7 @@ import { readFileSync } from "node:fs";
 var site_default = {
   publisher: "Keyline Studio",
   site: "https://arun2493.github.io/keyline",
-  screenOff: false
+  screenOff: true
 };
 
 // src/config.ts
@@ -2044,20 +2044,31 @@ var share = (a, b2) => {
   const x = stems(a), y = new Set(stems(b2));
   return x.length ? x.filter((w) => y.has(w)).length / x.length : 1;
 };
-var WHY = `You write one line for a news app, below the title "Why it matters". People in every country read it, and many of them are still learning English. So you use everyday words.
+var WHY = `You write two lines for a news app. "why" stands below the title "Why it matters", and "next" below "What to watch". People in every country read it, and many of them are still learning English. So you use everyday words.
 
-You get a story and what is known around it. Say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
+You get a story and what is known around it. In "why", say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
 Rules:
 1. Use only what the notes say. Add no cause, effect, number, name or opinion of your own.
-2. One or two short sentences, 10 to 32 words in all.
+2. "why" has one or two short sentences, 10 to 32 words in all.
 3. The reader has just read the story. Do not tell it again.
 4. Say it in your own words. Never write "this matters because", "the notes" or "we".
 5. Keep who says something: a claim stays a claim, and "may" stays "may".
-6. When the notes give no real reason, answer with an empty text. That is right for many stories.`;
-var REASON2 = { type: "object", properties: { why: { type: "string" } }, required: ["why"], additionalProperties: false };
+6. When the notes give no real reason, "why" is an empty text. That is right for many stories.
+7. "next" is one sentence of 7 to 22 words about one thing that is still to come: a vote, a court day, a meeting, a deadline, a start, a return. The notes or the story have to say that it will come, and when or under which condition. Name the date as they do, never only a day of the week. Leave it empty when nothing like that is there, which is so for most stories. A fear or a hope is not enough.`;
+var REASON2 = { type: "object", properties: { why: { type: "string" }, next: { type: "string" } }, required: ["why", "next"], additionalProperties: false };
+function toCome(t, at) {
+  if (!/\b(?:will|to be|is set|are set|set to|due|plans? to|expected|scheduled|until|deadline|must|starts?|begins?|returns?|ends?)\b/i.test(t) || /\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/.test(t) || /\b(?:could|may|might|hopes?|fears?)\b/i.test(t)) return false;
+  const dates = [...t.matchAll(new RegExp(`\\b(${MONTHS.map((m) => m.slice(0, 3)).join("|")})[a-z]*\\.? (\\d{1,2})\\b(?:, (\\d{4}))?|\\b(\\d{1,2}) (${MONTHS.map((m) => m.slice(0, 3)).join("|")})[a-z]*\\b(?: (\\d{4}))?`, "g"))];
+  return dates.every((m) => {
+    const mo = MONTHS.findIndex((x) => x.startsWith(m[1] ?? m[5])), d = +(m[2] ?? m[4]), y = +(m[3] ?? m[6] ?? 0), now = new Date(at);
+    let on = Date.UTC(y || now.getUTCFullYear(), mo, d, 23);
+    if (!y && on < at - 200 * 864e5) on = Date.UTC(now.getUTCFullYear() + 1, mo, d, 23);
+    return on >= at;
+  });
+}
 var REASONS = 45;
 async function reasons(stories, at, log, claude) {
-  const file = join2(settings.cache, "reasons.json"), list = stories.filter((s) => !s.why).slice(0, REASONS), before = claude.usd, n = { set: 0, made: 0, none: 0, wrong: 0 }, show = [];
+  const file = join2(settings.cache, "reasons.json"), list = stories.filter((s) => !s.why).slice(0, REASONS), before = claude.usd, n = { set: 0, made: 0, none: 0, wrong: 0, next: 0 }, show = [];
   if (!list.length || claude.reasonStopped) return;
   let kept = {};
   try {
@@ -2071,14 +2082,22 @@ async function reasons(stories, at, log, claude) {
     n.set++;
   };
   await inParallel(list, 5, async (s) => {
-    const k = s.known ?? {}, notes = [...k.why ? [k.why.text] : [], ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, "")), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`2 ${s.headline}
+    const k = s.known ?? {}, notes = [...k.why ? [k.why.text] : [], ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, "")), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`3 ${s.headline}
 ${notes.join("\n")}`), old = kept[key];
     if (wordCount(notes.join(" ")) < 25) return;
+    const soon = (t) => {
+      if (t && !s.next && toCome(t, at)) {
+        s.next = t;
+        n.next++;
+      }
+    };
     if (old) {
       old.at = at;
       if (old.why) put2(s, old.why);
+      soon(old.next);
       return;
     }
+    let next = "";
     const turns = [{ role: "user", content: `The story:
 ${s.headline}. ${s.summary}
 
@@ -2089,6 +2108,8 @@ ${notes.map((x) => `- ${x}`).join("\n")}` }];
         const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, turns);
         let why = asked(mend(dots(tidy(data.why)), notes.join(" "))).trim(), all = `${notes.join(" ")} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(" "), count = wordCount(why), parts = sentences(why);
         const bad = !why ? "nothing to say" : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? "a strange number or name" : share(why, `${s.headline} ${s.summary}`) > 0.7 ? "tells the story again" : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes.join(" "), 9) ? "copied" : "";
+        const to = next ? "" : asked(mend(dots(tidy(data.next)), notes.join(" "))).trim(), long = wordCount(to);
+        if (to && long > 5 && long < 28 && sentences(to).length === 1 && toCome(to, at) && !strangeNumbers(to, `${all} ${place}`, [at]).length && !strangeNames(to, `${all} ${place}`).length && share(to, why) < 0.7 && Math.max(...await Promise.all([all, ...notes].map(async (t) => (await checker.ask(t, [to]))[0]))) >= SURE) next = to;
         let low = 1, wrong = [];
         if (!bad) {
           const sure = await Promise.all(parts.map(async (x) => Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0])))));
@@ -2102,16 +2123,18 @@ ${notes.map((x) => `- ${x}`).join("\n")}` }];
         }
         const ok = !bad && !wrong.length;
         if (!ok && why && !i) {
-          turns.push({ role: "assistant", content: JSON.stringify({ why }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
+          turns.push({ role: "assistant", content: JSON.stringify({ why, next: to }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
           continue;
         }
-        kept[key] = { at, why: ok ? why : "" };
+        kept[key] = { at, why: ok ? why : "", ...next ? { next } : {} };
+        soon(next);
         if (ok) {
           put2(s, why);
           n.made++;
         } else if (!why) n.none++;
         else n.wrong++;
-        show.push(`${ok ? "GOES " : "STAYS"} | ${s.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i ? " (second try)" : ""}`);
+        show.push(`${ok ? "GOES " : "STAYS"} | ${s.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i ? " (second try)" : ""}${next ? `
+NEXT  | ${next}` : ""}`);
         break;
       }
     } catch (e) {
@@ -2121,11 +2144,60 @@ ${notes.map((x) => `- ${x}`).join("\n")}` }];
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
   writeFileSync(file, JSON.stringify(kept));
-  log(`Why it matters: ${n.set} of ${list.length} stories in our own words, ${n.made} of them new. ${n.none} have no reason in their reports, ${n.wrong} were not good enough. $${(claude.usd - before).toFixed(4)}`);
+  log(`Why it matters: ${n.set} of ${list.length} stories in our own words, ${n.made} of them new. ${n.none} have no reason in their reports, ${n.wrong} were not good enough. ${n.next} say what comes next. $${(claude.usd - before).toFixed(4)}`);
   console.log(`::group::Why it matters
 ${show.join("\n")}
 ::endgroup::`);
 }
+var ASKS = `You make a short quiz for a news app. People in every country play it, and many of them are still learning English. So you use everyday words.
+
+You get today's stories, each with a number. Make 7 questions, each about another story, easy to medium.
+Rules:
+1. Ask about the main thing of a story: who, where, what, how many. Somebody who read it knows the answer. Never ask about deaths, victims or crimes, and nothing that hurts people who lived through it.
+2. "right" is the right answer, 1 to 5 words, taken from the story. "wrong" are two other answers of the same kind and length that sound possible and are clearly wrong. No jokes.
+3. The question does not give the answer away, and it can be understood without the story: say which country or person it is about. 7 to 20 words, and it ends with a question mark. Do not write "today" or "the story".
+4. "fact" is one full sentence of 8 to 20 words that holds the right answer. It says only what the story says.`;
+var QUIZ = { type: "object", properties: { questions: { type: "array", items: { type: "object", properties: { story: { type: "integer" }, q: { type: "string" }, right: { type: "string" }, wrong: { type: "array", items: { type: "string" } }, fact: { type: "string" } }, required: ["story", "q", "right", "wrong", "fact"], additionalProperties: false } } }, required: ["questions"], additionalProperties: false };
+async function quizOf(stories, at, log, claude) {
+  const file = join2(settings.cache, "quiz.json"), part = `2 ${new Date(at).toISOString().slice(0, 10)} ${new Date(at).getUTCHours() < 12 ? "a" : "b"}`;
+  let old;
+  try {
+    old = JSON.parse(readFileSync2(file, "utf8"));
+  } catch {
+  }
+  const had = old && at - old.at < 30 * 36e5 && old.list.length ? old.list : void 0;
+  if (old?.part === part || !claude || claude.reasonStopped) return had;
+  const list = stories.filter((s) => s.ours && s.outlets > 2 && !GRAVE.test(`${s.headline} ${s.summary}`)).slice(0, 16);
+  if (list.length < 7) return had;
+  const checker = await openChecker(log);
+  if (!checker) return had;
+  const out = [], show = [];
+  try {
+    const { data } = await claude.ask({ system: ASKS, schema: QUIZ, effort: "low", maxTokens: 4e3 }, [{ role: "user", content: list.map((s, i) => `${i + 1}. ${s.headline}. ${s.summary}`).join("\n") }]);
+    for (const x of data.questions) {
+      const s = list[x.story - 1], [q, right, fact, ...wrong] = [x.q, x.right, x.fact, ...x.wrong.slice(0, 2)].map((t) => dots(tidy(t))), text = s && `${s.headline}. ${s.summary}`, all = s && `${text} ${s.countries.map(countryName).join(" ")}`, same2 = (a) => fold2(a).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const bad = !s ? "no story" : out.some((o) => o.storyId === s.id) ? "twice" : wrong.length < 2 || new Set([right, ...wrong].map(same2)).size < 3 ? "the answers" : !/\?$/.test(q) || wordCount(q) > 24 || [right, ...wrong].some((t) => t.length > 42) ? "too long" : same2(q).includes(same2(right)) ? "gives it away" : !stems(right).every((w) => stems(fact).includes(w)) || !(right.match(/\d[\d.,]*/g) ?? []).every((d) => fact.includes(d)) ? "the fact has no answer" : wrong.some((w) => same2(all).includes(same2(w))) ? "a wrong answer stands in the story" : strangeNumbers(`${q} ${fact}`, all, [at]).length || strangeNames(`${q} ${fact}`, all).length ? "a strange number or name" : GRAVE.test(`${q} ${right} ${wrong.join(" ")}`) ? "sad" : "";
+      const sure = bad ? 0 : (await checker.ask(text, [fact]))[0], ok = !bad && sure >= SURE;
+      show.push(`${ok ? "GOES " : "STAYS"} | ${q} | ${right} | ${wrong.join(" / ")} | ${fact} | ${bad || sure.toFixed(2)}`);
+      if (!ok || out.length > 4) continue;
+      const place = parseInt(hash(`${part}${q}`).replace(/\D/g, "").slice(0, 6) || "1", 10) % 3, options = [...wrong];
+      options.splice(place, 0, right);
+      out.push({ q, options, answer: place, why: /[.!?]$/.test(fact) ? fact : `${fact}.`, storyId: s.id });
+    }
+  } catch (e) {
+    if (!(e instanceof StopWriting)) log(`Quiz: ${e.message}`);
+  } finally {
+    checker.stop();
+  }
+  log(`Quiz: ${out.length} questions`);
+  console.log(`::group::Quiz
+${show.join("\n")}
+::endgroup::`);
+  if (out.length < 4) return had;
+  writeFileSync(file, JSON.stringify({ part, at, list: out }));
+  return out;
+}
+var GRAVE = /\b(?:kill\w*|dead|deadly|die[sd]?|death\w*|murder\w*|shot|shooting|wound\w*|injur\w*|victims?|abus\w*|rape\w*|massacre\w*|avalanche|attack\w*|strikes?|bomb\w*|missiles?|hostages?|assault\w*|suicid\w*|funeral\w*|mourn\w*)\b/i;
 function again(t) {
   const big = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen = [];
   for (const s of sentences(t)) {
@@ -2375,6 +2447,7 @@ export {
   keyOf,
   mend,
   ownWords,
+  quizOf,
   reasons,
   strangeNames,
   taken,

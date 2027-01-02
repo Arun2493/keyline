@@ -54,38 +54,64 @@ export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
   return { date: new Date(now).toISOString(), lead: lineOf(top), keyline: top.keyline && lineOf(top).includes(top.keyline) ? top.keyline : top.ours ? lineOf(top).replace(/[.!?]$/, '') : '', lines, numbers: numbersIn(pool, taken) };
 }
 
+/** What happened on each day, one step a day, in the order of time. `lead` stands above the steps already. */
+function stepsOf(g: Story[], lead: Story): { date: string; text: string }[] {
+  const days = new Map<string, { s: Story; text: string; on: number }>();
+  // The headline of the first story stands above the steps, so its step tells more than that.
+  const more = (s: Story) => { const line = lineOf(s); return line.replace(/[.!?]$/, '') === s.headline.replace(/[.!?]$/, '') ? sentences(noPlace(s.summary))[0] ?? line : line; };
+  for (const s of g) {
+    // Half past ten in London is the same day nearly everywhere on earth. So no reader sees one day twice.
+    const text = s === lead ? more(s) : s.headline, k = new Date(dayIn(text, Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k}T10:30:00Z`), old = days.get(k);
+    if (!old || weight(s) > weight(old.s)) days.set(k, { s, text, on });
+  }
+  // A step that says what the one before it said is no step.
+  const steps = [...days.values()].sort((a, b) => a.on - b.on).reduce<{ s: Story; text: string; on: number }[]>((out, x) => {
+    const mine = new Set(tokens(x.text)), twice = out.findIndex((y) => { const t = [...new Set(tokens(y.text))], n = t.filter((w) => mine.has(w)).length; return n > 2 && n >= Math.min(t.length, mine.size) * 0.5; });
+    if (twice < 0) return [...out, x];
+    if (x.s === lead) out[twice] = x;
+    return out;
+  }, []);
+  return steps.map(({ text, on }) => ({ date: new Date(on).toISOString(), text }));
+}
+/** Stories about the same thing, over several days. */
+function groupsIn(pool: Story[]): Story[][] {
+  const byId = new Map(pool.map((s) => [s.id, s]));
+  return group(
+    pool.map((s) => ({ id: s.id, title: s.headline, summary: s.summary, outlet: s.id, country: s.countries[0] ?? '', url: s.id, published: Date.parse(s.publishedAt), depth: 0 })),
+    { join: 0.24, merge: 0.3, hours: 200 },
+  ).map((g) => g.docs.map((d) => byId.get(d.id)!).sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)));
+}
+/** How each story of today came to this point: what was told about the very same thing on the days before. Only for those that have such days. */
+export function trailsOf(today: Story[], before: Story[], now: number): Map<string, { date: string; text: string }[]> {
+  const out = new Map<string, { date: string; text: string }[]>(), pool = [...today, ...before.filter((s) => !/;|: live\b|\bbriefing\b/i.test(s.headline))].filter((s) => now - when(s) < 9 * DAY);
+  const bag = new Map(pool.map((s) => [s.id, { head: new Set(tokens(s.headline)), all: new Set(tokens(`${s.headline} ${s.summary}`)) }]));
+  for (const s of today) {
+    // The steps of a story share its own words, most of all those of its headline, and the country.
+    const a = bag.get(s.id), near = a && pool.filter((x) => {
+      if (x === s) return true;
+      const b = bag.get(x.id)!, heads = [...a.head].filter((w) => b.all.has(w)).length, both = [...a.all].filter((w) => b.all.has(w)).length;
+      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].some((w) => b.head.has(w)) && both >= 4 && both >= Math.min(a.all.size, b.all.size) * 0.3 && x.countries.some((c) => s.countries.includes(c));
+    });
+    if (!near || near.length < 2) continue;
+    const steps = stepsOf(near, s).slice(-5);
+    if (steps.length > 1) out.set(s.id, steps);
+  }
+  return out;
+}
+
 /** Follows each big story through the week, day by day. */
 export function weekRecap(stories: Story[], now: number): WeekRecap | undefined {
   const pool = once(stories.filter((s) => now - when(s) < 7 * DAY));
   if (pool.length < 3) return undefined;
-  const byId = new Map(pool.map((s) => [s.id, s]));
-  const groups = group(
-    pool.map((s) => ({ id: s.id, title: s.headline, summary: s.summary, outlet: s.id, country: s.countries[0] ?? '', url: s.id, published: Date.parse(s.publishedAt), depth: 0 })),
-    { join: 0.24, merge: 0.3, hours: 200 },
-  ).map((g) => g.docs.map((d) => byId.get(d.id)!).sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt)));
+  const groups = groupsIn(pool);
   groups.sort((a, b) => b.reduce((n, s) => n + weight(s), 0) - a.reduce((n, s) => n + weight(s), 0));
   const threads = groups.slice(0, 5).map((g) => {
     const lead = [...g].sort((a, b) => weight(b) - weight(a))[0];
-    const days = new Map<string, { s: Story; text: string; on: number }>();
-    // The headline of the first story stands above the steps, so its step tells more than that.
-    const more = (s: Story) => { const line = lineOf(s); return line.replace(/[.!?]$/, '') === s.headline.replace(/[.!?]$/, '') ? sentences(noPlace(s.summary))[0] ?? line : line; };
-    for (const s of g) {
-      // Half past ten in London is the same day nearly everywhere on earth. So no reader sees one day twice.
-      const text = s === lead ? more(s) : s.headline, k = new Date(dayIn(text, Date.parse(s.toldAt ?? s.updatedAt ?? s.publishedAt))).toISOString().slice(0, 10), on = Date.parse(`${k}T10:30:00Z`), old = days.get(k);
-      if (!old || weight(s) > weight(old.s)) days.set(k, { s, text, on });
-    }
-    // A step that says what the one before it said is no step.
-    const steps = [...days.values()].sort((a, b) => a.on - b.on).reduce<{ s: Story; text: string; on: number }[]>((out, x) => {
-      const mine = new Set(tokens(x.text)), twice = out.findIndex((y) => { const t = [...new Set(tokens(y.text))], n = t.filter((w) => mine.has(w)).length; return n > 2 && n >= Math.min(t.length, mine.size) * 0.5; });
-      if (twice < 0) return [...out, x];
-      if (x.s === lead) out[twice] = x;
-      return out;
-    }, []);
     return {
       title: lead.headline,
       topic: lead.topic,
       countries: [...new Set(g.flatMap((s) => s.countries))].slice(0, 6),
-      steps: steps.map(({ text, on }) => ({ date: new Date(on).toISOString(), text })),
+      steps: stepsOf(g, lead),
       storyIds: g.map((s) => s.id),
     };
   });

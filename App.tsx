@@ -15,6 +15,7 @@ import { Reel } from './src/components/Reel';
 import { Rise } from './src/components/Rise';
 import { RadioBar } from './src/components/Radio';
 import { Root } from './src/components/Root';
+import { PhotoView } from './src/components/PhotoView';
 import { Safe } from './src/components/Safe';
 import { MAX_WIDTH, useLow } from './src/components/Sheet';
 import { Mark, Word, wordWide } from './src/components/Mark';
@@ -24,6 +25,7 @@ import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
 import { allOf, storyOf } from './src/lib/all';
 import { onBack, onceOnline, useQuiet } from './src/lib/back';
+import { withToday } from './src/lib/days';
 import { flush } from './src/lib/disk';
 import { isCountry } from './src/lib/geo';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from './src/lib/move';
@@ -115,10 +117,11 @@ function Shell() {
   }, []);
   // The back button goes one step back: out of the film or the game, to the first page, to the top stories.
   useEffect(() => onBack({
-    open: () => { const s = useStore.getState(); return !!(s.reel || s.playing || s.tab !== 'today' || s.visit || s.unread); },
+    open: () => { const s = useStore.getState(); return !!(s.photo || s.reel || s.playing || s.tab !== 'today' || s.visit || s.unread); },
     back: () => {
       const s = useStore.getState();
-      if (s.reel) s.set({ reel: undefined, reelAt: undefined });
+      if (s.photo) s.set({ photo: undefined });
+      else if (s.reel) s.set({ reel: undefined, reelAt: undefined });
       else if (s.playing) s.set({ playing: false });
       else if (s.tab !== 'today') s.set({ tab: s.tab === 'you' ? s.from ?? 'today' : 'today' });
       else s.set({ visit: undefined, unread: false });
@@ -150,6 +153,7 @@ function Shell() {
         {low ? <View ref={bar} role="navigation" aria-hidden={covered || undefined} style={{ width: RAIL }}><TabBar side /></View> : null}
       </View>
       <Safe what="extra"><StorySheet /></Safe>
+      <Safe what="extra"><PhotoView /></Safe>
       <Start />
     </View>
   );
@@ -169,7 +173,7 @@ function Start() {
   useEffect(() => {
     let left = 0;
     const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active') left ||= Date.now();
+      if (st !== 'active') { if (!left) { left = Date.now(); useStore.getState().set({ seenAt: left }); } }
       else { if (left && Date.now() - left > AWAY && !useStore.getState().reel && !usePlayer.getState().on) setShown(true); left = 0; }
     });
     return () => sub.remove();
@@ -183,8 +187,25 @@ function Start() {
     return () => { clearTimeout(fade); clearTimeout(gone); };
   }, [shown, ready, still]);
   // It goes up like a curtain.
-  const look = useAnimatedStyle(() => ({ transform: [{ translateY: -(1 - see.value) * tall }] }));
-  const edition = useStore((s) => s.edition), today = useMemo(() => { const l = allOf(edition); return l.length > 20 ? `${l.length} stories from ${new Set(l.flatMap((x) => x.countries).filter(isCountry)).size} countries.` : ' '; }, [edition, now]);
+  const look = useAnimatedStyle(() => ({ transform: [{ translateY: -(1 - see.value) * tall }] })), covers = shown || !ready;
+  useEffect(() => { useStore.getState().set({ greets: covers }); }, [covers]);
+  // Who was here before sees how much is new since then. Until the newest edition is there, that line waits a moment.
+  const [last, setLast] = useState<number>(), [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!kept || !shown) return;
+    const s = useStore.getState(), at = Date.now();
+    setLast(s.seenAt);
+    setLate(false);
+    s.set({ seenAt: at, days: withToday(s.days, at) });
+    const t = setTimeout(() => setLate(true), 1000);
+    return () => clearTimeout(t);
+  }, [kept, shown]);
+  const edition = useStore((s) => s.edition), today = useMemo(() => {
+    const l = allOf(edition), fresh = last ? l.filter((x) => Date.parse(x.publishedAt) > last).length : 0;
+    if (last && fresh > 2) return `${fresh} new stories since your last visit.`;
+    if (last && !late && Date.parse(edition?.generatedAt ?? '') < Date.now() - 2 * 36e5) return ' ';
+    return l.length > 20 ? `${l.length} stories from ${new Set(l.flatMap((x) => x.countries).filter(isCountry)).size} countries.` : ' ';
+  }, [edition, now, last, late]);
   if (ready && !shown) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6' }, look]}>
@@ -243,13 +264,14 @@ function Toast() {
   const toast = useStore((s) => s.toast), radio = usePlayer((p) => p.on);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => useStore.getState().set({ toast: undefined }), 2600);
+    const t = setTimeout(() => useStore.getState().set({ toast: undefined }), Math.max(2600, toast.text.length * 62));
     return () => clearTimeout(t);
   }, [toast?.key]);
   if (!toast) return null;
   return (
-    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: radio ? 139 : 78, alignItems: 'center' }}>
-      <View style={{ backgroundColor: c.ink, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 11 }}><Txt size={15.5} lh={21} font="semi" color={c.bg}>{toast.text}</Txt></View>
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, bottom: (radio ? 139 : 78) + (toast.word ? 62 : 0), alignItems: toast.word ? undefined : 'center' }}>
+      {toast.word ? <View style={{ backgroundColor: '#FFE84D', borderRadius: 12, paddingHorizontal: 17, paddingTop: 12, paddingBottom: 15, gap: 2, boxShadow: '0 6px 22px rgba(0,0,0,0.28)' }}><Txt asIs size={19} lh={25} font="extra" tight color="#000000">{toast.word}</Txt><Txt asIs size={16.5} lh={23} font="medium" color="#000000">{toast.text}</Txt></View> :
+      <View style={{ backgroundColor: c.ink, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 11 }}><Txt size={15.5} lh={21} font="semi" color={c.bg}>{toast.text}</Txt></View>}
     </View>
   );
 }

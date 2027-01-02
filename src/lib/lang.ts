@@ -68,13 +68,16 @@ function fill(text: string, whole = false): string | undefined {
     if (whole && !/[.!?] |, /.test(s.keys)) continue;
     const m = s.re.exec(text);
     // "From {}" would also fit a whole English sentence. Half of it in another language is worse than none.
-    if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || (!/: /.test(x) && (nameLike(x) || tr(x) !== x))))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
+    if (m && (!s.loose || m.slice(1).every((x) => !LETTERS.test(x) || (!/: |[a-z][.!?] /.test(x) && (nameLike(x) || tr(x) !== x))))) return s.to.replace(/\{(\d)\}/g, (_, n) => tr(m[+n] ?? ''));
   }
   return undefined;
 }
 function look(text: string): string | undefined {
   const w = words!, whole = known(text);
   if (whole) return whole;
+  // "Nothing yet from Africa, Asia or the Middle East." has one place for a name, and three names in it.
+  const many = /(?:the )?[A-Z][\p{L}-]*(?: [A-Z][\p{L}-]*)*(?:, (?:the )?[A-Z][\p{L}-]*(?: [A-Z][\p{L}-]*)*)+ (?:and|or) (?:the )?[A-Z][\p{L}-]*(?: [A-Z][\p{L}-]*)*/u.exec(text)?.[0];
+  if (many && many !== text && tr(many) !== many) { const one = fill(text.replace(many, 'Qqq')); if (one?.includes('Qqq')) return one.replace('Qqq', () => tr(many)); }
   // "Asia: the headline.", as the pages of the recap say it. The part of the world must be known, or it is the beginning of a sentence.
   const region = /^([^:.]{3,34}): (.+)$/.exec(text), part = region && w.ui.get(region[1]), rest1 = part && look(region![2]);
   if (rest1) return `${part}${w.code === 'zh' || w.code === 'ja' ? '：' : ': '}${rest1}`;

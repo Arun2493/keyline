@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "Kalau AI tidak cukup yakin, Anda membaca kata-kata media itu sendiri.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "Di halaman lain sebuah berita ada kalimat dari media yang disebut di sana. Di “Konteks” sering ada baris pertama artikel Wikipedia, kadang dipersingkat (CC BY-SA 4.0).",
  "Welcome": "Selamat datang",
- "Welcome sound": "Suara sambutan"
+ "Welcome sound": "Suara sambutan",
+ "Quiz of the day": "Kuis hari ini",
+ "Questions about today’s news": "Pertanyaan tentang berita hari ini",
+ "You know the news by heart.": "Anda hafal semua berita.",
+ "Well done. You followed the news.": "Bagus. Anda mengikuti berita.",
+ "New questions come twice a day.": "Pertanyaan baru datang dua kali sehari.",
+ "How it unfolded": "Bagaimana ini terjadi",
+ "Timeline": "Kronologi",
+ "Under the radar": "Jarang diberitakan",
+ "Read next": "Baca selanjutnya",
+ "{#} new stories since your last visit.": "{1} berita baru sejak kunjungan terakhir Anda.",
+ "A new streak starts today": "Rangkaian baru dimulai hari ini",
+ "See the whole photo": "Lihat foto utuh",
+ "Close the photo": "Tutup foto",
+ "Make it larger": "Perbesar",
+ "Make it smaller": "Perkecil"
 }

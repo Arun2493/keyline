@@ -39,7 +39,7 @@ export type Aid =
   | { kind: 'steps'; title: string; items: { when: string; text: string }[] }
   | { kind: 'sides'; title: string; items: { who: string; text: string }[] }
   | { kind: 'bars'; title: string; items: { label: string; value: number; shown: string }[]; note?: string };
-export interface Question { q: string; options: string[]; answer: number; why: string }
+export interface Question { q: string; options: string[]; answer: number; why: string; /** The story that has the answer. */ storyId?: string }
 
 /** A line with the paper that says it. Without `by`, most of the reports agree on it. */
 export interface Line { text: string; by?: string; url?: string; /** The question that it answers, when somebody wrote one. */ ask?: string; /** It tells what came before, and gives no reason in so many words. */ old?: boolean }
@@ -77,6 +77,8 @@ export interface Story {
   /** Who feels it in daily life, and how. */
   who?: { name: string; text: string; art?: Scene | Show }[];
   next?: string;
+  /** What happened on the days before, one step a day, the oldest first. */
+  trail?: { date: string; text: string }[];
   number?: { value: string; label: string };
   aid?: Aid;
   words: Word[];
@@ -287,6 +289,8 @@ export interface Edition {
   big?: BigNews[];
   /** Where did it happen? Five headlines of the day, for the map. */
   game?: Game;
+  /** Five questions about the news of today. */
+  quiz?: Question[];
   /** Results of the last two days, each with the report that tells it. The most important first. */
   scores?: Match[];
   /** The tables of the big leagues. */

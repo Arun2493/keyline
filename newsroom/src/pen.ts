@@ -5,7 +5,7 @@ import { reports } from '../../src/lib/compose';
 import { COUNTRIES, countryName, placesIn } from '../../src/lib/geo';
 import { hardWords } from '../../src/lib/glossary';
 import { hash, sentences, shorten, tidyText, wordCount } from '../../src/lib/text';
-import type { Story } from '../../src/types';
+import type { Question, Story } from '../../src/types';
 import { Checker, openChecker } from './agrees';
 import { calm } from './case';
 import { Claude, inParallel, StopWriting } from './claude';
@@ -180,37 +180,49 @@ const TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strong
 /** What is wrong with a text. Nothing, when it may go out. `last`: a short headline may also be the one of the paper. */
 const stems = (x: string) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))];
 const share = (a: string, b: string) => { const x = stems(a), y = new Set(stems(b)); return x.length ? x.filter((w) => y.has(w)).length / x.length : 1; };
-const WHY = `You write one line for a news app, below the title "Why it matters". People in every country read it, and many of them are still learning English. So you use everyday words.
+const WHY = `You write two lines for a news app. "why" stands below the title "Why it matters", and "next" below "What to watch". People in every country read it, and many of them are still learning English. So you use everyday words.
 
-You get a story and what is known around it. Say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
+You get a story and what is known around it. In "why", say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
 Rules:
 1. Use only what the notes say. Add no cause, effect, number, name or opinion of your own.
-2. One or two short sentences, 10 to 32 words in all.
+2. "why" has one or two short sentences, 10 to 32 words in all.
 3. The reader has just read the story. Do not tell it again.
 4. Say it in your own words. Never write "this matters because", "the notes" or "we".
 5. Keep who says something: a claim stays a claim, and "may" stays "may".
-6. When the notes give no real reason, answer with an empty text. That is right for many stories.`;
-const REASON = { type: 'object', properties: { why: { type: 'string' } }, required: ['why'], additionalProperties: false };
+6. When the notes give no real reason, "why" is an empty text. That is right for many stories.
+7. "next" is one sentence of 7 to 22 words about one thing that is still to come: a vote, a court day, a meeting, a deadline, a start, a return. The notes or the story have to say that it will come, and when or under which condition. Name the date as they do, never only a day of the week. Leave it empty when nothing like that is there, which is so for most stories. A fear or a hope is not enough.`;
+const REASON = { type: 'object', properties: { why: { type: 'string' }, next: { type: 'string' } }, required: ['why', 'next'], additionalProperties: false };
+/** Something that is still to come, and when. A day of the week says too little, because the report can be some days old. */
+function toCome(t: string, at: number): boolean {
+  if (!/\b(?:will|to be|is set|are set|set to|due|plans? to|expected|scheduled|until|deadline|must|starts?|begins?|returns?|ends?)\b/i.test(t) || /\b(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day\b/.test(t) || /\b(?:could|may|might|hopes?|fears?)\b/i.test(t)) return false;
+  const dates = [...t.matchAll(new RegExp(`\\b(${MONTHS.map((m) => m.slice(0, 3)).join('|')})[a-z]*\\.? (\\d{1,2})\\b(?:, (\\d{4}))?|\\b(\\d{1,2}) (${MONTHS.map((m) => m.slice(0, 3)).join('|')})[a-z]*\\b(?: (\\d{4}))?`, 'g'))];
+  return dates.every((m) => { const mo = MONTHS.findIndex((x) => x.startsWith(m[1] ?? m[5])), d = +(m[2] ?? m[4]), y = +(m[3] ?? m[6] ?? 0), now = new Date(at); let on = Date.UTC(y || now.getUTCFullYear(), mo, d, 23); if (!y && on < at - 200 * 864e5) on = Date.UTC(now.getUTCFullYear() + 1, mo, d, 23); return on >= at; });
+}
 /** How many of the first stories get a reason of our own. Each costs a little. */
 const REASONS = 45;
 /** "Why it matters" in our own words, for the first stories, made from what the reports and the background say. Only Claude does this. */
 export async function reasons(stories: Story[], at: number, log: (s: string) => void, claude: Claude): Promise<void> {
-  const file = join(settings.cache, 'reasons.json'), list = stories.filter((s) => !s.why).slice(0, REASONS), before = claude.usd, n = { set: 0, made: 0, none: 0, wrong: 0 }, show: string[] = [];
+  const file = join(settings.cache, 'reasons.json'), list = stories.filter((s) => !s.why).slice(0, REASONS), before = claude.usd, n = { set: 0, made: 0, none: 0, wrong: 0, next: 0 }, show: string[] = [];
   if (!list.length || claude.reasonStopped) return;
-  let kept: Record<string, { at: number; why: string }> = {};
+  let kept: Record<string, { at: number; why: string; next?: string }> = {};
   try { kept = JSON.parse(readFileSync(file, 'utf8')) as typeof kept; } catch { /* The first time. */ }
   const checker = await openChecker(log);
   if (!checker) return;
   const put = (s: Story, why: string) => { s.known = { ...s.known, why: { text: why, by: 'Keyline', url: s.sources[0]?.url ?? '' } }; n.set++; };
   await inParallel(list, 5, async (s) => {
-    const k = s.known ?? {}, notes = [...(k.why ? [k.why.text] : []), ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, '')), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`2 ${s.headline}\n${notes.join('\n')}`), old = kept[key];
+    const k = s.known ?? {}, notes = [...(k.why ? [k.why.text] : []), ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, '')), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`3 ${s.headline}\n${notes.join('\n')}`), old = kept[key];
     if (wordCount(notes.join(' ')) < 25) return;
-    if (old) { old.at = at; if (old.why) put(s, old.why); return; }
+    const soon = (t?: string) => { if (t && !s.next && toCome(t, at)) { s.next = t; n.next++; } };
+    if (old) { old.at = at; if (old.why) put(s, old.why); soon(old.next); return; }
+    let next = '';
     const turns: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: `The story:\n${s.headline}. ${s.summary}\n\nThe notes:\n${notes.map((x) => `- ${x}`).join('\n')}` }];
     try { for (let i = 0; i < 2; i++) {
-      const { data } = await claude.ask<{ why: string }>({ system: WHY, schema: REASON, effort: 'low', maxTokens: 1500 }, turns);
+      const { data } = await claude.ask<{ why: string; next: string }>({ system: WHY, schema: REASON, effort: 'low', maxTokens: 1500 }, turns);
       let why = asked(mend(dots(tidy(data.why)), notes.join(' '))).trim(), all = `${notes.join(' ')} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(' '), count = wordCount(why), parts = sentences(why);
       const bad = !why ? 'nothing to say' : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? 'a strange number or name' : share(why, `${s.headline} ${s.summary}`) > 0.7 ? 'tells the story again' : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? 'says what the context says' : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? 'speaks of itself' : taken(why, notes.join(' '), 9) ? 'copied' : '';
+      // The first answer that holds is taken.
+      const to = next ? '' : asked(mend(dots(tidy(data.next)), notes.join(' '))).trim(), long = wordCount(to);
+      if (to && long > 5 && long < 28 && sentences(to).length === 1 && toCome(to, at) && !strangeNumbers(to, `${all} ${place}`, [at]).length && !strangeNames(to, `${all} ${place}`).length && share(to, why) < 0.7 && Math.max(...await Promise.all([all, ...notes].map(async (t) => (await checker.ask(t, [to]))[0]))) >= SURE) next = to;
       let low = 1, wrong: string[] = [];
       // The checker reads a short text best, so every sentence is held against each note and against the story.
       if (!bad) {
@@ -222,19 +234,64 @@ export async function reasons(stories: Story[], at: number, log: (s: string) => 
         low = Math.min(...sure.filter((x) => !(why.length && good.length && !wrong.length) || x >= SURE));
       }
       const ok = !bad && !wrong.length;
-      if (!ok && why && !i) { turns.push({ role: 'assistant', content: JSON.stringify({ why }) }, { role: 'user', content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `“${x}”`).join(' ')}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` }); continue; }
-      kept[key] = { at, why: ok ? why : '' };
+      if (!ok && why && !i) { turns.push({ role: 'assistant', content: JSON.stringify({ why, next: to }) }, { role: 'user', content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `“${x}”`).join(' ')}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` }); continue; }
+      kept[key] = { at, why: ok ? why : '', ...(next ? { next } : {}) };
+      soon(next);
       if (ok) { put(s, why); n.made++; } else if (!why) n.none++; else n.wrong++;
-      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${why || '-'} | ${bad || low.toFixed(2)}${i ? ' (second try)' : ''}`);
+      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${why || '-'} | ${bad || low.toFixed(2)}${i ? ' (second try)' : ''}${next ? `\nNEXT  | ${next}` : ''}`);
       break;
     } } catch (e) { if (!(e instanceof StopWriting)) log(`Why it matters: ${(e as Error).message}`); }
   });
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
   writeFileSync(file, JSON.stringify(kept));
-  log(`Why it matters: ${n.set} of ${list.length} stories in our own words, ${n.made} of them new. ${n.none} have no reason in their reports, ${n.wrong} were not good enough. $${(claude.usd - before).toFixed(4)}`);
+  log(`Why it matters: ${n.set} of ${list.length} stories in our own words, ${n.made} of them new. ${n.none} have no reason in their reports, ${n.wrong} were not good enough. ${n.next} say what comes next. $${(claude.usd - before).toFixed(4)}`);
   console.log(`::group::Why it matters\n${show.join('\n')}\n::endgroup::`);
 }
+
+const ASKS = `You make a short quiz for a news app. People in every country play it, and many of them are still learning English. So you use everyday words.
+
+You get today's stories, each with a number. Make 7 questions, each about another story, easy to medium.
+Rules:
+1. Ask about the main thing of a story: who, where, what, how many. Somebody who read it knows the answer. Never ask about deaths, victims or crimes, and nothing that hurts people who lived through it.
+2. "right" is the right answer, 1 to 5 words, taken from the story. "wrong" are two other answers of the same kind and length that sound possible and are clearly wrong. No jokes.
+3. The question does not give the answer away, and it can be understood without the story: say which country or person it is about. 7 to 20 words, and it ends with a question mark. Do not write "today" or "the story".
+4. "fact" is one full sentence of 8 to 20 words that holds the right answer. It says only what the story says.`;
+const QUIZ = { type: 'object', properties: { questions: { type: 'array', items: { type: 'object', properties: { story: { type: 'integer' }, q: { type: 'string' }, right: { type: 'string' }, wrong: { type: 'array', items: { type: 'string' } }, fact: { type: 'string' } }, required: ['story', 'q', 'right', 'wrong', 'fact'], additionalProperties: false } } }, required: ['questions'], additionalProperties: false };
+/** Five questions about the news. New ones come twice a day, so a game that somebody has started stays for a while. */
+export async function quizOf(stories: Story[], at: number, log: (s: string) => void, claude?: Claude): Promise<Question[] | undefined> {
+  const file = join(settings.cache, 'quiz.json'), part = `2 ${new Date(at).toISOString().slice(0, 10)} ${new Date(at).getUTCHours() < 12 ? 'a' : 'b'}`;
+  let old: { part: string; at: number; list: Question[] } | undefined;
+  try { old = JSON.parse(readFileSync(file, 'utf8')) as typeof old; } catch { /* The first time. */ }
+  const had = old && at - old.at < 30 * 36e5 && old.list.length ? old.list : undefined;
+  if (old?.part === part || !claude || claude.reasonStopped) return had;
+  const list = stories.filter((s) => s.ours && s.outlets > 2 && !GRAVE.test(`${s.headline} ${s.summary}`)).slice(0, 16);
+  if (list.length < 7) return had;
+  const checker = await openChecker(log);
+  if (!checker) return had;
+  const out: Question[] = [], show: string[] = [];
+  try {
+    const { data } = await claude.ask<{ questions: { story: number; q: string; right: string; wrong: string[]; fact: string }[] }>({ system: ASKS, schema: QUIZ, effort: 'low', maxTokens: 4000 }, [{ role: 'user', content: list.map((s, i) => `${i + 1}. ${s.headline}. ${s.summary}`).join('\n') }]);
+    for (const x of data.questions) {
+      const s = list[x.story - 1], [q, right, fact, ...wrong] = [x.q, x.right, x.fact, ...x.wrong.slice(0, 2)].map((t) => dots(tidy(t))), text = s && `${s.headline}. ${s.summary}`, all = s && `${text} ${s.countries.map(countryName).join(' ')}`, same = (a: string) => fold(a).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const bad = !s ? 'no story' : out.some((o) => o.storyId === s.id) ? 'twice' : wrong.length < 2 || new Set([right, ...wrong].map(same)).size < 3 ? 'the answers' : !/\?$/.test(q) || wordCount(q) > 24 || [right, ...wrong].some((t) => t.length > 42) ? 'too long' : same(q).includes(same(right)) ? 'gives it away' : !stems(right).every((w) => stems(fact).includes(w)) || !(right.match(/\d[\d.,]*/g) ?? []).every((d) => fact.includes(d)) ? 'the fact has no answer'
+        // A wrong answer that stands in the story can be right as well.
+        : wrong.some((w) => same(all).includes(same(w))) ? 'a wrong answer stands in the story' : strangeNumbers(`${q} ${fact}`, all, [at]).length || strangeNames(`${q} ${fact}`, all).length ? 'a strange number or name' : GRAVE.test(`${q} ${right} ${wrong.join(' ')}`) ? 'sad' : '';
+      const sure = bad ? 0 : (await checker.ask(text, [fact]))[0], ok = !bad && sure >= SURE;
+      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${q} | ${right} | ${wrong.join(' / ')} | ${fact} | ${bad || sure.toFixed(2)}`);
+      if (!ok || out.length > 4) continue;
+      // The right answer stands in another place each time.
+      const place = parseInt(hash(`${part}${q}`).replace(/\D/g, '').slice(0, 6) || '1', 10) % 3, options = [...wrong]; options.splice(place, 0, right);
+      out.push({ q, options, answer: place, why: /[.!?]$/.test(fact) ? fact : `${fact}.`, storyId: s.id });
+    }
+  } catch (e) { if (!(e instanceof StopWriting)) log(`Quiz: ${(e as Error).message}`); } finally { checker.stop(); }
+  log(`Quiz: ${out.length} questions`);
+  console.log(`::group::Quiz\n${show.join('\n')}\n::endgroup::`);
+  if (out.length < 4) return had;
+  writeFileSync(file, JSON.stringify({ part, at, list: out }));
+  return out;
+}
+const GRAVE = /\b(?:kill\w*|dead|deadly|die[sd]?|death\w*|murder\w*|shot|shooting|wound\w*|injur\w*|victims?|abus\w*|rape\w*|massacre\w*|avalanche|attack\w*|strikes?|bomb\w*|missiles?|hostages?|assault\w*|suicid\w*|funeral\w*|mourn\w*)\b/i;
 
 /** A sentence made of words that the ones before it have already used. */
 function again(t: string): string | undefined {

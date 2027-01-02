@@ -9,7 +9,7 @@ import type { Region, Topic } from '../types';
 import { Sheet } from './Sheet';
 import { Icon, Line1, Press, tick, Txt, typing } from './ui';
 
-const OWN: Record<string, string> = { good: GOOD, local: '#BFD3FF', following: '#FFD27A', mine: '#CFE8D5' };
+const OWN: Record<string, string> = { good: GOOD, few: '#B9EBDD', local: '#BFD3FF', following: '#FFD27A', mine: '#CFE8D5' };
 /** Every section has a colour of its own, the one its stories have. */
 export const sectionColor = (t: Section): string => OWN[t] ?? MARKER[t as Topic] ?? (t.startsWith('at:') ? REGION_COLOR[t.slice(3) as Region] : '#E3DDF7');
 
@@ -45,7 +45,7 @@ export function Tabs({ onEdit, onSearch, onBell, onRest, news }: { onEdit: () =>
           <View key={t} onLayout={(e) => { at.current[t] = e.nativeEvent.layout.x; }}>
             <Press role="tab" selected={on} label={sectionName(t, home)} onPress={() => open(t)} hit={0}
               style={{ height: on ? 39 : 34, paddingHorizontal: 13, borderTopLeftRadius: 9, borderTopRightRadius: 9, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: top ? c.ink : sectionColor(t), borderBottomWidth: on ? 4 : 0, borderBottomColor: top ? c.pen : '#000000' }}>
-              {t === 'local' || t === 'good' ? <Icon name={t === 'good' ? 'smile' : 'map-pin'} size={15} color="#000000" weight={2.6} /> : iso ? <Txt asIs size={15} lh={20} maxFontSizeMultiplier={1.05}>{flag(iso)}</Txt> : null}
+              {t === 'local' || t === 'good' || t === 'few' ? <Icon name={t === 'good' ? 'smile' : t === 'few' ? 'eye' : 'map-pin'} size={15} color="#000000" weight={2.6} /> : iso ? <Txt asIs size={15} lh={20} maxFontSizeMultiplier={1.05}>{flag(iso)}</Txt> : null}
               <Txt size={15} lh={20} font={on ? 'extra' : 'bold'} color={top ? c.bg : '#000000'} numberOfLines={1} maxFontSizeMultiplier={1.05}>{sectionName(t, home)}</Txt>
             </Press>
           </View>
@@ -66,7 +66,7 @@ export function EditSections({ open, onClose }: { open: boolean; onClose: () => 
   const move = (i: number, by: number) => { const l = [...mine], [x] = l.splice(i, 1); l.splice(i + by, 0, x); save(l); };
   const word = q.trim().toLowerCase();
   const lands = word.length > 1 ? Object.keys(COUNTRIES).filter((iso) => !mine.includes(`in:${iso}`) && (countryName(iso).toLowerCase().includes(word) || tr(countryName(iso)).toLowerCase().includes(word) || iso.toLowerCase() === word)).sort((a, b) => Number(isCountry(b)) - Number(isCountry(a)) || countryName(a).localeCompare(countryName(b))).slice(0, 6) : [];
-  const dot = (t: Section) => { const iso = landIn(t); return <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: sectionColor(t), alignItems: 'center', justifyContent: 'center' }}>{t === 'local' || t === 'good' ? <Icon name={t === 'good' ? 'smile' : 'map-pin'} size={16} color="#000000" weight={2.4} /> : iso ? <Txt asIs size={17} lh={22}>{flag(iso)}</Txt> : null}</View>; };
+  const dot = (t: Section) => { const iso = landIn(t); return <View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: sectionColor(t), alignItems: 'center', justifyContent: 'center' }}>{t === 'local' || t === 'good' || t === 'few' ? <Icon name={t === 'good' ? 'smile' : t === 'few' ? 'eye' : 'map-pin'} size={16} color="#000000" weight={2.4} /> : iso ? <Txt asIs size={17} lh={22}>{flag(iso)}</Txt> : null}</View>; };
   const full = (t: Section) => { const iso = landIn(t); return iso ? countryName(iso) : sectionName(t, home); };
   const arrow = { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' } as const;
   return (

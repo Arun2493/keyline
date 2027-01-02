@@ -1003,5 +1003,20 @@
  "When the AI is not sure enough, you read the words of the paper itself.": "AI যথেষ্ট নিশ্চিত না হলে আপনি সংবাদমাধ্যমের নিজের কথাই পড়েন।",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "খবরের অন্য পাতাগুলোতে সেখানে উল্লিখিত মাধ্যমের বাক্য থাকে। “প্রেক্ষাপট”-এ প্রায়ই উইকিপিডিয়া নিবন্ধের প্রথম কয়েক লাইন থাকে, কখনও সংক্ষিপ্ত (CC BY-SA 4.0)।",
  "Welcome": "স্বাগতম",
- "Welcome sound": "স্বাগত শব্দ"
+ "Welcome sound": "স্বাগত শব্দ",
+ "Quiz of the day": "আজকের কুইজ",
+ "Questions about today’s news": "আজকের খবর নিয়ে প্রশ্ন",
+ "You know the news by heart.": "খবর আপনার মুখস্থ।",
+ "Well done. You followed the news.": "খুব ভালো। আপনি খবর অনুসরণ করেছেন।",
+ "New questions come twice a day.": "দিনে দুবার নতুন প্রশ্ন আসে।",
+ "How it unfolded": "যেভাবে ঘটল",
+ "Timeline": "ঘটনাক্রম",
+ "Under the radar": "আড়ালের খবর",
+ "Read next": "এরপর পড়ুন",
+ "{#} new stories since your last visit.": "আপনার শেষ দেখার পর {1}টি নতুন খবর।",
+ "A new streak starts today": "আজ থেকে নতুন শুরু",
+ "See the whole photo": "পুরো ছবি দেখুন",
+ "Close the photo": "ছবি বন্ধ করুন",
+ "Make it larger": "বড় করুন",
+ "Make it smaller": "ছোট করুন"
 }
