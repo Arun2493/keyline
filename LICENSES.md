@@ -187,6 +187,10 @@ SOFTWARE.
 - Maps: `src/data/maps.json` is made from [Natural Earth](https://www.naturalearthdata.com), public domain.
 - Towns: `src/data/places.json` and `newsroom/web/places.json` are made from [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We kept some of the towns and fields, and corrected a few old spellings.
 
+## Flags in browsers on Windows
+
+`newsroom/web/fonts/TwemojiCountryFlags.woff2` comes from country-flag-emoji-polyfill 0.1.10 by TalkJS (https://github.com/talkjs/country-flag-emoji-polyfill) and is unchanged. The flags in it are from Twemoji, Copyright Twitter, Inc and other contributors, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
 ## Translations
 
 The newsroom tells the stories in our own words with Claude Haiku by Anthropic when there is a key and credit for it, and otherwise with [Gemma 4](https://huggingface.co/google/gemma-4-E4B-it) by Google, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), in its [small form](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf). The program that runs it is [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT). [ModernBERT-base-nli](https://huggingface.co/tasksource/ModernBERT-base-nli) by tasksource (Apache 2.0), in the [form for ONNX](https://huggingface.co/onnx-community/ModernBERT-base-nli-ONNX), checks every sentence. It downloads all of them when it runs. They are not in this repository.

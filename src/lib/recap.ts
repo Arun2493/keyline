@@ -2,6 +2,7 @@ import type { DayRecap, Region, Story, Topic, WeekRecap } from '../types';
 import { group, once, tokens } from './cluster';
 import { partOf, REGIONS } from './geo';
 import { noPlace, sentences, wordCount } from './text';
+import { isSoft } from './topics';
 
 const DAY = 864e5;
 const when = (s: Story) => Date.parse(s.updatedAt ?? s.publishedAt);
@@ -47,7 +48,7 @@ export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
   const lines: DayRecap['lines'] = [];
   for (const { key } of REGIONS) {
     // The first story stands on top already. It only comes back when nothing else happened in its part of the world.
-    const s = pool.find((x) => !taken.has(x.id) && partOf(x) === key) ?? (partOf(top) === key ? top : undefined);
+    const here = pool.filter((x) => !taken.has(x.id) && partOf(x) === key), s = here.find((x) => !isSoft(x.topic) && x.topic !== 'sport') ?? here[0] ?? (partOf(top) === key ? top : undefined);
     if (s) { taken.add(s.id); lines.push({ region: key, text: lineOf(s), storyId: s.id }); }
   }
   lines.sort((a, b) => weight(pool.find((s) => s.id === b.storyId)!) - weight(pool.find((s) => s.id === a.storyId)!));
@@ -93,10 +94,16 @@ export function trailsOf(today: Story[], before: Story[], now: number): Map<stri
       return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b.head.has(w)).length >= 2 && both >= 4 && both >= Math.min(a.all.size, b.all.size) * 0.3 && x.countries.some((c) => s.countries.includes(c));
     });
     if (!near || near.length < 2) continue;
-    const steps = stepsOf(near, s, 0.75).slice(-5);
+    const steps = stepsOf(near, s).slice(-5);
     if (steps.length > 1) out.set(s.id, steps);
   }
   return out;
+}
+
+/** A group is loose: the price of oil stands next to the war. The steps of a story only come from those that share words of its headline. */
+function about(lead: Story, g: Story[]): Story[] {
+  const head = [...new Set(tokens(lead.headline))], all = new Set(tokens(`${lead.headline} ${lead.summary}`));
+  return g.filter((s) => s === lead || (head.filter((w) => tokens(`${s.headline} ${s.summary}`).includes(w)).length >= 2 && tokens(s.headline).some((w) => all.has(w))));
 }
 
 /** Follows each big story through the week, day by day. */
@@ -106,12 +113,12 @@ export function weekRecap(stories: Story[], now: number): WeekRecap | undefined 
   const groups = groupsIn(pool);
   groups.sort((a, b) => b.reduce((n, s) => n + weight(s), 0) - a.reduce((n, s) => n + weight(s), 0));
   const threads = groups.slice(0, 5).map((g) => {
-    const lead = [...g].sort((a, b) => weight(b) - weight(a))[0];
+    const lead = [...g].sort((a, b) => weight(b) - weight(a))[0], of = about(lead, g);
     return {
       title: lead.headline,
       topic: lead.topic,
-      countries: [...new Set(g.flatMap((s) => s.countries))].slice(0, 6),
-      steps: stepsOf(g, lead),
+      countries: [...new Set([...lead.countries, ...of.flatMap((s) => s.countries)])].slice(0, 6),
+      steps: stepsOf(of, lead),
       storyIds: g.map((s) => s.id),
     };
   });

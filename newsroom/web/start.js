@@ -13,6 +13,10 @@ if (own) {
   } catch { /* A browser without storage: then they come a little later. */ }
   // Without internet the app opens all the same.
   if (window.isSecureContext && 'serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {}));
+  // Windows has no flags and writes two letters there. So the flags come from a file of their own, and only they do.
+  if (/Windows/.test(navigator.userAgent) && 'FontFace' in window) for (const name of ['SchibstedGrotesk_400Regular', 'SchibstedGrotesk_500Medium', 'SchibstedGrotesk_600SemiBold', 'SchibstedGrotesk_700Bold', 'SchibstedGrotesk_800ExtraBold', 'Newsreader_400Regular', 'Newsreader_500Medium', '-apple-system']) try {
+    document.fonts.add(new FontFace(name, 'url(fonts/TwemojiCountryFlags.woff2)', { unicodeRange: 'U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F' }));
+  } catch { /* Then the letters stay. */ }
   // Takes the blue start page away as soon as the app is there.
   new MutationObserver((_, o) => { if (document.getElementById('root').childElementCount) { document.getElementById('wait').remove(); o.disconnect(); } }).observe(document.getElementById('root'), { childList: true });
 } else {

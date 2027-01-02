@@ -39,6 +39,7 @@ import { jobsFor, ownWords, quizOf, reasons } from './pen';
 import { calm } from './net';
 import { gameFor } from './game';
 import { goodNews } from './good';
+import { lastLook } from './lastlook';
 import { settings } from './settings';
 import { keepScores, leaguesFrom, scoresFrom, withLists } from './scores';
 import { sitesOf } from './sites';
@@ -187,6 +188,7 @@ async function finish(edition: Edition, state: State, at: number, claude: Claude
   const all = [...edition.stories, ...(edition.good ?? []).filter((s) => !edition.stories.includes(s) && !edition.lands?.includes(s)), ...(edition.lands ?? [])];
   writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(jobsFor(all, at)));
   try { await ownWords(all, at, log, claude.client ? claude : undefined, new Set([...edition.stories, ...(edition.good ?? [])].map((s) => s.id))); if (claude.client) log(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ''}`); } catch (e) { log(`Own words: ${(e as Error).message}`); }
+  if (claude.client) try { const x = await lastLook(edition.stories, edition.good ?? [], at, log, claude); edition.stories = x.stories; if (edition.good) edition.good = x.good; } catch (e) { log(`The last look: ${(e as Error).message}`); }
   if (claude.client) try { await reasons(edition.stories, at, log, claude); } catch (e) { log(`Why it matters: ${(e as Error).message}`); }
   // How a story came to this point, from what we told on the days before.
   const trails = trailsOf(edition.stories, Object.values(state.briefs).map((b) => b.story).filter((s) => !edition.stories.some((x) => x.id === s.id && x.headline === s.headline)).map((s) => ({ ...s, id: `~${s.id}` })), at);

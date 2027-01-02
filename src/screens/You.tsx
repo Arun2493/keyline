@@ -315,7 +315,7 @@ function How() {
       {ai ? <P>Photos come from Wikimedia Commons under free licences, with the photographer’s name on each. A line on every photo says what it shows, because many come from an archive and not from the event itself. When no photo fits a story, you see a drawing.</P>
         : <P>Photos come from the outlet named on them. When there is no photo, you see a drawing.</P>}
       <P>See a mistake? Use “Report a mistake” on the story. It goes straight to the publisher.</P>
-      <P>Weather: Open-Meteo, MET Norway and the US National Weather Service. Nature: USGS, NASA and GDACS. Towns: GeoNames, CC BY 4.0. Maps: Natural Earth. Icons: Lucide. Typefaces: Schibsted Grotesk and Newsreader.</P>
+      <P>Weather: Open-Meteo, MET Norway and the US National Weather Service. Nature: USGS, NASA and GDACS. Towns: GeoNames, CC BY 4.0. Maps: Natural Earth. Icons: Lucide, Twemoji (CC BY 4.0). Typefaces: Schibsted Grotesk and Newsreader.</P>
       <Row icon="newspaper" title="AllAfrica" note="Collects the news of many African papers. Some of our stories from Africa come from there" href="https://allafrica.com" />
     </>
   );

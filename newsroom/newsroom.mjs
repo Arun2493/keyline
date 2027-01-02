@@ -11010,16 +11010,16 @@ var init_memories = __esm({
                 cleanup();
             });
           }
-          const fresh3 = unsaved.filter((file2) => !__classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").get(JSON.stringify(file2))).sort((a, b3) => a.file < b3.file ? -1 : 1);
-          const later = fresh3.splice(MAX_FILES_IN_NOTE);
+          const fresh4 = unsaved.filter((file2) => !__classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").get(JSON.stringify(file2))).sort((a, b3) => a.file < b3.file ? -1 : 1);
+          const later = fresh4.splice(MAX_FILES_IN_NOTE);
           if (!opts2.signal?.aborted) {
             __classPrivateFieldSet(this, _SessionMemoryStores_unsaved, new Map(unsaved.map((file2) => [JSON.stringify(file2), true])), "f");
             for (const file2 of later)
               __classPrivateFieldGet(this, _SessionMemoryStores_unsaved, "f").set(JSON.stringify(file2), false);
           }
-          if (fresh3.length === 0)
+          if (fresh4.length === 0)
             return void 0;
-          const lines = fresh3.map(({ file: file2, why }) => `${file2}: ${why ?? "not uploaded yet, and the upload will be tried again"}`);
+          const lines = fresh4.map(({ file: file2, why }) => `${file2}: ${why ?? "not uploaded yet, and the upload will be tried again"}`);
           if (later.length > 0)
             lines.push(`and ${later.length} more files, which the next bash results list`);
           return "[These memory files are not saved, so each one is the only copy of its current content, including anything you merged into it from files you deleted. That content is lost if the session ends first. Each line says why. Fix what you can, for example by splitting a file that is too large. A file is listed again only if it or its reason changes.\n" + lines.join("\n") + "]";
@@ -11349,12 +11349,12 @@ ${store.memoryStoreId}`;
           }
           if (baseSha !== void 0) {
             if (localSha === baseSha) {
-              const fresh3 = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_removeLocal).call(this, store, rel, baseSha);
-              if (fresh3 === void 0)
+              const fresh4 = await __classPrivateFieldGet(this, _SessionMemoryStores_instances, "m", _SessionMemoryStores_removeLocal).call(this, store, rel, baseSha);
+              if (fresh4 === void 0)
                 return void 0;
-              if (fresh3 === baseSha)
+              if (fresh4 === baseSha)
                 return baseSha;
-              localSha = fresh3;
+              localSha = fresh4;
             }
             if (store.readOnly) {
               __classPrivateFieldGet(this, _SessionMemoryStores_log, "f").warn("memory deleted remotely but edited locally; keeping the file, which a read-only store cannot push", { path: rel, memory_store_id: store.memoryStoreId });
@@ -41197,11 +41197,11 @@ function explain(docs, lead, shown) {
     all4.push({ s: s2, d });
   }
   const used = [];
-  const fresh3 = (s2) => used.every((u) => !sameThing(s2, u));
+  const fresh4 = (s2) => used.every((u) => !sameThing(s2, u));
   const take = (score, least2, ok = () => true) => {
     let best, top2 = least2 - 1e-3;
     for (const x of all4) {
-      if (!ok(x.d) || !fresh3(x.s)) continue;
+      if (!ok(x.d) || !fresh4(x.s)) continue;
       const v2 = score(x.s);
       if (v2 > top2 + (best ? 0.2 : 0)) {
         top2 = v2;
@@ -42023,7 +42023,7 @@ function dayRecap(stories, now2) {
   const top2 = pool[0], taken2 = /* @__PURE__ */ new Set([top2.id]);
   const lines = [];
   for (const { key } of REGIONS) {
-    const s2 = pool.find((x) => !taken2.has(x.id) && partOf(x) === key) ?? (partOf(top2) === key ? top2 : void 0);
+    const here = pool.filter((x) => !taken2.has(x.id) && partOf(x) === key), s2 = here.find((x) => !isSoft(x.topic) && x.topic !== "sport") ?? here[0] ?? (partOf(top2) === key ? top2 : void 0);
     if (s2) {
       taken2.add(s2.id);
       lines.push({ region: key, text: lineOf(s2), storyId: s2.id });
@@ -42070,10 +42070,14 @@ function trailsOf(today, before3, now2) {
       return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b3.head.has(w)).length >= 2 && both2 >= 4 && both2 >= Math.min(a.all.size, b3.all.size) * 0.3 && x.countries.some((c2) => s2.countries.includes(c2));
     });
     if (!near4 || near4.length < 2) continue;
-    const steps = stepsOf(near4, s2, 0.75).slice(-5);
+    const steps = stepsOf(near4, s2).slice(-5);
     if (steps.length > 1) out3.set(s2.id, steps);
   }
   return out3;
+}
+function about(lead, g3) {
+  const head = [...new Set(tokens(lead.headline))], all4 = new Set(tokens(`${lead.headline} ${lead.summary}`));
+  return g3.filter((s2) => s2 === lead || head.filter((w) => tokens(`${s2.headline} ${s2.summary}`).includes(w)).length >= 2 && tokens(s2.headline).some((w) => all4.has(w)));
 }
 function weekRecap(stories, now2) {
   const pool = once(stories.filter((s2) => now2 - when(s2) < 7 * DAY2));
@@ -42081,12 +42085,12 @@ function weekRecap(stories, now2) {
   const groups2 = groupsIn(pool);
   groups2.sort((a, b3) => b3.reduce((n2, s2) => n2 + weight(s2), 0) - a.reduce((n2, s2) => n2 + weight(s2), 0));
   const threads = groups2.slice(0, 5).map((g3) => {
-    const lead = [...g3].sort((a, b3) => weight(b3) - weight(a))[0];
+    const lead = [...g3].sort((a, b3) => weight(b3) - weight(a))[0], of = about(lead, g3);
     return {
       title: lead.headline,
       topic: lead.topic,
-      countries: [...new Set(g3.flatMap((s2) => s2.countries))].slice(0, 6),
-      steps: stepsOf(g3, lead),
+      countries: [.../* @__PURE__ */ new Set([...lead.countries, ...of.flatMap((s2) => s2.countries)])].slice(0, 6),
+      steps: stepsOf(of, lead),
       storyIds: g3.map((s2) => s2.id)
     };
   });
@@ -42146,11 +42150,11 @@ function sayingOf(text4, digits) {
 function numbersIn(stories, shown) {
   const out3 = [];
   const told2 = stories.filter((x) => shown.has(x.id)).map((x) => new Set(tokens(`${x.headline} ${x.summary}`)));
-  const fresh3 = (x) => {
+  const fresh4 = (x) => {
     const words2 = [...new Set(tokens(x.headline))];
     return !shown.has(x.id) && !told2.some((t2) => words2.filter((w) => t2.has(w)).length >= Math.max(3, words2.length * 0.6));
   };
-  for (const s2 of stories.filter(fresh3)) {
+  for (const s2 of stories.filter(fresh4)) {
     if (out3.length === 3) break;
     const f2 = figureIn(`${s2.headline}. ${s2.summary}`, s2.headline.length);
     const again2 = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
@@ -42416,8 +42420,8 @@ function otherOne(extract, shown, words2, year) {
 function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) {
   const titles = s2.sources.map((x) => x.title ?? "").filter(Boolean), head = flat(s2.headline), body = flat(s2.summary), others = titles.map(flat).filter((t2) => t2 !== head);
   const words2 = [s2.headline, s2.summary, s2.place, ...s2.points.map((x) => x.replace(/^[^:]{2,40}: /, "")), ...titles, ...[s2.known?.why, ...s2.known?.context ?? [], ...s2.known?.facts ?? []].map((x) => x?.text ?? "")].join(" ");
-  const about2 = [...new Set(tokens(words2 + (/\bU\.?N\.?\b/.test(words2) ? " United Nations" : "") + (/\bU\.?S\.?\b/.test(words2) ? " United States American" : "")))];
-  const has3 = (t2) => about2.some((x) => kin(x, t2)), shown = new Set(tokens(`${s2.headline} ${s2.summary} ${s2.place}`)), media = new Set(s2.sources.map((x) => flat(x.outlet)));
+  const about3 = [...new Set(tokens(words2 + (/\bU\.?N\.?\b/.test(words2) ? " United Nations" : "") + (/\bU\.?S\.?\b/.test(words2) ? " United States American" : "")))];
+  const has3 = (t2) => about3.some((x) => kin(x, t2)), shown = new Set(tokens(`${s2.headline} ${s2.summary} ${s2.place}`)), media = new Set(s2.sources.map((x) => flat(x.outlet)));
   const capitals = [...new Set(tokens([...`${s2.summary} ${s2.place}`.matchAll(new RegExp("(?<![.!?]\\s|^)\\b\\p{Lu}[\\p{L}\\p{M}'\u2019-]+", "gu"))].map((m3) => m3[0]).join(" ") + ` ${s2.place}`))];
   const good = [];
   for (const p4 of pages2) {
@@ -42438,7 +42442,7 @@ function fitting(s2, pages2, year = (/* @__PURE__ */ new Date()).getFullYear()) 
       if (!score && !EVENT.test(p4.title) && isName(name) && (t2.length > 3 && part >= 0.75 && beyond >= 4 || part >= 0.5 && beyond >= 6 && t2.length > 2 && new RegExp(`\\b${year}\\b`).test(p4.extract ?? ""))) score = 1.5;
     }
     if (EVENT.test(p4.title) && inTime && t2.length > 1) {
-      const missing = t2.filter((x) => !NEUTRAL.has(x) && !has3(x) && !KINDS3.some((k2) => k2.has(x) && about2.some((y) => k2.has(y))));
+      const missing = t2.filter((x) => !NEUTRAL.has(x) && !has3(x) && !KINDS3.some((k2) => k2.has(x) && about3.some((y) => k2.has(y))));
       const real = t2.filter((x) => !NEUTRAL.has(x)), sure = real.filter((x) => !KINDS3.some((k2) => k2.has(x)));
       const proper = new Set((name.match(new RegExp("\\p{Lu}[\\p{L}\\p{M}'\u2019]*", "gu")) ?? []).flatMap((w) => tokens(w)));
       const loose = missing.length === 1 && real.length > 3 && !proper.has(missing[0]);
@@ -42477,7 +42481,7 @@ async function lookUp(stories, state, at, log3) {
           pages2.push(...await byName(names2));
         }
         let good = fitting(s2, pages2, year);
-        const about2 = new Set(tokens(`${s2.headline} ${s2.summary}`)), kind = KINDS3.findIndex((k2) => [...about2].some((t2) => k2.has(t2)));
+        const about3 = new Set(tokens(`${s2.headline} ${s2.summary}`)), kind = KINDS3.findIndex((k2) => [...about3].some((t2) => k2.has(t2)));
         if (!good.length && kind >= 0 && s2.countries.length) {
           asked2++;
           good = fitting(s2, await search(`${year} ${s2.place.replace(/,/g, "")} ${WORD[kind]}`), year);
@@ -42698,7 +42702,7 @@ async function addBehind(opinions, docs, stories, state, at, log3) {
   const v2 = await meanings([...opinions.map(text), ...shelf.docs.map((k2) => text(k2.d)), ...told2.map(text)], log3), n2 = opinions.length;
   const theirs = v2 && new Map([...shelf.docs.map((k2, i3) => [k2.d.url, v2[n2 + i3]]), ...told2.map((d, i3) => [d.url, v2[n2 + shelf.docs.length + i3]])]);
   const landsOf2 = (o) => placesIn(o.headline, o.summary);
-  const about2 = await lookUp(opinions.map((o) => ({ id: o.id, headline: o.headline, summary: o.summary, place: landsOf2(o).slice(0, 2).map((iso) => COUNTRIES[iso]?.name).filter(Boolean).join(", "), countries: landsOf2(o), points: [], sources: [{ outlet: o.outlet, country: o.country, title: o.headline, url: o.url }] })), state, at, log3);
+  const about3 = await lookUp(opinions.map((o) => ({ id: o.id, headline: o.headline, summary: o.summary, place: landsOf2(o).slice(0, 2).map((iso) => COUNTRIES[iso]?.name).filter(Boolean).join(", "), countries: landsOf2(o), points: [], sources: [{ outlet: o.outlet, country: o.country, title: o.headline, url: o.url }] })), state, at, log3);
   const n22 = { background: 0, news: 0, none: 0, same: 0 };
   opinions.forEach((o, i3) => {
     const mine = near(o, shelf, v2?.[i3], theirs).filter((x) => x.d.outlet !== o.outlet && x.d.url !== o.url), head = new Set(tokens(o.headline));
@@ -42715,7 +42719,7 @@ async function addBehind(opinions, docs, stories, state, at, log3) {
       if (free.length === 6) break;
     }
     nearby.set(o.id, mine.filter((x) => !isPaid(x.d.outlet)).slice(0, 16).map((x) => x.d));
-    const wiki = about2.get(o.id)?.[0];
+    const wiki = about3.get(o.id)?.[0];
     o.known = wiki ? { context: [{ text: wiki.text, by: "Wikipedia", url: wiki.url }] } : void 0;
     const ref = (d, text4) => ({ outlet: d.outlet, country: d.country, title: tidyTitle(d.title, d.outlet), url: d.url, ...text4 ? { text: text4 } : {} });
     o.same = same4 && ref(same4);
@@ -43826,7 +43830,7 @@ var GRIM = /\b(sex\w*|porn\w*|rap(?:e|ed|ist)|incest|naked|nude|genital\w*|penis
 var items = (html2) => [...html2.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m3) => m3[1]);
 var page = async (base, name) => String((await wikimedia(base, { action: "parse", page: name, prop: "text", redirects: "1", disablelimitreport: "1", disableeditsection: "1" }))?.parse?.text ?? "");
 var calm = (html2) => plain(html2.replace(/<(style|script|sup)\b[\s\S]*?<\/\1>/g, "").replace(/<i>\s*\((?:[^()<]* )?(?:pictured|depicted|shown|logo|poster|audio featured|video featured)[^)]*\)\s*<\/i>/gi, "")).replace(/\s*\((?:[^()]* )?(?:pictured|depicted|shown)(?: [^()]*)?\)/gi, "").replace(/\s+([,.;:?!’])/g, "$1").trim();
-var about = (html2, base) => {
+var about2 = (html2, base) => {
   const a = (/<b>\s*(?:<i>\s*)?<a href="(\/wiki\/[^"#]+)/.exec(html2) ?? /<a href="(\/wiki\/(?!\d{1,4}")[^"#:]+)"/.exec(html2))?.[1];
   return a ? `${base}${a.replace(/&amp;/g, "&")}` : void 0;
 };
@@ -43839,14 +43843,14 @@ function wordIn(html2) {
 }
 function daysIn(html2) {
   const list7 = items(html2).flatMap((x) => {
-    const text4 = calm(x), m3 = /^(\d{3,4})\s*[–—-]\s*(.{30,260}[.!?”"])$/.exec(text4), url = about(x, "https://en.wikipedia.org");
+    const text4 = calm(x), m3 = /^(\d{3,4})\s*[–—-]\s*(.{30,260}[.!?”"])$/.exec(text4), url = about2(x, "https://en.wikipedia.org");
     return m3 && url ? [{ year: +m3[1], text: m3[2], url, grim: GRIM.test(m3[2]) }] : [];
   });
   return [...list7].sort((a, b3) => Number(a.grim) - Number(b3.grim)).slice(0, 3).sort((a, b3) => a.year - b3.year).map(({ grim, ...x }) => x);
 }
 function factsIn(html2) {
   return items(html2).flatMap((x) => {
-    const m3 = /^(?:\.\.\.|…)\s*that\s+(.{30,240})\?$/.exec(calm(x)), url = about(x, "https://en.wikipedia.org");
+    const m3 = /^(?:\.\.\.|…)\s*that\s+(.{30,240})\?$/.exec(calm(x)), url = about2(x, "https://en.wikipedia.org");
     return m3 && url && !GRIM.test(m3[1]) ? [{ text: `${m3[1][0].toUpperCase()}${m3[1].slice(1)}.`, url }] : [];
   });
 }
@@ -44443,14 +44447,14 @@ h1.story { font-size: clamp(28px, 7.4vw, 42px); line-height: 1.12; margin: 0 0 1
 .from li { border-top: 1px solid var(--line); padding: 12px 0; }
 .from b { display: block; font-size: 16px; }
 `;
-var page2 = (title, about2, body, { up = "", head = "" } = {}) => `<!doctype html>
+var page2 = (title, about3, body, { up = "", head = "" } = {}) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(about2)}">
+<meta name="description" content="${esc(about3)}">
 <link rel="icon" href="${up}app/icon.png">
 <link rel="stylesheet" href="${up}page.css">
 ${head}</head>
@@ -44519,11 +44523,11 @@ function privacyPage() {
 <p style="color:var(--soft)">In force since ${POLICY_DATE}.</p>`);
 }
 var cut2 = (t2, n2 = 200) => t2.length > n2 ? `${t2.slice(0, n2).replace(/\s+\S*$/, "")}\u2026` : t2;
-var preview = (path3, title, about2, picture, ours, type = "article") => `${ours ? "" : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${esc(`${settings.site}/${path3}`)}">
+var preview = (path3, title, about3, picture, ours, type = "article") => `${ours ? "" : '<meta name="robots" content="noindex">\n'}<link rel="canonical" href="${esc(`${settings.site}/${path3}`)}">
 <meta property="og:type" content="${type}">
 <meta property="og:site_name" content="${esc(settings.app)}">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(about2)}">
+<meta property="og:description" content="${esc(about3)}">
 <meta property="og:url" content="${esc(`${settings.site}/${path3}`)}">
 <meta property="og:image" content="${esc(picture ?? `${settings.site}/app/share.png`)}">
 <meta name="twitter:card" content="summary_large_image">
@@ -49469,7 +49473,7 @@ async function readTowns(state, at, log3, reader = readAll) {
     const list7 = news.filter((a) => a.lang === "en" && a.feeds?.includes(row.url) && !NO_TOWN.test(`${a.title} ${a.url}`) && !NO_NEWS.test(a.title) && !isParty(a.title)).sort((a, b3) => b3.published - a.published).slice(0, MOST3);
     if (list7.length) files.set(hash(row.url), JSON.stringify({ at: new Date(at).toISOString(), outlet: row.outlet, list: list7.map((a) => [tidyTitle(a.title, row.outlet), a.url, new Date(a.published).toISOString()]) }));
   }
-  for (const [id, when2] of Object.entries(state.townSeen ?? {})) if (at - when2 > 30 * 24 * 36e5) delete state.townSeen[id];
+  for (const [id, when3] of Object.entries(state.townSeen ?? {})) if (at - when3 > 30 * 24 * 36e5) delete state.townSeen[id];
   const gone = reports2.filter((r) => r.ok ? !r.items : /HTTP 4(04|10)|ENOTFOUND|no articles|Not a news feed/.test(r.note));
   if (gone.length > localRows.length / 2) log3("Most local news sites did not answer, so the last list stays");
   else state.local = { gone: gone.map((r) => r.url), at };
@@ -72332,12 +72336,12 @@ function candidates2(list7, headline) {
     return standsAlone(text4, 7, 38) && k2 !== head && !seen.has(k2) && !!seen.add(k2);
   }).slice(0, 90);
 }
-function weigh(c2, v2, about2) {
-  const middle = new Float32Array(about2.length);
+function weigh(c2, v2, about3) {
+  const middle = new Float32Array(about3.length);
   for (const x of v2) for (let i3 = 0; i3 < x.length; i3++) middle[i3] += x[i3] / v2.length;
   const size = Math.sqrt(alike2(middle, middle)) || 1;
   return c2.map((x, i3) => {
-    const near4 = alike2(v2[i3], about2);
+    const near4 = alike2(v2[i3], about3);
     const place4 = x.place > 0.96 ? 0.02 : x.place > 0.72 ? 0.06 : x.place < 0.08 ? -0.03 : 0;
     return near4 * 0.55 + alike2(v2[i3], middle) / size * 0.3 + x.whole * 0.17 + place4 - (near4 > 0.93 ? 0.2 : 0) - (/\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) ? 0.12 : 0);
   });
@@ -72348,11 +72352,11 @@ var AHEAD2 = [
   [/\b(?:will|would|could|may|might)\b/i, 1],
   [/\b(?:future|tomorrow|soon|eventually|inevitably|ultimately|no longer|risks?|threatens?|depends? on)\b/i, 1]
 ];
-function meansOf(c2, v2, about2, point, shown) {
+function meansOf(c2, v2, about3, point, shown) {
   const cover = bare2(shown);
   let best, top2 = 0.3;
   c2.forEach((x, i3) => {
-    const follows = Math.max(implies(x.text), AHEAD2.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about2), same4 = alike2(v2[i3], point.v);
+    const follows = Math.max(implies(x.text), AHEAD2.reduce((n3, [re2, p4]) => n3 + (re2.test(x.text) ? p4 : 0), 0)), near4 = alike2(v2[i3], about3), same4 = alike2(v2[i3], point.v);
     if (follows < 2 || near4 < 0.27 || same4 > 0.8 || claimOf(x.text) < -0.25 || /\b(?:I|me|my|I['’](?:m|ve|d|ll))\b/.test(x.text) || sameThing(x.text, point.text) || cover.includes(bare2(x.text).slice(0, 60)) || wordCount(x.text) < 9 || wordCount(x.text) > 36) return;
     const n2 = near4 * 0.6 + Math.min(6, follows) * 0.04 + Math.min(0, claimOf(x.text)) * 0.5 + (x.place > 0.6 ? 0.04 : 0) - wordCount(x.text) * 2e-3;
     if (n2 > top2) {
@@ -72375,10 +72379,10 @@ async function addPoints(opinions, state, at, log3, reader = readArticles, stori
     const start2 = bare2(read2.get(o.id).slice(0, 3).join(" ")), own3 = !start2.includes(bare2(o.summary).slice(0, 60));
     return { o, list: list7, first: first2, own: own3 };
   }).filter((x) => x.list.length > 3);
-  const about2 = (o) => `${o.headline}. ${o.summary}`.slice(0, 500);
-  const texts = work2.flatMap(({ o, list: list7, first: first2 }) => [about2(o), cleanStart(o.takeaway ?? first2), ...list7.map((c2) => c2.text)]);
+  const about3 = (o) => `${o.headline}. ${o.summary}`.slice(0, 500);
+  const texts = work2.flatMap(({ o, list: list7, first: first2 }) => [about3(o), cleanStart(o.takeaway ?? first2), ...list7.map((c2) => c2.text)]);
   const by = new Map(stories.map((s2) => [s2.id, s2])), others = opinions.map((o) => ({ o, list: reportsOn(o, by) })).filter((x) => x.list.length);
-  const v2 = await meanings([...texts, ...others.flatMap(({ o, list: list7 }) => [about2(o), ...list7.map((x) => x.text)])], log3);
+  const v2 = await meanings([...texts, ...others.flatMap(({ o, list: list7 }) => [about3(o), ...list7.map((x) => x.text)])], log3);
   let i3 = 0, quoted = 0;
   for (const { o, list: list7, first: first2, own: own3 } of work2) {
     const centre = v2?.[i3], mine = v2?.[i3 + 1], theirs = v2?.slice(i3 + 2, i3 + 2 + list7.length);
@@ -72483,8 +72487,8 @@ function addViewPictures(opinions, docs, state, log3) {
 var MOST5 = 80;
 var LONG3 = 4 * 864e5;
 function keepNames(stories, state, at, taken2 = /* @__PURE__ */ new Set()) {
-  const names2 = state.names ??= {}, docs = stories.map((s2) => reports.get(s2.id)), when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt);
-  for (const s2 of [...Object.values(state.briefs).map((b3) => b3.story), ...Object.values(state.lands ?? {})]) if (!names2[s2.id] && at - when2(s2) < LONG3) names2[s2.id] = { at: Math.min(at, when2(s2)), head: s2.headline, of: [...new Set(s2.sources.map((x) => hash(x.url)))] };
+  const names2 = state.names ??= {}, docs = stories.map((s2) => reports.get(s2.id)), when3 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt);
+  for (const s2 of [...Object.values(state.briefs).map((b3) => b3.story), ...Object.values(state.lands ?? {})]) if (!names2[s2.id] && at - when3(s2) < LONG3) names2[s2.id] = { at: Math.min(at, when3(s2)), head: s2.headline, of: [...new Set(s2.sources.map((x) => hash(x.url)))] };
   const mine = stories.map((s2, i3) => [...new Set((docs[i3] ?? s2.sources).map((d) => hash(d.url)))].slice(0, MOST5)), by = /* @__PURE__ */ new Map();
   for (const [id, n2] of Object.entries(names2)) if (!taken2.has(id)) for (const k2 of n2.of) {
     const l = by.get(k2);
@@ -72811,6 +72815,10 @@ var share = (a, b3) => {
   const x = stems(a), y = new Set(stems(b3));
   return x.length ? x.filter((w) => y.has(w)).length / x.length : 1;
 };
+function fresh3(why, s2) {
+  const all4 = sentences(why), left = all4.filter((x) => share(x, `${s2.headline} ${s2.summary}`) <= 0.6);
+  return !left.length || left.length < all4.length && (PRONOUN.test(left[0]) || wordCount(left.join(" ")) < 8) ? "" : left.join(" ");
+}
 var WHY = `You write two lines for a news app. "why" stands below the title "Why it matters", and "next" below "What to watch". People in every country read it, and many of them are still learning English. So you use everyday words.
 
 You get a story and what is known around it. In "why", say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
@@ -72860,7 +72868,8 @@ ${notes2.join("\n")}`), old = kept[key];
     };
     if (old) {
       old.at = at;
-      if (old.why) put2(s2, old.why);
+      const why = old.why ? fresh3(old.why, s2) : "";
+      if (why) put2(s2, why);
       soon(old.next);
       return;
     }
@@ -72873,8 +72882,9 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
     try {
       for (let i3 = 0; i3 < 2; i3++) {
         const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, turns);
-        let why = asked(mend(dots(tidy(data.why)), notes2.join(" "))).trim(), all4 = `${notes2.join(" ")} ${s2.headline}. ${s2.summary}`, place4 = s2.countries.filter(Boolean).map(countryName).join(" "), count2 = wordCount(why), parts4 = sentences(why);
-        const bad = !why ? "nothing to say" : count2 < 7 || count2 > 40 ? `${count2} words` : strangeNumbers(why, `${all4} ${place4}`, [at]).length || strangeNames(why, `${all4} ${place4}`).length ? "a strange number or name" : share(why, `${s2.headline} ${s2.summary}`) > 0.7 ? "tells the story again" : (k2.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes2.join(" "), 9) ? "copied" : "";
+        const raw = asked(mend(dots(tidy(data.why)), notes2.join(" "))).trim();
+        let why = raw ? fresh3(raw, s2) : "", all4 = `${notes2.join(" ")} ${s2.headline}. ${s2.summary}`, place4 = s2.countries.filter(Boolean).map(countryName).join(" "), count2 = wordCount(why), parts4 = sentences(why);
+        const bad = !raw ? "nothing to say" : !why ? "tells the story again" : count2 < 7 || count2 > 40 ? `${count2} words` : strangeNumbers(why, `${all4} ${place4}`, [at]).length || strangeNames(why, `${all4} ${place4}`).length ? "a strange number or name" : share(why, `${s2.headline} ${s2.summary}`) > 0.7 ? "tells the story again" : (k2.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes2.join(" "), 9) ? "copied" : "";
         const to = next2 ? "" : asked(mend(dots(tidy(data.next)), notes2.join(" "))).trim(), long2 = wordCount(to);
         if (to && long2 > 5 && long2 < 28 && sentences(to).length === 1 && toCome(to, at) && !strangeNumbers(to, `${all4} ${place4}`, [at]).length && !strangeNames(to, `${all4} ${place4}`).length && share(to, why) < 0.7 && Math.max(...await Promise.all([all4, ...notes2].map(async (t2) => (await checker.ask(t2, [to]))[0]))) >= SURE) next2 = to;
         let low = 1, wrong = [];
@@ -72889,8 +72899,8 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
           low = Math.min(...sure.filter((x) => !(why.length && good.length && !wrong.length) || x >= SURE));
         }
         const ok = !bad && !wrong.length;
-        if (!ok && why && !i3) {
-          turns.push({ role: "assistant", content: JSON.stringify({ why, next: to }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
+        if (!ok && raw && !i3) {
+          turns.push({ role: "assistant", content: JSON.stringify({ why: raw, next: to }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
           continue;
         }
         kept[key] = { at, why: ok ? why : "", ...next2 ? { next: next2 } : {} };
@@ -72898,9 +72908,9 @@ ${notes2.map((x) => `- ${x}`).join("\n")}` }];
         if (ok) {
           put2(s2, why);
           n2.made++;
-        } else if (!why) n2.none++;
+        } else if (!raw) n2.none++;
         else n2.wrong++;
-        show.push(`${ok ? "GOES " : "STAYS"} | ${s2.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i3 ? " (second try)" : ""}${next2 ? `
+        show.push(`${ok ? "GOES " : "STAYS"} | ${s2.headline} | ${raw || "-"} | ${bad || low.toFixed(2)}${i3 ? " (second try)" : ""}${next2 ? `
 NEXT  | ${next2}` : ""}`);
         break;
       }
@@ -73439,18 +73449,18 @@ async function glad(own3, news, at, log3) {
   const clear = (a) => !dark(`${a.title}. ${sentences(a.summary).slice(0, 3).join(" ")}`);
   const mine = own3.filter((a) => a.title.split(/\s+/).length > 3 && !COLUMN.test(a.title) && !themesOf({ headline: a.title }).has("bad") && a.summary.length > 60 && fits(a) && clear(a));
   const others = news.filter((a) => a.lang === "en" && at - a.published < 76 * HOUR6 && !DULL3.test(a.topic ?? "") && a.summary.length > 70 && a.title.split(/\s+/).length > 4 && !NO_NEWS.test(a.title) && words2(a.title) > 0 && !sad(a) && clear(a));
-  const all4 = [...mine, ...others], v2 = await meanings([...LIKE, ...UNLIKE, ...all4.map(text4)], log3), about2 = /* @__PURE__ */ new Map();
+  const all4 = [...mine, ...others], v2 = await meanings([...LIKE, ...UNLIKE, ...all4.map(text4)], log3), about3 = /* @__PURE__ */ new Map();
   const list7 = all4.map((doc, i3) => {
     const isOwn = i3 < mine.length, base = words2(doc.title) * 0.05 + words2(doc.summary) * 0.015 + (doc.picture ? 0.03 : 0) - (at - doc.published) / HOUR6 / 900;
     if (!v2) return { doc, own: isOwn, n: base + (isOwn ? 0.4 : 0.1) };
     const me = v2[LIKE.length + UNLIKE.length + i3], top2 = (from, to) => v2.slice(from, to).map((x) => alike2(x, me)).sort((a, b3) => b3 - a), g3 = top2(0, LIKE.length), o = top2(LIKE.length, LIKE.length + UNLIKE.length);
-    about2.set(doc.id, me);
+    about3.set(doc.id, me);
     return { doc, own: isOwn, n: base + g3[0] * 0.6 + (g3[0] + g3[1]) / 2 * 0.4 - o[0] * 0.75 + (isOwn ? 0.15 : 0) };
   });
-  return { list: list7.filter((x) => !v2 || x.n >= 0.2).sort((a, b3) => b3.n - a.n), about: about2 };
+  return { list: list7.filter((x) => !v2 || x.n >= 0.2).sort((a, b3) => b3.n - a.n), about: about3 };
 }
 async function goodNews(own3, news, stories, at, log3) {
-  const { list: list7, about: about2 } = await glad(own3, news, at, log3), score = new Map(list7.map((x) => [x.doc.id, x]));
+  const { list: list7, about: about3 } = await glad(own3, news, at, log3), score = new Map(list7.map((x) => [x.doc.id, x]));
   const piles = rank(group(list7.map((x) => x.doc)), at).map((c2) => ({ c: c2, n: Math.max(...c2.docs.map((d) => score.get(d.id).n)), own: c2.docs.some((d) => score.get(d.id).own) })).sort((a, b3) => b3.n - a.n);
   const out3 = [], papers = /* @__PURE__ */ new Map(), lands = /* @__PURE__ */ new Map(), seen = [], had = new Map(stories.flatMap((s2) => s2.sources.map((x) => [x.url, s2])));
   const room2 = Math.max(MOST6 / 3, MOST6 - piles.filter((x) => x.own).length);
@@ -73458,7 +73468,7 @@ async function goodNews(own3, news, stories, at, log3) {
   for (const { c: c2, own: mine } of piles) {
     if (out3.length >= MOST6) break;
     if (!mine && others >= room2) continue;
-    const old = c2.docs.map((d) => had.get(d.url)).find(Boolean), told2 = old ?? storyFrom(c2), s2 = told2 && bright(told2), me = about2.get(c2.docs[0].id);
+    const old = c2.docs.map((d) => had.get(d.url)).find(Boolean), told2 = old ?? storyFrom(c2), s2 = told2 && bright(told2), me = about3.get(c2.docs[0].id);
     if (!s2 || out3.some((x) => x.id === s2.id || sameNews(x.headline, s2.headline)) || me && seen.some((x) => alike2(x, me) > 0.7)) continue;
     const paper = s2.sources[0].outlet, land2 = s2.countries[0] ?? "";
     if ((papers.get(paper) ?? 0) >= (mine ? 5 : 2) || land2 && (lands.get(land2) ?? 0) >= 6) continue;
@@ -73470,6 +73480,67 @@ async function goodNews(own3, news, stories, at, log3) {
   }
   log3(`Good news: ${out3.length} stories, ${out3.length - others} from sites that only report such, out of ${own3.length} of their articles and ${news.length} others`);
   return out3;
+}
+
+// newsroom/src/lastlook.ts
+var SUBJECTS = ["world", "politics", "business", "tech", "science", "health", "climate", "sport", "culture", "lifestyle", "entertainment"];
+var LOOK = `You are the last editor who looks over the list of stories in a news app before it goes out. You get numbered headlines, each with its subject, the countries and how many hours ago it was last reported. Some stand under "Good news".
+
+You give back four lists. Each may be empty, and only clear cases belong in them.
+1. "subjects": stories under a wrong subject, with the right one. The subjects:
+   world: war, diplomacy, disasters, accidents, crime, police, courts, aviation incidents, religion, and everything that fits nowhere else.
+   politics: governments, elections, parliaments, laws and parties. business: companies, markets, trade, jobs, prices. tech: technology, AI, cyberattacks, gadgets. science: research, space, nature. health: illness, medicine, hospitals as such. climate: weather, storms, floods, the environment. sport: everything about matches, players, coaches and clubs, also their deaths and honours. culture: books, art, museums, traditions. lifestyle: food, travel, home, fashion, family. entertainment: films, series, music and famous entertainers.
+   A plane that leaves the runway is world. Air strikes are world. A cricket catch is sport. When the subject it has fits as well, leave it.
+2. "over": a story that a later one in the list has overtaken, so that a reader would now be misled. "He considers an attack" is over once "He attacks" is there. "Rescuers look for ten" is over once "All ten are found" is there. Give its number and the number of the story that overtakes it. A warning, a reaction or another event of the same conflict is not over.
+3. "twice": two headlines that tell the very same event. Give the number that can go and the number that stays. Two events of one conflict are not the same.
+4. "sad": stories under "Good news" that are not good news: a place that closes, a loss, a complaint, an advertisement, or nothing that would make anybody glad.`;
+var pair = { type: "array", items: { type: "object", properties: { story: { type: "integer" }, by: { type: "integer" } }, required: ["story", "by"], additionalProperties: false } };
+var SHAPE = { type: "object", properties: { subjects: { type: "array", items: { type: "object", properties: { story: { type: "integer" }, subject: { type: "string", enum: SUBJECTS } }, required: ["story", "subject"], additionalProperties: false } }, over: pair, twice: pair, sad: { type: "array", items: { type: "integer" } } }, required: ["subjects", "over", "twice", "sad"], additionalProperties: false };
+var when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt);
+var SAFE = 3;
+var MOST7 = 12;
+async function lastLook(stories, good, at, log3, claude) {
+  const same4 = { stories, good };
+  if (claude.reasonStopped || stories.length < 10) return same4;
+  const only = good.filter((g3) => !stories.some((s2) => s2.id === g3.id)), all4 = [...stories, ...only], before3 = claude.usd;
+  const row = (s2, i3) => `${i3 + 1}. [${s2.topic}] ${s2.headline} (${s2.countries.join(", ") || "-"}, ${Math.max(0, Math.round((at - when2(s2)) / 36e5))} h)`;
+  let data;
+  try {
+    ({ data } = await claude.ask({ system: LOOK, schema: SHAPE, effort: "low", maxTokens: 6e3 }, [{ role: "user", content: `${stories.map(row).join("\n")}
+
+Good news:
+${good.map((g3) => row(g3, all4.findIndex((x) => x.id === g3.id))).join("\n")}` }]));
+  } catch (e) {
+    if (!(e instanceof StopWriting)) log3(`The last look: ${e.message}`);
+    return same4;
+  }
+  const show = [], gone = /* @__PURE__ */ new Set(), stay = /* @__PURE__ */ new Set();
+  for (const x of data.subjects) {
+    const s2 = all4[x.story - 1];
+    if (!s2 || !SUBJECTS.includes(x.subject) || s2.topic === x.subject) continue;
+    show.push(`${s2.topic} > ${x.subject} | ${s2.headline}`);
+    s2.topic = x.subject;
+  }
+  const near4 = (a, b3) => a.countries.some((c2) => b3.countries.includes(c2)) || !a.countries.length || !b3.countries.length;
+  const out3 = (kind, n2, by) => {
+    const s2 = stories[n2 - 1], b3 = stories[by - 1];
+    const no = !s2 || !b3 || s2 === b3 ? "no such story" : n2 <= SAFE ? "one of the first" : gone.has(b3) ? "the other one is gone" : stay.has(s2) ? "another one leans on it" : !near4(s2, b3) ? "another country" : kind === "over" && when2(b3) < when2(s2) - 2 * 36e5 ? "the other one is older" : gone.size >= MOST7 ? "enough" : "";
+    show.push(`${no ? `stays (${no})` : kind} | ${s2?.headline} | ${b3?.headline}`);
+    if (!no) {
+      gone.add(s2);
+      stay.add(b3);
+    }
+  };
+  for (const x of data.over) out3("over", x.story, x.by);
+  for (const x of data.twice) out3("twice", Math.max(x.story, x.by), Math.min(x.story, x.by));
+  const sad = new Set(data.sad.map((n2) => all4[n2 - 1]?.id).filter(Boolean)), glad2 = good.filter((g3) => !sad.has(g3.id) && !gone.has(g3));
+  const enough = glad2.length >= Math.min(6, good.length);
+  for (const g3 of good) if (sad.has(g3.id)) show.push(`${enough ? "not good" : "stays, too few are left"} | ${g3.headline}`);
+  log3(`The last look: ${data.subjects.length} subjects, ${gone.size} stories gone, ${enough ? good.length - glad2.length : 0} out of the good news. $${(claude.usd - before3).toFixed(4)}`);
+  console.log(`::group::The last look
+${show.join("\n")}
+::endgroup::`);
+  return { stories: stories.filter((s2) => !gone.has(s2)), good: enough ? glad2 : good };
 }
 
 // newsroom/src/races.ts
@@ -73762,8 +73833,8 @@ async function leagueTables(state, at, log3) {
         for (const t2 of tablesAt(html2)) {
           const r = readTable(t2.text, p4.cols, p4.least, p4.who);
           if (!r || p4.title && !p4.title.test(r.title ?? "")) continue;
-          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title ?? p4.parts?.[found.length] : void 0, near4 = updated(html2.slice(t2.end, t2.end + 1500)) ?? updated(r.title ?? "") ?? updated(html2), fresh3 = near4 && at - Date.parse(near4) < 90 * 24 * HOUR8 ? near4 : void 0;
-          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows.slice(0, p4.most ?? 36).map((x) => ({ ...x, team: p4.race ? x.team.split(/-(?=[A-Z])/)[0] : shortName(p4.sport, x.team) })), at: race?.at ?? fresh3 ?? now2.toISOString(), url: pageLink(page3) });
+          const group2 = p4.group ? `${p4.group}${p4.race ? ` ${year}` : ""}` : p4.tables ? r.title ?? p4.parts?.[found.length] : void 0, near4 = updated(html2.slice(t2.end, t2.end + 1500)) ?? updated(r.title ?? "") ?? updated(html2), fresh4 = near4 && at - Date.parse(near4) < 90 * 24 * HOUR8 ? near4 : void 0;
+          found.push({ key: found.length ? `${p4.key}-${found.length}` : p4.key, sport: p4.sport, name: p4.name, ...group2 ? { group: group2 } : {}, cols: p4.cols.map((c2) => c2[0]), rows: r.rows.slice(0, p4.most ?? 36).map((x) => ({ ...x, team: p4.race ? x.team.split(/-(?=[A-Z])/)[0] : shortName(p4.sport, x.team) })), at: race?.at ?? fresh4 ?? now2.toISOString(), url: pageLink(page3) });
           if (found.length >= (p4.tables ?? 1)) break;
         }
       } catch (e) {
@@ -73803,7 +73874,7 @@ function internationals(html2, at, year) {
   for (const part of html2.split(/<h3\b[^>]*>/).slice(1)) {
     const title = cellText(part.split("</h3>")[0]);
     if (/under-?\d\d|\bU-?\d\d\b|rising stars|emerging/i.test(title)) continue;
-    const pair2 = /^(.+?)(?: women)? (?:in|against|v) (?:the )?(.+?)(?: in (?:the )?.+)?$/i.exec(title);
+    const pair3 = /^(.+?)(?: women)? (?:in|against|v) (?:the )?(.+?)(?: in (?:the )?.+)?$/i.exec(title);
     for (const table2 of tablesIn(part)) {
       let head = [];
       for (const r of rowsOf(table2)) {
@@ -73813,12 +73884,12 @@ function internationals(html2, at, year) {
           continue;
         }
         if (!head.length || r.length < head.length) continue;
-        const cell = (name) => cells[head.indexOf(name)] ?? "", label = cells[0], result = cell("result"), when2 = lastDay(cell("date"), year);
-        if (!/^W?(?:Test|ODI|T20I)\s?\d+/.test(label) || !result || !(at - when2 < 11 * DAY9) || when2 - at > DAY9) continue;
-        const one = head.includes("team 1") ? cell("team 1") : pair2?.[2] ?? "", two = head.includes("team 2") ? cell("team 2") : pair2?.[1] ?? "", o = one && two ? outcome(result, one, two) : void 0;
+        const cell = (name) => cells[head.indexOf(name)] ?? "", label = cells[0], result = cell("result"), when3 = lastDay(cell("date"), year);
+        if (!/^W?(?:Test|ODI|T20I)\s?\d+/.test(label) || !result || !(at - when3 < 11 * DAY9) || when3 - at > DAY9) continue;
+        const one = head.includes("team 1") ? cell("team 1") : pair3?.[2] ?? "", two = head.includes("team 2") ? cell("team 2") : pair3?.[1] ?? "", o = one && two ? outcome(result, one, two) : void 0;
         if (!o) continue;
         const kind = /ODI/.test(label) ? "One-day match" : /T20I/.test(label) ? "T20" : "Test match", women2 = label.startsWith("W"), link2 = /href="(https:\/\/[^"]+)"/.exec(r[0].html)?.[1];
-        out3.push({ id: hash(`cricket ${label}`), sport: "cricket", league: `${kind}${women2 ? ", women" : ""}`, ...o, at: new Date(when2).toISOString(), url: link2 ?? "https://www.espncricinfo.com/live-cricket-score", by: "ESPNcricinfo", n: FULL.has(o.a) && FULL.has(o.b) ? 4 : 1 });
+        out3.push({ id: hash(`cricket ${label}`), sport: "cricket", league: `${kind}${women2 ? ", women" : ""}`, ...o, at: new Date(when3).toISOString(), url: link2 ?? "https://www.espncricinfo.com/live-cricket-score", by: "ESPNcricinfo", n: FULL.has(o.a) && FULL.has(o.b) ? 4 : 1 });
       }
     }
   }
@@ -73868,10 +73939,10 @@ function leagueMatches(text4, league, at) {
         i3++;
       }
     }
-    const p4 = partsOf2(text4.slice(m3.index + m3[0].length, i3 - 2)), get = (k2) => bare4(p4.get(k2) ?? ""), when2 = lastDay(get("date"), () => new Date(at).getUTCFullYear()), one = get("team1"), two = get("team2"), o = one && two && get("result") ? outcome(get("result"), one, two) : void 0;
-    if (!o || !(at - when2 < 11 * DAY9) || when2 - at > DAY9) continue;
+    const p4 = partsOf2(text4.slice(m3.index + m3[0].length, i3 - 2)), get = (k2) => bare4(p4.get(k2) ?? ""), when3 = lastDay(get("date"), () => new Date(at).getUTCFullYear()), one = get("team1"), two = get("team2"), o = one && two && get("result") ? outcome(get("result"), one, two) : void 0;
+    if (!o || !(at - when3 < 11 * DAY9) || when3 - at > DAY9) continue;
     const link2 = /https:\/\/[^\s\]]+/.exec(p4.get("report") ?? "")?.[0], s1 = runs(p4.get("score1") ?? ""), s2 = runs(p4.get("score2") ?? "");
-    out3.push({ id: hash(`cricket ${league} ${when2} ${one} ${two}`), sport: "cricket", league, ...o, ...s1 && s2 ? { xs: o.a === one ? s1 : s2, ys: o.a === one ? s2 : s1 } : {}, at: new Date(when2).toISOString(), url: link2 ?? "https://www.espncricinfo.com/live-cricket-score", by: "ESPNcricinfo", n: 4 });
+    out3.push({ id: hash(`cricket ${league} ${when3} ${one} ${two}`), sport: "cricket", league, ...o, ...s1 && s2 ? { xs: o.a === one ? s1 : s2, ys: o.a === one ? s2 : s1 } : {}, at: new Date(when3).toISOString(), url: link2 ?? "https://www.espncricinfo.com/live-cricket-score", by: "ESPNcricinfo", n: 4 });
   }
   return out3;
 }
@@ -74130,10 +74201,10 @@ function scoresFrom(docs, at) {
         }
         if (sport === "football" && !i3 && /\b(?:half-?time|at the break|at the interval)\b/i.test(l)) break;
         const m3 = matchIn(l.replace(/[‘’]/g, "\u2019").replace(/\s+/g, " ").replace(d.lang === "de" ? /(?<=\s)(\d{1,2}):(\d{1,2})(?=\s)/g : /(?!)/g, "$1-$2"), sport, !english);
-        const when2 = i3 ? dayOf2(l, d.published) : d.published;
-        if (!m3 || when2 === void 0 || level(sport, m3.x, m3.y, text4)) continue;
+        const when3 = i3 ? dayOf2(l, d.published) : d.published;
+        if (!m3 || when3 === void 0 || level(sport, m3.x, m3.y, text4)) continue;
         const women2 = WOMEN.test(`${d.title} ${d.url} ${l}`), key = [sport, women2, ...[m3.a.name, m3.b.name].sort()].join("|");
-        by.set(key, [...by.get(key) ?? [], { m: m3, d, sport, points: m3.sure * (i3 ? 1 : 2), league: leagueOf(`${text4} ${d.url.replace(/[-/]/g, " ")}`, sport, m3.a, m3.b), women: women2, at: when2 }]);
+        by.set(key, [...by.get(key) ?? [], { m: m3, d, sport, points: m3.sure * (i3 ? 1 : 2), league: leagueOf(`${text4} ${d.url.replace(/[-/]/g, " ")}`, sport, m3.a, m3.b), women: women2, at: when3 }]);
         break sports;
       }
     }
@@ -74157,15 +74228,15 @@ function scoresFrom(docs, at) {
 }
 var reach = (m3, wide) => (/^Test match/.test(m3.league) ? 110 : wide) * HOUR9;
 var women = (m3) => /women/i.test(m3.league);
-var pair = (m3) => [m3.a, m3.b].sort().join("|");
+var pair2 = (m3) => [m3.a, m3.b].sort().join("|");
 var apart = (a, b3) => Math.abs(Date.parse(a.at) - Date.parse(b3.at));
 function withLists(reports2, lists) {
   const used = /* @__PURE__ */ new Set(), out3 = lists.map((o) => {
-    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair(x) === pair(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < reach(o, 42)).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
+    const r = reports2.filter((x) => x.sport === "cricket" && !used.has(x) && women(x) === women(o) && pair2(x) === pair2(o) && (x.a === o.a || o.how === "draw") && apart(x, o) < reach(o, 42)).sort((a, b3) => apart(a, o) - apart(b3, o))[0];
     if (r) used.add(r);
     return r ? { ...o, url: r.url, by: r.by, n: Math.max(o.n, r.n) } : o;
   });
-  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair(o) === pair(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
+  return [...out3, ...reports2.filter((r) => !used.has(r) && !(r.sport === "cricket" && (r.how === "won" || lists.some((o) => pair2(o) === pair2(r) && women(o) === women(r) && apart(o, r) < reach(o, 42)))))];
 }
 function leaguesFrom(scores, tables) {
   const loose = /* @__PURE__ */ new Set(["", "Championship", "Europe", "Playoffs", ...Object.values(LAND2)]), all4 = tables.filter((t2) => t2.sport === "football" && t2.name !== "Champions League").map((t2) => ({ name: t2.name, teams: new Set(t2.rows.map((r) => r.team)) }));
@@ -74178,8 +74249,8 @@ var KEEP = { nfl: 8, cfb: 8, rugby: 8, cricket: 6, football: 4, tennis: 3 };
 var SEASONS = /* @__PURE__ */ new Set(["f1", "motogp", "golf", "tennis"]);
 var worth2 = (m3, at) => (WEIGHT[m3.league.replace(/, women$/, "")] ?? 2) + Math.min(m3.n, 8) * 0.8 - (women(m3) ? 1 : 0) - (m3.sport === "cricket" && /^(Test match|T20|One-day match)/.test(m3.league) && !(FULL.has(m3.a) && FULL.has(m3.b)) ? 5 : 0) - Math.max(0, (at - Date.parse(m3.at)) / DAY10) * 1.3;
 function keepScores(state, found, at) {
-  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair(a) === pair(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart(a, b3) < 44 * HOUR9 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart(a, b3) < 5 * DAY10);
-  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair(a) === pair(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR9), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
+  const once2 = (a, b3) => a.sport === b3.sport && (a.x !== void 0 && pair2(a) === pair2(b3) && women(a) === women(b3) && (a.a === b3.a ? a.x === b3.x && a.y === b3.y : a.x === b3.y && a.y === b3.x) && apart(a, b3) < 44 * HOUR9 || SEASONS.has(a.sport) && !!a.league && a.league === b3.league && a.by === "Wikipedia" && b3.by === "Wikipedia" && apart(a, b3) < 5 * DAY10);
+  const same4 = (a, b3) => a.id === b3.id || once2(a, b3) || a.sport === b3.sport && women(a) === women(b3) && pair2(a) === pair2(b3) && apart(a, b3) < (a.sport === "cricket" ? reach(a, 20) : (DAILY.has(a.sport) ? 20 : 34) * HOUR9), all4 = found.filter((x, i3) => !found.slice(0, i3).some((y) => once2(y, x)));
   for (const m3 of state.scores ?? []) {
     const i3 = all4.findIndex((x) => same4(x, m3));
     if (i3 < 0) all4.push(m3);
@@ -74187,15 +74258,15 @@ function keepScores(state, found, at) {
   }
   const kept = [];
   for (const sport of new Set(all4.map((m3) => m3.sport))) {
-    const list7 = all4.filter((m3) => m3.sport === sport && at - Date.parse(m3.at) < (SEASONS.has(sport) ? 200 : 16) * DAY10).sort((a, b3) => Date.parse(b3.at) - Date.parse(a.at)), fresh3 = list7.filter((m3) => at - Date.parse(m3.at) < (KEEP[sport] ?? 2.2) * DAY10);
-    kept.push(...fresh3.length > 3 ? fresh3 : list7.slice(0, Math.max(fresh3.length, 6)));
+    const list7 = all4.filter((m3) => m3.sport === sport && at - Date.parse(m3.at) < (SEASONS.has(sport) ? 200 : 16) * DAY10).sort((a, b3) => Date.parse(b3.at) - Date.parse(a.at)), fresh4 = list7.filter((m3) => at - Date.parse(m3.at) < (KEEP[sport] ?? 2.2) * DAY10);
+    kept.push(...fresh4.length > 3 ? fresh4 : list7.slice(0, Math.max(fresh4.length, 6)));
   }
   state.scores = kept.slice(0, 400);
   return kept.sort((a, b3) => worth2(b3, at) - worth2(a, at)).slice(0, 180).map(elsewhere2);
 }
 
 // newsroom/src/sites.ts
-var MOST7 = 12;
+var MOST8 = 12;
 function single(a) {
   const english = a.lang === "en", code = a.lang.slice(0, 2), headline = english ? tidyTitle(a.title, a.outlet) : headOf3(a), summary2 = english ? tidyText(shortOwn(a.summary, code)) : shortOwn(a.summary, code);
   if (headline.length < 8 || english && NO_NEWS.test(headline)) return null;
@@ -74222,7 +74293,7 @@ function sitesOf(articles2, at) {
   const by = /* @__PURE__ */ new Map(), index3 = [], files = /* @__PURE__ */ new Map();
   for (const a of articles2) by.set(a.outlet, [...by.get(a.outlet) ?? [], a]);
   for (const [outlet, list7] of by) {
-    const stories = [...new Map(list7.map((a) => [a.id, a])).values()].sort((a, b3) => b3.published - a.published).slice(0, MOST7 * 2).flatMap((a) => single(a) ?? []).slice(0, MOST7);
+    const stories = [...new Map(list7.map((a) => [a.id, a])).values()].sort((a, b3) => b3.published - a.published).slice(0, MOST8 * 2).flatMap((a) => single(a) ?? []).slice(0, MOST8);
     if (stories.length < 2 || outlet.length > 60) continue;
     const hosts = /* @__PURE__ */ new Map();
     for (const a of list7) {
@@ -74255,9 +74326,9 @@ var COVER = { cover: 9, wiki: 9, why: 0.845, before: 0.79, fact: 0.77, other: 0.
 function onCover(cover, text4, kind, near4, part) {
   if (cover.some((c2) => c2 === text4 || text4.length > 40 && c2.includes(text4) || c2.length > 40 && text4.includes(c2) && text4.length < c2.length * 1.3)) return true;
   if (kind !== "wiki" && otherCount(cover.join(" "), text4)) return true;
-  const has3 = cover.flatMap(figures2), mine = figures2(text4), about2 = ABOUT2.test(text4) || cover.some((c2) => ABOUT2.test(c2)), fresh3 = mine.some((x) => !has3.includes(x) && !(about2 && has3.some((h) => close(h, x))));
-  if (near4 * 0.55 + part >= COVER[kind] + (fresh3 && kind === "fact" ? 0.12 : 0)) return true;
-  return (kind === "fact" || kind === "other") && near4 >= 0.5 && !fresh3 && mine.some((x) => x.length > 1);
+  const has3 = cover.flatMap(figures2), mine = figures2(text4), about3 = ABOUT2.test(text4) || cover.some((c2) => ABOUT2.test(c2)), fresh4 = mine.some((x) => !has3.includes(x) && !(about3 && has3.some((h) => close(h, x))));
+  if (near4 * 0.55 + part >= COVER[kind] + (fresh4 && kind === "fact" ? 0.12 : 0)) return true;
+  return (kind === "fact" || kind === "other") && near4 >= 0.5 && !fresh4 && mine.some((x) => x.length > 1);
 }
 var PRICE2 = /\b(?:oil|crude|brent|gold|silver|copper|shares?|stocks?|futures|bitcoin|dollar|euro|yen|pound)\b[^.]{0,60}\b(?:r[io]se|rises|rising|risen|jump\w*|climb\w*|surg\w*|soar\w*|gain\w*|f[ae]ll|falls|falling|fallen|dropp?\w*|slid\w*|slump\w*|tumbl\w*|plung\w*|up|down)\b[^.]{0,40}?\d+(?:\.\d+)? ?(?:%|per ?cent)/i;
 function sameSaid(a, b3, from, to, near4, part) {
@@ -74418,8 +74489,8 @@ function pickDeeper(s2, d, v2, event, others = []) {
   return { ...why ? { why: said2(why) } : {}, ...before3 ? { context: [said2(before3)] } : {}, ...facts.length ? { facts: facts.map(said2) } : {} };
 }
 function withDeeper(known3, more2) {
-  const have = [...known3?.context ?? [], ...known3?.facts ?? [], ...known3?.why ? [known3.why] : []].flatMap((x) => sentences(x.text)), fresh3 = (x) => !have.some((h) => h === x.text || sameThing(h, x.text));
-  const why = !known3?.why && more2.why && fresh3(more2.why) ? more2.why : void 0, context3 = (known3?.context?.length ?? 0) < 2 ? (more2.context ?? []).filter(fresh3) : [], facts = (known3?.facts?.length ?? 0) < 2 ? (more2.facts ?? []).filter(fresh3) : [];
+  const have = [...known3?.context ?? [], ...known3?.facts ?? [], ...known3?.why ? [known3.why] : []].flatMap((x) => sentences(x.text)), fresh4 = (x) => !have.some((h) => h === x.text || sameThing(h, x.text));
+  const why = !known3?.why && more2.why && fresh4(more2.why) ? more2.why : void 0, context3 = (known3?.context?.length ?? 0) < 2 ? (more2.context ?? []).filter(fresh4) : [], facts = (known3?.facts?.length ?? 0) < 2 ? (more2.facts ?? []).filter(fresh4) : [];
   const k2 = { ...known3, ...why ? { why } : {}, ...context3.length ? { context: [...known3?.context ?? [], ...context3] } : {}, ...facts.length ? { facts: [...known3?.facts ?? [], ...facts].slice(0, 3) } : {} };
   return Object.keys(k2).length ? k2 : known3;
 }
@@ -74849,13 +74920,13 @@ var holds = (t2, reason2) => {
 function chain(s2, list7, reasons2, v2, shown = /* @__PURE__ */ new Set(), gone = /* @__PURE__ */ new Set(), head) {
   const event = v2[0], out3 = [], vec = reasons2.map((_, i3) => ({ effect: v2[1 + i3 * 3], cause: v2[2 + i3 * 3], whole: v2[3 + i3 * 3] }));
   const old = older(list7), from = v2.length - old.length, paper = (o) => out3.filter((x) => x.p.outlet === o).length;
-  const fresh3 = (x) => alike2(x, event) < 0.9 && out3.every((y) => alike2(x, y.whole) < 0.7);
+  const fresh4 = (x) => alike2(x, event) < 0.9 && out3.every((y) => alike2(x, y.whole) < 0.7);
   const mishap = MISHAP.test(s2.headline);
   for (let wide = false; out3.length < 5; ) {
     const last = out3[out3.length - 1], open = wide && !last;
     let best = -1, top2 = -Infinity;
     reasons2.forEach((r, i3) => {
-      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh3(vec[i3].whole) || !last && r.force > 2)) return;
+      if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh4(vec[i3].whole) || !last && r.force > 2)) return;
       const weak = r.force < 2, again2 = alike2(vec[i3].cause, event);
       if (last && REACTS.test(r.effect)) return;
       const link2 = last ? alike2(vec[i3].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike2(vec[i3].effect, event) * 0.85 + alike2(vec[i3].whole, event) * 0.15);
@@ -74889,7 +74960,7 @@ function chain(s2, list7, reasons2, v2, shown = /* @__PURE__ */ new Set(), gone 
     let best = -1, top2 = 0.42;
     old.forEach((p4, i3) => {
       const x = v2[from + i3];
-      if (!x || gone.has(p4.s) || !fresh3(x) || out3.some((y) => y.p.s === p4.s || alike2(x, y.whole) > 0.62 || holds(p4.s, y.p.cause ?? ""))) return;
+      if (!x || gone.has(p4.s) || !fresh4(x) || out3.some((y) => y.p.s === p4.s || alike2(x, y.whole) > 0.62 || holds(p4.s, y.p.cause ?? ""))) return;
       const near4 = Math.max(alike2(x, last.cause), alike2(x, event) * 0.92) - paper(p4.outlet) * 0.05;
       if (near4 > top2) {
         top2 = near4;
@@ -75014,8 +75085,8 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
       const k2 = w.reasons.findIndex((r) => r.s === y.s);
       return k2 < 0 ? void 0 : mine[3 + k2 * 3];
     })]) : void 0;
-    const who = whoIn(docs, media, s2.headline), where2 = whereIn(docs, s2.countries), when2 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
-    kept[s2.id] = { at, n: docs.length, rule: RULE5, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when2 }, ...where2 ? { where: { text: where2 } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
+    const who = whoIn(docs, media, s2.headline), where2 = whereIn(docs, s2.countries), when3 = day4 !== void 0 ? long(day4) : `First reported on ${long(Date.parse(s2.publishedAt))}`;
+    kept[s2.id] = { at, n: docs.length, rule: RULE5, head: s2.headline, ...day4 !== void 0 ? { day: day4 } : {}, ws: { ...who ? { who: { text: who } } : {}, what, when: { text: when3 }, ...where2 ? { where: { text: where2 } } : {}, ...whys[0] ? { why: reasonOnly(whys[0], shown) } : {}, ...how ? { how: line(how) } : {} }, ...whys.length ? { whys: whys.map(line) } : {}, ...docs.some((d) => pages2.late.has(d.url)) && !kept[s2.id]?.again ? { again: true } : {} };
     const now2 = kept[s2.id], more2 = mine && deep ? pickDeeper(s2, w.deeper, deep, mine[0], [...relevant(s2, now2.ws) ? [...whys.map((x) => x.s), what.text, ...how ? [how.s] : []] : [], ...w.deeper.why.concat(w.deeper.before, w.deeper.facts).filter((p4, k2) => deep[k2] && otherDay(p4.s, p4.published, alike2(deep[k2], mine[0]))).map((p4) => p4.s)]) : {};
     if (Object.keys(more2).length) now2.more = more2;
     if (how) n2.how++;
@@ -75026,7 +75097,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     if (more2.facts) n2.facts++;
     if (settings.show && Object.keys(more2).length) log3(`More | ${s2.headline} | MATTERS ${more2.why ? `${more2.why.text} (${more2.why.by})` : "-"} | BEFORE ${more2.context?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"} | FACTS ${more2.facts?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"}`);
     if (settings.show && mine && !whys.length) log3(`Near | ${s2.headline} | ${w.reasons.map((r, k2) => ({ r, near: alike2(mine[1 + k2 * 3], mine[0]) * 0.85 + alike2(mine[3 + k2 * 3], mine[0]) * 0.15, again: alike2(mine[2 + k2 * 3], mine[0]) })).sort((a, b3) => b3.near - a.near).slice(0, 3).map(({ r, near: near4, again: again2 }) => `${near4.toFixed(2)} ${again2.toFixed(2)} ${r.force} ${r.s}`).join(" || ")}`);
-    if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when2} | WHERE ${where2 ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
+    if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when3} | WHERE ${where2 ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
   }
   let given = 0;
   for (const s2 of stories) {
@@ -75034,7 +75105,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     if (!k2?.ws) continue;
     k2.at = at;
     if (s2.known && k2.day !== void 0) {
-      const when2 = new Map((reports.get(s2.id) ?? []).map((d) => [d.url, d.published])), ok = (x, close2) => !strays(x.text, when2.get(x.url) ?? at, state.fits?.[fitKey(s2, x)]?.near ?? 0, k2.day, close2), { why, facts } = s2.known, context3 = s2.known.context?.filter((x) => ok(x, 0.7));
+      const when3 = new Map((reports.get(s2.id) ?? []).map((d) => [d.url, d.published])), ok = (x, close2) => !strays(x.text, when3.get(x.url) ?? at, state.fits?.[fitKey(s2, x)]?.near ?? 0, k2.day, close2), { why, facts } = s2.known, context3 = s2.known.context?.filter((x) => ok(x, 0.7));
       const now2 = { ...why && ok(why) ? { why } : {}, ...context3?.length ? { context: context3 } : {}, ...facts?.some((x) => ok(x)) ? { facts: facts.filter((x) => ok(x)) } : {} };
       n2.days += [why, ...facts ?? []].filter((x) => x && !ok(x)).length + (s2.known.context?.length ?? 0) - (context3?.length ?? 0);
       if (Object.keys(now2).length) s2.known = now2;
@@ -75237,6 +75308,13 @@ async function finish2(edition, state, at, claude) {
     log2(`Own words: ${e.message}`);
   }
   if (claude.client) try {
+    const x = await lastLook(edition.stories, edition.good ?? [], at, log2, claude);
+    edition.stories = x.stories;
+    if (edition.good) edition.good = x.good;
+  } catch (e) {
+    log2(`The last look: ${e.message}`);
+  }
+  if (claude.client) try {
     await reasons(edition.stories, at, log2, claude);
   } catch (e) {
     log2(`Why it matters: ${e.message}`);
@@ -75269,7 +75347,7 @@ ${s2.trail.map((x) => `    ${x.date.slice(0, 10)} ${x.text}`).join("\n")}`).join
   edition.week = weekRecap(once([...edition.stories, ...Object.values(state.briefs).map((b3) => b3.story).filter((s2) => !NO_NEWS.test(s2.headline))]), at);
 }
 function everyCountry(lands, stories, state, at, gone, log3) {
-  const isNew = teller(), last = state.lands ??= {}, when2 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt), late = (s2) => at - when2(s2) > 120 * HOUR10;
+  const isNew = teller(), last = state.lands ??= {}, when3 = (s2) => Date.parse(s2.updatedAt ?? s2.publishedAt), late = (s2) => at - when3(s2) > 120 * HOUR10;
   const holds2 = (s2, iso) => {
     const at2 = placesIn(s2.headline, s2.summary);
     return !NO_NEWS.test(s2.headline) && (!at2.length || at2.includes(iso));
@@ -75277,7 +75355,7 @@ function everyCountry(lands, stories, state, at, gone, log3) {
   for (const [iso, s2] of Object.entries(last)) if (!holds2(s2, iso)) delete last[iso];
   const out3 = lands.filter((s2) => {
     const l = last[s2.countries[0]];
-    return !gone.has(s2.id) && !(late(s2) && l && holds2(l, s2.countries[0]) && when2(l) > when2(s2));
+    return !gone.has(s2.id) && !(late(s2) && l && holds2(l, s2.countries[0]) && when3(l) > when3(s2));
   });
   const has3 = /* @__PURE__ */ new Set();
   for (const s2 of [...stories, ...out3]) {

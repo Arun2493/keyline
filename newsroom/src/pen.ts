@@ -180,6 +180,11 @@ const TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strong
 /** What is wrong with a text. Nothing, when it may go out. `last`: a short headline may also be the one of the paper. */
 const stems = (x: string) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))];
 const share = (a: string, b: string) => { const x = stems(a), y = new Set(stems(b)); return x.length ? x.filter((w) => y.has(w)).length / x.length : 1; };
+/** A reason without the sentences that only say once more what the story says. Nothing, when no reason is left. */
+export function fresh(why: string, s: Pick<Story, 'headline' | 'summary'>): string {
+  const all = sentences(why), left = all.filter((x) => share(x, `${s.headline} ${s.summary}`) <= 0.6);
+  return !left.length || (left.length < all.length && (PRONOUN.test(left[0]) || wordCount(left.join(' ')) < 8)) ? '' : left.join(' ');
+}
 const WHY = `You write two lines for a news app. "why" stands below the title "Why it matters", and "next" below "What to watch". People in every country read it, and many of them are still learning English. So you use everyday words.
 
 You get a story and what is known around it. In "why", say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
@@ -213,13 +218,14 @@ export async function reasons(stories: Story[], at: number, log: (s: string) => 
     const k = s.known ?? {}, notes = [...(k.why ? [k.why.text] : []), ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, '')), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`3 ${s.headline}\n${notes.join('\n')}`), old = kept[key];
     if (wordCount(notes.join(' ')) < 25) return;
     const soon = (t?: string) => { if (t && !s.next && toCome(t, at)) { s.next = t; n.next++; } };
-    if (old) { old.at = at; if (old.why) put(s, old.why); soon(old.next); return; }
+    if (old) { old.at = at; const why = old.why ? fresh(old.why, s) : ''; if (why) put(s, why); soon(old.next); return; }
     let next = '';
     const turns: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: `The story:\n${s.headline}. ${s.summary}\n\nThe notes:\n${notes.map((x) => `- ${x}`).join('\n')}` }];
     try { for (let i = 0; i < 2; i++) {
       const { data } = await claude.ask<{ why: string; next: string }>({ system: WHY, schema: REASON, effort: 'low', maxTokens: 1500 }, turns);
-      let why = asked(mend(dots(tidy(data.why)), notes.join(' '))).trim(), all = `${notes.join(' ')} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(' '), count = wordCount(why), parts = sentences(why);
-      const bad = !why ? 'nothing to say' : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? 'a strange number or name' : share(why, `${s.headline} ${s.summary}`) > 0.7 ? 'tells the story again' : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? 'says what the context says' : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? 'speaks of itself' : taken(why, notes.join(' '), 9) ? 'copied' : '';
+      const raw = asked(mend(dots(tidy(data.why)), notes.join(' '))).trim();
+      let why = raw ? fresh(raw, s) : '', all = `${notes.join(' ')} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(' '), count = wordCount(why), parts = sentences(why);
+      const bad = !raw ? 'nothing to say' : !why ? 'tells the story again' : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? 'a strange number or name' : share(why, `${s.headline} ${s.summary}`) > 0.7 ? 'tells the story again' : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? 'says what the context says' : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? 'speaks of itself' : taken(why, notes.join(' '), 9) ? 'copied' : '';
       // The first answer that holds is taken.
       const to = next ? '' : asked(mend(dots(tidy(data.next)), notes.join(' '))).trim(), long = wordCount(to);
       if (to && long > 5 && long < 28 && sentences(to).length === 1 && toCome(to, at) && !strangeNumbers(to, `${all} ${place}`, [at]).length && !strangeNames(to, `${all} ${place}`).length && share(to, why) < 0.7 && Math.max(...await Promise.all([all, ...notes].map(async (t) => (await checker.ask(t, [to]))[0]))) >= SURE) next = to;
@@ -234,11 +240,11 @@ export async function reasons(stories: Story[], at: number, log: (s: string) => 
         low = Math.min(...sure.filter((x) => !(why.length && good.length && !wrong.length) || x >= SURE));
       }
       const ok = !bad && !wrong.length;
-      if (!ok && why && !i) { turns.push({ role: 'assistant', content: JSON.stringify({ why, next: to }) }, { role: 'user', content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `“${x}”`).join(' ')}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` }); continue; }
+      if (!ok && raw && !i) { turns.push({ role: 'assistant', content: JSON.stringify({ why: raw, next: to }) }, { role: 'user', content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `“${x}”`).join(' ')}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` }); continue; }
       kept[key] = { at, why: ok ? why : '', ...(next ? { next } : {}) };
       soon(next);
-      if (ok) { put(s, why); n.made++; } else if (!why) n.none++; else n.wrong++;
-      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${why || '-'} | ${bad || low.toFixed(2)}${i ? ' (second try)' : ''}${next ? `\nNEXT  | ${next}` : ''}`);
+      if (ok) { put(s, why); n.made++; } else if (!raw) n.none++; else n.wrong++;
+      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${raw || '-'} | ${bad || low.toFixed(2)}${i ? ' (second try)' : ''}${next ? `\nNEXT  | ${next}` : ''}`);
       break;
     } } catch (e) { if (!(e instanceof StopWriting)) log(`Why it matters: ${(e as Error).message}`); }
   });
