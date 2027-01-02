@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { Choose } from '../components/Choose';
 import { LanguageRow } from '../components/Language';
 import { Where } from '../components/Where';
 import { DotMap, QUIET } from '../components/DotMap';
+import { Party } from '../components/Party';
 import { Shade } from '../components/Me';
 import { ViewThumb } from '../components/ViewArt';
 import { ownerLine } from '../components/Out';
@@ -204,13 +205,18 @@ function YourWorld() {
     </View>
   );
 }
+/** The week that was celebrated already, so that it happens once. */
+let cheered = 0;
 /** How many days in a row the reader was here, and how many articles were read: on each of the last seven days, today, and in the last 7 and 30 days. */
 function Days() {
   const kept = useStore((s) => s.days), read = useStore((s) => s.read), at = now(), times = Object.values(read), days = daysWith(kept, times), n = inARow(days, at), week = lastWeek(days, at).map((d) => ({ ...d, n: times.filter((x) => dayOf(x) === dayOf(d.at)).length }));
+  const [cheer] = useState(() => n > 0 && n % 7 === 0 && cheered !== n), [size, setSize] = useState([0, 0]);
+  useEffect(() => { if (cheer) cheered = n; }, [cheer, n]);
   if (!n) return null;
   const sums: [string, number][] = [['Today', week[6].n], ['Last 7 days', week.reduce((m, d) => m + d.n, 0)], ['Last 30 days', times.filter((x) => at - x < 30 * 864e5).length]];
   return (
-    <View style={{ backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 14, paddingHorizontal: 15, paddingTop: 13, paddingBottom: 15, gap: 13 }}>
+    <View onLayout={(e) => setSize([e.nativeEvent.layout.width, e.nativeEvent.layout.height])} style={{ backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 14, paddingHorizontal: 15, paddingTop: 13, paddingBottom: 15, gap: 13 }}>
+      <Party on={cheer && size[0] > 0} width={size[0]} height={size[1]} />
       <Txt size={19} lh={25} font="extra" tight color="#000000">{n > 1 ? `${n} days in a row` : 'A new streak starts today'}</Txt>
       <View accessible accessibilityLabel={week.map((d) => `${shortDay(d.at)}: ${d.n}`).join(', ')} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {week.map((d) => {

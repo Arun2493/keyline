@@ -1,5 +1,6 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewProps, ViewStyle } from 'react-native';
+import { Calm } from './calm';
 
 /** The few parts of Reanimated that this app needs, in a size that loads quickly in a browser. */
 interface Run { run: (from: number, set: (v: number) => void) => () => void }
@@ -54,7 +55,8 @@ class Shared {
 }
 export const useSharedValue = (v: number) => useState(() => new Shared(v))[0];
 export const cancelAnimation = (x: { value: number }) => (x as Shared).halt();
-export const useReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const useReducedMotion = (): boolean => { const calm = useContext(Calm); return calm || lessMotion(); };
+const lessMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const LIVE = Symbol('live');
 type Live = { [LIVE]: () => Record<string, any> };

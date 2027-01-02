@@ -2,7 +2,7 @@
  * Between two editions something very big can happen. This looks for it, for free: it reads the news sites once more, and no writer is asked.
  * What it finds stands first in the edition that is online, and phones can tell about it. It changes files in the folder of the site and nothing else.
  */
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Doc, sameNews, tokens } from '../../src/lib/cluster';
 import { editionFrom, reports } from '../../src/lib/compose';
@@ -15,7 +15,7 @@ import { Flash, FlashFile, soundFlash } from './between';
 import { calm as capitals } from './case';
 import { readCorrections, skipped } from './corrections';
 import { calm } from './net';
-import { homePage, storyPage } from './pages';
+import { appPreview, homePage, storyPage } from './pages';
 import { readAll, SourceRow } from './read';
 import { settings } from './settings';
 import type { State } from './state';
@@ -71,6 +71,15 @@ async function flash(): Promise<void> {
   const at = settings.now(), dir = settings.out, log = (s: string) => console.log(calm(s)), try1 = process.argv.includes('--try'), ready = process.argv.includes('--before');
   const e = read<Edition>(join(dir, 'edition.json'));
   if (!e?.stories?.length) return log('There is no edition to add to');
+  // By hand: the newest app goes online around the edition that is there, and no news is read.
+  if (process.argv.includes('--app')) {
+    cpSync(settings.web, join(dir, 'app'), { recursive: true });
+    const start = join(dir, 'app', 'index.html');
+    writeFileSync(start, readFileSync(start, 'utf8').replace('</head>', () => `${appPreview()}</head>`));
+    log('The newest app goes online with the edition that is there');
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'found=yes\n');
+    return;
+  }
   const file = soundFlash(read(join(dir, 'flash.json')), at);
   // The newsroom calls this as well, right before its edition goes online. That moment counts as the birth of the edition.
   if (ready) { file.made = Math.round(Date.now() / 1000); writeFileSync(join(dir, 'flash.json'), JSON.stringify(file)); }

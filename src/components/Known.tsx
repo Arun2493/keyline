@@ -4,9 +4,9 @@ import { fit, lines, textWidth } from '../lib/fit';
 import { tongue } from '../lib/lang';
 import { MARKER, useTheme } from '../theme';
 import type { Said, Story } from '../types';
-import { StoryArt } from './StoryArt';
+import { kindOf, StoryArt, SWAYS } from './StoryArt';
 import { Out, outLabel } from './Out';
-import { partOf, useSteps } from './Rise';
+import { Alive, partOf, useSteps } from './Rise';
 import { Marked, Press, Swatch, Txt } from './ui';
 
 type Panel = { story: Story; width: number; height: number };
@@ -25,7 +25,7 @@ function By({ said, color }: { said: Said; color: string }) {
 }
 
 /** Why it matters and what came before, in the words of the outlets and of Wikipedia. */
-export function Why({ story: s, width, height }: Panel) {
+export function Why({ story: s, width, height, on }: Panel & { on: boolean }) {
   const { c, k } = useTheme();
   const room = width - 2 * SIDE, marker = MARKER[s.topic], known = s.known!;
   const first = known.why ?? known.context![0], rest = known.why ? known.context ?? [] : known.context!.slice(1), big = known.why ? 1.36 : 1.16;
@@ -36,7 +36,7 @@ export function Why({ story: s, width, height }: Panel) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ backgroundColor: marker, flex: rest.length ? undefined : 1 }}>
-        {art > 60 ? <View style={{ height: art }}><StoryArt story={s} width={width} height={art} /></View> : null}
+        {art > 60 ? <View style={{ height: art, overflow: 'hidden' }}><Alive on={on} sway={SWAYS.has(kindOf(s))}><StoryArt story={s} width={width} height={art} /></Alive></View> : null}
         <View style={{ paddingHorizontal: SIDE, paddingTop: 14, paddingBottom: 16, gap: 4 }}>
           <Txt size={15} lh={21} font="bold" color="#000000" accessibilityRole="header">{known.why ? 'Why it matters' : 'Context'}</Txt>
           <Txt size={b * big} lh={b * big * 1.18} font="extra" tight color="#000000">{first.text}</Txt>

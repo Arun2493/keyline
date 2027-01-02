@@ -171,6 +171,8 @@ function sceneOf(s: Story): Scene {
 }
 export const kindOf = (s: Story) => s.show ?? sceneOf(s);
 
+/** What rocks, flies or rolls. The other drawings only settle into their place. */
+export const SWAYS = new Set<string>(['ship', 'sea', 'flood', 'plane', 'wind', 'storm', 'animal', 'forest', 'football', 'cricket', 'race', 'car', 'bus', 'space', 'quake']);
 /** One drawing, cut to any size. `n` picks another one of the same kind, or turns it around. `chalk` draws in white on a dark field. */
 export function Drawing({ art, marker, width, height, n = 0, chalk }: { art: Scene | Show | 'stars'; marker: string; width: number; height: number; n?: number; chalk?: boolean }) {
   const tones = chalk ? { k: '#FFFFFF', m: marker, p: blend(marker, 0.44), w: MARKER.world } : { k: INK, m: marker, p: paler(marker), w: '#FFFFFF' };

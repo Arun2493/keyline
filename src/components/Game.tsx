@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
 import type { Game as Day, Region, Round } from '../types';
 import { DotMap, MAP_SHAPE, QUIET, RegionMap } from './DotMap';
+import { Party } from './Party';
 import { MAX_WIDTH } from './Sheet';
 import { Button, Icon, Press, tick, Txt } from './ui';
 
@@ -165,10 +166,14 @@ function Chip({ children, on, gone, onPress }: { children: string; on?: boolean;
   );
 }
 
+/** The game that had its confetti already. */
+let cheered = '';
 /** How it went, for the player and for the friends. */
 function Done({ game, played, onRead }: { game: Day; played: Played; onRead: (r: Round) => void }) {
-  const inset = useSafeAreaInsets(), { edition, streak } = useStore(), n = rightOnes(game, played);
+  const inset = useSafeAreaInsets(), { edition, streak } = useStore(), n = rightOnes(game, played), win = useWindowDimensions(), [cheer] = useState(() => n * 2 > game.rounds.length && cheered !== game.day);
+  useEffect(() => { cheered = game.day; }, [game.day]);
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 10, paddingBottom: Math.max(26, inset.bottom + 10), gap: 18 }}>
       <Txt size={44} lh={47} font="extra" tight color="#000000" accessibilityRole="header">{`${n} of ${game.rounds.length} right`}</Txt>
       <View style={{ flexDirection: 'row', gap: 9 }}>{game.rounds.map((r, i) => <Tile key={r.id} size={48} mark={markFor(r, played.tries[i])} />)}</View>
@@ -191,5 +196,7 @@ function Done({ game, played, onRead }: { game: Day; played: Played; onRead: (r:
         })}
       </View>
     </ScrollView>
+    <Party on={cheer} width={Math.min(win.width, MAX_WIDTH)} height={win.height} />
+    </View>
   );
 }

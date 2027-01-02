@@ -71,3 +71,26 @@ export function partOf(text: string, t: number): string {
   }
   return out;
 }
+
+/** A drawing that comes to life for a moment: it settles into its field, and with `sway` it rocks like a ship until it lies still. */
+export function Alive({ children, on, sway, style }: { children?: React.ReactNode; on: boolean; sway?: boolean; style?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion(), t = useSharedValue(still ? 0 : 1);
+  useEffect(() => { if (on && !still) t.value = sway ? withSpring(0, { damping: 2.6, stiffness: 26, mass: 1 }) : withTiming(0, { duration: 1100, easing: Easing.out(Easing.cubic) }); }, [on, still]);
+  // While it is turned it is a little larger, so no edge ever shows.
+  const look = useAnimatedStyle(() => ({ transform: [{ scale: 1 + Math.abs(t.value) * 0.13 }, { rotate: `${sway ? t.value * -3.4 : 0}deg` }] }));
+  return <Animated.View style={[style, look]}>{children}</Animated.View>;
+}
+
+/** A dot that sends out a ring three times. */
+export function Pulse({ size, color, on }: { size: number; color: string; on: boolean }) {
+  const still = useReducedMotion(), t = useSharedValue(1);
+  useEffect(() => {
+    if (!on || still) return;
+    let n = 0;
+    const beat = () => { t.value = 0; t.value = withTiming(1, { duration: 1000, easing: Easing.out(Easing.quad) }); if (++n >= 3) clearInterval(timer); }, timer = setInterval(beat, 1150);
+    beat();
+    return () => clearInterval(timer);
+  }, [on, still]);
+  const ring = useAnimatedStyle(() => ({ opacity: 0.8 * (1 - t.value), transform: [{ scale: 1 + t.value * 1.7 }] }));
+  return <Animated.View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }}><Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, ring]} /></Animated.View>;
+}

@@ -7,7 +7,8 @@ import { guessOf } from '../lib/guess';
 import { guessScene } from '../lib/scenes';
 import { MARKER, useTheme } from '../theme';
 import type { Story } from '../types';
-import { Drawing, kindOf, StoryArt } from './StoryArt';
+import { Alive } from './Rise';
+import { Drawing, kindOf, StoryArt, SWAYS } from './StoryArt';
 import { Icon, Press, Swatch, tick, Txt } from './ui';
 
 type Panel = { story: Story; width: number; height: number };
@@ -143,7 +144,7 @@ function Answer({ text, state, size, onPress, room }: { text: string; state: 'op
 }
 
 /** One more number, to guess where that is fitting, and what to watch. */
-export function Numbers({ story: s, width, height }: Panel) {
+export function Numbers({ story: s, width, height, on }: Panel & { on: boolean }) {
   const { k } = useTheme();
   const room = width - 2 * SIDE, n = s.number, guess = guessOf(s);
   const [pick, setPick] = useState<number>();
@@ -156,7 +157,7 @@ export function Numbers({ story: s, width, height }: Panel) {
   const q = fit([1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52], need, height), art = n ? 0 : Math.min(height * 0.42, height - need(q) - 30);
   return (
     <View style={{ flex: 1, backgroundColor: MARKER[s.topic], padding: SIDE, justifyContent: n && s.next ? 'space-between' : 'center' }}>
-      {art > 90 ? <View style={{ height: art, marginHorizontal: -SIDE, marginTop: -SIDE, marginBottom: 26 }}><Drawing art={kindOf(s)} marker={MARKER[s.topic]} width={width} height={art} /></View> : null}
+      {art > 90 ? <View style={{ height: art, marginHorizontal: -SIDE, marginTop: -SIDE, marginBottom: 26, overflow: 'hidden' }}><Alive on={on} sway={SWAYS.has(kindOf(s))}><Drawing art={kindOf(s)} marker={MARKER[s.topic]} width={width} height={art} /></Alive></View> : null}
       {n ? (
         <View>
           {guess ? <Txt size={17} lh={24} font="bold" color="#000000" accessibilityRole="header" style={{ paddingBottom: 4 }}>{!open ? 'Take a guess' : right ? 'That is right' : 'Not this time'}</Txt> : null}

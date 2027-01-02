@@ -10,6 +10,10 @@ on:
         description: Only try it. The log shows what it would add, and nothing goes online.
         type: boolean
         default: false
+      app:
+        description: Only put the newest app online, with the edition that is there. No news is read.
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -56,7 +60,7 @@ jobs:
         id: news
         if: ${{ steps.site.outputs.base }}
         timeout-minutes: 14
-        run: node newsroom/flash.mjs ${{ inputs.try && '--try' || '' }}
+        run: node newsroom/flash.mjs ${{ inputs.app && '--app' || inputs.try && '--try' || '' }}
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # 5.0.1
         if: ${{ steps.news.outputs.found == 'yes' }}

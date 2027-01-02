@@ -1,3 +1,5 @@
+import { Calm } from '../lib/calm';
+import { isGrave } from '../lib/rest';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -175,7 +177,12 @@ function Bar({ state, p, color }: { state: 'done' | 'now' | 'next'; p: { value: 
 }
 
 /** A picture that fills the screen and moves very slowly, with the words on it. */
-function Scene({ slide: s, width, height, bottom, ms, still, side = 22 }: { slide: Slide; width: number; height: number; bottom: number; ms: number; still: boolean; side?: number }) {
+/** A part about deaths or war stands still. */
+function Scene(p: React.ComponentProps<typeof Part>) {
+  const grave = !!p.slide.story && isGrave(p.slide.story);
+  return <Calm.Provider value={grave}><Part {...p} still={p.still || grave} /></Calm.Provider>;
+}
+function Part({ slide: s, width, height, bottom, ms, still, side = 22 }: { slide: Slide; width: number; height: number; bottom: number; ms: number; still: boolean; side?: number }) {
   const { k } = useTheme();
   const pictures = useStore((x) => x.settings.pictures);
   const [tried, setTried] = useState(0);

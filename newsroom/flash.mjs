@@ -1,7 +1,7 @@
 import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);
 
 // newsroom/src/flash.ts
-import { appendFileSync, existsSync as existsSync3, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+import { appendFileSync, cpSync, existsSync as existsSync3, mkdirSync as mkdirSync3, readdirSync as readdirSync2, readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
 import { join as join3 } from "node:path";
 
 // src/lib/cluster.ts
@@ -2350,6 +2350,7 @@ var preview = (path, title, about, picture, ours, type = "article") => `${ours ?
 <meta property="og:image" content="${esc(picture ?? `${settings.site}/app/share.png`)}">
 <meta name="twitter:card" content="summary_large_image">
 `;
+var appPreview = () => preview("app/", settings.app, "The world\u2019s news in plain words. See what matters, what it means, and who reports it.", void 0, true, "website");
 var top = `<p class="top"><a href="../app/">${esc(settings.app)}</a></p>`;
 var day = (iso) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 function storyPage(s, now, mode) {
@@ -8008,6 +8009,14 @@ async function flash() {
   const at = settings.now(), dir = settings.out, log2 = (s2) => console.log(calm2(s2)), try1 = process.argv.includes("--try"), ready = process.argv.includes("--before");
   const e = read2(join3(dir, "edition.json"));
   if (!e?.stories?.length) return log2("There is no edition to add to");
+  if (process.argv.includes("--app")) {
+    cpSync(settings.web, join3(dir, "app"), { recursive: true });
+    const start = join3(dir, "app", "index.html");
+    writeFileSync3(start, readFileSync5(start, "utf8").replace("</head>", () => `${appPreview()}</head>`));
+    log2("The newest app goes online with the edition that is there");
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "found=yes\n");
+    return;
+  }
   const file = soundFlash(read2(join3(dir, "flash.json")), at);
   if (ready) {
     file.made = Math.round(Date.now() / 1e3);

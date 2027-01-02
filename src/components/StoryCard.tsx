@@ -7,7 +7,9 @@ import { guessOf } from '../lib/guess';
 import { speaks, tongue, tr } from '../lib/lang';
 import { byState, ownerOf } from '../lib/owners';
 import { shareItem } from '../lib/links';
-import { ago } from '../lib/time';
+import { Calm } from '../lib/calm';
+import { isGrave } from '../lib/rest';
+import { ago, now } from '../lib/time';
 import { showName, topicName } from '../lib/topics';
 import { toggleTrack } from '../lib/reminders';
 import { grewOf, Mark, markOf, useStore } from '../store';
@@ -26,18 +28,22 @@ import { Band, bandTall } from './Page';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
 import { hasWhys, hasWs, whysFit, Ws, wsFit, wsTitle } from './Ws';
+import { Alive, Pop, Pulse } from './Rise';
+import { kindOf, SWAYS } from './StoryArt';
 import { ACROSS, along, Button, Icon, type IconName, Marked, Press, Swatch, tick, Txt } from './ui';
 import { StoryTag } from './StoryTag';
 
 export function ReadMark({ id, mark, on }: { id: string; mark: Mark; on?: string }) {
   const { c } = useTheme();
+  // The tick springs in when the story has just been read, and not when it was read before.
+  const [first] = useState(mark);
   const { markRead, markUnread } = useStore.getState();
   const label = mark === 'read' ? 'Read' : mark === 'updated' ? 'Updated' : 'To read';
   const color = on ?? (mark === 'read' ? c.soft : c.pen);
   return (
     <Press label={`${label}. Tap to change.`} hit={12} onPress={() => { tick(); if (mark === 'read') markUnread(id); else markRead(id); }}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {mark === 'read' ? <Icon name="check" size={16} color={color} weight={2.6} /> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: color }} />}
+      {mark === 'read' ? <Pop from={first === 'read' ? 1 : 0.1}><Icon name="check" size={16} color={color} weight={2.6} /></Pop> : <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: color }} />}
       <Txt size={14} lh={19} font="semi" color={color}>{label}</Txt>
     </Press>
   );
@@ -53,7 +59,11 @@ export const coverage = (s: Story) => {
 };
 
 /** One story as a few panels, side by side. Swipe left to understand it better. */
-export const StoryCard = memo(function StoryCard({ story, active, height, onNext }: { story: Story; active: boolean; height: number; onNext?: () => void }) {
+type CardProps = { story: Story; active: boolean; height: number; onNext?: () => void };
+export const StoryCard = memo(function StoryCard(p: CardProps) {
+  return <Calm.Provider value={isGrave(p.story)}><Card {...p} /></Calm.Provider>;
+});
+function Card({ story, active, height, onNext }: CardProps) {
   const { c, k } = useTheme();
   const win = useWindowDimensions();
   const W = Math.min(win.width, MAX_WIDTH);
@@ -74,7 +84,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   ];
   const room = { story, width: W, height: height - FOOT }, band = bandTall(height - FOOT, k), under = { ...room, height: height - FOOT - band };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
-  else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
+  else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} on={active && panels.length === panel} /> });
   if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...under} on={active && panels.length === panel} />, sign: 'history' });
   const sides = sidesFor(story, W, under.height, k);
   if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...under} list={sides} />, sign: 'globe' });
@@ -86,7 +96,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   }
   const together = othersFit(story, W, under.height, k);
   if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...under} others={together} on={active && panels.length === panel} />, sign: 'chart-line' });
-  if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
+  if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} on={active && panels.length === panel} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
   const beside = !story.why && !!story.points.length && !together && !story.words.length && pointsTall(story.points, 16, W, k) + underTall(W, k) + 58 <= height - FOOT;
   if (!story.why && story.points.length && !together && !beside) panels.push({ key: 'more', next: 'What others add', view: <Points points={story.points} marker={MARKER[story.topic]} width={W} height={under.height} />, sign: 'quote' });
@@ -144,7 +154,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
       </View>
     </View>
   );
-});
+}
 const FOOT = 62;
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
 const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
@@ -152,7 +162,7 @@ const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', ove
 function Cover({ story, width, height, mark, active }: { story: Story; width: number; height: number; mark: Mark; active: boolean }) {
   const { c, k } = useTheme();
   const photo = useStore((x) => x.settings.pictures) ? story.picture : undefined, [uri, failed] = useAddress([photo?.url, photo?.back]);
-  const [box, setBox] = useState(0);
+  const [box, setBox] = useState(0), moves = useStore((x) => !x.greets) && active;
   const marker = MARKER[story.topic], from = `${coverage(story)}, ${ago(story.updatedAt ?? story.publishedAt)}`;
   // Who read this story before sees under the highlighter what is new in it. It stays there until the card is made anew.
   const [grown] = useState(() => grewOf(story)), text = grown ? tr(story.summary) : story.summary, key = grown ?? story.keyline;
@@ -183,7 +193,7 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
           </View>
           <Txt size={size * 1.6} lh={size * 1.8} font="extra" tight color="#FFFFFF" accessibilityRole="header">{story.headline}</Txt>
           {photo.link ? <Press href={photo.link} label={`Photo: ${credit}. Opens its page.`} hit={10} style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 5 }}><Credit>{credit}</Credit></Press> : <View style={{ paddingTop: 5 }}><Credit>{credit}</Credit></View>}
-        </CoverPhoto></View>
+        </CoverPhoto><BigTag story={story} on={moves} /></View>
         <View style={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 15, gap: 9 }}>
           <Marked text={text} keyline={key} marker={marker} size={size} lh={size * 1.47} draw={active} words={story.words} />
           <Foot story={story} from={from} grown={!!grown} />
@@ -193,8 +203,9 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
   }
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, minHeight: 70, backgroundColor: marker }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
-        <StoryPicture story={story} width={width} height={box} />
+      <View style={{ flex: 1, minHeight: 70, backgroundColor: marker, overflow: 'hidden' }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
+        {photo && uri ? <StoryPicture story={story} width={width} height={box} /> : <Alive on={moves} sway={SWAYS.has(kindOf(story))}><StoryPicture story={story} width={width} height={box} /></Alive>}
+        <BigTag story={story} on={moves} />
       </View>
       <View style={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: small ? 10 : 16, gap: small ? 7 : 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
@@ -205,6 +216,18 @@ function Cover({ story, width, height, mark, active }: { story: Story; width: nu
         <Marked text={text} keyline={key} marker={marker} size={body} lh={body * 1.47} draw={active} words={story.words} />
         <Foot story={story} from={from} grown={!!grown} />
       </View>
+    </View>
+  );
+}
+
+/** Very big news has a red sign on its picture for a few hours, with a soft pulse when the story comes into sight. */
+function BigTag({ story, on }: { story: Story; on: boolean }) {
+  const big = useStore((s) => (s.edition?.big ?? []).some((b) => b.id === story.id && now() - Date.parse(b.at) < 6 * 36e5));
+  if (!big) return null;
+  return (
+    <View style={{ position: 'absolute', top: 14, start: 14, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#C8231B', borderRadius: 8, paddingStart: 12, paddingEnd: 11, paddingVertical: 5, pointerEvents: 'none' }}>
+      <Pulse size={8} color="#FFFFFF" on={on} />
+      <Txt size={14} lh={19} font="bold" color="#FFFFFF">Big news</Txt>
     </View>
   );
 }

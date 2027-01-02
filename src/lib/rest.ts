@@ -1,4 +1,5 @@
 import type { BigNews, DayRecap, Edition, Opinion, Story, Topic, WeekRecap } from '../types';
+import { tongue, tr } from './lang';
 import { isHeld } from './pure';
 import { topicName, TOPICS } from './topics';
 
@@ -42,6 +43,17 @@ export function themesOf(x: Piece): Set<string> {
   if (x.topic) out.add(`topic:${x.topic}`);
   made.set(x, out);
   return out;
+}
+
+const graves = new WeakMap<Story, boolean>();
+/** A story about deaths, war, crime or a disaster. Nothing moves on its pages. A story from a paper in another language cannot be read here, so it stays still as well. */
+export function isGrave(s: Story): boolean {
+  let g = graves.get(s);
+  if (g === undefined) {
+    const all = [s.headline, s.summary, ...s.points, ...(s.known?.facts ?? []).map((f) => f.text), ...(s.trail ?? []).map((x) => x.text), s.known?.why?.text ?? ''].join('. ').replace(HARMLESS, ' ');
+    graves.set(s, (g = themesOf(s).has('bad') || DEATH.test(all) || !/\b(?:the|of|and|with|for)\b/i.test(`${s.headline} ${s.summary}`)));
+  }
+  return g || (tongue() !== 'en' && tr(s.headline) === s.headline);
 }
 
 /** What rests right now. */

@@ -18,6 +18,7 @@ import { EditSections, Tabs } from '../components/Sections';
 import { MAX_WIDTH, Sheet, useLow } from '../components/Sheet';
 import { iconOf } from '../components/SkyIcon';
 import { StoryThumb } from '../components/StoryPicture';
+import { Pop } from '../components/Rise';
 import { Safe } from '../components/Safe';
 import { StoryCard } from '../components/StoryCard';
 import { Button, Icon, Line1, Press, tick, Toggle, Txt } from '../components/ui';
@@ -191,7 +192,7 @@ export function Today({ visible }: { visible: boolean }) {
           hint={!s.swiped && visible && !sheet}
           onRefresh={pull}
           refreshing={pulling}
-          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'quiz' ? <QuizCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} list={list} onAgain={() => goTo(0)} onMore={rebuild} />}</Safe>}
+          render={(x, i, active, h) => <Safe what="story" link={x.story?.sources[0]?.url}>{x.story ? <StoryCard story={x.story} active={active && visible} height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'scores' || x.page === 'tables' ? <ScoresCard height={h} tables={x.page === 'tables'} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'markets' ? <MarketsCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'daily' ? <DailyCard height={h} width={Math.min(wide, MAX_WIDTH)} onNext={() => deck.current?.goTo(i + 1)} /> : x.page === 'quiz' ? <QuizCard height={h} onNext={() => deck.current?.goTo(i + 1)} /> : <EndCard height={h} active={active && visible} list={list} onAgain={() => goTo(0)} onMore={rebuild} />}</Safe>}
         />
       )}
       {pending ? (
@@ -288,7 +289,7 @@ export function StoryRow({ story, onPress, faded }: { story: Story; onPress: () 
   );
 }
 
-function EndCard({ height: room, list, onAgain, onMore }: { height: number; list: Story[]; onAgain: () => void; onMore: () => void }) {
+function EndCard({ height: room, active, list, onAgain, onMore }: { height: number; active: boolean; list: Story[]; onAgain: () => void; onMore: () => void }) {
   const { k } = useTheme();
   // Larger text needs a taller phone, so both decide how much fits.
   const height = room / Math.max(1, k);
@@ -309,6 +310,8 @@ function EndCard({ height: room, list, onAgain, onMore }: { height: number; list
     {art > 90 ? <Mosaic list={list} width={W} height={art} rows={art > 210 ? 2 : 1} /> : null}
     <View style={{ flex: 1, padding: height < 500 ? 18 : 24, paddingBottom: 18, justifyContent: 'space-between' }}>
       <View style={{ gap: height < 500 ? 8 : 14, paddingTop: height < 500 ? 0 : 20 }}>
+        {/* Who has read it all gets a tick. Confetti would be wrong here: the last story may have been a sad one. */}
+        {!left && room - (art > 90 ? art : 0) > 560 * k ? <Pop on={active} from={0} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={31} color={MARKER.world} weight={3} /></Pop> : null}
         <Txt size={height < 500 ? 32 : 46} lh={height < 500 ? 35 : 48} font="extra" tight color="#000000">{minutes ? `Your ${minutes} minutes are done.` : !left ? 'You are up to date.' : part ? 'That is all for now.' : 'That is the edition.'}</Txt>
         <Txt size={19} lh={27} font="medium" color="#000000">
           {list.length} {list.length === 1 ? 'story' : 'stories'} from {places} {places === 1 ? 'country' : 'countries'}. {left ? `You still have ${left} to read.` : 'You have read them all.'} {PREVIEW ? 'This preview stays the same. The real app updates every hour.' : 'New stories keep coming in.'}
