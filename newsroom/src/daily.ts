@@ -3,14 +3,14 @@ import type { Daily } from '../../src/types';
 import { settings } from './settings';
 import type { State } from './state';
 import { wikimedia } from './wikimedia';
+import { wordFor } from './wordlist';
 
 /**
  * Something good to know every day: a word with its meaning, what happened on this day, and a fact that surprises.
- * The words come from Wiktionary and the rest from Wikipedia, which everybody may use who names them.
+ * The words come from our own list, because those of Wiktionary are often easy ones. The rest is from Wikipedia, which everybody may use who names it.
  */
-const WORDS = 'https://en.wiktionary.org/w/api.php', DAY = 864e5;
+const DAY = 864e5;
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const KIND: Record<string, string> = { adj: 'adjective', adv: 'adverb', n: 'noun', v: 'verb', 'proper n': 'name', 'proper noun': 'name', phrase: 'phrase', interj: 'interjection', idiom: 'idiom', prep: 'preposition', proverb: 'proverb' };
 /** A page for everybody, also for children. Blood and bedrooms stay out. */
 const GRIM = /\b(sex\w*|porn\w*|rap(?:e|ed|ist)|incest|naked|nude|genital\w*|penis|vagina\w*|prostitut\w*|abus\w*|suicid\w*|murder\w*|massacre\w*|genocid\w*|execut(?:ed|ion)|tortur\w*|behead\w*|lynch\w*|slaughter\w*|corpses?|vulgar|offensive|derogatory|slur|obscene|kill(?:s|ed|ing)|assassinat\w*|terrorist|holocaust|nazi\w*|bomb(?:ed|ing|ings)?|stabb\w*|shot dead|died|dead|deaths?)\b/i;
 const items = (html: string) => [...html.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => m[1]);
@@ -19,16 +19,6 @@ const calm = (html: string) => plain(html.replace(/<(style|script|sup)\b[\s\S]*?
 /** The article that an entry is about stands in bold. */
 const about = (html: string, base: string) => { const a = (/<b>\s*(?:<i>\s*)?<a href="(\/wiki\/[^"#]+)/.exec(html) ?? /<a href="(\/wiki\/(?!\d{1,4}")[^"#:]+)"/.exec(html))?.[1]; return a ? `${base}${a.replace(/&amp;/g, '&')}` : undefined; };
 
-/** The word of the day, as Wiktionary's own page shows it. */
-export function wordIn(html: string): Daily['word'] {
-  const title = calm(/id="WOTD-rss-title"[^>]*>([\s\S]*?)<\/span>/.exec(html)?.[1] ?? ''), body = html.split('id="WOTD-rss-description"')[1] ?? '';
-  // Only the first meaning. Smaller ones can hang below it in a list of their own.
-  const first = calm((body.split(/<li\b[^>]*>/)[1] ?? '').split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
-  // "(obsolete, medicine) The act of …": the remark in front says who uses the word.
-  const meaning = first.replace(/^(?:\([^()]{2,60}\)\s*)+/, '').trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html.split('id="WOTD-rss-title"')[1] ?? '')?.[1] ?? '').replace(/\.$/, '').toLowerCase();
-  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first}`)) return undefined;
-  return { term: title, kind: KIND[kind] ?? (/^[a-z ]{3,14}$/.test(kind) ? kind : ''), meaning: /[.!?]$/.test(meaning) ? meaning : `${meaning}.`, url: `https://en.wiktionary.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}#English` };
-}
 /** "1879 – Thomas Edison showed …" */
 export function daysIn(html: string): Daily['then'] {
   const list = items(html).flatMap((x) => {
@@ -51,9 +41,8 @@ export async function dailyFor(state: State, at: number, log: (s: string) => voi
   if (!settings.daily) return undefined;
   const kept = (state.daily ??= {}), keyOf = (t: number) => new Date(t).toISOString().slice(0, 10), days = [at - DAY, at, at + DAY].map(keyOf), part = async <T>(what: string, get: () => Promise<T>): Promise<T | undefined> => { try { return await get(); } catch (e) { log(`${what}: ${(e as Error).message}`); return undefined; } };
   for (const day of days) {
-    const had = kept[day], [y, m, d] = day.split('-').map(Number), name = `${MONTH[m - 1]} ${d}`;
-    if (had?.word && had.then.length) continue;
-    const word = had?.word ?? await part('Word of the day', async () => wordIn(await page(WORDS, `Wiktionary:Word of the day/${y}/${name}`)));
+    const had = kept[day], [, m, d] = day.split('-').map(Number), name = `${MONTH[m - 1]} ${d}`;
+    const word: Daily['word'] = { ...wordFor(day), url: `https://en.wiktionary.org/wiki/${encodeURIComponent(wordFor(day).term)}#English` };
     const then = had?.then.length ? had.then : (await part('This day in history', async () => daysIn(await page(settings.wikipedia, `Wikipedia:On this day/${name}`)))) ?? [];
     if (word || then.length) kept[day] = { day, then, ...(word ? { word } : {}), ...(had?.fact ? { fact: had.fact } : {}) };
   }

@@ -40543,10 +40543,94 @@ function placesIn(title, body = "") {
 
 // src/lib/glossary.ts
 var RAW = `
-ceasefire|truce = An agreement to stop fighting, for a while or for good.
-sanctions|sanction = Penalties that block trade, travel or money to push a country to change.
-tariff|tariffs = A tax on goods that come in from another country.
-airstrike|airstrikes|air strike|air strikes = An attack from planes or drones.
+attrition = Wearing an enemy down slowly, loss by loss, until it cannot go on.
+belligerent|belligerents = Taking part in a war, or eager for a fight.
+brinkmanship = Pushing a conflict to the edge of disaster so that the other side gives in.
+casus belli = An event that a country uses as its reason to go to war.
+cessation = The ending or pausing of something, such as fighting.
+clemency = Mercy from a leader or a court, such as a shorter sentence.
+commute|commutes|commuted = To make a court's punishment milder.
+condemnation = Very strong public criticism.
+contagion = The spread of a disease, or of trouble from one market to the next.
+decapitation strike = An attack meant to kill the leaders of an enemy.
+de-escalation|de-escalate = Steps that make a conflict less tense.
+demarcation = Fixing where a border runs.
+denuclearization|denuclearisation = Giving up nuclear weapons.
+d\xE9tente = A time when tension between rivals eases.
+devaluation|devalue|devalued = Lowering the worth of a currency against others.
+disinformation = False news that is spread on purpose.
+dissident|dissidents = A person who openly opposes the rulers of a country.
+embargo = An official ban on trade with a country.
+emissary|emissaries = A person sent with a message or for talks.
+enrichment = Making uranium stronger, for power plants or for weapons.
+escalation|escalate|escalated|escalates = A conflict growing more serious, step by step.
+expropriation|expropriate|expropriated = A state taking private property, often without fair payment.
+extrajudicial = Done without a court or outside the law.
+fiscal = About a government's taxes and spending.
+flagrant = Done openly and without shame, although it is clearly wrong.
+gerrymandering = Drawing voting districts so that one party gains.
+hawkish = Favouring force, or higher interest rates.
+dovish = Favouring talks, or lower interest rates.
+hegemony = The power of one country over all the others.
+impunity = Doing wrong without being punished.
+incumbent|incumbents = The person who holds an office now.
+injunction = A court order to do something or to stop it.
+insolvency|insolvent = Being unable to pay what one owes.
+irredentism = The wish to take back land that once belonged to a country.
+jurisdiction = The area or the matters over which a court has power.
+litigation = Taking a dispute to court.
+mandate = The right to act that voters or the UN have given.
+moratorium = An official pause in an activity.
+munition|munitions = Bombs, shells and bullets.
+nationalisation|nationalization|nationalise|nationalize = A state taking over a private company.
+obstruction = Blocking the work of police, a court or a parliament.
+ordnance = Weapons and ammunition, above all large ones.
+partisan = Strongly for one party, and often unfair to the other.
+plenary = A meeting that all members attend.
+precedent = An earlier case that guides later decisions.
+pre-emptive|preemptive = Done first, to stop an attack that is expected.
+proliferation = The fast spread of something, such as nuclear weapons.
+protectionism|protectionist = Shielding a country's own firms from foreign rivals.
+protectorate = A land that a stronger country defends and partly controls.
+provocation = An act meant to make somebody react in anger.
+proxy|proxies = Somebody who fights or acts for another.
+quorum = The number of members who must be present for a vote to count.
+rapprochement = Two rivals growing friendly again.
+ratify|ratified|ratification = To approve a treaty officially, so that it counts.
+reparations = Money paid for harm done, often after a war.
+reprisal|reprisals = An act of revenge for an attack.
+retaliation|retaliate|retaliated|retaliates|retaliatory = Hitting back after an attack.
+repatriation|repatriate|repatriated = Sending people or things back to their own country.
+secession|secede = Leaving a country to form a new one.
+sectarian = Between religious groups.
+sedition|seditious = Calling on people to rise against their government.
+stagflation = High prices and a weak economy at the same time.
+stalemate = A point at which neither side can win or move.
+subpoena|subpoenaed = A court order to appear or to hand over papers.
+succession = Who takes over after a leader.
+supermajority = Much more than half of the votes, often two thirds.
+tenuous = Weak, and easily broken.
+theocracy = A state that is ruled by religious leaders.
+ultimatum = A last demand, with a threat if it is refused.
+unilateral|unilaterally = Done by one side without asking the others.
+bilateral = Between two countries.
+multilateral = Between many countries.
+volatility|volatile = Changing quickly and hard to predict.
+whistleblower|whistleblowers = A person who reveals wrongdoing where they work.
+austerity = Hard cuts in government spending.
+liquidity = How easily something can be turned into cash.
+arbitrage = Earning from different prices for the same thing in two markets.
+tranche = One part of a larger sum of money.
+prognosis = How doctors expect an illness to go on.
+pathogen|pathogens = A germ that causes disease.
+comorbidity|comorbidities = Another illness that a patient has at the same time.
+zoonotic = Passing from animals to people.
+genome = All the genes of a living thing.
+seismic = About earthquakes, or as powerful as one.
+aquifer|aquifers = Rock under the ground that holds water.
+anthropogenic = Caused by people.
+supernova = The huge explosion of a dying star.
+posthumous|posthumously = Given or published after a person's death.
 blockade = Using force to stop goods or people from getting in or out.
 insurgency|insurgents|insurgent = Armed groups fighting their own government.
 militia|militias|paramilitary = An armed group that is not the regular army.
@@ -40555,42 +40639,30 @@ junta = A government run by army officers.
 sovereignty = A country's right to run its own affairs.
 annexation|annex|annexed = Taking another country's land and calling it your own.
 veto|vetoed = The power to stop a decision, even if everyone else agrees.
-resolution = A formal decision that a council or parliament votes on.
 Security Council = The 15-country UN group that decides on war and peace. Five members can veto.
 General Assembly = The UN meeting where all 193 member countries have one vote each.
 secretary-general = The person who leads an organisation such as the UN.
 referendum = A vote where the public answers one question directly.
 impeachment|impeach|impeached = The formal process of charging a leader with wrongdoing.
-coalition = Parties or countries that team up because none is strong enough alone.
 snap election = An election called earlier than planned.
 run-off|runoff = A second vote between the top two candidates.
 caretaker|interim = Someone who does a job for a short time until a permanent person is chosen.
 midterms|midterm = US elections held halfway through a president's four years.
 filibuster = Talking or stalling to stop a vote in the US Senate.
 executive order = An instruction from the US president that does not need a vote.
-Supreme Court = A country's highest court. Its rulings are usually final.
 extradition|extradite|extradited = Sending a suspect to another country to face trial.
 asylum = Protection given to someone who is not safe in their own country.
-refugee|refugees = Someone forced to leave their country because of war or danger.
 displaced|internally displaced = Forced to leave home, but still in the same country.
 humanitarian = About keeping people alive and safe: food, water, shelter, medicine.
 famine = So little food that many people starve. Experts declare it using set limits.
 genocide = Trying to destroy a whole people. It is a crime under international law.
-war crimes|war crime = Acts that break the rules of war, such as attacking civilians on purpose.
 International Criminal Court|ICC = The court in The Hague that tries people for war crimes.
 International Cricket Council|ICC = The body that runs cricket in the world.
-prisoners of war|POWs|prisoner of war = Soldiers captured by the other side.
-NATO = A group of North American and European countries that promise to defend each other.
-European Union|EU = 27 European countries that share many laws and one market.
 BRICS = A club of big emerging economies, including Brazil, Russia, India, China and South Africa.
 G20 = The 19 biggest economies plus the EU and African Union, who meet every year.
 G7 = Seven rich democracies that meet to agree on world issues.
 IMF|International Monetary Fund = A world lender that helps countries that run out of money.
-World Bank = A lender that funds roads, schools and health in poorer countries.
 OPEC = Oil-selling countries that agree how much to pump.
-inflation = How fast prices rise. At 5%, a 100 basket costs 105 a year later.
-interest rate|interest rates = The cost of borrowing money, set mostly by a central bank.
-central bank = The bank that runs a country's money and sets interest rates.
 Federal Reserve|the Fed = The central bank of the United States.
 recession = When an economy shrinks for months and jobs get harder to find.
 GDP|gross domestic product = The value of everything a country makes and sells in a year.
@@ -40600,77 +40672,42 @@ deficit = Spending more than you earn.
 stimulus = Extra government spending or tax cuts to get an economy moving.
 subsidy|subsidies = Government money that keeps a price low or helps an industry.
 IPO|initial public offering = The first time a company sells its shares to the public.
-merger = When two companies become one.
 antitrust = Rules that stop one company from controlling a whole market.
 Brent crude|Brent = The oil price that most of the world uses as its guide.
-barrel = The standard unit of oil: about 159 litres.
-supply chain|supply chains = Every step that gets a product from raw material to shop.
 commodity|commodities = Raw goods that are traded in bulk, such as oil, wheat or coffee.
-default|defaulted = Failing to pay back a debt on time.
 export controls|export control = Rules on what may be sold to other countries, often for security.
-bankruptcy|bankrupt = A legal process for a person or company that cannot pay its debts.
-cryptocurrency|crypto = Digital money that runs on computers, not through a bank.
 blockchain = A shared digital record that is very hard to change later.
 stablecoin|stablecoins = Digital money built to keep a steady value, usually one US dollar.
-crypto exchange|cryptocurrency exchange = A website where people buy, sell and store digital money.
-artificial intelligence|AI = Computer systems that do tasks which normally need human thinking.
 semiconductor|semiconductors = The material and tiny chips that run phones, cars and computers.
-data centre|data center|data centres|data centers = Large buildings full of computers that run websites and AI.
 ransomware = Software that locks your files until you pay.
 spyware = Software that secretly watches what you do on a device.
 zero-day = A software hole that attackers find before the maker can fix it.
-deepfake|deepfakes = A fake video, picture or voice made to look real.
 quantum computer|quantum computing = A new kind of computer that uses the odd rules of tiny particles.
-vaccine|vaccines = A shot that teaches your body to fight a disease before you catch it.
-epidemic = A disease spreading fast in one area.
-pandemic = A disease spreading across many countries at once.
 clinical trial|clinical trials = A careful test of a medicine on volunteers.
 antibiotic resistance|antimicrobial resistance = When germs stop responding to the medicines meant to kill them.
-cholera = A dangerous illness spread by dirty water. Clean water and quick treatment save lives.
-Ebola = A rare but often deadly virus that spreads through body fluids.
-measles = A very catching virus that a vaccine prevents.
-World Health Organization|WHO = The UN agency that guides countries on health.
-greenhouse gas|greenhouse gases = Gases such as carbon dioxide that trap heat around Earth.
-carbon emissions|emissions = Gases released by burning fuel, which warm the planet.
 net zero = Adding no more warming gas to the air than you take out.
 deforestation = Clearing forest, usually for farms, timber or mines.
 biodiversity = The variety of plants and animals in a place.
 El Ni\xF1o = A warm phase in the Pacific that shifts weather around the world.
-drought = A long time with too little rain.
-monsoon = The season of heavy rain in South and Southeast Asia.
-cyclone|hurricane|typhoon = The same kind of giant storm, with a different name in each ocean.
-magnitude = How strong an earthquake is. Each whole step is about 32 times more energy.
-fossil fuels|fossil fuel = Coal, oil and gas.
-renewable energy|renewables = Power that does not run out, such as sun, wind and water.
 COP31|COP32|COP30 = The yearly UN meeting where countries agree on climate action.
 exoplanet|exoplanets = A planet that circles a star other than our sun.
 nebula = A giant cloud of gas and dust in space where stars can form.
-galaxy|galaxies = A huge group of stars held together by gravity. Ours is the Milky Way.
-light-year|light-years = How far light travels in a year: about 9.5 trillion kilometres.
 dark matter = Something in space we cannot see but whose pull we can measure.
 Strait of Hormuz = The narrow sea lane by Iran that much of the world's oil passes through.
-Red Sea = The sea between Africa and Arabia. Ships use it to reach the Suez Canal.
 Houthis|Houthi = An armed group that controls much of northern Yemen.
 Hezbollah = An armed group and political party in Lebanon, backed by Iran.
-Hamas = The armed Palestinian group that has ruled Gaza.
-Taliban = The group that rules Afghanistan.
 Kremlin = The Russian government, named after its fortress in Moscow.
 Pentagon = The US defence department, named after its five-sided building.
-drone|drones = An aircraft or boat with no person on board.
 ballistic missile|ballistic missiles = A rocket that flies high and falls onto its target.
 cruise missile|cruise missiles = A missile that flies low and steers itself to a target.
 hypersonic = Faster than five times the speed of sound.
 lithium = A light metal used in the batteries of phones and electric cars.
 rare earths|rare earth = Metals needed for magnets, phones and motors. China mines most of them.
-strike action|walkout = Workers stopping work to push for better pay or conditions.
 indictment|indicted = A formal charge that someone must answer in court.
-bail = Money or a promise that lets someone wait for trial at home.
 plebiscite = A direct public vote on one question.
 prorogue|prorogued = To end a parliament session without an election.
 crore = Ten million, used in India and nearby countries.
 lakh = One hundred thousand, used in India and nearby countries.
-wicket|wickets = In cricket, getting a batter out.
-penalty shootout|penalty shoot-out = Taking turns at penalty kicks to settle a drawn match.
 `;
 var ENTRIES = RAW.trim().split("\n").map((line2) => {
   const [names2, meaning] = line2.split(" = ");
@@ -43829,11 +43866,149 @@ ${safe2(p4.text)}
   log3(`Explained ${done} of ${need.length} new stories`);
 }
 
+// newsroom/src/wordlist.ts
+var RAW2 = `
+perspicacious|adjective|Quick to notice and understand what others miss.|A perspicacious reader saw the flaw in the report at once.
+obfuscate|verb|To make something unclear on purpose.|The company tried to obfuscate the size of its losses.
+intransigent|adjective|Refusing to change a position or to compromise.|Both sides stayed intransigent, and the talks collapsed.
+ephemeral|adjective|Lasting only a very short time.|Fame on the internet is often ephemeral.
+equivocate|verb|To speak in a vague way in order to avoid a clear answer.|Asked about the tax, the minister equivocated.
+pernicious|adjective|Harmful in a slow way that is hard to notice.|Economists warned of the pernicious effects of rising debt.
+sycophant|noun|A person who flatters the powerful to gain something.|The president was surrounded by sycophants who never disagreed.
+recalcitrant|adjective|Stubbornly refusing to obey.|The party threatened its recalcitrant members with expulsion.
+quixotic|adjective|Full of noble ideas that have no real chance.|His quixotic campaign won two percent of the vote.
+mendacious|adjective|Not telling the truth; lying.|The court called the testimony mendacious.
+inchoate|adjective|Just begun, and not yet fully formed.|The plan is still inchoate, with no budget and no date.
+laconic|adjective|Using very few words.|His laconic reply was a single word: no.
+truculent|adjective|Quick to argue or fight.|The envoy struck a truculent tone at the summit.
+obsequious|adjective|Too eager to please or to obey.|The obsequious aide agreed with every remark.
+sanguine|adjective|Cheerful and hopeful, even in a bad situation.|Investors remain sanguine despite the slowdown.
+exacerbate|verb|To make a bad situation worse.|The drought exacerbated the food shortage.
+vicissitude|noun|A change of fortune, often for the worse.|The family firm survived the vicissitudes of a century.
+ameliorate|verb|To make something bad better.|New wells will ameliorate the water crisis.
+capricious|adjective|Changing suddenly and without a good reason.|Farmers depend on a capricious climate.
+circumspect|adjective|Careful to think of every risk before acting.|The bank was circumspect about the new currency.
+ostensible|adjective|Seeming or claimed to be true, but perhaps not.|The ostensible reason for his visit was trade.
+ubiquitous|adjective|Seeming to be everywhere at once.|Cameras have become ubiquitous in large cities.
+deleterious|adjective|Causing harm or damage.|The study looked at the deleterious effects of noise.
+magnanimous|adjective|Generous and forgiving, above all to a rival.|She was magnanimous in victory and praised her opponent.
+nefarious|adjective|Wicked, and usually criminal.|The network was used for nefarious purposes.
+opprobrium|noun|Harsh public criticism and shame.|The verdict brought opprobrium from around the world.
+parsimonious|adjective|Extremely unwilling to spend money.|A parsimonious council left the roads unrepaired.
+pragmatic|adjective|Guided by what works and not by ideas alone.|The two rivals reached a pragmatic deal on water.
+querulous|adjective|Complaining in a weak, annoyed way.|The chairman answered in a querulous voice.
+redoubtable|adjective|Strong and impressive, and worthy of respect or fear.|The champion faces a redoubtable opponent.
+salient|adjective|Most noticeable or important.|The report sums up the salient facts on one page.
+soporific|adjective|Making people sleepy.|The debate was so soporific that two members dozed off.
+spurious|adjective|False, although it looks real.|The claim rests on spurious statistics.
+tenuous|adjective|Very weak or thin.|The ceasefire is tenuous, and both armies are on alert.
+trenchant|adjective|Sharp, clear and strong, as in criticism.|The author published a trenchant attack on the reform.
+unconscionable|adjective|So wrong or unfair that it shocks.|The judge called the price increase unconscionable.
+vociferous|adjective|Loud and forceful in giving an opinion.|The dam has vociferous critics in the valley.
+zealot|noun|A person with extreme and uncompromising beliefs.|Moderates fear that zealots will take over the movement.
+acrimonious|adjective|Full of anger and bitterness.|The merger ended in an acrimonious court case.
+bellicose|adjective|Eager to start a fight or a war.|Neighbours were alarmed by the general's bellicose speech.
+cogent|adjective|Clear, logical and convincing.|She made a cogent case for a later school start.
+diatribe|noun|A long and bitter attack in words.|The interview turned into a diatribe against the press.
+ebullient|adjective|Full of energy and cheer.|An ebullient crowd greeted the winning team.
+facetious|adjective|Joking at a moment that calls for seriousness.|The remark was facetious, but nobody laughed.
+garrulous|adjective|Talking too much, mostly about small things.|The garrulous guide never stopped for breath.
+harbinger|noun|A sign of what is coming.|Falling orders are often a harbinger of recession.
+iconoclast|noun|A person who attacks beliefs that others hold dear.|The architect was an iconoclast who hated symmetry.
+juxtapose|verb|To place two things side by side to show a contrast.|The exhibition juxtaposes old maps with satellite images.
+kowtow|verb|To obey somebody powerful in a humble way.|The mayor refused to kowtow to the developers.
+lugubrious|adjective|Looking or sounding sad and gloomy.|A lugubrious silence followed the final whistle.
+munificent|adjective|Very generous with money.|A munificent gift saved the library.
+nadir|noun|The lowest point of something.|Relations between the two states reached their nadir.
+obdurate|adjective|Stubborn, and not moved by pity or reason.|The regime stayed obdurate in the face of protests.
+paucity|noun|A lack of something; too little of it.|Doctors complained about a paucity of data.
+quiescent|adjective|Quiet and not active.|The volcano had been quiescent for two hundred years.
+rancour|noun|Deep and lasting bitterness.|The brothers divided the company without rancour.
+sagacious|adjective|Wise, with good judgement.|He was a sagacious adviser to three presidents.
+taciturn|adjective|Saying little by nature.|The taciturn striker lets his goals speak.
+umbrage|noun|Offence that is taken at a remark.|The embassy took umbrage at the cartoon.
+venal|adjective|Ready to do wrong for money; corrupt.|Venal officials sold the permits.
+wanton|adjective|Cruel or destructive without any reason.|The museum condemned the wanton destruction of the statues.
+abrogate|verb|To end a law or an agreement officially.|Parliament voted to abrogate the treaty.
+beleaguered|adjective|Under heavy pressure or attack.|The beleaguered prime minister refused to resign.
+castigate|verb|To criticise somebody severely.|The auditors castigated the ministry for waste.
+deference|noun|Polite respect for another person's wishes or judgement.|In deference to the family, no names were published.
+egregious|adjective|Bad in a way that stands out.|It was the most egregious error of the trial.
+fastidious|adjective|Caring a great deal about every small detail.|The curator is fastidious about light and dust.
+gregarious|adjective|Fond of being with other people.|Elephants are gregarious animals.
+hegemony|noun|The leading power of one state or group over others.|The alliance was formed to resist the hegemony of its neighbour.
+impecunious|adjective|Having little or no money.|The prize supports impecunious young composers.
+jingoism|noun|Loud and aggressive pride in one's own country.|The paper was accused of jingoism during the war.
+lampoon|verb|To make fun of somebody in public, often in writing.|The magazine lampooned the bishop and the king alike.
+malfeasance|noun|Wrongdoing by a person in an official position.|The governor was cleared of malfeasance.
+nascent|adjective|Just coming into being.|The nascent space industry needs engineers.
+officious|adjective|Too ready to give orders or unwanted help.|An officious guard sent the visitors back.
+placate|verb|To calm an angry person by giving in a little.|The cut in fuel tax failed to placate the drivers.
+quagmire|noun|A difficult situation that is hard to get out of.|Critics warned that the mission would become a quagmire.
+repudiate|verb|To reject something firmly, or to refuse to accept it.|The party repudiated the remarks of its candidate.
+surreptitious|adjective|Done secretly, so that nobody notices.|A surreptitious recording reached the press.
+tantamount|adjective|Having the same effect as something else.|The judges said that the fee was tantamount to a tax.
+untenable|adjective|Impossible to defend or to keep up.|After the vote, her position was untenable.
+vindicate|verb|To show that somebody was right or not guilty.|New evidence vindicated the engineer.
+abstruse|adjective|Hard to understand because it is deep or complicated.|The lecture turned an abstruse theory into a story.
+bombastic|adjective|Using big words that say little.|Voters grew tired of bombastic promises.
+conflagration|noun|A large and destructive fire, or a great conflict.|Mediators fear a wider conflagration in the region.
+desultory|adjective|Without a plan or much interest.|The talks went on in a desultory way until midnight.
+enervate|verb|To drain somebody of energy or strength.|The long heatwave enervated the whole city.
+fortuitous|adjective|Happening by chance, often a lucky one.|The discovery was fortuitous: a farmer hit the wall with his plough.
+gainsay|verb|To deny something or to speak against it.|Nobody can gainsay her record in office.
+hubris|noun|Too much pride, which leads to a fall.|The collapse of the bank became a lesson in hubris.
+ignominious|adjective|Bringing shame and disgrace in public.|The army made an ignominious retreat.
+largesse|noun|Generous giving, mostly of money.|The festival lives on the largesse of one family.
+meretricious|adjective|Attractive on the surface, but without real worth.|He dismissed the tower as meretricious.
+nebulous|adjective|Vague and without clear limits.|The law uses a nebulous definition of danger.
+obviate|verb|To remove a need or a difficulty.|The new bridge obviates the need for a ferry.
+palliative|adjective|Easing the pain of a problem without curing its cause.|The loan is a palliative measure and no solution.
+propitious|adjective|Giving a good chance of success.|The calm sea offered propitious conditions for the crossing.
+rapacious|adjective|Wanting more money or goods than is fair.|The village stood up to a rapacious landlord.
+sedulous|adjective|Working with steady care and effort.|Years of sedulous research led to the vaccine.
+temerity|noun|Boldness that others find rude or foolish.|A junior clerk had the temerity to correct the director.
+unequivocal|adjective|Completely clear, and leaving no doubt.|The answer from the court was unequivocal.
+vacillate|verb|To keep changing one's mind.|The government vacillated while prices rose.
+apocryphal|adjective|Well known, but probably not true.|The story of the apple is almost certainly apocryphal.
+bifurcate|verb|To split into two branches.|The river bifurcates a mile above the town.
+chicanery|noun|Clever tricks that are meant to deceive.|The election was won by chicanery.
+dilatory|adjective|Slow on purpose, in order to gain time.|The lawyers used every dilatory tactic.
+esoteric|adjective|Understood by only a few people with special knowledge.|The book makes an esoteric subject clear.
+fulminate|verb|To protest loudly and angrily.|Columnists fulminated against the new parking rules.
+iniquitous|adjective|Very unfair or wicked.|Campaigners called it an iniquitous tax on the poor.
+loquacious|adjective|Fond of talking.|The loquacious taxi driver knew every scandal in town.
+moribund|adjective|Close to its end, and without life or energy.|The port revived a moribund economy.
+nonplussed|adjective|So surprised that one does not know what to do.|The question left the spokesman nonplussed.
+ossify|verb|To become stiff and unable to change.|Without young members, the club will ossify.
+penury|noun|Extreme poverty.|The painter died in penury, and his works now sell for millions.
+quandary|noun|A state of not knowing which of two things to do.|The verdict puts the minister in a quandary.
+reticent|adjective|Unwilling to say what one thinks or knows.|Witnesses were reticent about the night of the fire.
+specious|adjective|Sounding right, but really wrong.|It was a specious argument that fooled many.
+turpitude|noun|Very immoral behaviour.|He lost his licence for moral turpitude.
+usurp|verb|To take power or a position without the right to it.|The generals usurped the powers of parliament.
+verisimilitude|noun|The quality of seeming true or real.|Real letters give the novel its verisimilitude.
+winnow|verb|To sort out the good from a large number.|The jury winnowed three hundred designs down to five.
+abnegation|noun|Giving up something that one wants; self-denial.|His life was one of work and abnegation.
+bulwark|noun|A strong defence against danger.|A free press is a bulwark against corruption.
+contumacious|adjective|Openly refusing to obey a court or an authority.|The contumacious witness was fined.
+denouement|noun|The last part of a story, in which everything becomes clear.|The long trial had a surprising denouement.
+fractious|adjective|Easily upset and hard to control.|She leads a fractious coalition of five parties.
+immutable|adjective|Unable to be changed.|Borders seemed immutable until that year.
+machination|noun|A secret and clever plan to gain power.|The series follows the machinations at a royal court.
+pusillanimous|adjective|Showing a lack of courage.|The opposition mocked the pusillanimous response.
+sophistry|noun|Clever arguments that are false.|The judge had no patience with sophistry.
+vituperative|adjective|Full of cruel and angry words.|The debate ended in vituperative personal attacks.
+`;
+var WORDLIST = RAW2.trim().split("\n").map((l) => {
+  const [term, kind, meaning, use] = l.split("|");
+  return { term, kind, meaning, use };
+});
+var wordFor = (day4) => WORDLIST[((Math.floor(Date.parse(`${day4}T12:00:00Z`) / 864e5) - 20820) % WORDLIST.length + WORDLIST.length) % WORDLIST.length];
+
 // newsroom/src/daily.ts
-var WORDS2 = "https://en.wiktionary.org/w/api.php";
 var DAY6 = 864e5;
 var MONTH2 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-var KIND = { adj: "adjective", adv: "adverb", n: "noun", v: "verb", "proper n": "name", "proper noun": "name", phrase: "phrase", interj: "interjection", idiom: "idiom", prep: "preposition", proverb: "proverb" };
 var GRIM = /\b(sex\w*|porn\w*|rap(?:e|ed|ist)|incest|naked|nude|genital\w*|penis|vagina\w*|prostitut\w*|abus\w*|suicid\w*|murder\w*|massacre\w*|genocid\w*|execut(?:ed|ion)|tortur\w*|behead\w*|lynch\w*|slaughter\w*|corpses?|vulgar|offensive|derogatory|slur|obscene|kill(?:s|ed|ing)|assassinat\w*|terrorist|holocaust|nazi\w*|bomb(?:ed|ing|ings)?|stabb\w*|shot dead|died|dead|deaths?)\b/i;
 var items = (html2) => [...html2.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m3) => m3[1]);
 var page = async (base, name) => String((await wikimedia(base, { action: "parse", page: name, prop: "text", redirects: "1", disablelimitreport: "1", disableeditsection: "1" }))?.parse?.text ?? "");
@@ -43842,13 +44017,6 @@ var about2 = (html2, base) => {
   const a = (/<b>\s*(?:<i>\s*)?<a href="(\/wiki\/[^"#]+)/.exec(html2) ?? /<a href="(\/wiki\/(?!\d{1,4}")[^"#:]+)"/.exec(html2))?.[1];
   return a ? `${base}${a.replace(/&amp;/g, "&")}` : void 0;
 };
-function wordIn(html2) {
-  const title = calm(/id="WOTD-rss-title"[^>]*>([\s\S]*?)<\/span>/.exec(html2)?.[1] ?? ""), body = html2.split('id="WOTD-rss-description"')[1] ?? "";
-  const first2 = calm((body.split(/<li\b[^>]*>/)[1] ?? "").split(/<(?:ol|ul|dl|li|\/li)\b/)[0]);
-  const meaning = first2.replace(/^(?:\([^()]{2,60}\)\s*)+/, "").trim(), kind = calm(/<\/b>\s*<i>([^<]{1,24})<\/i>/.exec(html2.split('id="WOTD-rss-title"')[1] ?? "")?.[1] ?? "").replace(/\.$/, "").toLowerCase();
-  if (!title || title.length > 48 || meaning.length < 8 || meaning.length > 320 || GRIM.test(`${title} ${first2}`)) return void 0;
-  return { term: title, kind: KIND[kind] ?? (/^[a-z ]{3,14}$/.test(kind) ? kind : ""), meaning: /[.!?]$/.test(meaning) ? meaning : `${meaning}.`, url: `https://en.wiktionary.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}#English` };
-}
 function daysIn(html2) {
   const list7 = items(html2).flatMap((x) => {
     const text4 = calm(x), m3 = /^(\d{3,4})\s*[–—-]\s*(.{30,260}[.!?”"])$/.exec(text4), url = about2(x, "https://en.wikipedia.org");
@@ -43873,9 +44041,8 @@ async function dailyFor(state, at, log3) {
     }
   };
   for (const day4 of days) {
-    const had = kept[day4], [y, m3, d] = day4.split("-").map(Number), name = `${MONTH2[m3 - 1]} ${d}`;
-    if (had?.word && had.then.length) continue;
-    const word = had?.word ?? await part("Word of the day", async () => wordIn(await page(WORDS2, `Wiktionary:Word of the day/${y}/${name}`)));
+    const had = kept[day4], [, m3, d] = day4.split("-").map(Number), name = `${MONTH2[m3 - 1]} ${d}`;
+    const word = { ...wordFor(day4), url: `https://en.wiktionary.org/wiki/${encodeURIComponent(wordFor(day4).term)}#English` };
     const then = had?.then.length ? had.then : await part("This day in history", async () => daysIn(await page(settings.wikipedia, `Wikipedia:On this day/${name}`))) ?? [];
     if (word || then.length) kept[day4] = { day: day4, then, ...word ? { word } : {}, ...had?.fact ? { fact: had.fact } : {} };
   }
@@ -73257,7 +73424,7 @@ var places_default2 = { z: ["Asia/Shanghai", "Europe/Istanbul", "America/Argenti
 var GRIM2 = /\b(kill\w*|dead\w*|death\w*|die[sd]?|dying|murder\w*|homicid\w*|attack\w*|assault\w*|war|wars|warfare|strikes?|struck|bomb\w*|blast\w*|explo\w+|shoot\w*|shot|gun\w*|weapon\w*|arms|missiles?|drones?|military|army|troops|soldiers?|rebels?|militant\w*|terror\w*|jihad\w*|massacre\w*|genocid\w*|coup|crash\w*|collision|collaps\w+|victims?|hostages?|kidnap\w*|abduct\w*|missing|trapped|suicid\w*|rap(e|ed|ist)|sexual\w*|abus\w*|traffick\w*|slave\w*|castrat\w*|mutilat\w*|genital|earthquakes?|quake|floods?|flooding|cyclone|hurricane|typhoon|landslide|mudslide|avalanche|wildfires?|fires?|famine|hunger|starv\w*|drought|ebola|cholera|virus|outbreak|epidemic|cancer|disease|injur\w*|wounded|hospitali[sz]ed|prison\w*|jail\w*|detain\w*|detention|arrest\w*|crim(e|es|inal)|police|court|trial|lawsuit|sentenc\w+|convict\w*|charg(ed|es)|corrupt\w*|fraud|launder\w*|scandal|hack\w*|cyber\w*|deport\w*|expel\w*|expul\w*|refugees?|migrants?|evacuat\w*|protest\w*|riot\w*|clash\w*|sanction\w*|crisis|emergenc\w*|tragedy|flu|outbreaks|oct(?:\.|ober)? 7|occup\w+|settlers?|genocide|nuclear|mourn\w*|funeral|laid to rest|condolence\w*|accus\w*|racis\w*|hate|drug\w*|autism|disab\w*)\b/i;
 var CHARM = /\b(first|oldest|youngest|largest|smallest|biggest|longest|tallest|highest|fastest|rare|record|world['’]?s?|ancient|traditional|festival|carnival|recipes?|dish|foods?|coffee|tea|bread|cake|wine|beer|eggs?|fruit|palms?|trees?|forests?|whales?|elephants?|gorillas?|lions?|tigers?|birds?|fish\w*|cows?|sheep|goats?|horses?|dogs?|cats?|museums?|temples?|islands?|desert|mountains?|volcano\w*|rivers?|lakes?|national park|languages?|words?|songs?|music|dance|films?|poets?|artists?|invent\w*|discover\w*|schools?|students?|woman|girls?|boys?|villages?|football|cricket|swim\w*|marathon|run|medals?|king|queen|ferry|trains?|railway|bridge|balloon|pilot|robots?|satellites?|moon|ship|cruise|champions?|wins?|won|crowned|national|new year|holiday|tourist\w*|visitors)\b/gi;
 var DULL2 = /\b(minister|government|parliament|president|bill|budget|gdp|inflation|tax\w*|tariffs?|bank|bond|stocks?|shares?|inks?|signs?|agreement|talks|summit|meeting|calls? (for|on)|urges?|statement|says|warns?|denies|elections?|voters?|opposition|bids?|tender|editorial|opinion)\b/gi;
-var WORDS3 = gazetteer_default;
+var WORDS2 = gazetteer_default;
 var TOWNS2 = places_default2.c;
 var bare3 = (t2) => t2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(/[’ʻ]/g, "'").toLowerCase().replace(/'s$/, "").replace(/[.,'-]+$/, "");
 var ALSO3 = /^(america|united states|usa?|britain|great britain|uk|england|scotland|wales|northern ireland|uae|emirates|turkey|turkiye|holland|burma|czech republic|ivory coast|dr ?c(?:ongo)?|congo|swaziland|macedonia|cape verde|east timor|bosnia|vatican city|the gambia|the bahamas|micronesia|samoa|korea)$/;
@@ -73272,7 +73439,7 @@ function hide(title, iso) {
     let n2 = Math.min(5, w.length - i3);
     for (; n2 > 0; n2--) {
       const name2 = w.slice(i3, i3 + n2).map((x) => bare3(x[0])).join(" ");
-      if (names2.has(name2) || WORDS3[name2] === iso || towns.has(name2) && new RegExp("^\\p{Lu}", "u").test(w[i3][0])) break;
+      if (names2.has(name2) || WORDS2[name2] === iso || towns.has(name2) && new RegExp("^\\p{Lu}", "u").test(w[i3][0])) break;
     }
     if (!n2) continue;
     const from = w[i3].index, last = w[i3 + n2 - 1], to = last.index + last[0].length, name = w.slice(i3, i3 + n2).map((x) => bare3(x[0])).join(" "), next2 = title.slice(to);

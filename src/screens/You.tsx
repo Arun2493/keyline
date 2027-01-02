@@ -29,7 +29,7 @@ import { daysWith, inARow, lastWeek } from '../lib/days';
 import { now, shortDay } from '../lib/time';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
-import { MARKER, TEXT_STEPS, useTheme } from '../theme';
+import { MARKER, TEXT_STEPS, useTheme, LOOK_NAME, type LookName, LOOKS } from '../theme';
 import type { Opinion, Story } from '../types';
 
 type Page = 'where' | 'choose' | 'break' | 'add' | 'saved' | 'sites' | 'how' | 'privacy' | null;
@@ -147,6 +147,8 @@ export function You() {
       <Label>Colours</Label>
       <Options>{(['system', 'light', 'dark'] as const).map((t) => <Chip key={t} on={settings.theme === t} onPress={() => setSettings({ theme: t })}>{{ system: 'Same as phone', light: 'White', dark: 'Dark' }[t]}</Chip>)}</Options>
       <Note>The moon at the top of Today changes this too.</Note>
+      <Label>Theme</Label>
+      <Looks />
       {/* These four speak English only. In another language the phone reads. */}
       {tongue() === 'en' ? <><Label>Who reads aloud</Label>
       <Readers /></> : null}
@@ -331,5 +333,28 @@ function Privacy() {
       <P>Reminders are made on your phone. No message leaves it.</P>
       {PREVIEW ? null : <P>{`Questions? Tap “Contact us” under You. The full policy is at ${SITE_URL}/privacy.html`}</P>}
     </>
+  );
+}
+
+/** Every theme as a small page of its own: the paper, the line around it, the pen and a marker. */
+function Looks() {
+  const { c, dark } = useTheme(), { settings, setSettings } = useStore(), now = settings.look ?? 'classic';
+  return (
+    <View role="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 14 }}>
+      {(Object.keys(LOOKS) as LookName[]).map((l) => {
+        const p = LOOKS[l][dark ? 1 : 0], on = l === now;
+        return (
+          <Press key={l} role="radio" selected={on} label={LOOK_NAME[l]} hit={3} onPress={() => { tick(); setSettings({ look: l }); }} style={{ width: '30%', flexGrow: 1, maxWidth: '48%', gap: 5 }}>
+            <View style={{ height: 74, borderRadius: 12, borderWidth: 3, borderColor: p.edge, backgroundColor: p.bg, padding: 10, gap: 6, justifyContent: 'center' }}>
+              <View style={{ width: '78%', height: 8, borderRadius: 4, backgroundColor: p.ink }} />
+              <View style={{ width: '56%', height: 8, borderRadius: 4, backgroundColor: p.pen }} />
+              <View style={{ width: '92%', height: 12, borderRadius: 4, backgroundColor: p.surface }} />
+              {on ? <View style={{ position: 'absolute', top: 6, right: 6, width: 24, height: 24, borderRadius: 12, backgroundColor: p.edge, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={15} weight={3.4} color={p.bg} /></View> : null}
+            </View>
+            <Txt size={14.5} lh={19} font={on ? 'extra' : 'semi'} color={on ? c.ink : c.soft} center>{LOOK_NAME[l]}</Txt>
+          </Press>
+        );
+      })}
+    </View>
   );
 }

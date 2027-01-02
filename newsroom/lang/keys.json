@@ -81,5 +81,15 @@
  "What interests you most?",
  "These topics come first. You still get all the important news.",
  "Skip",
- "Type your city"
+ "Type your city",
+ "Theme",
+ "Classic",
+ "Ocean",
+ "Forest",
+ "Sunset",
+ "Berry",
+ "Lavender",
+ "Sand",
+ "Mint",
+ "Cherry"
 ]

@@ -262,7 +262,7 @@ export interface League { key: string; sport: string; name: string; group?: stri
 export interface Quote { key: string; name: string; land: string; kind: 'index' | 'goods' | 'money'; unit?: string; value?: number; pct?: number; at: string; by: string; url: string; line?: number[] }
 
 /** Something good to know on one day: a word, what happened on this day, and a fact that surprises. */
-export interface Daily { day: string; word?: { term: string; kind: string; meaning: string; url: string }; then: { year: number; text: string; url: string }[]; fact?: { text: string; url: string } }
+export interface Daily { day: string; word?: { term: string; kind: string; meaning: string; url: string; /** The word in a sentence. */ use?: string }; then: { year: number; text: string; url: string }[]; fact?: { text: string; url: string } }
 
 export interface Edition {
   version: 1;

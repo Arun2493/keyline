@@ -1048,5 +1048,15 @@
  "What interests you most?": "உங்களுக்கு எதில் அதிக ஆர்வம்?",
  "These topics come first. You still get all the important news.": "இந்தத் தலைப்புகள் முதலில் வரும். முக்கியச் செய்திகள் அனைத்தும் கிடைக்கும்.",
  "Skip": "தவிர்",
- "Type your city": "உங்கள் நகரத்தை உள்ளிடவும்"
+ "Type your city": "உங்கள் நகரத்தை உள்ளிடவும்",
+ "Theme": "தீம்",
+ "Classic": "கிளாசிக்",
+ "Ocean": "கடல்",
+ "Forest": "காடு",
+ "Sunset": "அந்திவானம்",
+ "Berry": "பெர்ரி",
+ "Lavender": "லாவெண்டர்",
+ "Sand": "மணல்",
+ "Mint": "புதினா",
+ "Cherry": "செர்ரி"
 }

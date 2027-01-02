@@ -1048,5 +1048,15 @@
  "What interests you most?": "你最感兴趣的是什么？",
  "These topics come first. You still get all the important news.": "这些主题会排在前面。重要新闻你一条也不会错过。",
  "Skip": "跳过",
- "Type your city": "输入你的城市"
+ "Type your city": "输入你的城市",
+ "Theme": "主题",
+ "Classic": "经典",
+ "Ocean": "海洋",
+ "Forest": "森林",
+ "Sunset": "日落",
+ "Berry": "莓果",
+ "Lavender": "薰衣草",
+ "Sand": "沙滩",
+ "Mint": "薄荷",
+ "Cherry": "樱桃"
 }

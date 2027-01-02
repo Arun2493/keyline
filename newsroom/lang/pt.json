@@ -1048,5 +1048,15 @@
  "What interests you most?": "O que mais interessa a você?",
  "These topics come first. You still get all the important news.": "Estes temas vêm primeiro. Você continua recebendo todas as notícias importantes.",
  "Skip": "Pular",
- "Type your city": "Digite sua cidade"
+ "Type your city": "Digite sua cidade",
+ "Theme": "Tema",
+ "Classic": "Clássico",
+ "Ocean": "Oceano",
+ "Forest": "Floresta",
+ "Sunset": "Pôr do sol",
+ "Berry": "Framboesa",
+ "Lavender": "Lavanda",
+ "Sand": "Areia",
+ "Mint": "Menta",
+ "Cherry": "Cereja"
 }

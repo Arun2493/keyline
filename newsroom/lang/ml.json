@@ -1048,5 +1048,15 @@
  "What interests you most?": "നിങ്ങൾക്ക് ഏറ്റവും താൽപ്പര്യം എന്തിലാണ്?",
  "These topics come first. You still get all the important news.": "ഈ വിഷയങ്ങൾ ആദ്യം വരും. പ്രധാന വാർത്തകളെല്ലാം തുടർന്നും കിട്ടും.",
  "Skip": "ഒഴിവാക്കുക",
- "Type your city": "നിങ്ങളുടെ നഗരം ടൈപ്പ് ചെയ്യുക"
+ "Type your city": "നിങ്ങളുടെ നഗരം ടൈപ്പ് ചെയ്യുക",
+ "Theme": "തീം",
+ "Classic": "ക്ലാസിക്",
+ "Ocean": "കടൽ",
+ "Forest": "കാട്",
+ "Sunset": "സൂര്യാസ്തമയം",
+ "Berry": "ബെറി",
+ "Lavender": "ലാവെൻഡർ",
+ "Sand": "മണൽ",
+ "Mint": "പുതിന",
+ "Cherry": "ചെറി"
 }

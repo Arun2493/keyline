@@ -75,7 +75,7 @@ const quote = (q: Quote) => words(q.key) && words(q.name) && is(q.land) && /^(in
 const daily = (d: Daily): Daily[] => {
   if (!is(d.day) || !/^\d{4}-\d\d-\d\d$/.test(d.day)) return [];
   const then = list<Daily['then'][number]>(d.then, (t) => Number.isFinite(t.year) && words(t.text) && !!webLink(t.url)).slice(0, 5), w = d.word, f = d.fact;
-  const word = w && words(w.term) && is(w.kind) && words(w.meaning) && webLink(w.url) ? w : undefined, fact = f && words(f.text) && webLink(f.url) ? f : undefined;
+  const word = w && words(w.term) && is(w.kind) && words(w.meaning) && webLink(w.url) ? { ...w, use: words(w.use) ? w.use : undefined } : undefined, fact = f && words(f.text) && webLink(f.url) ? f : undefined;
   return word || fact || then.length ? [{ day: d.day, then, ...(word ? { word } : {}), ...(fact ? { fact } : {}) }] : [];
 };
 export function soundEdition(raw: unknown): Edition {

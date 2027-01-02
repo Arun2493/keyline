@@ -12,10 +12,13 @@ import { Breaks, rested, resting, restTest } from './lib/rest';
 import { now } from './lib/time';
 import { isSoft, TOPICS, topicName } from './lib/topics';
 import type { VoiceChoice } from './lib/voices';
+import type { LookName } from './theme';
 
 export interface Reminder { on: boolean; at: string }
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
+  /** The colours, see LOOKS in theme.ts. Undefined is the classic one. */
+  look?: LookName;
   textSize: number;
   pictures: boolean;
   /** A sound on the welcome page. */

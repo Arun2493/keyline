@@ -1048,5 +1048,15 @@
  "What interests you most?": "何に一番興味がありますか？",
  "These topics come first. You still get all the important news.": "選んだ話題を先に表示します。重要なニュースもすべて届きます。",
  "Skip": "スキップ",
- "Type your city": "都市名を入力"
+ "Type your city": "都市名を入力",
+ "Theme": "テーマ",
+ "Classic": "クラシック",
+ "Ocean": "オーシャン",
+ "Forest": "フォレスト",
+ "Sunset": "サンセット",
+ "Berry": "ベリー",
+ "Lavender": "ラベンダー",
+ "Sand": "サンド",
+ "Mint": "ミント",
+ "Cherry": "チェリー"
 }

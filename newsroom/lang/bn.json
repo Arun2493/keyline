@@ -1048,5 +1048,15 @@
  "What interests you most?": "কোন বিষয়ে আপনার আগ্রহ সবচেয়ে বেশি?",
  "These topics come first. You still get all the important news.": "এই বিষয়গুলো আগে আসবে। সব গুরুত্বপূর্ণ খবরও পাবেন।",
  "Skip": "এড়িয়ে যান",
- "Type your city": "আপনার শহর লিখুন"
+ "Type your city": "আপনার শহর লিখুন",
+ "Theme": "থিম",
+ "Classic": "ক্লাসিক",
+ "Ocean": "সমুদ্র",
+ "Forest": "অরণ্য",
+ "Sunset": "সূর্যাস্ত",
+ "Berry": "বেরি",
+ "Lavender": "ল্যাভেন্ডার",
+ "Sand": "বালি",
+ "Mint": "পুদিনা",
+ "Cherry": "চেরি"
 }

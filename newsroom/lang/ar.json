@@ -1048,5 +1048,15 @@
  "What interests you most?": "ما أكثر ما يهمك؟",
  "These topics come first. You still get all the important news.": "تأتي هذه المواضيع أولًا. وستصلك كل الأخبار المهمة أيضًا.",
  "Skip": "تخطٍّ",
- "Type your city": "اكتب مدينتك"
+ "Type your city": "اكتب مدينتك",
+ "Theme": "السمة",
+ "Classic": "كلاسيكي",
+ "Ocean": "المحيط",
+ "Forest": "الغابة",
+ "Sunset": "الغروب",
+ "Berry": "التوت",
+ "Lavender": "الخزامى",
+ "Sand": "الرمال",
+ "Mint": "النعناع",
+ "Cherry": "الكرز"
 }

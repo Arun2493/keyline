@@ -1048,5 +1048,15 @@
  "What interests you most?": "Что вам интереснее всего?",
  "These topics come first. You still get all the important news.": "Эти темы будут первыми. Все важные новости тоже останутся.",
  "Skip": "Пропустить",
- "Type your city": "Введите свой город"
+ "Type your city": "Введите свой город",
+ "Theme": "Тема",
+ "Classic": "Классика",
+ "Ocean": "Океан",
+ "Forest": "Лес",
+ "Sunset": "Закат",
+ "Berry": "Малина",
+ "Lavender": "Лаванда",
+ "Sand": "Песок",
+ "Mint": "Мята",
+ "Cherry": "Вишня"
 }

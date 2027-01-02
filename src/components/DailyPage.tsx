@@ -25,7 +25,7 @@ function useFit(d: Daily | undefined, room: number, width: number) {
   // More of the history in smaller letters is better than one line of it in large ones.
   for (const [size, n, fact] of [[19, 3, 1], [18, 3, 1], [17, 3, 1], [16, 3, 1], [17, 2, 1], [16, 2, 1], [15, 3, 1], [15, 2, 1], [16, 1, 1], [15, 1, 1], [16, 2, 0], [15, 2, 0], [15, 1, 0], [15, 0, 0]]) {
     const text = (t: string, w: number, face: 'regular' | 'medium' = 'regular') => lines(t, size * k, w, face) * size * 1.38 * k, then = n ? d.then.slice(-n) : [];
-    const word = d.word ? 27 * k + lines(d.word.term, termSize(d.word.term, width - 90, k) * k, width - 90, 'extra', true) * termSize(d.word.term, width - 90, k) * 1.24 * k + text(d.word.meaning, width) + GAP : 0, past = then.length ? 27 * k + then.reduce((h, t) => h + text(t.text, width - 62 * k) + 5, 0) + GAP : 0, more = fact && d.fact ? 27 * k + text(d.fact.text, width - 32, 'medium') + 30 : 0;
+    const word = d.word ? 27 * k + lines(d.word.term, termSize(d.word.term, width - 90, k) * k, width - 90, 'extra', true) * termSize(d.word.term, width - 90, k) * 1.24 * k + text(d.word.meaning, width) + (d.word.use ? text(`“${d.word.use}”`, width) + 4 : 0) + GAP : 0, past = then.length ? 27 * k + then.reduce((h, t) => h + text(t.text, width - 62 * k) + 5, 0) + GAP : 0, more = fact && d.fact ? 27 * k + text(d.fact.text, width - 32, 'medium') + 30 : 0;
     if (word + past + more <= room) return { then, fact: !!fact && !!d.fact, word: !!d.word, size };
   }
   return { then: [], fact: false, word: !!d.word, size: 15 };
@@ -42,6 +42,7 @@ function Body({ d, room, width, grow }: { d: Daily; room: number; width: number;
             {d.word.kind && !(tongue() === 'en' && SAYING.test(d.word.kind)) ? <Txt size={15} lh={20} color={c.soft}>{d.word.kind}</Txt> : null}
           </View>
           <Txt size={size} lh={size * 1.38}>{d.word.meaning}</Txt>
+          {d.word.use ? <Txt asIs size={size} lh={size * 1.38} color={c.soft} style={{ paddingTop: 4 }}>{`“${d.word.use}”`}</Txt> : null}
         </Press>
       ) : null}
       {f.then.length ? (
@@ -74,7 +75,7 @@ export function DailyCard({ height, width, onNext }: { height: number; width: nu
       <View style={[{ flex: 1, paddingHorizontal: 20, paddingVertical: 8, overflow: 'hidden' }, along()]}>
         {d ? <Body d={d} room={height - PAGE_FOOT - PAGE_HEAD * k - 30} width={width - 40} grow /> : null}
       </View>
-      <PageFoot onNext={onNext} note="From Wiktionary and Wikipedia" />
+      <PageFoot onNext={onNext} note={d?.word?.use && tongue() === 'en' ? 'From Wikipedia' : 'From Wiktionary and Wikipedia'} />
     </View>
   );
 }

@@ -111,16 +111,19 @@ async function work() {
 
 // ---- What is translated ----
 
+let hands: Set<string> | undefined;
+/** A single hard word is what a machine gets wrong most. So one that no hand has translated yet stays out of the other languages. */
+const byHandOnly = (l: Story['words']): string[] => { try { hands ??= new Set(Object.keys((JSON.parse(readFileSync('newsroom/lang/words.json', 'utf8')) as Record<string, Record<string, string>>).es)); } catch { hands = new Set(); } return l.filter((w) => hands!.has(w.term)).flatMap((w) => [w.term, w.meaning]); };
 /** Every sentence that a reader can see, the most important ones first. */
 export function linesOf(e: Edition, more: Story[] = []): string[] {
   const out = new Set<string>(), add = (...texts: (string | undefined | null)[]) => { for (const t of texts) if (t && /[A-Za-z]{2}/.test(t) && t.length < 900) for (const s of [t, ...sentences(t)]) if (s === t ? sentences(t).length < 2 : true) out.add(s.trim()); };
   const lead = (s: { headline: string; summary: string }) => add(s.headline, s.summary);
-  const rest = (s: Story) => { const k = s.known, ws = s.ws ?? {}; add(ws.what?.text, ws.who?.text, ws.where?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, ...(s.trail ?? []).map((x) => x.text), s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...s.words.flatMap((w) => [w.term, w.meaning]), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
-  const behind = (o: Opinion) => add(o.means?.text, ...o.points, ...o.words.flatMap((w) => [w.term, w.meaning]), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
+  const rest = (s: Story) => { const k = s.known, ws = s.ws ?? {}; add(ws.what?.text, ws.who?.text, ws.where?.text, ws.why?.text, ws.how?.text, ...(s.whys ?? []).flatMap((w) => [w.ask, w.text]), s.why, s.hook, s.background, s.next, ...(s.trail ?? []).map((x) => x.text), s.shift?.before, s.shift?.now, s.number?.label, k?.why?.text, ...(k?.context ?? []).map((x) => x.text), ...(k?.facts ?? []).map((x) => x.text), ...(s.who ?? []).flatMap((w) => [w.name, w.text]), ...s.points.map((p) => p.split(': ').slice(1).join(': ') || p), ...byHandOnly(s.words), s.aid?.title, ...(s.aid?.items ?? []).flatMap((x) => ('text' in x ? [x.text] : [x.label]))); };
+  const behind = (o: Opinion) => add(o.means?.text, ...o.points, ...byHandOnly(o.words), o.other?.text, ...(o.known?.context ?? []).map((x) => x.text), ...(o.reads ?? []).flatMap((r) => [r.title, r.text]));
   for (const b of e.big ?? []) add(b.headline, b.text);
   for (const r of e.game?.rounds ?? []) add(r.text, r.headline);
   for (const q of e.quiz ?? []) add(q.q, ...q.options, q.why);
-  for (const d of e.daily ?? []) add(d.word?.meaning, d.fact?.text, ...d.then.map((t) => t.text));
+  for (const d of e.daily ?? []) add(d.fact?.text, ...d.then.map((t) => t.text));
   e.stories.forEach(lead);
   if (e.day) add(e.day.lead, ...e.day.lines.map((l) => l.text), ...e.day.numbers.map((n) => n.label));
   e.stories.forEach(rest);
