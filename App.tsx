@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -12,19 +12,21 @@ import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grot
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { Reel } from './src/components/Reel';
+import { Rise } from './src/components/Rise';
 import { RadioBar } from './src/components/Radio';
 import { Root } from './src/components/Root';
 import { Safe } from './src/components/Safe';
 import { MAX_WIDTH, useLow } from './src/components/Sheet';
-import { Mark, Word } from './src/components/Mark';
+import { Mark, Word, wordWide } from './src/components/Mark';
 import { StorySheet } from './src/components/StorySheet';
 import { Icon, IconName, Press, tick, Txt } from './src/components/ui';
 import { APP_NAME, CHECK_EVERY_MIN } from './src/config';
 import { startHourly } from './src/lib/background';
-import { storyOf } from './src/lib/all';
+import { allOf, storyOf } from './src/lib/all';
 import { onBack, onceOnline, useQuiet } from './src/lib/back';
 import { flush } from './src/lib/disk';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from './src/lib/move';
+import { isCountry } from './src/lib/geo';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from './src/lib/move';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
@@ -154,12 +156,12 @@ function Shell() {
 }
 
 /** How long the greeting stays, and after how long away it comes again. */
-const GREET = 1700, AWAY = 30 * 60000;
+const GREET = 1900, AWAY = 30 * 60000;
 /** "Welcome", when the app opens and when somebody comes back later. Who reads in another language sees this page until its words are there, and not a page in English first. */
 function Start() {
   useStore((s) => s.settings.lang);
   const now = useStore((s) => s.tongue), [kept, setKept] = useState(useStore.persist.hasHydrated()), [over, setOver] = useState(false), [shown, setShown] = useState(!sharedStory() && !sharedGame());
-  const want = kept ? wanted() : undefined, still = useReducedMotion(), see = useSharedValue(1);
+  const want = kept ? wanted() : undefined, still = useReducedMotion(), see = useSharedValue(1), tall = useWindowDimensions().height + 40;
   useEffect(() => useStore.persist.onFinishHydration(() => setKept(true)), []);
   // Without a good connection English is better than waiting.
   useEffect(() => { const t = setTimeout(() => setOver(true), 7000); return () => clearTimeout(t); }, []);
@@ -177,19 +179,37 @@ function Start() {
     if (!shown || !ready) return;
     see.value = 1;
     if (useStore.getState().settings.hello && !usePlayer.getState().on) hello(tongue() === 'en');
-    const fade = setTimeout(() => { if (!still) see.value = withTiming(0, { duration: 300 }); }, GREET), gone = setTimeout(() => setShown(false), GREET + (still ? 0 : 300));
+    const fade = setTimeout(() => { if (!still) see.value = withTiming(0, { duration: 420, easing: Easing.inOut(Easing.quad) }); }, GREET), gone = setTimeout(() => setShown(false), GREET + (still ? 0 : 430));
     return () => { clearTimeout(fade); clearTimeout(gone); };
   }, [shown, ready, still]);
-  const look = useAnimatedStyle(() => ({ opacity: see.value }));
+  // It goes up like a curtain.
+  const look = useAnimatedStyle(() => ({ transform: [{ translateY: -(1 - see.value) * tall }] }));
+  const edition = useStore((s) => s.edition), today = useMemo(() => { const l = allOf(edition); return l.length > 20 ? `${l.length} stories from ${new Set(l.flatMap((x) => x.countries).filter(isCountry)).size} countries.` : ' '; }, [edition, now]);
   if (ready && !shown) return null;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6' }, look]}>
       <Press hit={0} label={ready ? 'Welcome' : APP_NAME} onPress={() => { if (ready) setShown(false); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 24 }}>
         <Mark size={116} />
-        <Word size={44} ink="#FFFFFF" />
-        <Txt asIs={!ready} size={ready ? 27 : 19} lh={38} font={ready ? 'bold' : 'medium'} color="#FFFFFF" style={{ textAlign: 'center' }}>{ready ? 'Welcome' : (want && tongueOf(want)?.own) || ' '}</Txt>
+        <Name on={ready} />
+        <Rise key={ready ? 'hello' : 'wait'} on={ready} after={260} by={16} style={{ alignItems: 'center', gap: 6, minHeight: 84 }}>
+          <Txt size={38} lh={46} font="extra" tight color="#FFFFFF" style={{ textAlign: 'center' }}>{ready ? 'Welcome' : ' '}</Txt>
+          <Txt size={17} lh={25} font="medium" color="#D5DCFF" style={{ textAlign: 'center' }}>{ready ? today : ' '}</Txt>
+        </Rise>
+        {ready ? null : <Txt asIs size={19} lh={28} font="medium" color="#FFFFFF" style={{ position: 'absolute', bottom: '22%' }}>{(want && tongueOf(want)?.own) || ' '}</Txt>}
       </Press>
     </Animated.View>
+  );
+}
+/** The name of the app. The highlighter goes over its second half while the notes play. */
+function Name({ on }: { on: boolean }) {
+  const size = 46, wide = wordWide(size), still = useReducedMotion(), to = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (on && !still) to.value = withDelay(120, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) })); }, [on, still]);
+  const swipe = useAnimatedStyle(() => ({ width: wide * (0.46 + 0.54 * to.value), opacity: to.value > 0 ? 1 : 0 }));
+  return (
+    <View style={{ width: wide, direction: 'ltr' }}>
+      <Word size={size} ink="#FFFFFF" bare />
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' }, swipe]}><View style={{ width: wide }}><Word size={size} ink="#FFFFFF" /></View></Animated.View>
+    </View>
   );
 }
 

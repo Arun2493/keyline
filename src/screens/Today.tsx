@@ -23,6 +23,7 @@ import { Button, Icon, Line1, Press, tick, Toggle, Txt } from '../components/ui'
 import { StoryTag } from '../components/StoryTag';
 import { APP_NAME, PREVIEW } from '../config';
 import { allOf } from '../lib/all';
+import { isCountry } from '../lib/geo';
 import { refresh } from '../lib/edition';
 import { finished } from '../lib/game';
 import { fit, textWidth } from '../lib/fit';
@@ -289,7 +290,7 @@ function EndCard({ height: room, list, onAgain }: { height: number; list: Story[
   const height = room / Math.max(1, k);
   const { read, set, edition, picks, visit, unread } = useStore();
   const left = list.filter((x) => !read[x.id]).length;
-  const places = new Set(list.flatMap((x) => x.countries)).size;
+  const places = new Set(list.flatMap((x) => x.countries).filter(isCountry)).size;
   const more = allOf(edition).filter((x) => likes(x.topic, picks) && !list.some((y) => y.id === x.id)).length;
   const part = !!visit?.length || (!visit && picks.length > 0);
   // The next section of the reader that has something to read.

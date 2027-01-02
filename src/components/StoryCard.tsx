@@ -18,7 +18,8 @@ import { Facts, othersFit, Why } from './Known';
 import { Out, outLabel, ownerLine } from './Out';
 import { Numbers, People, peopleFit, Reason } from './Reason';
 import { Sides, sidesFor } from './Sides';
-import { StoryPicture } from './StoryPicture';
+import { StoryPicture, useAddress } from './StoryPicture';
+import { CoverPhoto } from './CoverPhoto';
 import { MAX_WIDTH } from './Sheet';
 import { Shrink } from './Shrink';
 import { hasWhys, hasWs, whysFit, Ws, wsFit, wsTitle } from './Ws';
@@ -66,7 +67,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   }, [active, story.id]);
 
   const panels: { key: string; next: string; view: React.ReactNode }[] = [
-    { key: 'what', next: '', view: <Cover story={story} width={W} height={height - FOOT} mark={mark} /> },
+    { key: 'what', next: '', view: <Cover story={story} width={W} height={height - FOOT} mark={mark} active={active && panel === 0} /> },
   ];
   const room = { story, width: W, height: height - FOOT };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
@@ -144,8 +145,9 @@ const FOOT = 62;
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
 const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
 
-function Cover({ story, width, height, mark }: { story: Story; width: number; height: number; mark: Mark }) {
+function Cover({ story, width, height, mark, active }: { story: Story; width: number; height: number; mark: Mark; active: boolean }) {
   const { c, k } = useTheme();
+  const photo = useStore((x) => x.settings.pictures) ? story.picture : undefined, [uri, failed] = useAddress([photo?.url, photo?.back]);
   const [box, setBox] = useState(0);
   const marker = MARKER[story.topic], from = `${coverage(story)}, ${ago(story.updatedAt ?? story.publishedAt)}`;
   // In long languages or with large text, this needs two lines.
@@ -159,6 +161,30 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
   // "Beverly Hills" when "Beverly Hills, United States" does not fit beside the topic and the mark.
   const room = width - 40 - 18 - 12 - 15 - textWidth(`${story.show ? showName(story.show) : topicName(story.topic)}To read`, 14 * k, 'bold');
   const place = textWidth(story.place, 14 * k, 'medium') <= room ? story.place : story.place.split(',')[0];
+  const credit = photo ? [photo.caption ? tr(photo.caption) : '', photo.credit, photo.license].filter(Boolean).join(', ') : '';
+  // With a photo the headline stands on it, like on the cover of a magazine. That needs a few lines more, so the text may be a little smaller.
+  const top = 24 * k + 10, name = (b: number) => lines(story.headline, b * 1.6 * k, width - 40, 'extra', true) * b * 1.8 * k, below = (b: number) => lines(story.summary, b * k, width - 40, 'medium') * b * 1.47 * k + 42 + foot * 19 * k;
+  const free = Math.max(128, height * 0.25), size = fit([18.5, 17.5, 16.5, 15.5, 14.5, 13.8], (b) => name(b) + below(b) + top + 34, height - free);
+  if (photo && uri && name(size) + below(size) + top + 34 <= height - free) {
+    // The text takes what it needs, and the photo all the rest.
+    const tall = box || Math.floor(height - below(size));
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: '#101114' }} onLayout={(e) => setBox(Math.round(e.nativeEvent.layout.height))}><CoverPhoto picture={photo} uri={uri} onError={failed} width={width} height={tall} words={name(size) + top + 34} active={active} label={tr(photo.caption ?? (story.place ? `Picture: ${story.place}` : 'Picture'))}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 9 }}>
+            <StoryTag story={story} place={place} strong on="#FFFFFF" />
+            <ReadMark id={story.id} mark={mark} on="#FFFFFF" />
+          </View>
+          <Txt size={size * 1.6} lh={size * 1.8} font="extra" tight color="#FFFFFF" accessibilityRole="header">{story.headline}</Txt>
+          {photo.link ? <Press href={photo.link} label={`Photo: ${credit}. Opens its page.`} hit={10} style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingTop: 5 }}><Credit>{credit}</Credit></Press> : <View style={{ paddingTop: 5 }}><Credit>{credit}</Credit></View>}
+        </CoverPhoto></View>
+        <View style={{ paddingHorizontal: 20, paddingTop: 15, paddingBottom: 15, gap: 9 }}>
+          <Marked text={story.summary} keyline={story.keyline} marker={marker} size={size} lh={size * 1.47} />
+          <Press onPress={() => useStore.getState().set({ explain: { id: story.id } })} hit={9} label={coverage(story)}><Txt size={14} lh={19} color={c.soft}>{from}</Txt></Press>
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, minHeight: 70, backgroundColor: marker }} onLayout={(e) => setBox(e.nativeEvent.layout.height)}>
@@ -178,6 +204,8 @@ function Cover({ story, width, height, mark }: { story: Story; width: number; he
     </View>
   );
 }
+
+const Credit = ({ children }: { children: string }) => <Txt asIs size={11.5} lh={15} color="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ opacity: 0.8 }}>{children}</Txt>;
 
 const pointsTall = (points: string[], b: number, width: number, k: number) => 31 * k + points.reduce((h, p) => h + 20 + 27 * k + 5 + lines(p.split(': ').slice(1).join(': '), b * k, width - 44, 'regular') * b * 1.43 * k, 0);
 /** The map with the countries, its title and its button. */
