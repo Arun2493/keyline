@@ -1096,7 +1096,7 @@ var settings = {
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || "claude-haiku-5-5",
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
-  dailyUsd: num(env.DAILY_BUDGET_USD, env.CLAUDE_MODE === "full" ? 1 : 0.5),
+  dailyUsd: num(env.DAILY_BUDGET_USD, env.CLAUDE_MODE === "full" ? 1 : 0.25),
   /** Claude does everything: it chooses, combines reports and writes the editorials too. Without this it only retells the stories, which costs much less. */
   fullClaude: env.CLAUDE_MODE === "full",
   stories: num(env.STORIES, 84),
@@ -1947,7 +1947,8 @@ async function write(server, j, more = []) {
 var PLAIN = { type: "object", properties: { headline: { type: "string" }, summary: { type: "string" } }, required: ["headline", "summary"], additionalProperties: false };
 async function writeWith(claude, j, more) {
   const turns = [...EXAMPLE, { role: "user", content: ask(j) }, ...more];
-  return neat((await claude.ask({ system: SYSTEM, schema: PLAIN, effort: "low", maxTokens: 2e3 }, turns)).data, j);
+  return neat((await claude.ask({ system: `${SYSTEM}
+8. The story about the flood in Almora is an invented example. Take nothing from it.`, schema: PLAIN, effort: "low", maxTokens: 2e3 }, turns)).data, j);
 }
 var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
 var fold2 = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -2028,16 +2029,86 @@ function partsOf(s) {
   return out;
 }
 function strayDays(text, from) {
-  const stems = (x) => new Set((plain2(x).match(new RegExp("\\p{L}{4,}", "gu")) ?? []).filter((w) => !new RegExp(`^(?:${DAY2})$`, "i").test(w)).map((w) => w.slice(0, 5))), share = (a, b2) => [...a].filter((w) => b2.has(w)).length, theirs = sentences(from).flatMap(partsOf), out = [];
+  const stems2 = (x) => new Set((plain2(x).match(new RegExp("\\p{L}{4,}", "gu")) ?? []).filter((w) => !new RegExp(`^(?:${DAY2})$`, "i").test(w)).map((w) => w.slice(0, 5))), share2 = (a, b2) => [...a].filter((w) => b2.has(w)).length, theirs = sentences(from).flatMap(partsOf), out = [];
   for (const s of sentences(text)) for (const part of partsOf(s)) for (const m of part.matchAll(new RegExp(`\\b(${DAY2})\\b`, "g"))) {
-    const mine = stems(part), has = new RegExp(`\\b${m[1].slice(0, 3)}[a-z]*\\b`), on = theirs.filter((x) => has.test(x)), off = theirs.filter((x) => !has.test(x));
+    const mine = stems2(part), has = new RegExp(`\\b${m[1].slice(0, 3)}[a-z]*\\b`), on = theirs.filter((x) => has.test(x)), off = theirs.filter((x) => !has.test(x));
     if (!on.length) continue;
-    const moved = !on.some((x) => share(mine, stems(x))) && off.some((x) => share(mine, stems(x)) > 1), empty = /^\W*(?:this|it|that) (?:happened|took place|was)\b/i.test(part) && on.every((x) => TELLS2.test(x));
+    const moved = !on.some((x) => share2(mine, stems2(x))) && off.some((x) => share2(mine, stems2(x)) > 1), empty = /^\W*(?:this|it|that) (?:happened|took place|was)\b/i.test(part) && on.every((x) => TELLS2.test(x));
     if (moved || empty) out.push(`The text does not say that this was on ${m[1]}: \u201C${s}\u201D`);
   }
   return [...new Set(out)];
 }
 var TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
+var stems = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))];
+var share = (a, b2) => {
+  const x = stems(a), y = new Set(stems(b2));
+  return x.length ? x.filter((w) => y.has(w)).length / x.length : 1;
+};
+var WHY = `You write one line for a news app, below the title "Why it matters". People in every country read it, and many of them are still learning English. So you use everyday words.
+
+You get a story and what is known around it. Say what the news changes, for whom, or what is at stake: lives, money, rights, prices, peace, a record, a next step.
+Rules:
+1. Use only what the notes say. Add no cause, effect, number, name or opinion of your own.
+2. One or two short sentences, 10 to 32 words in all.
+3. The reader has just read the story. Do not tell it again.
+4. Say it in your own words. Never write "this matters because", "the notes" or "we".
+5. Keep who says something: a claim stays a claim, and "may" stays "may".
+6. When the notes give no real reason, answer with an empty text. That is right for many stories.`;
+var REASON2 = { type: "object", properties: { why: { type: "string" } }, required: ["why"], additionalProperties: false };
+var REASONS = 45;
+async function reasons(stories, at, log, claude) {
+  const file = join2(settings.cache, "reasons.json"), list = stories.filter((s) => !s.why).slice(0, REASONS), before = claude.usd, n = { set: 0, made: 0, none: 0, wrong: 0 }, show = [];
+  if (!list.length || claude.reasonStopped) return;
+  let kept = {};
+  try {
+    kept = JSON.parse(readFileSync2(file, "utf8"));
+  } catch {
+  }
+  const checker = await openChecker(log);
+  if (!checker) return;
+  const put2 = (s, why) => {
+    s.known = { ...s.known, why: { text: why, by: "Keyline", url: s.sources[0]?.url ?? "" } };
+    n.set++;
+  };
+  await inParallel(list, 5, async (s) => {
+    const k = s.known ?? {}, notes = [...k.why ? [k.why.text] : [], ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, "")), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`1 ${s.headline}
+${notes.join("\n")}`), old = kept[key];
+    if (wordCount(notes.join(" ")) < 25) return;
+    if (old) {
+      old.at = at;
+      if (old.why) put2(s, old.why);
+      return;
+    }
+    try {
+      const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, [{ role: "user", content: `The story:
+${s.headline}. ${s.summary}
+
+The notes:
+${notes.map((x) => `- ${x}`).join("\n")}` }]);
+      const why = asked(mend(dots(tidy(data.why)), notes.join(" "))).trim(), all = `${notes.join(" ")} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(" "), count = wordCount(why), parts = sentences(why);
+      const bad = !why ? "nothing to say" : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? "a strange number or name" : share(why, `${s.headline} ${s.summary}`) > 0.7 ? "tells the story again" : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes.join(" "), 9) ? "copied" : "";
+      let low = 1;
+      if (!bad) for (const x of parts) low = Math.min(low, Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0]))));
+      const ok = !bad && low >= SURE;
+      kept[key] = { at, why: ok ? why : "" };
+      if (ok) {
+        put2(s, why);
+        n.made++;
+      } else if (!why) n.none++;
+      else n.wrong++;
+      show.push(`${ok ? "GOES " : "STAYS"} | ${s.headline} | ${why || "-"} | ${bad || low.toFixed(2)}`);
+    } catch (e) {
+      if (!(e instanceof StopWriting)) log(`Why it matters: ${e.message}`);
+    }
+  });
+  checker.stop();
+  for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
+  writeFileSync(file, JSON.stringify(kept));
+  log(`Why it matters: ${n.set} of ${list.length} stories in our own words, ${n.made} of them new. ${n.none} have no reason in their reports, ${n.wrong} were not good enough. $${(claude.usd - before).toFixed(4)}`);
+  console.log(`::group::Why it matters
+${show.join("\n")}
+::endgroup::`);
+}
 function again(t) {
   const big = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen = [];
   for (const s of sentences(t)) {
@@ -2135,7 +2206,7 @@ function put(s, w) {
   s.keyline = keyOf(w);
   s.words = hardWords([s.headline, s.summary, s.known?.why?.text, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), ...s.points].filter(Boolean).join(" "));
 }
-async function ownWords(stories, at, log, claude) {
+async function ownWords(stories, at, log, claude, first) {
   const { writer: server, penMinutes: minutes } = settings, file = join2(settings.cache, "pen.json"), list = stories.filter((s) => !s.ours);
   if (!server && !claude || !list.length) return;
   const began = Date.now();
@@ -2157,7 +2228,7 @@ async function ownWords(stories, at, log, claude) {
     kept = JSON.parse(readFileSync2(file, "utf8"));
   } catch {
   }
-  const show = [], n = { old: 0, made: 0, claude: 0, not: 0, late: 0, broken: 0 };
+  const show = [], n = { old: 0, made: 0, claude: 0, helped: 0, not: 0, late: 0, broken: 0 };
   let last = Promise.resolve();
   const turn = (work) => {
     const mine = last.then(work, work);
@@ -2168,7 +2239,7 @@ async function ownWords(stories, at, log, claude) {
   const one = async (s) => {
     const key = hash(`1 ${s.headline}
 ${s.summary}`), k = kept[key], j = { id: s.id, at, reports: [], headline: s.headline, summary: s.summary, countries: s.countries };
-    const paid = () => claude && !claude.reasonStopped ? claude : void 0, better = paid() && k?.by !== "claude";
+    const paid = () => claude && !claude.reasonStopped && (!first || first.has(s.id)) ? claude : void 0, better = paid() && k?.by !== "claude";
     if (k && !k.w && k.rule === RULE && !better) {
       k.at = at;
       n.not++;
@@ -2195,6 +2266,13 @@ ${s.summary}`), k = kept[key], j = { id: s.id, at, reports: [], headline: s.head
       } catch (e) {
         if (!(e instanceof StopWriting)) throw e;
         by = void 0;
+      }
+      if (r && !r.w && server && k?.w === void 0 && !/cut off/.test(r.why ?? "") && Date.now() - began < minutes * 45e3 && await free()) {
+        const more = await turn(() => tell(server, j, checker.ask));
+        if (more.w) {
+          r = more;
+          n.helped++;
+        }
       }
       if (!r) {
         if (await old()) return;
@@ -2227,7 +2305,7 @@ ${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${w
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
   writeFileSync(file, JSON.stringify(kept));
-  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new${claude ? ` and ${n.claude} by Claude` : ""}, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
+  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new${claude ? ` and ${n.claude - n.helped} by Claude` : ""}, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
   console.log(`::group::Told in our own words
 ${show.join("\n\n")}
 ::endgroup::`);
@@ -2280,6 +2358,7 @@ export {
   keyOf,
   mend,
   ownWords,
+  reasons,
   strangeNames,
   taken,
   tell,

@@ -144,7 +144,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZon
 
 /** The page behind a shared story: its picture, what happened, who reports it, and the way into the app. `now` says if the app has it. */
 export function storyPage(s: Story, now: string | undefined, mode: boolean): string {
-  const ours = mode || !!s.ours;
+  const ours = mode || !!s.ours || s.known?.why?.by === 'Keyline';
   const picture = webLink(s.picture?.url), why = s.why ? { text: s.why, by: '' } : s.known?.why, i = s.keyline ? s.summary.indexOf(s.keyline) : -1;
   const text = i < 0 ? esc(s.summary) : `${esc(s.summary.slice(0, i))}<mark>${esc(s.keyline)}</mark>${esc(s.summary.slice(i + s.keyline.length))}`;
   const from = s.sources.filter((r) => webLink(r.url)).slice(0, 6);
@@ -154,7 +154,7 @@ ${picture ? `<figure class="photo"><img src="${esc(picture)}" alt=""><figcaption
 <p class="tag"><i style="background:${MARK[s.topic] ?? MARK.world}">${esc(s.topic[0].toUpperCase() + s.topic.slice(1))}</i>${esc(s.place)}</p>
 <h1 class="story">${esc(s.headline)}</h1>
 <p class="big">${text}</p>
-${why ? `<h2>Why it matters</h2>\n<p>${esc(why.text)}${why.by ? ` <span class="small">${esc(why.by)}</span>` : ''}</p>` : ''}
+${why ? `<h2>Why it matters</h2>\n<p>${esc(why.text)}${why.by && why.by !== 'Keyline' ? ` <span class="small">${esc(why.by)}</span>` : ''}</p>` : ''}
 <p><a class="open" href="../app/${now ? `?s=${esc(now)}` : ''}">${now ? 'Open the story in the app' : 'See the news of today'}</a></p>
 ${s.ours && s.sources[0] ? `<p class="small">AI tells this story in easy words, from the report of ${esc(s.sources[0].outlet)}. AI can make mistakes, so have a look at the reports as well.</p>\n` : ''}<h2>Who reports it</h2>
 <ul class="from">

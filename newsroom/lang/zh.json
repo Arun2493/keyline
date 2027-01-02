@@ -1001,5 +1001,6 @@
  "And finally, some good news.": "最后，是一条好消息。",
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "这条新闻由 AI 根据{1}的报道，用浅显的文字讲述。AI 可能出错，所以也请看看原报道。",
  "When the AI is not sure enough, you read the words of the paper itself.": "如果 AI 没有足够把握，你读到的就是媒体自己的文字。",
- "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "新闻的其他页面上是所标注媒体的原句。“背景”中常有维基百科条目的开头几行，有时经过删减（CC BY-SA 4.0）。"
+ "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "新闻的其他页面上是所标注媒体的原句。“背景”中常有维基百科条目的开头几行，有时经过删减（CC BY-SA 4.0）。",
+ "Welcome": "欢迎"
 }

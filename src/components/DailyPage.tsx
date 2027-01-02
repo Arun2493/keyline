@@ -15,7 +15,8 @@ const GAP = 14;
 const termSize = (t: string, width: number, k: number) => fit([31, 27, 24, 21], (x) => lines(t, x * k, width, 'extra', true) * 100 + (x > 27 ? 1 : 0), t.length > 24 ? 200 : 101);
 const Label = ({ children }: { children: string }) => <View style={{ alignSelf: 'flex-start' }}><Swatch color={MARKER.science} size={14}>{children}</Swatch></View>;
 /** In another language the word stays English, because its meaning explains it. */
-const wordTitle = () => (tongue() === 'en' ? 'Word of the day' : 'English word of the day');
+const SAYING = /proverb|phrase|idiom|saying/;
+const wordTitle = (kind = '') => (tongue() === 'en' && SAYING.test(kind) ? 'Saying of the day' : tongue() === 'en' ? 'Word of the day' : 'English word of the day');
 
 /** What fits on one page. The word comes first, then the history of the day, and the fact at the end. */
 function useFit(d: Daily | undefined, room: number, width: number) {
@@ -35,10 +36,10 @@ function Body({ d, room, width, grow }: { d: Daily; room: number; width: number;
     <View style={grow ? { flex: 1, justifyContent: 'space-evenly' } : { gap: GAP }}>
       {d.word && f.word ? (
         <Press href={d.word.url} label={`${d.word.term}. ${d.word.meaning} Read it at Wiktionary`} style={{ gap: 3 }}>
-          <Label>{wordTitle()}</Label>
+          <Label>{wordTitle(d.word.kind)}</Label>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 9 }}>
-            <Txt asIs size={big} lh={big * 1.24} font="extra" tight numberOfLines={2} style={{ flexShrink: 1 }}>{d.word.term}</Txt>
-            {d.word.kind ? <Txt size={15} lh={20} color={c.soft}>{d.word.kind}</Txt> : null}
+            <Txt asIs size={big} lh={big * 1.24} font="extra" tight numberOfLines={2} style={{ flexShrink: 1 }}>{SAYING.test(d.word.kind) ? d.word.term[0].toUpperCase() + d.word.term.slice(1) : d.word.term}</Txt>
+            {d.word.kind && !(tongue() === 'en' && SAYING.test(d.word.kind)) ? <Txt size={15} lh={20} color={c.soft}>{d.word.kind}</Txt> : null}
           </View>
           <Txt size={size} lh={size * 1.38}>{d.word.meaning}</Txt>
         </Press>

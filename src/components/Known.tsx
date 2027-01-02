@@ -12,6 +12,8 @@ const SIDE = 22, BY = 21;
 
 /** Who says it, and the way to the whole text. */
 function By({ said, color }: { said: Said; color: string }) {
+  // Our own line stands on all the reports, and those are in the list.
+  if (said.by === 'Keyline') return null;
   return (
     <Press href={said.url} label={outLabel(said.by)} hit={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' }}>
       <Txt size={14} lh={BY} font="semi" color={color} numberOfLines={1} style={{ flexShrink: 1 }}>{said.by}</Txt>

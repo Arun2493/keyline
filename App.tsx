@@ -24,6 +24,7 @@ import { startHourly } from './src/lib/background';
 import { storyOf } from './src/lib/all';
 import { onBack, onceOnline, useQuiet } from './src/lib/back';
 import { flush } from './src/lib/disk';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from './src/lib/move';
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
@@ -151,22 +152,42 @@ function Shell() {
   );
 }
 
-/** Who reads in another language sees the blue start page until its words are there, and not a page in English first. */
+/** How long the greeting stays, and after how long away it comes again. */
+const GREET = 1300, AWAY = 30 * 60000;
+/** "Welcome", when the app opens and when somebody comes back later. Who reads in another language sees this page until its words are there, and not a page in English first. */
 function Start() {
   useStore((s) => s.settings.lang);
-  const now = useStore((s) => s.tongue), [kept, setKept] = useState(useStore.persist.hasHydrated()), [over, setOver] = useState(false);
-  const want = kept ? wanted() : undefined;
+  const now = useStore((s) => s.tongue), [kept, setKept] = useState(useStore.persist.hasHydrated()), [over, setOver] = useState(false), [shown, setShown] = useState(!sharedStory() && !sharedGame());
+  const want = kept ? wanted() : undefined, still = useReducedMotion(), see = useSharedValue(1);
   useEffect(() => useStore.persist.onFinishHydration(() => setKept(true)), []);
   // Without a good connection English is better than waiting.
   useEffect(() => { const t = setTimeout(() => setOver(true), 7000); return () => clearTimeout(t); }, []);
   useEffect(() => { if (want) void speakUp().finally(() => setOver(true)); }, [want]);
-  if (over || (want && now.split(' ')[0] === want)) return null;
+  useEffect(() => {
+    let left = 0;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') left ||= Date.now();
+      else { if (left && Date.now() - left > AWAY && !useStore.getState().reel && !usePlayer.getState().on) setShown(true); left = 0; }
+    });
+    return () => sub.remove();
+  }, []);
+  const ready = kept && (over || !want || now.split(' ')[0] === want);
+  useEffect(() => {
+    if (!shown || !ready) return;
+    see.value = 1;
+    const fade = setTimeout(() => { if (!still) see.value = withTiming(0, { duration: 300 }); }, GREET), gone = setTimeout(() => setShown(false), GREET + (still ? 0 : 300));
+    return () => { clearTimeout(fade); clearTimeout(gone); };
+  }, [shown, ready, still]);
+  const look = useAnimatedStyle(() => ({ opacity: see.value }));
+  if (ready && !shown) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6', alignItems: 'center', justifyContent: 'center', gap: 14 }]}>
-      <Mark size={116} />
-      <Word size={44} ink="#FFFFFF" />
-      <Txt asIs size={19} lh={28} font="medium" color="#FFFFFF">{(want && tongueOf(want)?.own) || ' '}</Txt>
-    </View>
+    <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6' }, look]}>
+      <Press hit={0} label={ready ? 'Welcome' : APP_NAME} onPress={() => { if (ready) setShown(false); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 24 }}>
+        <Mark size={116} />
+        <Word size={44} ink="#FFFFFF" />
+        <Txt asIs={!ready} size={ready ? 27 : 19} lh={38} font={ready ? 'bold' : 'medium'} color="#FFFFFF" style={{ textAlign: 'center' }}>{ready ? 'Welcome' : (want && tongueOf(want)?.own) || ' '}</Txt>
+      </Press>
+    </Animated.View>
   );
 }
 

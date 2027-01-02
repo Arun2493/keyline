@@ -1001,5 +1001,6 @@
  "And finally, some good news.": "وأخيراً، خبر سار.",
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "صاغ الذكاء الاصطناعي هذا الخبر بكلمات سهلة اعتمادًا على تقرير {1}. قد يخطئ الذكاء الاصطناعي، لذلك اطّلع على التقارير أيضًا.",
  "When the AI is not sure enough, you read the words of the paper itself.": "عندما لا يكون الذكاء الاصطناعي واثقًا بما يكفي، تقرأ كلمات الوسيلة الإعلامية نفسها.",
- "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "في الصفحات الأخرى من الخبر جمل من الوسائل المذكورة فيها. تحت «السياق» ترى غالبًا الأسطر الأولى من مقال في ويكيبيديا، مختصرة أحيانًا (CC BY-SA 4.0)."
+ "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "في الصفحات الأخرى من الخبر جمل من الوسائل المذكورة فيها. تحت «السياق» ترى غالبًا الأسطر الأولى من مقال في ويكيبيديا، مختصرة أحيانًا (CC BY-SA 4.0).",
+ "Welcome": "أهلاً بك"
 }

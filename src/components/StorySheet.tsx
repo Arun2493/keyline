@@ -46,7 +46,7 @@ export function StorySheet() {
   return (
     <Sheet open={!!explain && !!story} onClose={close} title={s.headline} tall>
       {tr(s.headline) !== s.headline ? <Original key={s.id} s={s} /> : null}
-      {s.ours && s.sources[0] ? <Txt size={14} lh={20} color={c.soft} style={{ paddingBottom: 20 }}>{`AI tells this story in easy words, from the report of ${s.sources[0].outlet}. AI can make mistakes, so have a look at the reports as well.`}</Txt> : null}
+      {(s.ours || s.known?.why?.by === 'Keyline') && s.sources[0] ? <Txt size={14} lh={20} color={c.soft} style={{ paddingBottom: 20 }}>{`AI tells this story in easy words, from the report of ${s.sources[0].outlet}. AI can make mistakes, so have a look at the reports as well.`}</Txt> : null}
       {s.points.length ? (
         <View style={{ gap: 12, paddingBottom: 22 }}>
           <Txt size={18} lh={24} font="bold">More on this</Txt>
