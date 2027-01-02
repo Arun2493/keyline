@@ -1002,5 +1002,6 @@
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "Eine KI erzählt diese Meldung in einfachen Worten, nach dem Bericht von {1}. Die KI kann Fehler machen, also schauen Sie auch in die Berichte.",
  "When the AI is not sure enough, you read the words of the paper itself.": "Ist die KI nicht sicher genug, lesen Sie die Worte des Mediums selbst.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "Auf den anderen Seiten einer Meldung stehen Sätze der Medien, die dort genannt sind. Unter „Hintergrund“ stehen oft die ersten Zeilen eines Wikipedia-Artikels, manchmal gekürzt (CC BY-SA 4.0).",
- "Welcome": "Willkommen"
+ "Welcome": "Willkommen",
+ "Welcome sound": "Willkommenston"
 }

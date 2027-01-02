@@ -2071,7 +2071,7 @@ async function reasons(stories, at, log, claude) {
     n.set++;
   };
   await inParallel(list, 5, async (s) => {
-    const k = s.known ?? {}, notes = [...k.why ? [k.why.text] : [], ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, "")), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`1 ${s.headline}
+    const k = s.known ?? {}, notes = [...k.why ? [k.why.text] : [], ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, "")), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`2 ${s.headline}
 ${notes.join("\n")}`), old = kept[key];
     if (wordCount(notes.join(" ")) < 25) return;
     if (old) {
@@ -2079,24 +2079,41 @@ ${notes.join("\n")}`), old = kept[key];
       if (old.why) put2(s, old.why);
       return;
     }
-    try {
-      const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, [{ role: "user", content: `The story:
+    const turns = [{ role: "user", content: `The story:
 ${s.headline}. ${s.summary}
 
 The notes:
-${notes.map((x) => `- ${x}`).join("\n")}` }]);
-      const why = asked(mend(dots(tidy(data.why)), notes.join(" "))).trim(), all = `${notes.join(" ")} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(" "), count = wordCount(why), parts = sentences(why);
-      const bad = !why ? "nothing to say" : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? "a strange number or name" : share(why, `${s.headline} ${s.summary}`) > 0.7 ? "tells the story again" : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes.join(" "), 9) ? "copied" : "";
-      let low = 1;
-      if (!bad) for (const x of parts) low = Math.min(low, Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0]))));
-      const ok = !bad && low >= SURE;
-      kept[key] = { at, why: ok ? why : "" };
-      if (ok) {
-        put2(s, why);
-        n.made++;
-      } else if (!why) n.none++;
-      else n.wrong++;
-      show.push(`${ok ? "GOES " : "STAYS"} | ${s.headline} | ${why || "-"} | ${bad || low.toFixed(2)}`);
+${notes.map((x) => `- ${x}`).join("\n")}` }];
+    try {
+      for (let i = 0; i < 2; i++) {
+        const { data } = await claude.ask({ system: WHY, schema: REASON2, effort: "low", maxTokens: 1500 }, turns);
+        let why = asked(mend(dots(tidy(data.why)), notes.join(" "))).trim(), all = `${notes.join(" ")} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(" "), count = wordCount(why), parts = sentences(why);
+        const bad = !why ? "nothing to say" : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? "a strange number or name" : share(why, `${s.headline} ${s.summary}`) > 0.7 ? "tells the story again" : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? "says what the context says" : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? "speaks of itself" : taken(why, notes.join(" "), 9) ? "copied" : "";
+        let low = 1, wrong = [];
+        if (!bad) {
+          const sure = await Promise.all(parts.map(async (x) => Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0])))));
+          const good = parts.filter((_, j) => sure[j] >= SURE);
+          wrong = parts.filter((_, j) => sure[j] < SURE);
+          if (wrong.length && good.length && !PRONOUN.test(good[0]) && wordCount(good.join(" ")) >= 10) {
+            why = good.join(" ");
+            wrong = [];
+          }
+          low = Math.min(...sure.filter((x) => !(why.length && good.length && !wrong.length) || x >= SURE));
+        }
+        const ok = !bad && !wrong.length;
+        if (!ok && why && !i) {
+          turns.push({ role: "assistant", content: JSON.stringify({ why }) }, { role: "user", content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `\u201C${x}\u201D`).join(" ")}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` });
+          continue;
+        }
+        kept[key] = { at, why: ok ? why : "" };
+        if (ok) {
+          put2(s, why);
+          n.made++;
+        } else if (!why) n.none++;
+        else n.wrong++;
+        show.push(`${ok ? "GOES " : "STAYS"} | ${s.headline} | ${why || "-"} | ${bad || low.toFixed(2)}${i ? " (second try)" : ""}`);
+        break;
+      }
     } catch (e) {
       if (!(e instanceof StopWriting)) log(`Why it matters: ${e.message}`);
     }

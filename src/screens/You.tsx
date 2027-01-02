@@ -156,6 +156,10 @@ export function You() {
         <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Show photos</Txt><Txt size={14.5} lh={20} color={c.soft}>Off saves data. You get drawings instead.</Txt></View>
         <Toggle on={settings.pictures} onPress={() => setSettings({ pictures: !settings.pictures })} label="Show photos" />
       </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 18 }}>
+        <View style={{ flex: 1 }}><Txt size={17} lh={23} font="bold">Welcome sound</Txt></View>
+        <Toggle on={settings.hello} onPress={() => setSettings({ hello: !settings.hello })} label="Welcome sound" />
+      </View>
 
       <H>About</H>
       <Row icon="newspaper" title="News sites" note="See who we read, and switch off any you do not want" onPress={() => setPage('sites')} /><Line1 />

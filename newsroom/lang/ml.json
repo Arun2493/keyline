@@ -1002,5 +1002,6 @@
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "{1} നൽകിയ റിപ്പോർട്ടിൽ നിന്ന് AI ഈ വാർത്ത ലളിതമായ വാക്കുകളിൽ പറയുന്നു. AI-ക്ക് തെറ്റ് പറ്റാം, അതിനാൽ യഥാർത്ഥ റിപ്പോർട്ടുകളും നോക്കുക.",
  "When the AI is not sure enough, you read the words of the paper itself.": "AI-ക്ക് വേണ്ടത്ര ഉറപ്പില്ലാത്തപ്പോൾ, ആ മാധ്യമത്തിന്റെ സ്വന്തം വാക്കുകളാണ് നിങ്ങൾ വായിക്കുന്നത്.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "വാർത്തയുടെ മറ്റു പേജുകളിൽ അവിടെ പേരുള്ള മാധ്യമങ്ങളുടെ വാക്യങ്ങളാണ്. “പശ്ചാത്തലം” എന്നതിൽ മിക്കപ്പോഴും വിക്കിപീഡിയ ലേഖനത്തിന്റെ ആദ്യ വരികളാണ്, ചിലപ്പോൾ ചുരുക്കിയത് (CC BY-SA 4.0).",
- "Welcome": "സ്വാഗതം"
+ "Welcome": "സ്വാഗതം",
+ "Welcome sound": "സ്വാഗത ശബ്ദം"
 }

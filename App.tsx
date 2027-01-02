@@ -28,12 +28,13 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
+import { hello } from './src/lib/hello';
 import { hold } from './src/lib/pure';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
 import { pause, usePlayer } from './src/lib/listen';
 import { bigNews, listenForTaps, plan } from './src/lib/reminders';
-import { tongueOf } from './src/lib/lang';
+import { tongue, tongueOf } from './src/lib/lang';
 import { speakUp, wanted } from './src/lib/tongue';
 import { refreshWeather } from './src/lib/weather';
 import { followMe } from './src/lib/where';
@@ -153,7 +154,7 @@ function Shell() {
 }
 
 /** How long the greeting stays, and after how long away it comes again. */
-const GREET = 1300, AWAY = 30 * 60000;
+const GREET = 1700, AWAY = 30 * 60000;
 /** "Welcome", when the app opens and when somebody comes back later. Who reads in another language sees this page until its words are there, and not a page in English first. */
 function Start() {
   useStore((s) => s.settings.lang);
@@ -175,6 +176,7 @@ function Start() {
   useEffect(() => {
     if (!shown || !ready) return;
     see.value = 1;
+    if (useStore.getState().settings.hello && !usePlayer.getState().on) hello(tongue() === 'en');
     const fade = setTimeout(() => { if (!still) see.value = withTiming(0, { duration: 300 }); }, GREET), gone = setTimeout(() => setShown(false), GREET + (still ? 0 : 300));
     return () => { clearTimeout(fade); clearTimeout(gone); };
   }, [shown, ready, still]);

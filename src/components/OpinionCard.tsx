@@ -12,6 +12,7 @@ import { sentences, shorten } from '../lib/text';
 import { ago } from '../lib/time';
 import { markOf, useStore } from '../store';
 import { MARKER, useTheme } from '../theme';
+import { placesIn } from '../lib/geo';
 import type { Opinion } from '../types';
 import { Behind, hasBehind } from './Behind';
 import { Rise } from './Rise';
@@ -31,7 +32,9 @@ interface Note { key: string; title: string; text: string; /** In the author's o
 const notesOf = (o: Opinion, main: string): Note[] => {
   // A free paper may print the same article. Then its first lines say what stands above already.
   const again = (t: string) => sentences(t).some((x) => partIn(x, main) >= 0.6 || sentences(o.summary).some((y) => partIn(x, y) >= 0.7));
-  const about = o.known?.context?.[0], report = o.reads?.find((r) => r.text && !(o.means && r.text.includes(o.means.text)) && !again(r.text)), word = o.words[0], m = o.means;
+  // "The government has offered tax breaks": nobody knows which one, when the text stands alone.
+  const lost = (t: string) => /^(?:the (?:government|country|president|prime minister|ministry|minister|capital|state|city|company|bill|law|court|party|group|report|study)|he|she|it|they|this|these|that)\b/i.test(t) && !placesIn(t).length;
+  const about = o.known?.context?.[0], report = o.reads?.find((r) => r.text && !lost(r.text) && !(o.means && r.text.includes(o.means.text)) && !again(r.text)), word = o.words[0], m = o.means;
   return [
     ...(m ? [{ key: 'means', title: 'What it could mean', text: m.text, ...(m.by === o.outlet ? { own: true } : { by: { name: m.by, url: m.url } }) }] : []),
     ...(about ? [{ key: 'about', title: 'What it is about', text: about.text, by: { name: about.by, url: about.url } }] : []),

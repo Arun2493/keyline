@@ -17,6 +17,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   textSize: number;
   pictures: boolean;
+  /** A sound on the welcome page. */
+  hello: boolean;
   /** Who reads aloud, and how fast. */
   voice: VoiceChoice;
   speech: number;
@@ -171,7 +173,7 @@ export const useStore = create<State>()(
       warned: {},
       told: [],
       settings: {
-        theme: 'system', textSize: 1, pictures: true, voice: 'all', speech: 1,
+        theme: 'system', textSize: 1, pictures: true, hello: true, voice: 'all', speech: 1,
         morning: { on: false, at: '07:30' }, evening: { on: true, at: '20:30' }, weekly: { on: true, at: '18:00' }, big: false, storms: true,
       },
       swiped: false,

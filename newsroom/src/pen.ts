@@ -203,21 +203,31 @@ export async function reasons(stories: Story[], at: number, log: (s: string) => 
   if (!checker) return;
   const put = (s: Story, why: string) => { s.known = { ...s.known, why: { text: why, by: 'Keyline', url: s.sources[0]?.url ?? '' } }; n.set++; };
   await inParallel(list, 5, async (s) => {
-    const k = s.known ?? {}, notes = [...(k.why ? [k.why.text] : []), ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, '')), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`1 ${s.headline}\n${notes.join('\n')}`), old = kept[key];
+    const k = s.known ?? {}, notes = [...(k.why ? [k.why.text] : []), ...s.points.map((p) => p.replace(/^[^:]{2,40}: /, '')), ...(k.context ?? []).map((x) => x.text), ...(k.facts ?? []).map((x) => x.text)].map((x) => told(x)).filter((x) => wordCount(x) > 5), key = hash(`2 ${s.headline}\n${notes.join('\n')}`), old = kept[key];
     if (wordCount(notes.join(' ')) < 25) return;
     if (old) { old.at = at; if (old.why) put(s, old.why); return; }
-    try {
-      const { data } = await claude.ask<{ why: string }>({ system: WHY, schema: REASON, effort: 'low', maxTokens: 1500 }, [{ role: 'user', content: `The story:\n${s.headline}. ${s.summary}\n\nThe notes:\n${notes.map((x) => `- ${x}`).join('\n')}` }]);
-      const why = asked(mend(dots(tidy(data.why)), notes.join(' '))).trim(), all = `${notes.join(' ')} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(' '), count = wordCount(why), parts = sentences(why);
+    const turns: { role: 'user' | 'assistant'; content: string }[] = [{ role: 'user', content: `The story:\n${s.headline}. ${s.summary}\n\nThe notes:\n${notes.map((x) => `- ${x}`).join('\n')}` }];
+    try { for (let i = 0; i < 2; i++) {
+      const { data } = await claude.ask<{ why: string }>({ system: WHY, schema: REASON, effort: 'low', maxTokens: 1500 }, turns);
+      let why = asked(mend(dots(tidy(data.why)), notes.join(' '))).trim(), all = `${notes.join(' ')} ${s.headline}. ${s.summary}`, place = s.countries.filter(Boolean).map(countryName).join(' '), count = wordCount(why), parts = sentences(why);
       const bad = !why ? 'nothing to say' : count < 7 || count > 40 ? `${count} words` : strangeNumbers(why, `${all} ${place}`, [at]).length || strangeNames(why, `${all} ${place}`).length ? 'a strange number or name' : share(why, `${s.headline} ${s.summary}`) > 0.7 ? 'tells the story again' : (k.context ?? []).some((x) => share(why, x.text) > 0.85) ? 'says what the context says' : /\b(?:we|our|notes?|this matters)\b/i.test(why) ? 'speaks of itself' : taken(why, notes.join(' '), 9) ? 'copied' : '';
-      let low = 1;
+      let low = 1, wrong: string[] = [];
       // The checker reads a short text best, so every sentence is held against each note and against the story.
-      if (!bad) for (const x of parts) low = Math.min(low, Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0]))));
-      const ok = !bad && low >= SURE;
+      if (!bad) {
+        const sure = await Promise.all(parts.map(async (x) => Math.max(...await Promise.all([all, ...notes, `${s.headline}. ${s.summary}`].map(async (t) => (await checker.ask(t, [x]))[0])))));
+        const good = parts.filter((_, j) => sure[j] >= SURE);
+        wrong = parts.filter((_, j) => sure[j] < SURE);
+        // One wrong sentence can go, when the one that stays is a reason of its own.
+        if (wrong.length && good.length && !PRONOUN.test(good[0]) && wordCount(good.join(' ')) >= 10) { why = good.join(' '); wrong = []; }
+        low = Math.min(...sure.filter((x) => !(why.length && good.length && !wrong.length) || x >= SURE));
+      }
+      const ok = !bad && !wrong.length;
+      if (!ok && why && !i) { turns.push({ role: 'assistant', content: JSON.stringify({ why }) }, { role: 'user', content: `${bad ? `This does not work: ${bad}.` : `The notes do not say exactly this: ${wrong.map((x) => `“${x}”`).join(' ')}`} Write it again, closer to what the notes really say. Draw no conclusions of your own. Answer with an empty text when nothing is left.` }); continue; }
       kept[key] = { at, why: ok ? why : '' };
       if (ok) { put(s, why); n.made++; } else if (!why) n.none++; else n.wrong++;
-      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${why || '-'} | ${bad || low.toFixed(2)}`);
-    } catch (e) { if (!(e instanceof StopWriting)) log(`Why it matters: ${(e as Error).message}`); }
+      show.push(`${ok ? 'GOES ' : 'STAYS'} | ${s.headline} | ${why || '-'} | ${bad || low.toFixed(2)}${i ? ' (second try)' : ''}`);
+      break;
+    } } catch (e) { if (!(e instanceof StopWriting)) log(`Why it matters: ${(e as Error).message}`); }
   });
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];

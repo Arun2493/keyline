@@ -1002,5 +1002,6 @@
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "Une IA raconte cette info en mots simples, d’après l’article de {1}. L’IA peut se tromper, alors jetez aussi un œil aux articles.",
  "When the AI is not sure enough, you read the words of the paper itself.": "Quand l’IA n’est pas assez sûre, vous lisez les mots du média lui-même.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "Sur les autres pages d’une info figurent des phrases des médias qui y sont nommés. Sous « Contexte », vous voyez souvent les premières lignes d’un article de Wikipédia, parfois raccourcies (CC BY-SA 4.0).",
- "Welcome": "Bienvenue"
+ "Welcome": "Bienvenue",
+ "Welcome sound": "Son de bienvenue"
 }

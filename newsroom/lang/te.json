@@ -1002,5 +1002,6 @@
  "AI tells this story in easy words, from the report of {}. AI can make mistakes, so have a look at the reports as well.": "{1} నివేదిక ఆధారంగా AI ఈ వార్తను సులభమైన మాటల్లో చెబుతోంది. AI తప్పులు చేయవచ్చు, కాబట్టి అసలు నివేదికలు కూడా చూడండి.",
  "When the AI is not sure enough, you read the words of the paper itself.": "AIకి తగినంత నమ్మకం లేనప్పుడు, మీరు ఆ సంస్థ సొంత మాటలనే చదువుతారు.",
  "The other pages of a story have sentences from the papers that are named there. Under “Context” you often see the first lines of a Wikipedia article, sometimes shortened (CC BY-SA 4.0).": "వార్తలోని ఇతర పేజీల్లో అక్కడ పేరున్న సంస్థల వాక్యాలు ఉంటాయి. “నేపథ్యం”లో తరచూ వికీపీడియా వ్యాసం మొదటి వాక్యాలు ఉంటాయి, కొన్నిసార్లు కుదించినవి (CC BY-SA 4.0).",
- "Welcome": "స్వాగతం"
+ "Welcome": "స్వాగతం",
+ "Welcome sound": "స్వాగత ధ్వని"
 }
