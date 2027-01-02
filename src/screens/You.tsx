@@ -26,7 +26,7 @@ import { placeNote } from '../lib/places';
 import { allowed, example, exampleBig, plan, turnBig } from '../lib/reminders';
 import { SOURCES } from '../lib/sources';
 import { inARow, lastWeek } from '../lib/days';
-import { now } from '../lib/time';
+import { now, shortDay } from '../lib/time';
 import { isSoft } from '../lib/topics';
 import { choiceList, homeOf, isStory, useStore } from '../store';
 import { MARKER, TEXT_STEPS, useTheme } from '../theme';
@@ -188,31 +188,56 @@ function YourWorld() {
   const width = Math.min(useWindowDimensions().width, MAX_WIDTH) - 44;
   const { been, read, edition, set } = useStore();
   const month = now() - 31 * 864e5, lit = Object.keys(been).filter((iso) => been[iso] > month && countryName(iso));
-  const stories = Object.values(read).filter((t) => t > month).length, seen = new Set(lit.map(regionOf));
+  const seen = new Set(lit.map(regionOf));
   const has = (key: string) => allOf(edition).some((x) => !isSoft(x.topic) && !read[x.id] && partOf(x) === key);
   const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
       <DotMap lit={lit} width={width} color="#000000" dim={QUIET} />
       <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} this month.` : 'Every story you read lights up its country here.'}</Txt>
-      {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${stories} ${stories === 1 ? 'story' : 'stories'} so far. ${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
+      {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
       <Days />
       {next && lit.length ? <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: [`at:${next.key}`], unread: false }); }}>{`Read about ${inText(next)}`}</Button>
         : lit.length ? null : <Button kind="ink" onPress={() => { tick(); set({ tab: 'today', visit: undefined, unread: false }); }}>Read the first one</Button>}
     </View>
   );
 }
-/** The last seven days, and how many in a row the reader was here. */
+/** How many days in a row the reader was here, and how many articles were read: on each of the last seven days, today, this week and this month. */
 function Days() {
-  const days = useStore((s) => s.days), at = now(), n = inARow(days, at);
+  const days = useStore((s) => s.days), read = useStore((s) => s.read), at = now(), n = inARow(days, at), times = Object.values(read), week = lastWeek(days, at).map((d) => ({ ...d, n: times.filter((x) => dayOf(x) === dayOf(d.at)).length }));
   if (!n) return null;
+  const sums: [string, number][] = [['Today', week[6].n], ['This week', week.reduce((m, d) => m + d.n, 0)], ['This month', times.filter((x) => at - x < 30 * 864e5).length]];
   return (
-    <View accessible accessibilityLabel={`${n} days in a row`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 4 }}>
-      <Txt size={17} lh={23} font="extra" tight color="#000000" style={{ flexShrink: 1 }}>{n > 1 ? `${n} days in a row` : 'A new streak starts today'}</Txt>
-      <View style={{ flexDirection: 'row', gap: 6 }}>{lastWeek(days, at).map((d) => <View key={d.at} style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: d.on ? '#000000' : 'rgba(0,0,0,0.13)', alignItems: 'center', justifyContent: 'center' }}>{d.on ? <Icon name="check" size={13} color="#FFFFFF" weight={3.4} /> : null}</View>)}</View>
+    <View style={{ backgroundColor: 'rgba(255,255,255,0.5)', borderRadius: 14, paddingHorizontal: 15, paddingTop: 13, paddingBottom: 15, gap: 13 }}>
+      <Txt size={19} lh={25} font="extra" tight color="#000000">{n > 1 ? `${n} days in a row` : 'A new streak starts today'}</Txt>
+      <View accessible accessibilityLabel={week.map((d) => `${shortDay(d.at)}: ${d.n}`).join(', ')} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {week.map((d) => {
+          const on = d.on || d.n > 0;
+          return (
+            <View key={d.at} style={{ alignItems: 'center', gap: 4 }}>
+              <View style={{ width: 35, height: 35, borderRadius: 18, backgroundColor: on ? '#000000' : 'rgba(0,0,0,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+                {d.n ? <Txt size={d.n > 99 ? 12 : 14.5} lh={19} font="bold" color="#FFFFFF" maxFontSizeMultiplier={1}>{d.n}</Txt> : on ? <Icon name="check" size={17} color="#FFFFFF" weight={3.2} /> : null}
+              </View>
+              <Txt size={12.5} lh={16} font={d === week[6] ? 'bold' : 'medium'} color="#000000" numberOfLines={1} maxFontSizeMultiplier={1}>{shortDay(d.at).split(' ')[0]}</Txt>
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.15)', paddingTop: 11, gap: 5 }}>
+        <Txt size={15} lh={21} font="bold" color="#000000">Articles read</Txt>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {sums.map(([name, x]) => (
+            <View key={name} style={{ flex: 1 }}>
+              <Txt size={31} lh={37} font="extra" tight color="#000000" numberOfLines={1}>{x}</Txt>
+              <Txt size={14} lh={19} font="medium" color="#000000">{name}</Txt>
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
+const dayOf = (x: number) => new Date(x).toDateString();
 const inText = (r: { key: string; name: string }) => (r.key === 'middle-east' ? 'the Middle East' : r.name);
 const names = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}`);
 

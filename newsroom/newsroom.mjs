@@ -42067,7 +42067,7 @@ function trailsOf(today, before3, now2) {
     const a = bag.get(s2.id), near4 = a && pool.filter((x) => {
       if (x === s2) return true;
       const b3 = bag.get(x.id), heads = [...a.head].filter((w) => b3.all.has(w)).length, both2 = [...a.all].filter((w) => b3.all.has(w)).length;
-      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].some((w) => b3.head.has(w)) && both2 >= 4 && both2 >= Math.min(a.all.size, b3.all.size) * 0.3 && x.countries.some((c2) => s2.countries.includes(c2));
+      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b3.head.has(w)).length >= 2 && both2 >= 4 && both2 >= Math.min(a.all.size, b3.all.size) * 0.3 && x.countries.some((c2) => s2.countries.includes(c2));
     });
     if (!near4 || near4.length < 2) continue;
     const steps = stepsOf(near4, s2).slice(-5);

@@ -90,7 +90,7 @@ export function trailsOf(today: Story[], before: Story[], now: number): Map<stri
     const a = bag.get(s.id), near = a && pool.filter((x) => {
       if (x === s) return true;
       const b = bag.get(x.id)!, heads = [...a.head].filter((w) => b.all.has(w)).length, both = [...a.all].filter((w) => b.all.has(w)).length;
-      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].some((w) => b.head.has(w)) && both >= 4 && both >= Math.min(a.all.size, b.all.size) * 0.3 && x.countries.some((c) => s.countries.includes(c));
+      return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b.head.has(w)).length >= 2 && both >= 4 && both >= Math.min(a.all.size, b.all.size) * 0.3 && x.countries.some((c) => s.countries.includes(c));
     });
     if (!near || near.length < 2) continue;
     const steps = stepsOf(near, s).slice(-5);
