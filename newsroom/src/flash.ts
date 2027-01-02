@@ -4,7 +4,7 @@
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Doc, teller, tokens } from '../../src/lib/cluster';
+import { Doc, sameNews, tokens } from '../../src/lib/cluster';
 import { editionFrom, reports } from '../../src/lib/compose';
 import { countryName } from '../../src/lib/geo';
 import { hash } from '../../src/lib/text';
@@ -24,7 +24,8 @@ import { startOf } from './translate';
 const HOUR = 3.6e6;
 /** How long ago its first reports may be, and how much of the world must tell it by then. */
 const YOUNG = 4 * HOUR, OUTLETS = 10, NATIONS = 8;
-const wordsOf = (s: Pick<Story, 'headline' | 'summary'> & Partial<Story>) => tokens([s.headline, s.summary, ...(s.points ?? []), s.place ?? '', ...(s.sources ?? []).flatMap((x) => [x.title, x.text ?? '']), ...(s.known?.context ?? []).map((x) => x.text), ...(s.trail ?? []).map((x) => x.text)].join(' '));
+/** Only what a reader sees on the first page of a story. That one of its papers has it in a headline does not mean that we have told it. */
+const wordsOf = (s: Pick<Story, 'headline' | 'summary'> & Partial<Story>) => tokens([s.headline, s.summary, s.place ?? ''].join(' '));
 /**
  * The words on which the papers agree and that no story about the same countries has yet, and how much of it the story that comes nearest tells. Another wording is nothing new, because every paper
  * chooses its own. A name, a place or what happened stands in most of the headlines.
@@ -42,13 +43,12 @@ export function newWords(titles: string[], story: Pick<Story, 'countries'>, told
 export function findFlash(news: Doc[], e: Edition, at: number, log: (s: string) => void): Story | undefined {
   const young = news.filter((d) => at - d.published < YOUNG && at >= d.published), told = [...e.stories, ...(e.lands ?? []), ...(e.good ?? [])];
   if (young.length < 30) { log(`Only ${young.length} new reports, too few to judge`); return undefined; }
-  const isNew = teller();
-  for (const s of told) isNew(s);
   const list = editionFrom(young, [], at, 30).stories.filter((s) => !isSoft(s.topic) && s.topic !== 'sport').sort((a, b) => b.outlets - a.outlets).slice(0, 12);
+  const big = (e.big ?? []).filter((b) => at - Date.parse(b.at) < 72 * HOUR);
   let found: Story | undefined;
   for (const s of list) {
-    const titles = (reports.get(s.id) ?? []).map((d) => d.title), { fresh, near } = newWords(titles, s, told, (e.big ?? []).filter((b) => at - Date.parse(b.at) < 72 * HOUR));
-    const no = s.outlets < OUTLETS || s.nations < NATIONS ? 'not big enough' : !isNew(s) ? 'told already' : fresh.length < 2 && near >= 0.6 ? 'nothing new in it' : found ? 'one at a time' : '';
+    const titles = (reports.get(s.id) ?? []).map((d) => d.title), { fresh, near } = newWords(titles, s, told, big);
+    const no = s.outlets < OUTLETS || s.nations < NATIONS ? 'not big enough' : told.some((x) => sameNews(x.headline, s.headline)) || big.some((b) => sameNews(b.headline, s.headline)) ? 'told already' : !fresh.length || near >= 0.6 ? 'nothing new in it' : found ? 'one at a time' : '';
     log(`${no ? `no, ${no}` : 'YES'} | ${s.headline} | ${s.outlets} outlets, ${s.nations} countries | new: ${fresh.slice(0, 8).join(' ') || '-'} | told: ${Math.round(near * 100)}%`);
     if (!no) found = s;
   }
@@ -58,7 +58,10 @@ export function findFlash(news: Doc[], e: Edition, at: number, log: (s: string) 
 /** Puts the story first, and says so in every file that names the edition. */
 export function putIn(s: Story, e: Edition, at: number, file: FlashFile): { edition: Edition; file: FlashFile; alert: boolean } {
   s.headline = capitals(s.headline, s.summary);
-  const memory = { big: [...(e.big ?? [])].reverse() } as State, before = memory.big!.length, big = addBigNews([s], memory, at), alert = memory.big!.length > before;
+  // What has just happened in a story that goes on for days is a story of its own, and the other one stays.
+  const own = reports.get(s.id);
+  if ([...e.stories, ...(e.lands ?? [])].some((x) => x.id === s.id)) { s.id = hash(`${s.id} ${at}`); if (own) reports.set(s.id, own); }
+  const memory = { big: [...(e.big ?? [])].reverse() } as State, before = memory.big!.length, big = addBigNews([s], memory, at, 20, true), alert = memory.big!.length > before;
   const flash: Flash = { id: s.id, at, head: s.headline, of: [...new Set((reports.get(s.id) ?? s.sources).map((d) => hash(d.url)))].slice(0, 80), ...(alert ? { big: big[0] } : {}) };
   return { edition: { ...e, generatedAt: new Date(at).toISOString(), stories: [s, ...e.stories.filter((x) => x.id !== s.id)], big }, file: { ...file, list: [flash, ...file.list].slice(0, 12) }, alert };
 }

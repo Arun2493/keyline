@@ -42167,12 +42167,13 @@ function numbersIn(stories, shown) {
 
 // newsroom/src/alerts.ts
 var HOUR = 36e5;
-function addBigNews(stories, state, at) {
+function addBigNews(stories, state, at, huge = 40, fresh4 = false) {
   const kept = (state.big ??= []).filter((b3) => at - Date.parse(b3.at) < 7 * 24 * HOUR), isNew = teller();
-  for (const b3 of kept) if (at - Date.parse(b3.at) < 72 * HOUR) isNew({ id: b3.id, headline: b3.headline, sources: b3.urls.map((url) => ({ url })) });
+  for (const b3 of kept) if (at - Date.parse(b3.at) < 72 * HOUR) isNew({ id: b3.id, headline: b3.headline, sources: fresh4 ? [] : b3.urls.map((url) => ({ url })) });
   let room2 = 3 - kept.filter((b3) => at - Date.parse(b3.at) < 24 * HOUR).length;
   for (const s2 of stories.slice(0, 8)) {
     if (room2 <= 0) break;
+    if (room2 === 1 && s2.outlets < huge) continue;
     if (isSoft(s2.topic) || s2.topic === "sport" || s2.outlets < 14 || s2.nations < 9 || at - Date.parse(s2.updatedAt ?? s2.publishedAt) > 10 * HOUR || !isNew(s2)) continue;
     kept.push({ id: s2.id, at: new Date(at).toISOString(), topic: s2.topic, headline: s2.headline, text: sentences(s2.summary).find((x) => s2.keyline && x.includes(s2.keyline)) ?? sentences(s2.summary)[0] ?? s2.summary, place: s2.place, outlets: s2.outlets, nations: s2.nations, urls: s2.sources.map((r) => r.url).slice(0, 6) });
     room2--;

@@ -1459,12 +1459,13 @@ function editionFrom(news, opinion, now, want = 45, checks = [], older = [], apa
 
 // newsroom/src/alerts.ts
 var HOUR = 36e5;
-function addBigNews(stories, state, at) {
+function addBigNews(stories, state, at, huge = 40, fresh = false) {
   const kept = (state.big ??= []).filter((b2) => at - Date.parse(b2.at) < 7 * 24 * HOUR), isNew = teller();
-  for (const b2 of kept) if (at - Date.parse(b2.at) < 72 * HOUR) isNew({ id: b2.id, headline: b2.headline, sources: b2.urls.map((url) => ({ url })) });
+  for (const b2 of kept) if (at - Date.parse(b2.at) < 72 * HOUR) isNew({ id: b2.id, headline: b2.headline, sources: fresh ? [] : b2.urls.map((url) => ({ url })) });
   let room = 3 - kept.filter((b2) => at - Date.parse(b2.at) < 24 * HOUR).length;
   for (const s of stories.slice(0, 8)) {
     if (room <= 0) break;
+    if (room === 1 && s.outlets < huge) continue;
     if (isSoft(s.topic) || s.topic === "sport" || s.outlets < 14 || s.nations < 9 || at - Date.parse(s.updatedAt ?? s.publishedAt) > 10 * HOUR || !isNew(s)) continue;
     kept.push({ id: s.id, at: new Date(at).toISOString(), topic: s.topic, headline: s.headline, text: sentences(s.summary).find((x) => s.keyline && x.includes(s.keyline)) ?? sentences(s.summary)[0] ?? s.summary, place: s.place, outlets: s.outlets, nations: s.nations, urls: s.sources.map((r) => r.url).slice(0, 6) });
     room--;
@@ -7913,7 +7914,7 @@ var HOUR3 = 36e5;
 var YOUNG = 4 * HOUR3;
 var OUTLETS = 10;
 var NATIONS = 8;
-var wordsOf = (s) => tokens([s.headline, s.summary, ...s.points ?? [], s.place ?? "", ...(s.sources ?? []).flatMap((x) => [x.title, x.text ?? ""]), ...(s.known?.context ?? []).map((x) => x.text), ...(s.trail ?? []).map((x) => x.text)].join(" "));
+var wordsOf = (s) => tokens([s.headline, s.summary, s.place ?? ""].join(" "));
 function newWords(titles, story, told, big = []) {
   const n = /* @__PURE__ */ new Map();
   for (const t of titles) for (const w of new Set(tokens(t))) n.set(w, (n.get(w) ?? 0) + 1);
@@ -7928,13 +7929,12 @@ function findFlash(news, e, at, log2) {
     log2(`Only ${young.length} new reports, too few to judge`);
     return void 0;
   }
-  const isNew = teller();
-  for (const s of told) isNew(s);
   const list2 = editionFrom(young, [], at, 30).stories.filter((s) => !isSoft(s.topic) && s.topic !== "sport").sort((a2, b2) => b2.outlets - a2.outlets).slice(0, 12);
+  const big = (e.big ?? []).filter((b2) => at - Date.parse(b2.at) < 72 * HOUR3);
   let found;
   for (const s of list2) {
-    const titles = (reports.get(s.id) ?? []).map((d) => d.title), { fresh, near } = newWords(titles, s, told, (e.big ?? []).filter((b2) => at - Date.parse(b2.at) < 72 * HOUR3));
-    const no = s.outlets < OUTLETS || s.nations < NATIONS ? "not big enough" : !isNew(s) ? "told already" : fresh.length < 2 && near >= 0.6 ? "nothing new in it" : found ? "one at a time" : "";
+    const titles = (reports.get(s.id) ?? []).map((d) => d.title), { fresh, near } = newWords(titles, s, told, big);
+    const no = s.outlets < OUTLETS || s.nations < NATIONS ? "not big enough" : told.some((x) => sameNews(x.headline, s.headline)) || big.some((b2) => sameNews(b2.headline, s.headline)) ? "told already" : !fresh.length || near >= 0.6 ? "nothing new in it" : found ? "one at a time" : "";
     log2(`${no ? `no, ${no}` : "YES"} | ${s.headline} | ${s.outlets} outlets, ${s.nations} countries | new: ${fresh.slice(0, 8).join(" ") || "-"} | told: ${Math.round(near * 100)}%`);
     if (!no) found = s;
   }
@@ -7942,7 +7942,12 @@ function findFlash(news, e, at, log2) {
 }
 function putIn(s, e, at, file) {
   s.headline = calm(s.headline, s.summary);
-  const memory = { big: [...e.big ?? []].reverse() }, before = memory.big.length, big = addBigNews([s], memory, at), alert = memory.big.length > before;
+  const own2 = reports.get(s.id);
+  if ([...e.stories, ...e.lands ?? []].some((x) => x.id === s.id)) {
+    s.id = hash(`${s.id} ${at}`);
+    if (own2) reports.set(s.id, own2);
+  }
+  const memory = { big: [...e.big ?? []].reverse() }, before = memory.big.length, big = addBigNews([s], memory, at, 20, true), alert = memory.big.length > before;
   const flash2 = { id: s.id, at, head: s.headline, of: [...new Set((reports.get(s.id) ?? s.sources).map((d) => hash(d.url)))].slice(0, 80), ...alert ? { big: big[0] } : {} };
   return { edition: { ...e, generatedAt: new Date(at).toISOString(), stories: [s, ...e.stories.filter((x) => x.id !== s.id)], big }, file: { ...file, list: [flash2, ...file.list].slice(0, 12) }, alert };
 }
