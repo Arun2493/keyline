@@ -15,7 +15,7 @@ export function Word({ size, ink, bare }: { size: number; ink: string; /** Befor
   );
 }
 /** The app's own icon, drawn at any size. */
-export function Mark({ size, radius = size * 0.22 }: { size: number; radius?: number }) {
+export function Mark({ size, radius = size * 0.22, bare }: { size: number; radius?: number; /** Before the highlighter has gone over it. */ bare?: boolean }) {
   const place = 'translate(119.5 842) scale(0.93870)';
   return (
     <Svg width={size} height={size} viewBox="0 0 1024 1024" accessible={false}>
@@ -25,9 +25,9 @@ export function Mark({ size, radius = size * 0.22 }: { size: number; radius?: nu
       </Defs>
       <G clipPath="url(#tile)">
         <Rect width={1024} height={1024} fill="#1B3BD6" />
-        <Path d={LINE} transform="rotate(-4 512 512)" fill="#FFE84D" />
+        {bare ? null : <Path d={LINE} transform="rotate(-4 512 512)" fill="#FFE84D" />}
         <Path d={K} transform={place} fill="#FFFFFF" />
-        <G clipPath="url(#line)"><Path d={K} transform={place} fill="#000000" /></G>
+        {bare ? null : <G clipPath="url(#line)"><Path d={K} transform={place} fill="#000000" /></G>}
       </G>
     </Svg>
   );

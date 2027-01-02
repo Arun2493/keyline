@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +14,7 @@ import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
 import { Edge } from './src/components/Edge';
 import { First } from './src/components/First';
 import { Reel } from './src/components/Reel';
-import { Rise } from './src/components/Rise';
+import { Pop, Rise } from './src/components/Rise';
 import { RadioBar } from './src/components/Radio';
 import { Root } from './src/components/Root';
 import { PhotoView } from './src/components/PhotoView';
@@ -223,9 +223,9 @@ function Start() {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3BD6' }, look]}>
       <Press hit={0} label={ready ? 'Welcome' : APP_NAME} onPress={() => { if (ready) setShown(false); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 24 }}>
-        <Mark size={116} />
+        <Logo on={ready} />
         <Name on={ready} />
-        <Rise key={ready ? 'hello' : 'wait'} on={ready} after={260} by={16} style={{ alignItems: 'center', gap: 6, minHeight: 84 }}>
+        <Rise key={ready ? 'hello' : 'wait'} on={ready} after={560} by={16} style={{ alignItems: 'center', gap: 6, minHeight: 84 }}>
           <Txt size={38} lh={46} font="extra" tight color="#FFFFFF" style={{ textAlign: 'center' }}>{ready ? 'Welcome' : ' '}</Txt>
           <Txt size={17} lh={25} font="medium" color="#D5DCFF" style={{ textAlign: 'center' }}>{ready ? today : ' '}</Txt>
         </Rise>
@@ -234,10 +234,22 @@ function Start() {
     </Animated.View>
   );
 }
+/** The logo comes forward, and the highlighter draws its line under the K. */
+function Logo({ on }: { on: boolean }) {
+  const size = 116, still = useReducedMotion(), to = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (on && !still) to.value = withDelay(160, withTiming(1, { duration: 380, easing: Easing.out(Easing.cubic) })); }, [on, still]);
+  const swipe = useAnimatedStyle(() => ({ width: size * to.value }));
+  return (
+    <Pop from={0.8} style={{ width: size, height: size, direction: 'ltr' }}>
+      <Mark size={size} bare />
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' }, swipe]}><View style={{ width: size }}><Mark size={size} /></View></Animated.View>
+    </Pop>
+  );
+}
 /** The name of the app. The highlighter goes over its second half while the notes play. */
 function Name({ on }: { on: boolean }) {
   const size = 46, wide = wordWide(size), still = useReducedMotion(), to = useSharedValue(still ? 1 : 0);
-  useEffect(() => { if (on && !still) to.value = withDelay(120, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic) })); }, [on, still]);
+  useEffect(() => { if (on && !still) to.value = withDelay(420, withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) })); }, [on, still]);
   const swipe = useAnimatedStyle(() => ({ width: wide * (0.46 + 0.54 * to.value), opacity: to.value > 0 ? 1 : 0 }));
   return (
     <View style={{ width: wide, direction: 'ltr' }}>
@@ -249,11 +261,21 @@ function Name({ on }: { on: boolean }) {
 
 /** How wide the list of the pages is when it stands at the side. */
 const RAIL = 86;
+/** The mark behind the open page glides over from the page that was open before. */
+function Pill({ x, y, color }: { x: number; y: number; color: string }) {
+  const still = useReducedMotion(), [way] = useState({ x, y }), t = useSharedValue(still || (!x && !y) ? 1 : 0);
+  useEffect(() => { if (!still) t.value = withTiming(1, { duration: 260, easing: Easing.out(Easing.cubic) }); }, []);
+  const look = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - t.value) * way.x }, { translateY: (1 - t.value) * way.y }] }));
+  return <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 14, backgroundColor: color }, look]} />;
+}
 function TabBar({ side }: { side?: boolean }) {
   const { c } = useTheme();
   const inset = useSafeAreaInsets();
   const width = side ? RAIL * 4 : Math.min(useWindowDimensions().width, MAX_WIDTH), size = width < 390 ? 11.5 : 12;
   const { tab, set, visit } = useStore();
+  const high = (useWindowDimensions().height - inset.top - inset.bottom) / TABS.length, last = useRef(-1), here = TABS.findIndex((t) => t.key === tab);
+  const far = here < 0 || last.current < 0 ? 0 : last.current - here;
+  useEffect(() => { last.current = here; }, [here]);
   // Tamil and Malayalam have a long word for editorials, so a shorter one stands below the picture.
   const named = (name: string) => (name === 'Editorials' && textWidth(name, size, 'bold') > width / 4 - 6 ? 'Opinion' : name);
   return (
@@ -261,9 +283,9 @@ function TabBar({ side }: { side?: boolean }) {
       {TABS.map((t) => {
         const on = t.key === tab;
         return (
-          <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: side ? undefined : 48, gap: 2 }}>
+          <Press key={t.key} role="tab" selected={on} label={t.name} hit={0} onPress={() => { if (!on) tick(); set(on && visit ? { visit: undefined, unread: false } : { tab: t.key }); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: side ? undefined : 48, gap: 2, zIndex: on ? 0 : 1 }}>
             {/* The first tab carries the logo, so the name of the app is in sight on every page. */}
-            <View style={{ width: 54, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? MARKER.world : 'transparent' }}>{t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={21} radius={6} /></View> : <Icon name={t.icon} size={21} color={on ? '#000000' : c.soft} weight={on ? 2.5 : 1.9} />}</View>
+            <View style={{ width: 54, height: 27, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>{on ? <Pill key={tab} x={side ? 0 : (far * width) / TABS.length} y={side ? far * high : 0} color={MARKER.world} /> : null}{t.key === 'today' ? <View style={{ opacity: on ? 1 : 0.82 }}><Mark size={21} radius={6} /></View> : <View><Icon name={t.icon} size={21} color={on ? '#000000' : c.soft} weight={on ? 2.5 : 1.9} /></View>}</View>
             <Txt size={size} lh={15} font={on ? 'bold' : 'medium'} color={on ? c.ink : c.soft} numberOfLines={1} maxFontSizeMultiplier={1.05}>{named(t.name)}</Txt>
           </Press>
         );

@@ -45,6 +45,8 @@ export function Txt({ size = 16, lh, font = 'regular', color, center, tight, asI
 
 /** The letters of a field to write in. Ours has no Russian, Hindi or Chinese ones, so there they come from the phone. */
 export const typing = (): TextStyle => (/^(?:zh|hi|ar|bn|ru|ja|te|ta|ml)$/.test(tongue()) ? { fontWeight: '500' } : { fontFamily: F.medium });
+/** 1 where reading goes to the right, and -1 in Arabic. */
+export const ahead = () => (tongue() === 'ar' ? -1 : 1);
 /** Arabic is read from the right, so the parts of a page stand the other way round. Rows that slide sideways keep their direction. */
 export const along = (): ViewStyle | undefined => (tongue() === 'ar' ? { direction: 'rtl' } : undefined);
 export const ACROSS: ViewStyle = { direction: 'ltr' };

@@ -75,7 +75,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
   const room = { story, width: W, height: height - FOOT }, band = bandTall(height - FOOT, k), under = { ...room, height: height - FOOT - band };
   if (story.why) panels.push({ key: 'why', next: 'Why it matters', view: <Reason {...room} on={active && panel === 1} /> });
   else if (story.known?.why || story.known?.context?.length) panels.push({ key: 'why', next: story.known.why ? 'Why it matters' : 'Context', view: <Why {...room} /> });
-  if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...under} />, sign: 'history' });
+  if ((story.trail?.length ?? 0) > 1) panels.push({ key: 'trail', next: 'How it unfolded', view: <Trail {...under} on={active && panels.length === panel} />, sign: 'history' });
   const sides = sidesFor(story, W, under.height, k);
   if (sides.length) panels.push({ key: 'sides', next: 'Country by country', view: <Sides {...under} list={sides} />, sign: 'globe' });
   // On a small phone, or with large text, the two parts get a panel each.
@@ -85,7 +85,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
     else panels.push({ key: 'who', next: story.who?.length ? 'Who feels it' : 'How it began', view: <People {...room} only={both ? undefined : story.who?.length ? 'who' : 'root'} /> });
   }
   const together = othersFit(story, W, under.height, k);
-  if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...under} others={together} />, sign: 'chart-line' });
+  if (story.known?.facts?.length || (story.why && story.points.length)) panels.push({ key: 'facts', next: 'The facts', view: <Facts {...under} others={together} on={active && panels.length === panel} />, sign: 'chart-line' });
   if (story.number || story.next) panels.push({ key: 'number', next: guessOf(story) ? 'Take a guess' : story.number ? 'In one number' : 'What to watch', view: <Numbers {...room} /> });
   if (story.aid) panels.push({ key: 'aid', next: story.aid.title, view: <AidPanel aid={story.aid} marker={MARKER[story.topic]} width={W} height={height - FOOT} on={active && panels.length === panel} /> });
   const beside = !story.why && !!story.points.length && !together && !story.words.length && pointsTall(story.points, 16, W, k) + underTall(W, k) + 58 <= height - FOOT;
@@ -96,7 +96,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
     if (hasWhys(story) && whysFit(story, W, height - FOOT, k)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="whys" /> });
     else if (hasWhys(story)) panels.push({ key: 'whys', next: 'The five whys', view: <Ws {...room} part="first" /> }, { key: 'whys2', next: 'And why that?', view: <Ws {...room} part="last" /> });
   }
-  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={story.words.length ? under.height : height - FOOT} others={beside} told={sides.length > 0} />, ...(story.words.length ? { sign: 'book-open' as const } : {}) });
+  panels.push({ key: 'words', next: story.words.length ? 'Hard words' : beside ? 'What others add' : 'Who reports it', view: <WordsAndWorld story={story} width={W} height={story.words.length ? under.height : height - FOOT} others={beside} told={sides.length > 0} on={active && panels.length === panel} />, ...(story.words.length ? { sign: 'book-open' as const } : {}) });
 
   const go = (i: number) => {
     pager.current?.scrollTo({ x: i * W, animated: true });
@@ -127,7 +127,7 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
         }}
         style={[{ flex: 1 }, SIDEWAYS]}
       >
-        {panels.map((p) => <View key={p.key} style={[{ width: W, height: height - FOOT }, along()]}>{p.sign ? <Band title={p.next} icon={p.sign} color={MARKER[story.topic]} width={W} tall={band} /> : null}{p.key === 'what' ? p.view : <Shrink height={p.sign ? under.height : height - FOOT}>{p.view}</Shrink>}</View>)}
+        {panels.map((p, i) => <View key={p.key} style={[{ width: W, height: height - FOOT }, along()]}>{p.sign ? <Band title={p.next} icon={p.sign} color={MARKER[story.topic]} width={W} tall={band} on={active && i === panel} /> : null}{p.key === 'what' ? p.view : <Shrink height={p.sign ? under.height : height - FOOT}>{p.view}</Shrink>}</View>)}
       </ScrollView>
       <View style={{ height: FOOT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: side, borderTopWidth: 1, borderTopColor: c.line }}>
         <Press label={next ? `Next: ${next.next}` : onNext ? 'Next story' : 'Back to the start'} onPress={() => { tick(); if (next || !onNext) go(next ? panel + 1 : 0); else onNext(); }}
@@ -267,7 +267,7 @@ function headlinesOf(s: Story): SourceRef[] {
 }
 const VOICE = 15.5, voiceTall = (x: SourceRef, width: number, k: number) => 19 + 19 * k + Math.min(3, lines(x.title, VOICE * k, width, 'semi')) * VOICE * 1.36 * k;
 
-function WordsAndWorld({ story, width, height, others, told }: { story: Story; width: number; height: number; others?: boolean; /** Their headlines stand on a page of their own. */ told?: boolean }) {
+function WordsAndWorld({ story, width, height, others, told, on }: { on: boolean; story: Story; width: number; height: number; others?: boolean; /** Their headlines stand on a page of their own. */ told?: boolean }) {
   const { c } = useTheme();
   const marker = MARKER[story.topic];
   const { k } = useTheme();
@@ -299,7 +299,7 @@ function WordsAndWorld({ story, width, height, others, told }: { story: Story; w
       ) : null}
       <View style={{ gap: 11 }}>
         <Txt size={19} lh={24} font="extra" tight>{coverage(story)}</Txt>
-        {showMap ? <DotMap lit={nations} width={width - 44} color={c.pen} dim={c.tick} /> : null}
+        {showMap ? <DotMap lit={nations} width={width - 44} color={c.pen} dim={c.tick} on={on} /> : null}
         <Txt size={14} lh={20} color={c.soft} numberOfLines={2}>{nations.map(countryName).filter(Boolean).slice(0, 9).join(', ')}</Txt>
         {voices.length ? (
           <View>

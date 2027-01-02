@@ -195,7 +195,7 @@ function YourWorld() {
   const dark = REGIONS.filter((r) => !seen.has(r.key)), next = dark.find((r) => has(r.key));
   return (
     <View style={{ gap: 12, paddingTop: 6 }}>
-      <DotMap lit={lit} width={width} color="#000000" dim={QUIET} />
+      <DotMap lit={lit} width={width} color="#000000" dim={QUIET} on />
       <Txt size={24} lh={29} font="extra" tight color="#000000">{lit.length ? `You have read about ${lit.length} ${lit.length === 1 ? 'country' : 'countries'} in the last 30 days.` : 'Every story you read lights up its country here.'}</Txt>
       {lit.length ? <Txt size={17} lh={24} font="medium" color="#000000">{`${dark.length ? `Nothing yet from ${names(dark.slice(0, 3).map(inText))}.` : 'You have read news from every part of the world.'}`}</Txt> : null}
       <Days />

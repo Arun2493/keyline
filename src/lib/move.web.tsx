@@ -62,7 +62,7 @@ export const useAnimatedStyle = (f: () => ViewStyle): ViewStyle => ({ [LIVE]: f 
 
 const css = (style: Record<string, any>) => Object.entries(style).map(([k, v]) => [k, k === 'transform'
   ? (v as Record<string, number | string>[]).map((x) => Object.entries(x).map(([name, n]) => `${name}(${typeof n === 'number' && name.startsWith('translate') ? `${n}px` : n})`).join(' ')).join(' ')
-  : String(v)] as const);
+  : typeof v === 'number' && (k === 'width' || k === 'height') ? `${v}px` : String(v)] as const);
 /** A view whose live styles are written straight to the page, without drawing it again. */
 function Moving({ style, ...rest }: ViewProps) {
   const node = useRef<any>(null);

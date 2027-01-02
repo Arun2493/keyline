@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from '../lib/move';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from '../lib/move';
 
 /** Comes in from a little below, once, when `on` turns true. For readers who turned motion off it is simply there. */
 export function Rise({ children, after = 0, on = true, by = 22, style }: { children?: React.ReactNode; after?: number; on?: boolean; by?: number; style?: StyleProp<ViewStyle> }) {
@@ -18,4 +18,56 @@ export function Grow({ to, after = 0, on = true, style }: { to: number; after?: 
   useEffect(() => { if (on) w.value = still ? to : withDelay(after, withTiming(to, { duration: 620, easing: Easing.out(Easing.cubic) })); }, [on, to, still]);
   const bar = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return <Animated.View style={[style, bar]} />;
+}
+
+/** Springs to its full size once, when `on` turns true. Before that it is a little smaller, never away. */
+export function Pop({ children, after = 0, on = true, from = 0.5, style }: { children?: React.ReactNode; after?: number; on?: boolean; from?: number; style?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion(), t = useSharedValue(still ? 1 : from);
+  useEffect(() => { if (on && !still) t.value = withDelay(after, withSpring(1, { damping: 11, stiffness: 190, mass: 0.7 })); }, [on, still]);
+  const look = useAnimatedStyle(() => ({ transform: [{ scale: t.value }] }));
+  return <Animated.View style={[style, look]}>{children}</Animated.View>;
+}
+
+/** Glides to its place from `x` points beside it, once. */
+export function Glide({ children, x, after = 0, on = true, ms = 380, style }: { children?: React.ReactNode; x: number; after?: number; on?: boolean; ms?: number; style?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion(), t = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (on && !still) t.value = withDelay(after, withTiming(1, { duration: ms, easing: Easing.out(Easing.cubic) })); }, [on, still]);
+  const look = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - t.value) * x }] }));
+  return <Animated.View style={[style, look]}>{children}</Animated.View>;
+}
+
+/** A line that runs down. */
+export function Run({ after = 0, on = true, ms = 240, style }: { after?: number; on?: boolean; ms?: number; style?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion(), t = useSharedValue(still ? 1 : 0);
+  useEffect(() => { if (on && !still) t.value = withDelay(after, withTiming(1, { duration: ms, easing: Easing.linear })); }, [on, still]);
+  const look = useAnimatedStyle(() => ({ height: `${t.value * 100}%` }));
+  return <Animated.View style={[style, look]} />;
+}
+
+/** Steps from 0 to `all`, once, when `on` turns true. It always ends at `all`, also when the phone is too busy for the steps between. */
+export function useSteps(all: number, on: boolean, ms: number, after = 0): number {
+  const still = useReducedMotion(), [n, setN] = useState(0);
+  useEffect(() => {
+    if (still || !on || n >= all) return;
+    const start = Date.now() + after, gap = Math.max(33, ms / Math.max(1, all));
+    const timer = setInterval(() => {
+      const t = (Date.now() - start) / ms;
+      if (t >= 1) clearInterval(timer);
+      setN(t >= 1 ? all : Math.max(0, Math.floor(t * all)));
+    }, gap);
+    return () => clearInterval(timer);
+  }, [on, still, all]);
+  return still ? all : Math.min(n, all);
+}
+
+/** "1,200" at a part of its height: the signs and the places after the point stay as they are. */
+export function partOf(text: string, t: number): string {
+  const digits = text.replace(/\D/g, '');
+  if (t >= 1 || !digits || digits.length > 12) return text;
+  const after = /\d[.,](\d{1,2})(?!\d)(?![.,]\d)/.exec(text)?.[1].length ?? 0, now = String(Math.round(Number(digits) * t)).padStart(after + 1, '0'), first = text.search(/\d/);
+  let left = now.length, out = '';
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (/\d/.test(text[i])) { if (left) out = now[--left] + out; } else if (left || i < first || !/[.,\s]/.test(text[i])) out = text[i] + out;
+  }
+  return out;
 }

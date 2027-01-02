@@ -5,6 +5,7 @@ import maps from '../data/maps.json';
 import { regionOf } from '../lib/geo';
 import { tr } from '../lib/lang';
 import type { Region } from '../types';
+import { useSteps } from './Rise';
 
 interface Grid { cols: number; rows: number; dots: string }
 interface Dot { x: number; y: number; of: string[] }
@@ -32,6 +33,17 @@ const layers = (m: Grid, on: (d: Dot) => boolean, near: (d: Dot) => boolean) => 
   return out;
 };
 const Dots = ({ d, color, size }: { d: string; color: string; size: number }) => (d ? <Path d={d} stroke={color} strokeWidth={size} strokeLinecap="round" fill="none" /> : null);
+
+/** The countries in the news light up one after another, in the order of the list. The newest is larger for a moment. */
+function Lights({ m, lit, color, on }: { m: Grid; lit: string[]; color: string; on: boolean }) {
+  const key = lit.join(), lands = useMemo(() => {
+    const by = new Map(lit.map((iso) => [iso, '']));
+    for (const d of dotsOf(m)) { const iso = d.of.find((x) => by.has(x)); if (iso) by.set(iso, `${by.get(iso)}M${d.x + 0.5} ${d.y + 0.5}h.01`); }
+    return [...by.values()];
+  }, [m, key]);
+  const n = useSteps(lands.length + 1, on, Math.min(1000, 320 + lands.length * 90), 150);
+  return <><Dots d={lands.slice(0, n).join('')} color={color} size={0.98} /><Dots d={n && n <= lands.length ? lands[n - 1] : ''} color={color} size={1.7} /></>;
+}
 
 const W = maps.world;
 /** The height of the world map for a width of 1. */
@@ -122,7 +134,7 @@ export function PlaceMap({ lit, width, height, ink, dim, far }: { lit: string[];
 }
 
 /** The world in dots. Countries in `lit` stand out. With `only`, the other parts of the world step back. `pins` mark exact places. */
-export function DotMap({ lit, width, color, dim, only, onCountry, pins, around }: { lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[]; /** Shows only the part of the world around this place. */ around?: { lat: number; lng: number } }) {
+export function DotMap({ lit, width, color, dim, only, onCountry, pins, around, on }: { /** With this the countries light up one after another, as soon as it is true. */ on?: boolean; lit: string[]; width: number; color: string; dim: string; only?: Region[]; onCountry?: (iso: string) => void; pins?: MapPin[]; /** Shows only the part of the world around this place. */ around?: { lat: number; lng: number } }) {
   const key = lit.join(), parts = only?.join();
   const l = useMemo(() => {
     const set = new Set(lit), near = only?.length ? new Set(only) : undefined;
@@ -136,7 +148,7 @@ export function DotMap({ lit, width, color, dim, only, onCountry, pins, around }
     <Svg width={width} height={height} viewBox={`${left} ${top} ${cols} ${rows}`}>
       <Dots d={l.far} color={FAR} size={0.8} />
       <Dots d={l.off} color={dim} size={0.8} />
-      <Dots d={l.on} color={color} size={0.98} />
+      {on === undefined ? <Dots d={l.on} color={color} size={0.98} /> : <><Dots d={l.on} color={dim} size={0.8} /><Lights m={W} lit={lit} color={color} on={on} /></>}
       {pins?.map((p, i) => {
         const { x, y } = spot(p.lat, p.lng);
         return <Circle key={i} cx={x} cy={y} r={p.size * PIN} fill={p.color} fillOpacity={0.82} stroke="#000000" strokeWidth={0.45 * PIN} />;

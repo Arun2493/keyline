@@ -6,6 +6,7 @@ import { MARKER, useTheme } from '../theme';
 import type { Said, Story } from '../types';
 import { StoryArt } from './StoryArt';
 import { Out, outLabel } from './Out';
+import { partOf, useSteps } from './Rise';
 import { Marked, Press, Swatch, Txt } from './ui';
 
 type Panel = { story: Story; width: number; height: number };
@@ -82,18 +83,23 @@ const tall = (s: Story, b: number, width: number, k: number, others: boolean, fi
 /** The facts and what others add share a page when both can be read well there. That saves the reader a tap. */
 export const othersFit = (s: Story, width: number, height: number, k: number) => factsOf(s).length > 0 && othersOf(s).length > 0 && tall(s, 16.2, width, k, true) <= height;
 
+/** The number climbs from nothing when its page comes into sight. */
+function Climb({ n, on, after }: { n: string; on: boolean; after: number }) {
+  const { k } = useTheme(), step = useSteps(20, on, 620, after), t = step / 20;
+  return <Txt asIs size={fit([34, 31, 28, 25, 22, 20, 18, 16], (z) => textWidth(n, z * k, 'extra', true), FIELD - 12)} lh={42} font="extra" tight color="#000000" numberOfLines={1}>{partOf(n, 1 - (1 - t) ** 3)}</Txt>;
+}
 /** The facts, one under the other. */
-export function Facts({ story: s, width, height, others }: Panel & { others: boolean }) {
+export function Facts({ story: s, width, height, others, on }: Panel & { others: boolean; on: boolean }) {
   const { c, k } = useTheme(), marker = MARKER[s.topic];
   // The large numbers take room from the text. Where that would make it small, they stay in the text under the marker.
   const size = (field: boolean) => fit(others ? SIZES.slice(2) : SIZES, (x) => tall(s, x, width, k, others, field), height), field = size(true) >= 13.8, b = size(field);
   return (
     <View style={{ flex: 1, paddingHorizontal: SIDE, paddingVertical: 14, justifyContent: 'center', gap: 12 }}>
-      {factsOf(s).map((x) => {
+      {factsOf(s).map((x, i) => {
         const n = field ? largeNumber(x.text) : undefined;
         return (
           <View key={x.text} style={{ flexDirection: 'row', backgroundColor: c.surface, borderRadius: 14, overflow: 'hidden' }}>
-            {n ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: FIELD, backgroundColor: marker, alignItems: 'center', justifyContent: 'center' }}><Txt asIs size={fit([34, 31, 28, 25, 22, 20, 18, 16], (z) => textWidth(n, z * k, 'extra', true), FIELD - 12)} lh={42} font="extra" tight color="#000000" numberOfLines={1}>{n}</Txt></View> : null}
+            {n ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: FIELD, backgroundColor: marker, alignItems: 'center', justifyContent: 'center' }}><Climb n={n} on={on} after={i * 130} /></View> : null}
             <View style={{ flex: 1, paddingHorizontal: 15, paddingTop: 14, paddingBottom: 16, gap: 5, justifyContent: 'center' }}>
               <Marked text={x.text} keyline={n ? undefined : numberIn(x.text)} marker={marker} size={b} lh={b * 1.42} font="medium" />
               {x.said ? <By said={x.said} color={c.soft} /> : null}
