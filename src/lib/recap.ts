@@ -55,7 +55,7 @@ export function dayRecap(stories: Story[], now: number): DayRecap | undefined {
 }
 
 /** What happened on each day, one step a day, in the order of time. `lead` stands above the steps already. */
-function stepsOf(g: Story[], lead: Story): { date: string; text: string }[] {
+function stepsOf(g: Story[], lead: Story, same = 0.5): { date: string; text: string }[] {
   const days = new Map<string, { s: Story; text: string; on: number }>();
   // The headline of the first story stands above the steps, so its step tells more than that.
   const more = (s: Story) => { const line = lineOf(s); return line.replace(/[.!?]$/, '') === s.headline.replace(/[.!?]$/, '') ? sentences(noPlace(s.summary))[0] ?? line : line; };
@@ -66,7 +66,7 @@ function stepsOf(g: Story[], lead: Story): { date: string; text: string }[] {
   }
   // A step that says what the one before it said is no step.
   const steps = [...days.values()].sort((a, b) => a.on - b.on).reduce<{ s: Story; text: string; on: number }[]>((out, x) => {
-    const mine = new Set(tokens(x.text)), twice = out.findIndex((y) => { const t = [...new Set(tokens(y.text))], n = t.filter((w) => mine.has(w)).length; return n > 2 && n >= Math.min(t.length, mine.size) * 0.5; });
+    const mine = new Set(tokens(x.text)), twice = out.findIndex((y) => { const t = [...new Set(tokens(y.text))], n = t.filter((w) => mine.has(w)).length; return n > 2 && n >= Math.min(t.length, mine.size) * same; });
     if (twice < 0) return [...out, x];
     if (x.s === lead) out[twice] = x;
     return out;
@@ -93,7 +93,7 @@ export function trailsOf(today: Story[], before: Story[], now: number): Map<stri
       return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b.head.has(w)).length >= 2 && both >= 4 && both >= Math.min(a.all.size, b.all.size) * 0.3 && x.countries.some((c) => s.countries.includes(c));
     });
     if (!near || near.length < 2) continue;
-    const steps = stepsOf(near, s).slice(-5);
+    const steps = stepsOf(near, s, 0.75).slice(-5);
     if (steps.length > 1) out.set(s.id, steps);
   }
   return out;

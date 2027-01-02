@@ -42032,7 +42032,7 @@ function dayRecap(stories, now2) {
   lines.sort((a, b3) => weight(pool.find((s2) => s2.id === b3.storyId)) - weight(pool.find((s2) => s2.id === a.storyId)));
   return { date: new Date(now2).toISOString(), lead: lineOf(top2), keyline: top2.keyline && lineOf(top2).includes(top2.keyline) ? top2.keyline : top2.ours ? lineOf(top2).replace(/[.!?]$/, "") : "", lines, numbers: numbersIn(pool, taken2) };
 }
-function stepsOf(g3, lead) {
+function stepsOf(g3, lead, same4 = 0.5) {
   const days = /* @__PURE__ */ new Map();
   const more2 = (s2) => {
     const line2 = lineOf(s2);
@@ -42045,7 +42045,7 @@ function stepsOf(g3, lead) {
   const steps = [...days.values()].sort((a, b3) => a.on - b3.on).reduce((out3, x) => {
     const mine = new Set(tokens(x.text)), twice = out3.findIndex((y) => {
       const t2 = [...new Set(tokens(y.text))], n2 = t2.filter((w) => mine.has(w)).length;
-      return n2 > 2 && n2 >= Math.min(t2.length, mine.size) * 0.5;
+      return n2 > 2 && n2 >= Math.min(t2.length, mine.size) * same4;
     });
     if (twice < 0) return [...out3, x];
     if (x.s === lead) out3[twice] = x;
@@ -42070,7 +42070,7 @@ function trailsOf(today, before3, now2) {
       return heads >= 2 && heads >= a.head.size * 0.5 && [...a.head].filter((w) => b3.head.has(w)).length >= 2 && both2 >= 4 && both2 >= Math.min(a.all.size, b3.all.size) * 0.3 && x.countries.some((c2) => s2.countries.includes(c2));
     });
     if (!near4 || near4.length < 2) continue;
-    const steps = stepsOf(near4, s2).slice(-5);
+    const steps = stepsOf(near4, s2, 0.75).slice(-5);
     if (steps.length > 1) out3.set(s2.id, steps);
   }
   return out3;
