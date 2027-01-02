@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChooseViews } from '../components/ChooseViews';
 import { Deck, DeckHandle } from '../components/Deck';
+import { Edge } from '../components/Edge';
 import { DotMap, QUIET } from '../components/DotMap';
 import { Me } from '../components/Me';
 import { Safe } from '../components/Safe';
@@ -83,7 +84,7 @@ export function Views({ visible }: { visible: boolean }) {
         <View style={{ flex: 1 }}><Switch2 value={part} fg={fg} bg="transparent" onPick={(p) => { setPart(p); setAt(0); }} options={[{ key: 'editorials', name: 'Editorials' }, { key: 'magazines', name: 'Magazines' }, { key: 'facts', name: 'Fact checks' }]} /></View>
         <Me color={fg} />
       </View>
-      {facts ? <Facts /> : null}
+      {facts ? <><Facts /><Edge page /></> : null}
       {facts || low ? null : <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingBottom: 6 }}>
         <Press label={`Showing ${name}. Choose topics, places and publications`} onPress={() => { tick(); setSheet('choose'); }} style={{ height: 36, borderRadius: 18, paddingLeft: 15, paddingRight: 11, flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, backgroundColor: mag ? 'rgba(0,0,0,0.12)' : c.onView }}>
           <Txt size={16} lh={21} font="bold" color={fg} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1 }}>{name}</Txt>

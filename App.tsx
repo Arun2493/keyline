@@ -11,6 +11,7 @@ import { SchibstedGrotesk_700Bold } from '@expo-google-fonts/schibsted-grotesk/7
 import { SchibstedGrotesk_800ExtraBold } from '@expo-google-fonts/schibsted-grotesk/800ExtraBold';
 import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
 import { Newsreader_500Medium } from '@expo-google-fonts/newsreader/500Medium';
+import { Edge } from './src/components/Edge';
 import { Reel } from './src/components/Reel';
 import { Rise } from './src/components/Rise';
 import { RadioBar } from './src/components/Radio';
@@ -141,6 +142,7 @@ function Shell() {
             {/* Today stays alive so you come back to the same story. */}
             <View style={[StyleSheet.absoluteFill, tab !== 'today' && { display: 'none' }]}><Safe what="page"><Today visible={tab === 'today'} /></Safe></View>
             {tab === 'today' ? null : <Safe key={tab} what="page">{tab === 'views' ? <Views visible /> : tab === 'world' ? <World /> : tab === 'recap' ? <Recap /> : <You />}</Safe>}
+            {tab === 'world' || tab === 'recap' || tab === 'you' ? <Edge page /> : null}
           </View>
           <Safe what="extra"><RadioBar /></Safe>
         </View>

@@ -5,6 +5,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withSequen
 import { scheduleOnRN } from 'react-native-worklets';
 import { GAP, landing, PACE, PULL, stretch } from '../lib/motion';
 import { useTheme } from '../theme';
+import { Edge } from './Edge';
 import { PullNote } from './PullNote';
 import { Press, tick, Txt } from './ui';
 
@@ -126,7 +127,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
               return (
                 <View key={x.id} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'}
                   style={{ position: 'absolute', left: 0, right: 0, top: i * step, height: h, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: bg ?? c.bg, boxShadow: '0 -1px 11px rgba(0,0,0,0.16)' }}>
-                  <View style={{ flex: 1, overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>{render(x, i, i === at, h)}</View>
+                  <View style={{ flex: 1, overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>{render(x, i, i === at, h)}<Edge /></View>
                 </View>
               );
             }) : null}

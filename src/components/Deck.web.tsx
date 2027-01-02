@@ -2,6 +2,7 @@ import React, { forwardRef, startTransition, useCallback, useEffect, useImperati
 import { GAP, landing, PULL, settling, stretch } from '../lib/motion';
 import { useTheme } from '../theme';
 import type { DeckHandle, DeckProps } from './Deck';
+import { Edge } from './Edge';
 import { PullNote } from './PullNote';
 
 /**
@@ -196,6 +197,7 @@ export const Deck = forwardRef(function Deck<T extends { id: string }>({ items, 
           return (
             <div key={x.id} inert={i !== at} style={{ position: 'absolute', left: 0, right: 0, top: i * (h + GAP), height: h, overflow: 'hidden', contain: 'strict', borderRadius: '16px 16px 0 0', boxShadow: '0 -1px 11px rgba(0,0,0,0.16)', background: bg ?? c.bg }}>
               {render(x, i, i === at, h)}
+              <Edge />
             </div>
           );
         }) : null}
