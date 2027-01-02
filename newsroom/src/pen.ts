@@ -61,7 +61,9 @@ export const mend = (text: string, from: string) => text.replace(/\b(\p{Lu}[\p{L
 /** A text that its site cut off: "its ruling on a legal challenge to…". The writer would guess how it goes on, so the sentence without an end goes. */
 export const uncut = (t: string) => (/(?:…|\.\.\.)["”’)]*$/.test(t) ? sentences(t).slice(0, -1).join(' ') : t);
 /** What the writer gets to read. */
-export const told = (t: string) => { const l = sentences(uncut(t)), left = l.filter((s, i) => !(i && wordCount(s) < 17 && PROMO.test(s))); return left.join(' '); };
+/** "This post first appeared on ..." and "Get the best of it here" are no news either. */
+const FOOT = /\b(?:first )?appeared (?:first )?on\b|^(?:this (?:post|article)|read|click|watch|sign up|subscribe|get (?:the|more|your))\b/i;
+export const told = (t: string) => sentences(uncut(t)).filter((s, i) => !(i && ((wordCount(s) < 17 && PROMO.test(s)) || FOOT.test(s)))).join(' ');
 /** One question to the model on this computer. */
 export async function write(server: string, j: Job, more: Turn[] = []): Promise<Written & { speed?: Speed }> {
   const a = await talk(server, [{ role: 'system', content: SYSTEM }, ...EXAMPLE, { role: 'user', content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: 'json_schema', json_schema: { name: 'story', strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
@@ -160,9 +162,10 @@ function strayDays(text: string, from: string): string[] {
   }
   return [...new Set(out)];
 }
+const TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
 /** What is wrong with a text. Nothing, when it may go out. `last`: a short headline may also be the one of the paper. */
 export function judge(w: Written, j: Job, last = false): string[] {
-  const from = `${j.headline}. ${j.summary}`, all = `${from}\n${j.countries.filter(Boolean).map(countryName).join(' ')}`, text = `${w.headline}. ${w.summary}`, out: string[] = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(j.summary);
+  const news = told(j.summary), from = `${j.headline}. ${news}`, all = `${from}\n${j.countries.filter(Boolean).map(countryName).join(' ')}`, text = `${w.headline}. ${w.summary}`, out: string[] = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(news);
   if (h < 4 || h > 14 || w.headline.length > 100) out.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out.push('The headline has a question mark or a colon.');
   if (n < Math.max(9, Math.min(24, long * 0.5))) out.push(`The summary is too short. It has ${n} words, and the text has ${long}.`);
@@ -175,12 +178,17 @@ export function judge(w: Written, j: Job, last = false): string[] {
   if (offices.length) out.push(`The text does not speak of a ${offices.join(' or a ')}.`);
   const days = [...new Set(text.match(new RegExp(`\\b(?:${[...DAYS, ...MONTHS.filter((m) => m !== 'May' && m !== 'March')].join('|')})\\b`, 'g')) ?? [])].filter((d) => !new RegExp(`\\b${d.slice(0, 3)}`, 'i').test(from));
   if (days.length) out.push(`The text does not speak of ${days.join(' or ')}.`);
-  out.push(...strayDays(w.summary, j.summary));
+  out.push(...strayDays(w.summary, news));
+  // "Slightly down on 2025" does not say how it was in 2025.
+  for (const m of text.matchAll(/\bin ((?:19|20)\d\d)\b/g)) if (new RegExp(`\\b(?:on|from|than|with|to|over) ${m[1]}\\b`).test(from) && !new RegExp(`\\b(?!(?:on|from|than|with|to|over)\\b)[\\p{L}]+,? (?:\\d{1,2},? )?${m[1]}\\b`, 'u').test(from)) out.push(`The text compares with ${m[1]}. It does not say that this was in ${m[1]}.`);
+  // "At the highest level this decade" is a number, and "at the highest level" is praise.
+  const top = TOPS.exec(from);
+  if (top && new RegExp(`\\b${top[1]}\\b`, 'i').test(text) && !/\b(?:decades?|centur(?:y|ies)|years?|season|record|ever|since)\b/i.test(text)) out.push(`The text says "${top[0]}". Keep all of it.`);
   // "Born after January 1 2009" is not "born after 2009".
   for (const m of text.matchAll(/\b(?:after|before|since|until|by|from)\s((?:19|20)\d\d)\b/gi)) if (!new RegExp(`\\b(?:after|before|since|until|by|from|in|of|early|late|mid)[ -]${m[1]}\\b`, 'i').test(from) && new RegExp(`\\b(?:${MONTHS.map((x) => x.slice(0, 3)).join('|')})[a-z]*\\.?,? (?:\\d{1,2}(?:st|nd|rd|th)?,? )?${m[1]}\\b`, 'i').test(from)) out.push(`Give the whole date with ${m[1]}.`);
   const mine = limits(w.summary);
-  for (const [x, by] of limits(j.summary)) if (!by.has('') && mine.has(x) && ![...by.keys()].some((k) => mine.get(x)!.has(k))) out.push(`The text says "${[...by.values()][0]} ${x}".`);
-  for (const [theirs, ours] of CAREFUL) { const m = theirs.exec(j.summary); if (m && !ours.test(w.summary)) out.push(`Keep the word "${m[0]}" from the text. Without it the news is another one.`); }
+  for (const [x, by] of limits(news)) if (!by.has('') && mine.has(x) && ![...by.keys()].some((k) => mine.get(x)!.has(k))) out.push(`The text says "${[...by.values()][0]} ${x}".`);
+  for (const [theirs, ours] of CAREFUL) { const m = theirs.exec(news); if (m && !ours.test(w.summary)) out.push(`Keep the word "${m[0]}" from the text. Without it the news is another one.`); }
   const own = taken(w.summary, from, 8);
   if (own) out.push(`This is copied from the text: "${own}". Say it in other words.`);
   // "Trump names Lee Zeldin as new UN ambassador": a short headline can often be said in one way only.

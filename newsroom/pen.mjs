@@ -1917,10 +1917,8 @@ async function talk(server, messages, more) {
 }
 var mend = (text, from) => text.replace(new RegExp("\\b(\\p{Lu}[\\p{L}-]{2,})['\u2019]s\\b", "gu"), (all, x) => new RegExp(`\\b${x}s\\b`).test(from) && !new RegExp(`\\b${x}\\b`).test(from) ? `${x}s` : all);
 var uncut = (t) => /(?:…|\.\.\.)["”’)]*$/.test(t) ? sentences(t).slice(0, -1).join(" ") : t;
-var told = (t) => {
-  const l = sentences(uncut(t)), left = l.filter((s, i) => !(i && wordCount(s) < 17 && PROMO2.test(s)));
-  return left.join(" ");
-};
+var FOOT = /\b(?:first )?appeared (?:first )?on\b|^(?:this (?:post|article)|read|click|watch|sign up|subscribe|get (?:the|more|your))\b/i;
+var told = (t) => sentences(uncut(t)).filter((s, i) => !(i && (wordCount(s) < 17 && PROMO2.test(s) || FOOT.test(s)))).join(" ");
 async function write(server, j, more = []) {
   const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
   const w = JSON.parse(a.choices[0].message.content), summary = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, "$1.");
@@ -2014,9 +2012,10 @@ function strayDays(text, from) {
   }
   return [...new Set(out)];
 }
+var TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
 function judge(w, j, last = false) {
-  const from = `${j.headline}. ${j.summary}`, all = `${from}
-${j.countries.filter(Boolean).map(countryName).join(" ")}`, text = `${w.headline}. ${w.summary}`, out = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(j.summary);
+  const news = told(j.summary), from = `${j.headline}. ${news}`, all = `${from}
+${j.countries.filter(Boolean).map(countryName).join(" ")}`, text = `${w.headline}. ${w.summary}`, out = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(news);
   if (h < 4 || h > 14 || w.headline.length > 100) out.push(`The headline has ${h} words. It needs 5 to 11.`);
   if (/[?:]/.test(w.headline)) out.push("The headline has a question mark or a colon.");
   if (n < Math.max(9, Math.min(24, long * 0.5))) out.push(`The summary is too short. It has ${n} words, and the text has ${long}.`);
@@ -2029,12 +2028,15 @@ ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text = `${w.headline
   if (offices.length) out.push(`The text does not speak of a ${offices.join(" or a ")}.`);
   const days = [...new Set(text.match(new RegExp(`\\b(?:${[...DAYS, ...MONTHS.filter((m) => m !== "May" && m !== "March")].join("|")})\\b`, "g")) ?? [])].filter((d) => !new RegExp(`\\b${d.slice(0, 3)}`, "i").test(from));
   if (days.length) out.push(`The text does not speak of ${days.join(" or ")}.`);
-  out.push(...strayDays(w.summary, j.summary));
+  out.push(...strayDays(w.summary, news));
+  for (const m of text.matchAll(/\bin ((?:19|20)\d\d)\b/g)) if (new RegExp(`\\b(?:on|from|than|with|to|over) ${m[1]}\\b`).test(from) && !new RegExp(`\\b(?!(?:on|from|than|with|to|over)\\b)[\\p{L}]+,? (?:\\d{1,2},? )?${m[1]}\\b`, "u").test(from)) out.push(`The text compares with ${m[1]}. It does not say that this was in ${m[1]}.`);
+  const top = TOPS.exec(from);
+  if (top && new RegExp(`\\b${top[1]}\\b`, "i").test(text) && !/\b(?:decades?|centur(?:y|ies)|years?|season|record|ever|since)\b/i.test(text)) out.push(`The text says "${top[0]}". Keep all of it.`);
   for (const m of text.matchAll(/\b(?:after|before|since|until|by|from)\s((?:19|20)\d\d)\b/gi)) if (!new RegExp(`\\b(?:after|before|since|until|by|from|in|of|early|late|mid)[ -]${m[1]}\\b`, "i").test(from) && new RegExp(`\\b(?:${MONTHS.map((x) => x.slice(0, 3)).join("|")})[a-z]*\\.?,? (?:\\d{1,2}(?:st|nd|rd|th)?,? )?${m[1]}\\b`, "i").test(from)) out.push(`Give the whole date with ${m[1]}.`);
   const mine = limits(w.summary);
-  for (const [x, by] of limits(j.summary)) if (!by.has("") && mine.has(x) && ![...by.keys()].some((k) => mine.get(x).has(k))) out.push(`The text says "${[...by.values()][0]} ${x}".`);
+  for (const [x, by] of limits(news)) if (!by.has("") && mine.has(x) && ![...by.keys()].some((k) => mine.get(x).has(k))) out.push(`The text says "${[...by.values()][0]} ${x}".`);
   for (const [theirs, ours] of CAREFUL) {
-    const m = theirs.exec(j.summary);
+    const m = theirs.exec(news);
     if (m && !ours.test(w.summary)) out.push(`Keep the word "${m[0]}" from the text. Without it the news is another one.`);
   }
   const own3 = taken(w.summary, from, 8);
