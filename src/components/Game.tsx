@@ -7,6 +7,7 @@ import { GAME_URL, finished, gameText, markFor, nextStreak, over, Played, rightO
 import { countryName, EVERYWHERE, landsOf, REGIONS, regionOf } from '../lib/geo';
 import { tongue, tr } from '../lib/lang';
 import { shareText } from '../lib/links';
+import { themesOf } from '../lib/rest';
 import { flag } from '../lib/sections';
 import { usesFahrenheit } from '../lib/weather';
 import { useStore } from '../store';
@@ -170,7 +171,7 @@ function Chip({ children, on, gone, onPress }: { children: string; on?: boolean;
 let cheered = '';
 /** How it went, for the player and for the friends. */
 function Done({ game, played, onRead }: { game: Day; played: Played; onRead: (r: Round) => void }) {
-  const inset = useSafeAreaInsets(), { edition, streak } = useStore(), n = rightOnes(game, played), win = useWindowDimensions(), [cheer] = useState(() => n * 2 > game.rounds.length && cheered !== game.day);
+  const inset = useSafeAreaInsets(), { edition, streak } = useStore(), n = rightOnes(game, played), win = useWindowDimensions(), [cheer] = useState(() => n * 2 > game.rounds.length && cheered !== game.day && !game.rounds.some((r) => themesOf({ headline: r.headline }).has('bad')));
   useEffect(() => { cheered = game.day; }, [game.day]);
   return (
     <View style={{ flex: 1 }}>
