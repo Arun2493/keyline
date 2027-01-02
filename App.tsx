@@ -34,6 +34,7 @@ import { refresh } from './src/lib/edition';
 import { textWidth } from './src/lib/fit';
 import { sharedGame, sharedStory } from './src/lib/entry';
 import { hello } from './src/lib/hello';
+import { newest } from './src/lib/newest';
 import { hold } from './src/lib/pure';
 import { Game } from './src/components/Game';
 import { refreshNear } from './src/lib/near';
@@ -161,8 +162,8 @@ function Shell() {
   );
 }
 
-/** How long the greeting stays, and after how long away it comes again. */
-const GREET = 1900, AWAY = 30 * 60000;
+/** How long the greeting stays, after how long away it comes again, and after how long the web page looks for a newer app. */
+const GREET = 1900, AWAY = 30 * 60000, BREAK = 5 * 60000;
 /** "Welcome", when the app opens and when somebody comes back later. Who reads in another language sees this page until its words are there, and not a page in English first. */
 function Start() {
   useStore((s) => s.settings.lang);
@@ -176,7 +177,13 @@ function Start() {
     let left = 0;
     const sub = AppState.addEventListener('change', (st) => {
       if (st !== 'active') { if (!left) { left = Date.now(); useStore.getState().set({ seenAt: left }); } }
-      else { if (left && Date.now() - left > AWAY && !useStore.getState().reel && !usePlayer.getState().on) setShown(true); left = 0; }
+      else {
+        const away = left ? Date.now() - left : 0;
+        left = 0;
+        if (useStore.getState().reel || usePlayer.getState().on) return;
+        if (away > AWAY) setShown(true);
+        if (away > BREAK) void newest();
+      }
     });
     return () => sub.remove();
   }, []);

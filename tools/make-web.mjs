@@ -1,6 +1,7 @@
 // Makes the web version of the app for newsroom/web. The newsroom puts it online at /app, next to the edition.
 // People can open it in any browser and add it to their home screen.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 const from = 'dist-web', to = 'newsroom/web';
@@ -22,6 +23,8 @@ writeFileSync(join(to, 'start.js'), start);
 cpSync('src/data/places.json', join(to, 'places.json'));
 for (const n of ['icon-192.png', 'icon-512.png', 'icon.png']) cpSync(join('store/web', n), join(to, n));
 const preview = readFileSync('tools/make-preview.mjs', 'utf8');
+// Another app has another mark here. By it a page that is still open sees that there is a newer one.
+const mark8 = createHash('sha256').update(readFileSync(join(to, 'app.js'))).digest('hex').slice(0, 8);
 // The logo and the name below it
 const mark = /<svg viewBox="0 0 1024 1024" width="116"[\s\S]*?<\/svg>(?:<svg [\s\S]*?<\/svg>)?/.exec(preview)[0];
 const css = /<style>([\s\S]*?)<\/style>/.exec(preview)[1];
@@ -52,7 +55,7 @@ ${['400Regular', '500Medium', '600SemiBold', '700Bold', '800ExtraBold'].map((w) 
 <noscript>Keyline needs JavaScript.</noscript>
 <div id="root"></div>
 <script src="./start.js" defer></script>
-<script src="./app.js" defer></script>
+<script src="./app.js?v=${mark8}" defer></script>
 </body>
 </html>
 `);
