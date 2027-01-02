@@ -37,6 +37,7 @@ import { keepNames } from './keep';
 import { makeDay, makeWeek } from './recaps';
 import { jobsFor, ownWords, quizOf, reasons } from './pen';
 import { calm } from './net';
+import { rememberFlash } from './between';
 import { gameFor } from './game';
 import { goodNews } from './good';
 import { lastLook } from './lastlook';
@@ -79,7 +80,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const by = readCorrections(log);
   applyCorrections(state, by);
   const sources = (JSON.parse(readFileSync(settings.sources, 'utf8')) as SourceRow[]).filter((s) => !skipped(s.url, by));
-  const nature = readNature(state, at);
+  const nature = readNature(state, at), between = await rememberFlash(state, at, log);
   const reading = await readAll(sources, state, at, log), towns = await readTowns(state, at, log);
   // An outlet can also turn up through somebody else's feed.
   for (const list of [reading.news, reading.opinion, reading.facts, reading.older]) for (let i = list.length - 1; i >= 0; i--) if (skipped(list[i].url, by)) list.splice(i, 1);
@@ -171,6 +172,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
+  writeFileSync(join(settings.out, 'flash.json'), JSON.stringify({ ...between, made: Math.round(Date.now() / 1000) }));
   if (odd.n) log(`${odd.n} odd articles were left out`);
   log(`Done in ${Math.round((Date.now() - started) / 1000)} seconds: ${edition.stories.length} stories, ${edition.opinions.length} opinions`);
   // Only for us. It must never keep an edition from going out.

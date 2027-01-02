@@ -57,8 +57,13 @@ jobs:
           fi
           # A run that somebody starts by hand always makes an edition.
           if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$TIMED" = true ]; then
-            last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].created_at // empty') || last=
-            seconds=$(date -d "${last:-1970-01-01T00:00:00Z}" +%s) || seconds=0
+            # The edition itself says when it was made. The last deployment can be a smaller one, with big news from between two editions.
+            owner=${GITHUB_REPOSITORY%%/*}
+            seconds=$(curl -fsS --max-time 20 "https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/flash.json?t=$GITHUB_RUN_ID" | jq -r '.made // empty') || seconds=
+            if ! [[ "$seconds" =~ ^[0-9]{10}$ ]]; then
+              last=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0].created_at // empty') || last=
+              seconds=$(date -d "${last:-1970-01-01T00:00:00Z}" +%s) || seconds=0
+            fi
             age=$(( ($(date +%s) - seconds) / 60 ))
             # The age counts from the minute it went online, and making it takes an hour or more. The timer of GitHub comes a little after the clock.
             fresh=$(( HOURS * 60 - 15 ))
@@ -204,6 +209,13 @@ jobs:
         timeout-minutes: 30
         run: |
           python newsroom/voice/record.py --minutes ${{ inputs.quick && '8' || '22' }}
+
+      # An hour has passed since the news was read. Something very big can have happened meanwhile. This costs nothing, see flash.yml.
+      - name: Look once more for very big news
+        if: ${{ !inputs.try }}
+        continue-on-error: true
+        timeout-minutes: 12
+        run: node newsroom/flash.mjs --before
 
       # The news and the app in fourteen more languages, with the free translators of Firefox. They run right here, and no text is sent anywhere.
       # If any of this fails, the edition goes out in English, and a language that is not ready is not offered.

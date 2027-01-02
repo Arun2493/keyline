@@ -1,0 +1,92 @@
+# Between two editions this looks once an hour whether something very big has happened. It costs nothing: it reads the news sites and counts, and no
+# writer and no Claude is asked. Most of the time nothing is missing, and it stops after a few minutes without changing anything.
+# What it finds stands first in the edition that is online. The clock starts it. By hand: Actions, Big news, Run workflow.
+name: Big news
+
+on:
+  workflow_dispatch:
+    inputs:
+      try:
+        description: Only try it. The log shows what it would add, and nothing goes online.
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: flash
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: Look for very big news
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      found: ${{ steps.news.outputs.found }}
+      base: ${{ steps.site.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24
+
+      # The site as it is online, out of the last run that made or changed it.
+      - name: Get the site
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=github-pages&per_page=10" --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")] | sort_by(.created_at) | last | .id // empty')
+          if ! [[ "$base" =~ ^[0-9]+$ ]]; then echo "There is no edition to add to."; exit 0; fi
+          mkdir -p site "$RUNNER_TEMP/old"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$base/zip" > "$RUNNER_TEMP/old/site.zip"
+          unzip -q -o "$RUNNER_TEMP/old/site.zip" artifact.tar -d "$RUNNER_TEMP/old"
+          tar -xf "$RUNNER_TEMP/old/artifact.tar" -C site --no-same-owner
+          test -s site/edition.json && test -s site/app/index.html
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Read the news sites and count
+        id: news
+        if: ${{ steps.site.outputs.base }}
+        timeout-minutes: 14
+        run: node newsroom/flash.mjs ${{ inputs.try && '--try' || '' }}
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # 5.0.1
+        if: ${{ steps.news.outputs.found == 'yes' }}
+        with:
+          path: site
+
+  publish:
+    name: Put it online
+    needs: look
+    if: ${{ needs.look.outputs.found == 'yes' && !inputs.try }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.online.outputs.page_url }}
+    steps:
+      # A whole new edition may have come in the meantime. It looked for big news itself, so an older one must not lie down over it.
+      - name: See that no newer edition has come
+        id: still
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.look.outputs.base }}
+        run: |
+          newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=github-pages&per_page=10" --jq "[.artifacts[] | select(.id > ($BASE) and .workflow_run.id != ($GITHUB_RUN_ID))] | length")
+          if [ "$newer" = 0 ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; else echo "A newer edition is there already."; fi
+
+      - id: online
+        if: ${{ steps.still.outputs.go == 'yes' }}
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # 5.0.1

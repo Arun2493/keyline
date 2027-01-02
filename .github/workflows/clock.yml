@@ -54,6 +54,8 @@ jobs:
           # One more round when that comes nearer to the right time than starting now. A clock that does not wait never goes round.
           if [ "$waited" -ge 10 ] && [ "$left" -gt $(( waited / 2 )) ]; then
             next=(clock.yml -f since="$SINCE" -f round="$((ROUND + 1))")
+            # Meanwhile a free and quick look whether something very big has happened, see flash.yml.
+            gh workflow run flash.yml --repo "$GITHUB_REPOSITORY" --ref main || true
           else
             next=(newsroom.yml -f timed=true)
           fi
