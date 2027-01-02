@@ -52,7 +52,7 @@ export const coverage = (s: Story) => {
 
 /** One story as a few panels, side by side. Swipe left to understand it better. */
 export const StoryCard = memo(function StoryCard({ story, active, height, onNext }: { story: Story; active: boolean; height: number; onNext?: () => void }) {
-  const { c, k } = useTheme();
+  const { c, k, dark } = useTheme();
   const win = useWindowDimensions();
   const W = Math.min(win.width, MAX_WIDTH);
   const mark = useStore((s) => markOf(story, s.read, s.edition?.mode));
@@ -140,10 +140,12 @@ export const StoryCard = memo(function StoryCard({ story, active, height, onNext
         <Press label="Share" onPress={() => void shareItem(story)} style={icon}><Icon name="share-2" size={21} /></Press>
         <Press label="Sources, X posts and more" onPress={() => { tick(); set({ explain: { id: story.id } }); }} style={icon}><Icon name="list" /></Press>
       </View>
+      {/* On a dark page a red line goes around every story. */}
+      {dark ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 3, borderColor: EDGE, borderTopLeftRadius: 16, borderTopRightRadius: 16 }} /> : null}
     </View>
   );
 });
-const FOOT = 62;
+const FOOT = 62, EDGE = '#F0353B';
 /** On the web, up and down belongs to the deck and only sideways to the panels. */
 const SIDEWAYS = Platform.OS === 'web' ? ({ ...ACROSS, touchAction: 'pan-x', overscrollBehaviorX: 'contain' } as object) : ACROSS;
 
