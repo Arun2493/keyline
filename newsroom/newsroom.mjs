@@ -41189,10 +41189,10 @@ var SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|T
 function explain(docs, lead, shown) {
   const all4 = [];
   const known3 = /* @__PURE__ */ new Set();
-  const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title), here = placesIn(lead.title, lead.summary.slice(0, 300));
+  const cover = new Set(tokens(shown)), again2 = saidBy(shown, lead.title), here = placesIn(lead.title, lead.summary.slice(0, 300));
   for (const d of [...docs].sort((a, b3) => a.depth - b3.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
     const s2 = untied(unlabelled(noPlace(x).trim().replace(SIGNPOST, ""))), key = s2.toLowerCase();
-    if (!whole(s2) || ofMine(s2) || known3.has(key) || again(s2) || otherCount(shown, s2) || elsewhere(s2, placesIn(d.title), here)) continue;
+    if (!whole(s2) || ofMine(s2) || known3.has(key) || again2(s2) || otherCount(shown, s2) || elsewhere(s2, placesIn(d.title), here)) continue;
     known3.add(key);
     all4.push({ s: s2, d });
   }
@@ -41365,7 +41365,7 @@ var notTwice = (text4, title) => {
   const rest = text4.slice(t2.length).replace(/^[\s.:;,!?…–—-]+/, "");
   return wordCount(rest) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(rest) ? rest : text4;
 };
-var NO_NEWS = /\?.*\?|^(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}, (?:1\d|20)\d\d: |^we (?:must|should|need to|cannot|can(?:’|')?t)\b(?!.*(?:\bsa(?:ys?|id)\b| [–—-] |: ))|^(?:imagine|remember|beware|let(?:’|')?s|let us|don(?:’|')?t|do not) (?!.*(?:\bsa(?:ys?|id)\b|\b(?:warns?|tells?|urges?)\b| [–—-] |: ))|\bcannot pretend\b|\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|player ratings?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|(?:the )?sky (?:today|tonight|this week)|(?:planets|stars) and night sky|night[- ]sky guide|apod|\d+ most[- ](?:read|viewed|watched|popular|shared)|feel-good moments of 20\d\d|news digest|what to expect|stock markets? predictions?|forecast by experts|top \d+ (?:[\p{L}-]+ ){0,2}(?:stories|moments|photos|images)|(?:quirkiest|weirdest|strangest|biggest|best|top) (?:[\p{L}-]+ ){0,3}stories (?:from|of|in)|(?:and|plus|in) other news|other (?:[\p{L}'’-]+ ){0,3}(?:news|headlines)(?=\.?$)|(?:and|plus|&) more(?: (?:top )?(?:headlines|stories|news))?(?=\.?$)|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
+var NO_NEWS = /\bquiz$|^quiz\b|\b(?:take|try) (?:our|the|this) .{0,40}\bquiz\b|\btest your .{0,30}\bknowledge\b|\?.*\?|^(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}, (?:1\d|20)\d\d: |^we (?:must|should|need to|cannot|can(?:’|')?t)\b(?!.*(?:\bsa(?:ys?|id)\b| [–—-] |: ))|^(?:imagine|remember|beware|let(?:’|')?s|let us|don(?:’|')?t|do not) (?!.*(?:\bsa(?:ys?|id)\b|\b(?:warns?|tells?|urges?)\b| [–—-] |: ))|\bcannot pretend\b|\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|player ratings?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|(?:the )?sky (?:today|tonight|this week)|(?:planets|stars) and night sky|night[- ]sky guide|apod|\d+ most[- ](?:read|viewed|watched|popular|shared)|feel-good moments of 20\d\d|news digest|what to expect|stock markets? predictions?|forecast by experts|top \d+ (?:[\p{L}-]+ ){0,2}(?:stories|moments|photos|images)|(?:quirkiest|weirdest|strangest|biggest|best|top) (?:[\p{L}-]+ ){0,3}stories (?:from|of|in)|(?:and|plus|in) other news|other (?:[\p{L}'’-]+ ){0,3}(?:news|headlines)(?=\.?$)|(?:and|plus|&) more(?: (?:top )?(?:headlines|stories|news))?(?=\.?$)|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 var TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 var SPEECH = /\b(?:message|speech|address|full text|transcript|statement|remarks|greetings)["”’)]?$|^[^:]{3,40}: ["“‘']?(?:let us|let[’']s|we (?:must|will|shall|need)|i |my |our )/i;
 var QUOTES = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]+ )?\\p{Lu}[\\p{L}\u2019'-]+ \\p{Lu}[\\p{L}\u2019'-]+: ["\u201C\u2018']?\\p{Lu}`, "u");
@@ -41743,7 +41743,9 @@ var settings = {
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || "claude-haiku-5-5",
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
-  dailyUsd: num(env.DAILY_BUDGET_USD, 1),
+  dailyUsd: num(env.DAILY_BUDGET_USD, env.CLAUDE_MODE === "full" ? 1 : 0.5),
+  /** Claude does everything: it chooses, combines reports and writes the editorials too. Without this it only retells the stories, which costs much less. */
+  fullClaude: env.CLAUDE_MODE === "full",
   stories: num(env.STORIES, 84),
   /** Films, series, music and games, on top of the news. */
   entertainment: num(env.ENTERTAINMENT, 14),
@@ -42130,10 +42132,10 @@ function numbersIn(stories, shown) {
   for (const s2 of stories.filter(fresh3)) {
     if (out3.length === 3) break;
     const f2 = figureIn(`${s2.headline}. ${s2.summary}`, s2.headline.length);
-    const again = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
+    const again2 = f2 && s2.headline.search(new RegExp(`\\s+(after|for|in|over)\\s+((nearly|about|almost|more than|over)\\s+)?${f2.value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[.!]?$`, "i"));
     const rest = f2 && s2.headline.startsWith(f2.value) ? s2.headline.slice(f2.value.length).trim() : s2.headline;
     const digits = f2 ? /\d[\d,.]*\d|\d/.exec(f2.value)[0] : "", own3 = f2 && !s2.headline.includes(digits) ? sayingOf(s2.summary, digits) : "";
-    if (f2 && (own3 || s2.headline.includes(digits)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own3 || (again && again > 12 ? s2.headline.slice(0, again) : brief(rest, digits)), storyId: s2.id });
+    if (f2 && (own3 || s2.headline.includes(digits)) && !out3.some((x) => x.value === f2.value)) out3.push({ value: f2.value, label: own3 || (again2 && again2 > 12 ? s2.headline.slice(0, again2) : brief(rest, digits)), storyId: s2.id });
   }
   return out3;
 }
@@ -42438,32 +42440,32 @@ var MOST = 560;
 var RULE = 3;
 async function lookUp(stories, state, at, log3) {
   const known3 = state.about ??= {}, year = new Date(at).getFullYear(), out3 = /* @__PURE__ */ new Map();
-  let asked = 0, failed = 0;
+  let asked2 = 0, failed = 0;
   for (const s2 of stories) {
     const key = `${RULE} ${s2.id}`;
     if (!known3[key]) {
-      if (asked >= MOST) continue;
+      if (asked2 >= MOST) continue;
       try {
         const pages2 = [], words2 = searchFor(s2, 5), names2 = namesIn(s2);
         if (words2) {
-          asked++;
+          asked2++;
           pages2.push(...await search(words2));
         }
         if (names2.length) {
-          asked++;
+          asked2++;
           pages2.push(...await byName(names2));
         }
         let good = fitting(s2, pages2, year);
         const about2 = new Set(tokens(`${s2.headline} ${s2.summary}`)), kind = KINDS3.findIndex((k2) => [...about2].some((t2) => k2.has(t2)));
         if (!good.length && kind >= 0 && s2.countries.length) {
-          asked++;
+          asked2++;
           good = fitting(s2, await search(`${year} ${s2.place.replace(/,/g, "")} ${WORD[kind]}`), year);
         }
         known3[key] = { at, pages: good.slice(0, 3) };
         failed = 0;
       } catch (e) {
         if (++failed >= 3) {
-          asked = Infinity;
+          asked2 = Infinity;
           log3(`Background: Wikipedia does not answer (${e.message}). The rest gets it next hour.`);
         }
         continue;
@@ -42471,7 +42473,7 @@ async function lookUp(stories, state, at, log3) {
     }
     out3.set(s2.id, known3[key].pages);
   }
-  if (asked) log3(`Wikipedia: ${Number.isFinite(asked) ? asked : "some"} questions for ${stories.length} pieces`);
+  if (asked2) log3(`Wikipedia: ${Number.isFinite(asked2) ? asked2 : "some"} questions for ${stories.length} pieces`);
   return onSubject(stories, out3);
 }
 async function onSubject(stories, pages2) {
@@ -49211,11 +49213,11 @@ async function lookAt(s2, state, at, download3 = read) {
   for (const m3 of page3.matchAll(/^\s*[-*] \[([^\]\n]{5,300})\]\((https?:[^)\s]+)\)((?:\n(?!\s*[-*] \[|#)[^\n]*){0,6})/gm)) add2(m3[2], { title: plain4(m3[1]), summary: plain4(/Summary:\s*([^\n]+)/i.exec(m3[3])?.[1] ?? "") });
   for (const m3 of page3.matchAll(/\bhref\s*=\s*["']([^"'\s]{8,400})["']/gi)) add2(m3[1]);
   if (!found.size) throw new Error("no articles on the page");
-  let asked = 0, failed;
+  let asked2 = 0, failed;
   for (const [url, { title, summary: summary2 }] of [...found].slice(0, 16)) {
     if (!known3[url] && title && (summary2?.split(" ").length ?? 0) > 7 && dated(url)) known3[url] = { title, summary: summary2, published: dated(url), at };
-    if (!known3[url] && asked < MOST2) {
-      asked++;
+    if (!known3[url] && asked2 < MOST2) {
+      asked2++;
       try {
         const x2 = headOf2(await download3(url), url);
         if (x2) known3[url] = { ...x2, at };
@@ -49879,7 +49881,7 @@ function photoFrom(p4) {
     picture: { url, credit, license: license.replace(/^cc[ -]by/i, "CC BY").replace(/^public domain$/i, "public domain"), link: i3.descriptionurl, focusY: shape3 < 1 ? 0.3 : 0.45 }
   };
 }
-async function search2(words2, again = true) {
+async function search2(words2, again2 = true) {
   const j = await wikimedia(settings.commons, {
     generator: "search",
     gsrnamespace: "6",
@@ -49893,7 +49895,7 @@ async function search2(words2, again = true) {
   });
   const list7 = (j.query?.pages ?? []).sort((a, b3) => a.index - b3.index).map(photoFrom).filter((p4) => !!p4);
   const w = words2.split(" ");
-  return list7.length || !again || w.length < 3 ? list7 : search2(w.slice(0, -1).join(" "), false);
+  return list7.length || !again2 || w.length < 3 ? list7 : search2(w.slice(0, -1).join(" "), false);
 }
 async function candidates(searches, used) {
   const out3 = /* @__PURE__ */ new Map();
@@ -72678,10 +72680,20 @@ var mend = (text4, from) => text4.replace(new RegExp("\\b(\\p{Lu}[\\p{L}-]{2,})[
 var uncut = (t2) => /(?:…|\.\.\.)["”’)]*$/.test(t2) ? sentences(t2).slice(0, -1).join(" ") : t2;
 var FOOT = /\b(?:first )?appeared (?:first )?on\b|^(?:this (?:post|article)|read|click|watch|sign up|subscribe|get (?:the|more|your))\b/i;
 var told = (t2) => sentences(uncut(t2)).filter((s2, i3) => !(i3 && (wordCount(s2) < 17 && PROMO2.test(s2) || FOOT.test(s2)))).join(" ");
+var dots = (t2) => t2.replace(/\b(U\.[SKN])(?![.\p{L}])/gu, "$1.").replace(new RegExp("(^|[\\s(])['\u2018](\\p{Lu}[^'\u2018\u2019\u201C\u201D]{2,60})['\u2019](?=[\\s.,;)]|$)", "gu"), "$1\u201C$2\u201D");
+var asked = (t2) => sentences(t2).map((s2) => /^(?:can|could|do|does|did|is|are|was|were|will|would|should|have|has|what|why|how|who|where) (?:you|we|i|it|they|he|she|the|this|these|there)\b/i.test(s2) && !/,/.test(s2) ? s2.replace(/\.$/, "?") : s2).join(" ");
+function neat(w, j) {
+  const from = `${j.headline} ${j.summary}`, summary2 = asked(mend(dots(tidy(w.summary)), from).replace(/([^.!?…"”’)])$/, "$1."));
+  return { headline: mend(calm2(dots(tidy(w.headline)).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), from), summary: summary2 };
+}
 async function write2(server, j, more2 = []) {
-  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings, from = `${j.headline} ${j.summary}`;
-  const w = JSON.parse(a.choices[0].message.content), summary2 = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, "$1.");
-  return { headline: mend(calm2(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary2}`), from), summary: summary2, ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
+  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more2], { temperature: more2.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t2 = a.timings;
+  return { ...neat(JSON.parse(a.choices[0].message.content), j), ...t2 ? { speed: { read: t2.prompt_n, readSpeed: t2.prompt_per_second, wrote: t2.predicted_n, writeSpeed: t2.predicted_per_second } } : {} };
+}
+var PLAIN2 = { type: "object", properties: { headline: { type: "string" }, summary: { type: "string" } }, required: ["headline", "summary"], additionalProperties: false };
+async function writeWith(claude, j, more2) {
+  const turns = [...EXAMPLE, { role: "user", content: ask(j) }, ...more2];
+  return neat((await claude.ask({ system: SYSTEM, schema: PLAIN2, effort: "low", maxTokens: 2e3 }, turns)).data, j);
 }
 var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
 var fold4 = (t2) => t2.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -72772,6 +72784,15 @@ function strayDays(text4, from) {
   return [...new Set(out3)];
 }
 var TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
+function again(t2) {
+  const big = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen = [];
+  for (const s2 of sentences(t2)) {
+    const mine = big(s2);
+    if (seen.length && mine.length > 2 && !(s2.match(/\d[\d.,]*\d|\d/g) ?? []).some((x) => !t2.slice(0, t2.indexOf(s2)).includes(x)) && mine.filter((x) => seen.includes(x)).length / mine.length >= 0.75) return s2;
+    seen.push(...mine);
+  }
+  return void 0;
+}
 function judge(w, j, last = false) {
   const news = told(j.summary), from = `${j.headline}. ${news}`, all4 = `${from}
 ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text4 = `${w.headline}. ${w.summary}`, out3 = [], n2 = wordCount(w.summary), h = wordCount(w.headline), long2 = wordCount(news);
@@ -72804,16 +72825,21 @@ ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text4 = `${w.headlin
   const big = (x) => plain6(x).match(/[\p{L}\p{N}]{4,}/gu) ?? [], head = big(w.headline), first2 = big(sentences(w.summary)[0] ?? "");
   if (!last && first2.length && first2.every((x) => head.some((y) => y.slice(0, 5) === x.slice(0, 5)))) out3.push("The first sentence only says the headline again. Tell more in it.");
   if (/\bthe (?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(w.summary) && !/\b(?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(from)) out3.push("Do not speak of the text or the report.");
+  if (/\bU\.[SKN](?![.\p{L}])/u.test(text4)) out3.push("Write U.S. with both dots.");
+  if (/(?:^|[\s“])(?:[Ww]e|[Oo]ur|[Oo]urs|us)\b(?![^“]*”)/.test(w.summary)) out3.push('Do not write "we", "our" or "us". Say who it is.');
+  if (/\b(?:wrote|writes|reported|shared) this (?:news|story)\b|\b(?:list|guide|details?) .{0,40}\b(?:is|are) available\b|\bhere (?:is|are) (?:what|some|the)\b/i.test(w.summary)) out3.push("Leave out the sentence that only speaks of the article or its list.");
+  const twice = last ? void 0 : again(w.summary);
+  if (twice) out3.push(`This sentence says nothing new: "${twice}". Leave it out.`);
   if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out3.push("The first sentence has to say who or what it is about.");
   return out3;
 }
 var SURE = 0.72;
 var PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
-async function tell(server, j, check, note) {
+async function tell(writer, j, check, note) {
   let more2 = [], why = "";
   if (wordCount(told(j.summary)) < 9) return { why: "The text was cut off." };
   for (let i3 = 0; i3 < 2; i3++) {
-    const w = await write2(server, j, more2), bad = judge(w, j, i3 > 0);
+    const w = typeof writer === "string" ? await write2(writer, j, more2) : await writeWith(writer, j, more2), bad = judge(w, j, i3 > 0);
     let p4 = [];
     if (!bad.length) {
       const parts4 = sentences(w.summary);
@@ -72855,16 +72881,21 @@ function put(s2, w) {
   s2.keyline = keyOf(w);
   s2.words = hardWords([s2.headline, s2.summary, s2.known?.why?.text, ...(s2.known?.context ?? []).map((x) => x.text), ...(s2.known?.facts ?? []).map((x) => x.text), ...s2.points].filter(Boolean).join(" "));
 }
-async function ownWords(stories, at, log3) {
+async function ownWords(stories, at, log3, claude) {
   const { writer: server, penMinutes: minutes } = settings, file2 = join8(settings.cache, "pen.json"), list7 = stories.filter((s2) => !s2.ours);
-  if (!server || !list7.length) return;
+  if (!server && !claude || !list7.length) return;
   const began = Date.now();
-  for (let i3 = 0; ; i3++) {
-    const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok, () => false);
-    if (up) break;
-    if (i3 > 45) return log3("Own words: the writer does not answer, so the stories keep the words of their papers");
-    await new Promise((go) => setTimeout(go, 2e3));
-  }
+  let ready;
+  const free = () => ready ??= (async () => {
+    if (server) for (let i3 = 0; i3 < 45; i3++) {
+      const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok, () => false);
+      if (up) return true;
+      await new Promise((go) => setTimeout(go, 2e3));
+    }
+    log3("Own words: the free writer does not answer");
+    return false;
+  })();
+  if (!claude && !await free()) return;
   const checker = await openChecker(log3);
   if (!checker) return log3("Own words: nobody can check them, so the stories keep the words of their papers");
   let kept = {};
@@ -72872,28 +72903,60 @@ async function ownWords(stories, at, log3) {
     kept = JSON.parse(readFileSync7(file2, "utf8"));
   } catch {
   }
-  const show = [], n2 = { old: 0, made: 0, not: 0, late: 0, broken: 0 };
+  const show = [], n2 = { old: 0, made: 0, claude: 0, not: 0, late: 0, broken: 0 };
+  let last = Promise.resolve();
+  const turn = (work2) => {
+    const mine = last.then(work2, work2);
+    last = mine.catch(() => {
+    });
+    return mine;
+  };
   const one = async (s2) => {
     const key = hash(`1 ${s2.headline}
 ${s2.summary}`), k2 = kept[key], j = { id: s2.id, at, reports: [], headline: s2.headline, summary: s2.summary, countries: s2.countries };
-    if (k2 && !k2.w && k2.rule === RULE3) {
+    const paid = () => claude && !claude.reasonStopped ? claude : void 0, better = paid() && k2?.by !== "claude";
+    if (k2 && !k2.w && k2.rule === RULE3 && !better) {
       k2.at = at;
       n2.not++;
       return;
     }
-    if (k2?.w && !judge(k2.w, j, true).length && (k2.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k2.w.headline}.`, ...sentences(k2.w.summary)]).catch(() => [0]))) >= SURE) {
-      k2.at = at;
-      put(s2, k2.w);
-      n2.old++;
-      return;
-    }
+    const old = async () => {
+      if (k2?.w && !judge(k2.w, j, true).length && (k2.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k2.w.headline}.`, ...sentences(k2.w.summary)]).catch(() => [0]))) >= SURE) {
+        k2.at = at;
+        put(s2, k2.w);
+        n2.old++;
+        return true;
+      }
+      return false;
+    };
+    if (!better && await old()) return;
     if (Date.now() - began > minutes * 6e4 || n2.broken > 4) {
-      n2.late++;
+      if (!better || !await old()) n2.late++;
       return;
     }
     try {
-      const { w, low, why } = await tell(server, j, checker.ask);
-      kept[key] = { at, rule: RULE3, ...w ? { w, low } : {} };
+      let by = paid(), r;
+      if (by) try {
+        r = await tell(by, j, checker.ask);
+      } catch (e) {
+        if (!(e instanceof StopWriting)) throw e;
+        by = void 0;
+      }
+      if (!r) {
+        if (await old()) return;
+        if (!await free()) {
+          n2.late++;
+          return;
+        }
+        r = await turn(() => tell(server, j, checker.ask));
+      }
+      const { w, low, why } = r;
+      if (!w && by && await old()) {
+        k2.by = "claude";
+        return;
+      }
+      kept[key] = { at, rule: RULE3, ...by ? { by: "claude" } : {}, ...w ? { w, low } : {} };
+      if (w && by) n2.claude++;
       show.push(`PAPER | ${s2.headline} | ${s2.summary}
 ${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${why}`}`);
       if (w) {
@@ -72902,15 +72965,15 @@ ${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${w
       } else n2.not++;
     } catch (e) {
       n2.broken++;
-      n2.late++;
+      if (!await old()) n2.late++;
       if (n2.broken < 4) log3(`Own words: ${e.message}`);
     }
   };
-  for (const s2 of list7) await one(s2);
+  await inParallel(list7, claude ? 5 : 1, one);
   checker.stop();
   for (const [k2, v2] of Object.entries(kept)) if (at - v2.at > 5 * 864e5) delete kept[k2];
   writeFileSync5(file2, JSON.stringify(kept));
-  log3(`Own words: ${n2.old + n2.made} of ${list7.length} stories, ${n2.made} of them new, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n2.not} could not be told well enough, and for ${n2.late} there was no time`);
+  log3(`Own words: ${n2.old + n2.made} of ${list7.length} stories, ${n2.made} of them new${claude ? ` and ${n2.claude} by Claude` : ""}, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n2.not} could not be told well enough, and for ${n2.late} there was no time`);
   console.log(`::group::Told in our own words
 ${show.join("\n\n")}
 ::endgroup::`);
@@ -72929,10 +72992,10 @@ async function tryIt(server, from, many2) {
   const all4 = JSON.parse(readFileSync7(from, "utf8")), main = all4.slice(0, 90), step = (l, n2) => l.filter((_, i3) => i3 % Math.max(1, Math.floor(l.length / n2)) === 0).slice(0, n2);
   const list7 = [...main.slice(0, Math.ceil(many2 * 0.35)), ...step(main.slice(Math.ceil(many2 * 0.35)), Math.ceil(many2 * 0.25)), ...step(all4.slice(90), Math.floor(many2 * 0.4))], checker = await openChecker(console.log);
   if (!checker) throw new Error("No checker");
-  let fine = 0, tries = 0, asked = 0;
+  let fine = 0, tries = 0, asked2 = 0;
   const began = Date.now(), ask2 = async (a, b3) => {
     const t2 = Date.now(), r = await checker.ask(a, b3);
-    asked += Date.now() - t2;
+    asked2 += Date.now() - t2;
     return r;
   };
   for (const j of list7) {
@@ -72950,7 +73013,7 @@ async function tryIt(server, from, many2) {
   }
   checker.stop();
   console.log(`
-== ${fine} of ${list7.length} texts may go out, after ${tries} tries. ${((Date.now() - began) / 1e3 / Math.max(1, list7.length)).toFixed(1)} seconds a story, ${(asked / 1e3 / Math.max(1, list7.length)).toFixed(1)} of them for the checker.`);
+== ${fine} of ${list7.length} texts may go out, after ${tries} tries. ${((Date.now() - began) / 1e3 / Math.max(1, list7.length)).toFixed(1)} seconds a story, ${(asked2 / 1e3 / Math.max(1, list7.length)).toFixed(1)} of them for the checker.`);
 }
 if (process.argv[2] === "--try" && existsSync4(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12)).catch((e) => {
   console.error(`::error::${e.message}`);
@@ -74124,8 +74187,8 @@ var PAGE = /\b(?:never miss|preferred sources?|(?:see|try|read|check out|visit) 
 var ADDRESS = /\b(?:Ltd|Limited|Inc)\b.*\b(?:House|Road|Street|Lane|Avenue)\b|\b(?:has|have) (?:previously|earlier) (?:examined|reported|covered|looked at)\b/;
 var room = (s2, most = 34) => wordCount(s2) <= most && wordCount(s2) >= 8;
 function deeperIn(s2, list7) {
-  const shown = `${s2.headline}. ${s2.summary}`, again = saidBy(shown, s2.headline);
-  const good = list7.filter((p4) => p4.outlet !== "Wikipedia" && room(p4.s) && !QUOTE.test(p4.s) && !TALK.test(p4.s) && !PAGE.test(p4.s) && !ADDRESS.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && !again(p4.s) && !clashes(p4.s, shown));
+  const shown = `${s2.headline}. ${s2.summary}`, again2 = saidBy(shown, s2.headline);
+  const good = list7.filter((p4) => p4.outlet !== "Wikipedia" && room(p4.s) && !QUOTE.test(p4.s) && !TALK.test(p4.s) && !PAGE.test(p4.s) && !ADDRESS.test(p4.s) && !LEANING.test(p4.s) && !ofMine(p4.s) && !again2(p4.s) && !clashes(p4.s, shown));
   const best = (score, least2, most) => good.map((p4) => ({ p: p4, n: score(p4) })).filter((x) => x.n >= least2).sort((a, b3) => b3.n - a.n || a.p.at - b3.p.at).slice(0, most).map((x) => x.p);
   return {
     // What follows from the news, and not one more fact about it.
@@ -74376,10 +74439,10 @@ var long = (t2) => {
 };
 var AHEAD3 = /\b(will|would|from|next|until|by|before|upcoming|scheduled|due|plans?|to be|expected|starting|begin(s|ning)?|takes? effect|deadline)\b/i;
 var EVENT2 = /\b(kill|dead|die[sd]?|death|shot|shoot|attack|strike|bomb|blast|explo|crash|arrest|detain|jail|sentenc|charge|court|trial|sue[sd]?|war|truce|ceasefire|troops|police|protest|riot|coup|elect|vote|resign|sack|fire[sd]?|appoint|name[sd]?|ban(s|ned)?|law|sign(s|ed)?|order|tariff|sanction|deal|agree|talks|summit|earthquake|quake|flood|storm|cyclone|hurricane|wildfire|avalanche|landslide|outbreak|epidemic|rescue|evacuat|hack|cyber|leak|launch|recall|strike|merg|acqui|buys?|bankrupt|layoff|cut[s]?)/i;
-var PLAIN2 = /\?$|\b(how|why|what|guide|tips|review|preview|predictions?|best|top \d+|ranking|in pictures|photos?|quiz|explained|explainer|analysis|history of|look(ing)? back|year in|things to|ways to|recipe|horoscope|celebrat\w*|fireworks|favou?rite)\b/i;
+var PLAIN3 = /\?$|\b(how|why|what|guide|tips|review|preview|predictions?|best|top \d+|ranking|in pictures|photos?|quiz|explained|explainer|analysis|history of|look(ing)? back|year in|things to|ways to|recipe|horoscope|celebrat\w*|fireworks|favou?rite)\b/i;
 function relevant(s2, ws) {
   const day4 = !!ws.when && !/^First reported/.test(ws.when.text), cause = (ws.how ? 1 : 0) + (ws.why ? 1 : 0), n2 = (ws.who ? 1 : 0) + (ws.where ? 1 : 0) + (day4 ? 1 : 0) + cause;
-  if (!ws.what || !cause || n2 < 3 || PLAIN2.test(s2.headline)) return false;
+  if (!ws.what || !cause || n2 < 3 || PLAIN3.test(s2.headline)) return false;
   return /^(entertainment|lifestyle|culture|science)$/.test(s2.topic) ? n2 > 3 && EVENT2.test(s2.headline) : !!ws.who || EVENT2.test(s2.headline);
 }
 var MON = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec";
@@ -74605,22 +74668,22 @@ function chain(s2, list7, reasons, v2, shown = /* @__PURE__ */ new Set(), gone =
     let best = -1, top2 = -Infinity;
     reasons.forEach((r, i3) => {
       if (gone.has(r.s) || out3.some((x) => x.p === r || x.p.s === r.s) || !(fresh3(vec[i3].whole) || !last && r.force > 2)) return;
-      const weak = r.force < 2, again = alike2(vec[i3].cause, event);
+      const weak = r.force < 2, again2 = alike2(vec[i3].cause, event);
       if (last && REACTS.test(r.effect)) return;
       const link2 = last ? alike2(vec[i3].effect, last.cause) : Math.max(r.points ? 0.56 : 0, alike2(vec[i3].effect, event) * 0.85 + alike2(vec[i3].whole, event) * 0.15);
       const whole2 = alike2(vec[i3].whole, event);
-      if (link2 < (last ? weak ? 0.6 : 0.52 : open ? 0.4 : 0.5) || again > (weak ? 0.66 : open ? 0.83 : 0.78) || whole2 < (last ? 0.34 : r.points ? 0.4 : open ? weak ? 0.55 : 0.53 : 0.48)) return;
-      if (!last && (weak || r.force < 2.35 && !r.aim && !r.points) && !mishap && again > link2) return;
+      if (link2 < (last ? weak ? 0.6 : 0.52 : open ? 0.4 : 0.5) || again2 > (weak ? 0.66 : open ? 0.83 : 0.78) || whole2 < (last ? 0.34 : r.points ? 0.4 : open ? weak ? 0.55 : 0.53 : 0.48)) return;
+      if (!last && (weak || r.force < 2.35 && !r.aim && !r.points) && !mishap && again2 > link2) return;
       if (!last && (link2 < (r.least ?? 0) || !r.points && another(s2, r.effect) || otherDeed(s2, r.effect) || repeats(s2.headline, r.s))) return;
       if (!last && head && !r.points) {
         const near4 = alike2(vec[i3].effect, head), part = shown.has(r.s) && !r.turned;
         if (near4 < (part ? 0.55 : weak ? 0.36 : 0) || part && weak && alike2(vec[i3].cause, head) > 0.5 || near4 < 0.7 && earlier(r.effect, r.published) && !earlier(s2.headline, r.published)) return;
       }
       if (last && (/\b(?:could|might|may)\b/i.test(r.s) || r.aim && link2 < 0.62)) return;
-      if (r.turned && !last && again > link2 + 0.05) return;
+      if (r.turned && !last && again2 > link2 + 0.05) return;
       if (r.aim && (mishap || !last && (link2 < 0.62 || whole2 < 0.69)) || last && said.test(r.s)) return;
       if (out3.some((x) => alike2(vec[i3].cause, x.cause) > 0.76 || alike2(vec[i3].whole, x.cause) > 0.76)) return;
-      const points2 = link2 + r.force * 0.09 - Math.max(0, again - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s2.headline} ${s2.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 2e-3;
+      const points2 = link2 + r.force * 0.09 - Math.max(0, again2 - 0.6) * 0.5 - paper(r.outlet) * 0.05 - (said.test(r.s) ? 0.08 : 0) - (shown.has(r.s) ? 0.06 : 0) - (/\balso\b/i.test(r.effect) ? 0.1 : 0) - (DENIES.test(r.effect) && !DENIES.test(`${s2.headline} ${s2.summary}`) ? 0.12 : 0) - (/^(?:He|She|They|His|Her|Their|It|Its)\b/.test(r.s) ? 0.05 : 0) - wordCount(r.s) * 2e-3;
       if (points2 > top2) {
         top2 = points2;
         best = i3;
@@ -74774,7 +74837,7 @@ async function addWs(stories, state, at, log3, reader = readArticles) {
     if (more2.context) n2.before++;
     if (more2.facts) n2.facts++;
     if (settings.show && Object.keys(more2).length) log3(`More | ${s2.headline} | MATTERS ${more2.why ? `${more2.why.text} (${more2.why.by})` : "-"} | BEFORE ${more2.context?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"} | FACTS ${more2.facts?.map((x) => `${x.text} (${x.by})`).join(" ") ?? "-"}`);
-    if (settings.show && mine && !whys.length) log3(`Near | ${s2.headline} | ${w.reasons.map((r, k2) => ({ r, near: alike2(mine[1 + k2 * 3], mine[0]) * 0.85 + alike2(mine[3 + k2 * 3], mine[0]) * 0.15, again: alike2(mine[2 + k2 * 3], mine[0]) })).sort((a, b3) => b3.near - a.near).slice(0, 3).map(({ r, near: near4, again }) => `${near4.toFixed(2)} ${again.toFixed(2)} ${r.force} ${r.s}`).join(" || ")}`);
+    if (settings.show && mine && !whys.length) log3(`Near | ${s2.headline} | ${w.reasons.map((r, k2) => ({ r, near: alike2(mine[1 + k2 * 3], mine[0]) * 0.85 + alike2(mine[3 + k2 * 3], mine[0]) * 0.15, again: alike2(mine[2 + k2 * 3], mine[0]) })).sort((a, b3) => b3.near - a.near).slice(0, 3).map(({ r, near: near4, again: again2 }) => `${near4.toFixed(2)} ${again2.toFixed(2)} ${r.force} ${r.s}`).join(" || ")}`);
     if (settings.show) log3(`Whys | ${s2.headline} | WHO ${who ?? "-"} | WHEN ${when2} | WHERE ${where2 ?? "-"} | HOW ${how ? `${how.s} (${how.outlet})` : "-"} | ${whys.map((x, k2) => `${k2 + 1}. ${x.s} (${x.outlet})`).join(" ")}`);
   }
   let given = 0;
@@ -74885,7 +74948,7 @@ async function work(state, at, started) {
   const counts = { outlets: new Set(everything.map((a) => a.outlet)).size, countries: new Set(everything.map((a) => a.country).filter(Boolean)).size, articles: everything.length };
   const gone = new Set(by.hide), english = (l) => l.filter((a) => a.lang === "en");
   let edition, apart2;
-  if (claude.client) try {
+  if (claude.client && settings.fullClaude) try {
     const events2 = await findEvents(reading.news, claude, state, at, log2);
     const news = await pickEvents(events2, claude, at, log2);
     const picks = woven(news, await pickShow(events2, news, claude, at, log2));
@@ -74961,7 +75024,7 @@ async function work(state, at, started) {
   if (settings.show) for (const [code, l] of homes) for (const s2 of l.slice(0, 8)) log2(`Own | ${code} | ${s2.countries[0]} | ${s2.outlets} | ${s2.sources[0].outlet} | ${s2.headline} | ${s2.summary.slice(0, 160)} | ${s2.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...towns.news ?? []], at);
   log2(`Sites that readers can add: ${sites.index.length}`);
-  if (edition.mode !== "newsroom") await finish2(edition, state, at);
+  if (edition.mode !== "newsroom") await finish2(edition, state, at, claude);
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...edition.lands ?? []], state, at, log2);
   await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
@@ -74976,11 +75039,12 @@ async function work(state, at, started) {
   if (settings.show) showData({ edition, news: english(reading.news), older: reading.older, opinion: english(reading.opinion), results: english(reading.results), markets: english(reading.markets), own: reading.news.filter((a) => a.lang !== "en" && HOMES[a.lang.split("-")[0]]?.includes(a.country)) });
   return edition;
 }
-async function finish2(edition, state, at) {
+async function finish2(edition, state, at, claude) {
   const all4 = [...edition.stories, ...(edition.good ?? []).filter((s2) => !edition.stories.includes(s2) && !edition.lands?.includes(s2)), ...edition.lands ?? []];
   writeFileSync6(join10(settings.cache, "pen-jobs.json"), JSON.stringify(jobsFor(all4, at)));
   try {
-    await ownWords(all4, at, log2);
+    await ownWords(all4, at, log2, claude.client ? claude : void 0);
+    if (claude.client) log2(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1e3)}k tokens read, ${Math.round(claude.wrote / 1e3)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ""}`);
   } catch (e) {
     log2(`Own words: ${e.message}`);
   }

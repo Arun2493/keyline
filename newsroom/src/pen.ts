@@ -8,6 +8,7 @@ import { hash, sentences, shorten, tidyText, wordCount } from '../../src/lib/tex
 import type { Story } from '../../src/types';
 import { Checker, openChecker } from './agrees';
 import { calm } from './case';
+import { Claude, inParallel, StopWriting } from './claude';
 import { strangeNumbers, tidy } from './check';
 import { settings } from './settings';
 
@@ -65,10 +66,23 @@ export const uncut = (t: string) => (/(?:…|\.\.\.)["”’)]*$/.test(t) ? sent
 const FOOT = /\b(?:first )?appeared (?:first )?on\b|^(?:this (?:post|article)|read|click|watch|sign up|subscribe|get (?:the|more|your))\b/i;
 export const told = (t: string) => sentences(uncut(t)).filter((s, i) => !(i && ((wordCount(s) < 17 && PROMO.test(s)) || FOOT.test(s)))).join(' ');
 /** One question to the model on this computer. */
+/** "U.S and Israel" wants its last dot, 'Year in Help' the same quotes as everywhere, and a question its question mark. */
+const dots = (t: string) => t.replace(/\b(U\.[SKN])(?![.\p{L}])/gu, '$1.').replace(/(^|[\s(])['‘](\p{Lu}[^'‘’“”]{2,60})['’](?=[\s.,;)]|$)/gu, '$1“$2”');
+const asked = (t: string) => sentences(t).map((s) => (/^(?:can|could|do|does|did|is|are|was|were|will|would|should|have|has|what|why|how|who|where) (?:you|we|i|it|they|he|she|the|this|these|there)\b/i.test(s) && !/,/.test(s) ? s.replace(/\.$/, '?') : s)).join(' ');
+/** The same for both writers: tidy signs, capitals for names only, a full stop at the end. */
+function neat(w: Written, j: Job): Written {
+  const from = `${j.headline} ${j.summary}`, summary = asked(mend(dots(tidy(w.summary)), from).replace(/([^.!?…"”’)])$/, '$1.'));
+  return { headline: mend(calm(dots(tidy(w.headline)).replace(/[.\s]+$/, ''), `${j.summary} ${summary}`), from), summary };
+}
 export async function write(server: string, j: Job, more: Turn[] = []): Promise<Written & { speed?: Speed }> {
-  const a = await talk(server, [{ role: 'system', content: SYSTEM }, ...EXAMPLE, { role: 'user', content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: 'json_schema', json_schema: { name: 'story', strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
-  const w = JSON.parse(a.choices[0].message.content) as Written, summary = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, '$1.');
-  return { headline: mend(calm(tidy(w.headline).replace(/[.\s]+$/, ''), `${j.summary} ${summary}`), from), summary, ...(t ? { speed: { read: t.prompt_n, readSpeed: t.prompt_per_second, wrote: t.predicted_n, writeSpeed: t.predicted_per_second } } : {}) };
+  const a = await talk(server, [{ role: 'system', content: SYSTEM }, ...EXAMPLE, { role: 'user', content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: 'json_schema', json_schema: { name: 'story', strict: true, schema: SCHEMA } } }), t = a.timings;
+  return { ...neat(JSON.parse(a.choices[0].message.content) as Written, j), ...(t ? { speed: { read: t.prompt_n, readSpeed: t.prompt_per_second, wrote: t.predicted_n, writeSpeed: t.predicted_per_second } } : {}) };
+}
+/** The same question to Claude. It costs a little for every story. Its schema knows no lengths, and the rules look at those anyway. */
+const PLAIN = { type: 'object', properties: { headline: { type: 'string' }, summary: { type: 'string' } }, required: ['headline', 'summary'], additionalProperties: false };
+async function writeWith(claude: Claude, j: Job, more: Turn[]): Promise<Written> {
+  const turns = [...EXAMPLE, { role: 'user', content: ask(j) }, ...more] as { role: 'user' | 'assistant'; content: string }[];
+  return neat((await claude.ask<Written>({ system: SYSTEM, schema: PLAIN, effort: 'low', maxTokens: 2000 }, turns)).data, j);
 }
 const own = (w: Written): Turn => ({ role: 'assistant', content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
 
@@ -164,6 +178,12 @@ function strayDays(text: string, from: string): string[] {
 }
 const TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
 /** What is wrong with a text. Nothing, when it may go out. `last`: a short headline may also be the one of the paper. */
+/** A sentence made of words that the ones before it have already used. */
+function again(t: string): string | undefined {
+  const big = (x: string) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen: string[] = [];
+  for (const s of sentences(t)) { const mine = big(s); if (seen.length && mine.length > 2 && !(s.match(/\d[\d.,]*\d|\d/g) ?? []).some((x) => !t.slice(0, t.indexOf(s)).includes(x)) && mine.filter((x) => seen.includes(x)).length / mine.length >= 0.75) return s; seen.push(...mine); }
+  return undefined;
+}
 export function judge(w: Written, j: Job, last = false): string[] {
   const news = told(j.summary), from = `${j.headline}. ${news}`, all = `${from}\n${j.countries.filter(Boolean).map(countryName).join(' ')}`, text = `${w.headline}. ${w.summary}`, out: string[] = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(news);
   if (h < 4 || h > 14 || w.headline.length > 100) out.push(`The headline has ${h} words. It needs 5 to 11.`);
@@ -196,6 +216,12 @@ export function judge(w: Written, j: Job, last = false): string[] {
   const big = (x: string) => plain(x).match(/[\p{L}\p{N}]{4,}/gu) ?? [], head = big(w.headline), first = big(sentences(w.summary)[0] ?? '');
   if (!last && first.length && first.every((x) => head.some((y) => y.slice(0, 5) === x.slice(0, 5)))) out.push('The first sentence only says the headline again. Tell more in it.');
   if (/\bthe (?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(w.summary) && !/\b(?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(from)) out.push('Do not speak of the text or the report.');
+  if (/\bU\.[SKN](?![.\p{L}])/u.test(text)) out.push('Write U.S. with both dots.');
+  // The paper asked its readers. We did not.
+  if (/(?:^|[\s“])(?:[Ww]e|[Oo]ur|[Oo]urs|us)\b(?![^“]*”)/.test(w.summary)) out.push('Do not write "we", "our" or "us". Say who it is.');
+  if (/\b(?:wrote|writes|reported|shared) this (?:news|story)\b|\b(?:list|guide|details?) .{0,40}\b(?:is|are) available\b|\bhere (?:is|are) (?:what|some|the)\b/i.test(w.summary)) out.push('Leave out the sentence that only speaks of the article or its list.');
+  const twice = last ? undefined : again(w.summary);
+  if (twice) out.push(`This sentence says nothing new: "${twice}". Leave it out.`);
   if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out.push('The first sentence has to say who or what it is about.');
   return out;
 }
@@ -203,11 +229,11 @@ export function judge(w: Written, j: Job, last = false): string[] {
 /** A sentence goes out when the checker is at least this sure that the news says it too. */
 const SURE = 0.72, PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
 /** Writes one story, looks at it, and writes it once more when something is wrong. */
-export async function tell(server: string, j: Job, check: Checker['ask'], note?: (w: Written, bad: string[], sure: number[]) => void): Promise<{ w?: Written; low?: number; why?: string }> {
+export async function tell(writer: string | Claude, j: Job, check: Checker['ask'], note?: (w: Written, bad: string[], sure: number[]) => void): Promise<{ w?: Written; low?: number; why?: string }> {
   let more: Turn[] = [], why = '';
   if (wordCount(told(j.summary)) < 9) return { why: 'The text was cut off.' };
   for (let i = 0; i < 2; i++) {
-    const w = await write(server, j, more), bad = judge(w, j, i > 0);
+    const w = typeof writer === 'string' ? await write(writer, j, more) : await writeWith(writer, j, more), bad = judge(w, j, i > 0);
     let p: number[] = [];
     if (!bad.length) {
       const parts = sentences(w.summary);
@@ -228,7 +254,7 @@ export async function tell(server: string, j: Job, check: Checker['ask'], note?:
 
 /** With another number here, what the writer could not do before is tried again. */
 const RULE = 2;
-interface Kept { at: number; rule?: number; /** Without it the writer could not do it. */ w?: Written; /** How sure the checker was about its weakest sentence. */ low?: number }
+interface Kept { at: number; rule?: number; by?: 'claude'; /** Without it the writer could not do it. */ w?: Written; /** How sure the checker was about its weakest sentence. */ low?: number }
 /** The sentence that adds the most to the headline gets the highlighter. What the headline says already needs none, and names and days tell little. */
 export function keyOf(w: Written): string {
   const words = (x: string) => x.match(/[\p{L}\p{N}][\p{L}\p{N}.,’'-]*/gu) ?? [], stem = (x: string) => plain(x).slice(0, 5), head = new Set(words(w.headline).map(stem)), parts = sentences(w.summary), dull = new RegExp(`^(?:said|says|stated|told|this|that|these|with|from|have|been|will|were|they|their|also|about|after|when|happened|${[...DAYS, ...MONTHS].join('|')})$`, 'i');
@@ -251,35 +277,48 @@ function put(s: Story, w: Written) {
  * Tells the stories in our own words, the first ones first, as long as there is time. What was told before is kept, as long as the paper's
  * text is the same. A story that is left over keeps the words of its paper.
  */
-export async function ownWords(stories: Story[], at: number, log: (s: string) => void): Promise<void> {
+export async function ownWords(stories: Story[], at: number, log: (s: string) => void, claude?: Claude): Promise<void> {
   const { writer: server, penMinutes: minutes } = settings, file = join(settings.cache, 'pen.json'), list = stories.filter((s) => !s.ours);
-  if (!server || !list.length) return;
+  if ((!server && !claude) || !list.length) return;
   const began = Date.now();
-  for (let i = 0; ; i++) { const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false); if (up) break; if (i > 45) return log('Own words: the writer does not answer, so the stories keep the words of their papers'); await new Promise((go) => setTimeout(go, 2000)); }
+  let ready: Promise<boolean> | undefined;
+  // The free writer only has to be there when it is needed.
+  const free = () => (ready ??= (async () => { if (server) for (let i = 0; i < 45; i++) { const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false); if (up) return true; await new Promise((go) => setTimeout(go, 2000)); } log('Own words: the free writer does not answer'); return false; })());
+  if (!claude && !(await free())) return;
   const checker = await openChecker(log);
   if (!checker) return log('Own words: nobody can check them, so the stories keep the words of their papers');
   let kept: Record<string, Kept> = {};
   try { kept = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Kept>; } catch { /* The first time. */ }
-  const show: string[] = [], n = { old: 0, made: 0, not: 0, late: 0, broken: 0 };
+  const show: string[] = [], n = { old: 0, made: 0, claude: 0, not: 0, late: 0, broken: 0 };
+  let last: Promise<unknown> = Promise.resolve();
+  const turn = <T>(work: () => Promise<T>): Promise<T> => { const mine = last.then(work, work); last = mine.catch(() => {}); return mine; };
   const one = async (s: Story) => {
     const key = hash(`1 ${s.headline}\n${s.summary}`), k = kept[key], j: Job = { id: s.id, at, reports: [], headline: s.headline, summary: s.summary, countries: s.countries };
     // The rules get better, so what passed yesterday has to pass them again.
-    if (k && !k.w && k.rule === RULE) { k.at = at; n.not++; return; }
-    if (k?.w && !judge(k.w, j, true).length && (k.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k.w.headline}.`, ...sentences(k.w.summary)]).catch(() => [0]))) >= SURE) { k.at = at; put(s, k.w); n.old++; return; }
-    if (Date.now() - began > minutes * 60000 || n.broken > 4) { n.late++; return; }
+    const paid = () => (claude && !claude.reasonStopped ? claude : undefined), better = paid() && k?.by !== 'claude';
+    if (k && !k.w && k.rule === RULE && !better) { k.at = at; n.not++; return; }
+    const old = async () => { if (k?.w && !judge(k.w, j, true).length && (k.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k.w.headline}.`, ...sentences(k.w.summary)]).catch(() => [0]))) >= SURE) { k.at = at; put(s, k.w); n.old++; return true; } return false; };
+    if (!better && (await old())) return;
+    if (Date.now() - began > minutes * 60000 || n.broken > 4) { if (!better || !(await old())) n.late++; return; }
     try {
-      const { w, low, why } = await tell(server, j, checker.ask);
-      kept[key] = { at, rule: RULE, ...(w ? { w, low } : {}) };
+      let by = paid(), r: Awaited<ReturnType<typeof tell>> | undefined;
+      // No credit, or enough spent for today: then the free writer goes on.
+      if (by) try { r = await tell(by, j, checker.ask); } catch (e) { if (!(e instanceof StopWriting)) throw e; by = undefined; }
+      if (!r) { if (await old()) return; if (!(await free())) { n.late++; return; } r = await turn(() => tell(server, j, checker.ask)); }
+      const { w, low, why } = r;
+      if (!w && by && (await old())) { k!.by = 'claude'; return; }
+      kept[key] = { at, rule: RULE, ...(by ? { by: 'claude' as const } : {}), ...(w ? { w, low } : {}) };
+      if (w && by) n.claude++;
       show.push(`PAPER | ${s.headline} | ${s.summary}\n${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${why}`}`);
       if (w) { put(s, w); n.made++; } else n.not++;
-    } catch (e) { n.broken++; n.late++; if (n.broken < 4) log(`Own words: ${(e as Error).message}`); }
+    } catch (e) { n.broken++; if (!(await old())) n.late++; if (n.broken < 4) log(`Own words: ${(e as Error).message}`); }
   };
-  // One after the other. Two at once take twice as long each.
-  for (const s of list) await one(s);
+  // Claude writes several at once. The free writer takes one after the other, because two at once take twice as long each.
+  await inParallel(list, claude ? 5 : 1, one);
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
   writeFileSync(file, JSON.stringify(kept));
-  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new, in ${Math.round((Date.now() - began) / 1000)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
+  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new${claude ? ` and ${n.claude} by Claude` : ''}, in ${Math.round((Date.now() - began) / 1000)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
   console.log(`::group::Told in our own words\n${show.join('\n\n')}\n::endgroup::`);
 }
 

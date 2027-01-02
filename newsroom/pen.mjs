@@ -762,10 +762,10 @@ var SIGNPOST = /^(?:Why it matters|Driving the news|The big picture|The latest|T
 function explain(docs, lead, shown) {
   const all = [];
   const known = /* @__PURE__ */ new Set();
-  const cover = new Set(tokens(shown)), again = saidBy(shown, lead.title), here = placesIn(lead.title, lead.summary.slice(0, 300));
+  const cover = new Set(tokens(shown)), again2 = saidBy(shown, lead.title), here = placesIn(lead.title, lead.summary.slice(0, 300));
   for (const d of [...docs].sort((a, b2) => a.depth - b2.depth)) for (const x of sentences(withStops(noPlace(d.summary)))) {
     const s = untied(unlabelled(noPlace(x).trim().replace(SIGNPOST, ""))), key = s.toLowerCase();
-    if (!whole(s) || ofMine(s) || known.has(key) || again(s) || otherCount(shown, s) || elsewhere(s, placesIn(d.title), here)) continue;
+    if (!whole(s) || ofMine(s) || known.has(key) || again2(s) || otherCount(shown, s) || elsewhere(s, placesIn(d.title), here)) continue;
     known.add(key);
     all.push({ s, d });
   }
@@ -862,7 +862,7 @@ var notTwice = (text, title) => {
   const rest = text.slice(t.length).replace(/^[\s.:;,!?…–—-]+/, "");
   return wordCount(rest) >= 9 && /^["“‘']?[\p{Lu}\d]/u.test(rest) ? rest : text;
 };
-var NO_NEWS = /\?.*\?|^(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}, (?:1\d|20)\d\d: |^we (?:must|should|need to|cannot|can(?:’|')?t)\b(?!.*(?:\bsa(?:ys?|id)\b| [–—-] |: ))|^(?:imagine|remember|beware|let(?:’|')?s|let us|don(?:’|')?t|do not) (?!.*(?:\bsa(?:ys?|id)\b|\b(?:warns?|tells?|urges?)\b| [–—-] |: ))|\bcannot pretend\b|\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|player ratings?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|(?:the )?sky (?:today|tonight|this week)|(?:planets|stars) and night sky|night[- ]sky guide|apod|\d+ most[- ](?:read|viewed|watched|popular|shared)|feel-good moments of 20\d\d|news digest|what to expect|stock markets? predictions?|forecast by experts|top \d+ (?:[\p{L}-]+ ){0,2}(?:stories|moments|photos|images)|(?:quirkiest|weirdest|strangest|biggest|best|top) (?:[\p{L}-]+ ){0,3}stories (?:from|of|in)|(?:and|plus|in) other news|other (?:[\p{L}'’-]+ ){0,3}(?:news|headlines)(?=\.?$)|(?:and|plus|&) more(?: (?:top )?(?:headlines|stories|news))?(?=\.?$)|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
+var NO_NEWS = /\bquiz$|^quiz\b|\b(?:take|try) (?:our|the|this) .{0,40}\bquiz\b|\btest your .{0,30}\bknowledge\b|\?.*\?|^(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.? \d{1,2}, (?:1\d|20)\d\d: |^we (?:must|should|need to|cannot|can(?:’|')?t)\b(?!.*(?:\bsa(?:ys?|id)\b| [–—-] |: ))|^(?:imagine|remember|beware|let(?:’|')?s|let us|don(?:’|')?t|do not) (?!.*(?:\bsa(?:ys?|id)\b|\b(?:warns?|tells?|urges?)\b| [–—-] |: ))|\bcannot pretend\b|\bpredictions? for (?:19|20)\d\d\b|\b(?:daily|weekly) (?:guide|planner|horoscope)\b|\bthe year that (?:might|could|was|will)\b|\b(?:legal|public|official|government|govt\.?) (?:(?:&|and) \w+ )?notices?\b|^(predictions? (for|of|about)\b|(?:(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|our|my|the|bold|big) ){1,3}(?:\w+ ){0,2}predictions\b|what (?:to expect|will happen|lies ahead) (?:in|for) 20\d\d\b|how (much|many|to|do|does|can|should|i)\b|why (you|your|i)\b|what (to|you)\b|where to\b|when is\b|here(’|')?s (how|what|why)\b|the best\b(?!-known)|best \d|top \d+|(the )?\d+ ([a-z-]+ ){0,2}(things|ways|reasons|tips|best|takeaways|facts|questions|photos|pictures|quotes|predictions|moments|stories|lessons|trends|charts|books|films|movies|songs|albums|players|resolutions|challenges|habits|mistakes|signs|ideas|gadgets|products|celebrities)\b|today in\b|[\p{L} ]{3,40} \d{1,2} (january|february|march|april|may|june|july|august|september|october|november|december) 20\d\d\b|(person|man|woman|player|team|word|book|film|song|photo) of the year\b|flight watcher|(watch|live|video|photos?|pictures?|gallery|quiz|podcast|opinion|editorial|comment|commentary|analysis|column|review|interview|letters?( to the editor)?|obituar(y|ies)|sponsored|(the )?20\d\d|advertorial|press release|notice|classifieds?)( live)?\s?[:|–-]|(morning|evening|daily|weekly|nightly) (briefing|digest|brief|guide|update|bulletin|wrap|roundup)|news (in brief|bulletin|wrap|summary)|today(’|')?s (headlines|papers?|front pages?|weather|horoscope)|front page|weather (forecast|report|today)|(public|tender|death|funeral) notice|invitation (to|for) (bid|tender)|request for (proposals?|quotation|tender)|vacanc(y|ies)|job (vacancy|opening)|happy new year|.{2,30} wishes (everyone|you|all|its|our)\b|.{2,60} wish(es)? .{2,60} (happy|merry|prosperous|blessed) (new|christmas|20\d\d)\b|the (most|biggest|best|worst|top) .{3,60} (of|for|in) (20\d\d|the year)[.!]?$|20\d\d was (a|the) year\b|merry christmas|new year(’|')?s? (message|greetings?|resolutions?)|if (you|i|we)\b|i('m| am| was|(’|')ve)\b|dear\b)|\b(crossword|sudoku|horoscopes?|player ratings?|(lottery|lotto|ez2|swertres|powerball|mega millions|euromillions|jackpot) (results?|numbers|draw)|winning numbers|exchange rates? (today|for)|gold rates? (today|in)|live (updates?|blog)|in (pictures|photos)|photo gallery|(year|week|20\d\d) in (review|pictures|photos)|a round-?up of|(?:the )?sky (?:today|tonight|this week)|(?:planets|stars) and night sky|night[- ]sky guide|apod|\d+ most[- ](?:read|viewed|watched|popular|shared)|feel-good moments of 20\d\d|news digest|what to expect|stock markets? predictions?|forecast by experts|top \d+ (?:[\p{L}-]+ ){0,2}(?:stories|moments|photos|images)|(?:quirkiest|weirdest|strangest|biggest|best|top) (?:[\p{L}-]+ ){0,3}stories (?:from|of|in)|(?:and|plus|in) other news|other (?:[\p{L}'’-]+ ){0,3}(?:news|headlines)(?=\.?$)|(?:and|plus|&) more(?: (?:top )?(?:headlines|stories|news))?(?=\.?$)|round[- ]trip (from|for|fares?)|resolution for\b|front pages?|(launches|introducing) .{0,30}(rewind|podcast|newsletter)|things to do|recipes?|gift guide|(new year(’|')?s?|your) resolutions)\b|\b(stocks? to (buy|own|sell|watch)|(buy|sell) (these|this) stocks?|should you buy|is it time to buy|price target|dividend stocks?|(best|top) .{0,30}\b(stocks|etfs|credit cards|savings accounts|mattress(es)?|vpns?|deals|gifts)|promo codes?|coupons?|gift guide|black friday|cyber monday|prime day)\b|\((many|all|some) [a-z]+\)/iu;
 var TALKS = /(\?|…|\.\.\.)["”’)]?$|: (how|why|what|when|where|is|are|can)\b|\b(urgent need|the case for|lessons (from|for|of)|a call (for|to)|the year that|time to)\b|^((dramatic|shocking|new) )?(video|footage|photos?|images?)\b|^(why|what|how|who|when|where|is|are|can|could|should|will|would|does|do|if|afterthought|behind the scenes|the (year|day|week|case|trouble|problem|art|curse|myth|real|quiet|long) )\b/i;
 var SPEECH = /\b(?:message|speech|address|full text|transcript|statement|remarks|greetings)["”’)]?$|^[^:]{3,40}: ["“‘']?(?:let us|let[’']s|we (?:must|will|shall|need)|i |my |our )/i;
 var QUOTES = new RegExp(`^(?:\\p{Lu}[\\p{L}\u2019'-]+ )?\\p{Lu}[\\p{L}\u2019'-]+ \\p{Lu}[\\p{L}\u2019'-]+: ["\u201C\u2018']?\\p{Lu}`, "u");
@@ -1096,7 +1096,9 @@ var settings = {
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || "claude-haiku-5-5",
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
-  dailyUsd: num(env.DAILY_BUDGET_USD, 1),
+  dailyUsd: num(env.DAILY_BUDGET_USD, env.CLAUDE_MODE === "full" ? 1 : 0.5),
+  /** Claude does everything: it chooses, combines reports and writes the editorials too. Without this it only retells the stories, which costs much less. */
+  fullClaude: env.CLAUDE_MODE === "full",
   stories: num(env.STORIES, 84),
   /** Films, series, music and games, on top of the news. */
   entertainment: num(env.ENTERTAINMENT, 14),
@@ -1313,6 +1315,19 @@ function calm(raw, text = "") {
     out += bits.length > 1 && kinds[i] === "name" && own3.get(parts[i].k) !== "name" ? bits.map((b2, n) => low[n] && (n || low[1]) || !n && BEFORE2.has(b2.toLowerCase()) ? b2.toLowerCase() : b2).join("-") : w;
   });
   return out + title.slice(last);
+}
+
+// newsroom/src/claude.ts
+var StopWriting = class extends Error {
+};
+async function inParallel(items, atOnce, work) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      await work(items[i], i);
+    }
+  }));
 }
 
 // src/lib/scenes.ts
@@ -1919,10 +1934,20 @@ var mend = (text, from) => text.replace(new RegExp("\\b(\\p{Lu}[\\p{L}-]{2,})['\
 var uncut = (t) => /(?:…|\.\.\.)["”’)]*$/.test(t) ? sentences(t).slice(0, -1).join(" ") : t;
 var FOOT = /\b(?:first )?appeared (?:first )?on\b|^(?:this (?:post|article)|read|click|watch|sign up|subscribe|get (?:the|more|your))\b/i;
 var told = (t) => sentences(uncut(t)).filter((s, i) => !(i && (wordCount(s) < 17 && PROMO2.test(s) || FOOT.test(s)))).join(" ");
+var dots = (t) => t.replace(/\b(U\.[SKN])(?![.\p{L}])/gu, "$1.").replace(new RegExp("(^|[\\s(])['\u2018](\\p{Lu}[^'\u2018\u2019\u201C\u201D]{2,60})['\u2019](?=[\\s.,;)]|$)", "gu"), "$1\u201C$2\u201D");
+var asked = (t) => sentences(t).map((s) => /^(?:can|could|do|does|did|is|are|was|were|will|would|should|have|has|what|why|how|who|where) (?:you|we|i|it|they|he|she|the|this|these|there)\b/i.test(s) && !/,/.test(s) ? s.replace(/\.$/, "?") : s).join(" ");
+function neat(w, j) {
+  const from = `${j.headline} ${j.summary}`, summary = asked(mend(dots(tidy(w.summary)), from).replace(/([^.!?…"”’)])$/, "$1."));
+  return { headline: mend(calm(dots(tidy(w.headline)).replace(/[.\s]+$/, ""), `${j.summary} ${summary}`), from), summary };
+}
 async function write(server, j, more = []) {
-  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t = a.timings, from = `${j.headline} ${j.summary}`;
-  const w = JSON.parse(a.choices[0].message.content), summary = mend(tidy(w.summary), from).replace(/([^.!?…"”’)])$/, "$1.");
-  return { headline: mend(calm(tidy(w.headline).replace(/[.\s]+$/, ""), `${j.summary} ${summary}`), from), summary, ...t ? { speed: { read: t.prompt_n, readSpeed: t.prompt_per_second, wrote: t.predicted_n, writeSpeed: t.predicted_per_second } } : {} };
+  const a = await talk(server, [{ role: "system", content: SYSTEM }, ...EXAMPLE, { role: "user", content: ask(j) }, ...more], { temperature: more.length ? 0.6 : 0.2, top_p: 0.9, max_tokens: 330, response_format: { type: "json_schema", json_schema: { name: "story", strict: true, schema: SCHEMA } } }), t = a.timings;
+  return { ...neat(JSON.parse(a.choices[0].message.content), j), ...t ? { speed: { read: t.prompt_n, readSpeed: t.prompt_per_second, wrote: t.predicted_n, writeSpeed: t.predicted_per_second } } : {} };
+}
+var PLAIN = { type: "object", properties: { headline: { type: "string" }, summary: { type: "string" } }, required: ["headline", "summary"], additionalProperties: false };
+async function writeWith(claude, j, more) {
+  const turns = [...EXAMPLE, { role: "user", content: ask(j) }, ...more];
+  return neat((await claude.ask({ system: SYSTEM, schema: PLAIN, effort: "low", maxTokens: 2e3 }, turns)).data, j);
 }
 var own2 = (w) => ({ role: "assistant", content: JSON.stringify({ headline: w.headline, summary: w.summary }) });
 var fold2 = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -2013,6 +2038,15 @@ function strayDays(text, from) {
   return [...new Set(out)];
 }
 var TOPS = /\b(highest|lowest|biggest|largest|worst|best|most|deadliest|strongest|longest|hottest|coldest|fastest)\b[^.]{0,60}?\b(?:this (?:decade|century|year|season)|in (?:an? |\w+ )?(?:decades?|years?|centur(?:y|ies))|on record|ever|since)\b/i;
+function again(t) {
+  const big = (x) => [...new Set((x.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((y) => y.slice(0, 5)))], seen = [];
+  for (const s of sentences(t)) {
+    const mine = big(s);
+    if (seen.length && mine.length > 2 && !(s.match(/\d[\d.,]*\d|\d/g) ?? []).some((x) => !t.slice(0, t.indexOf(s)).includes(x)) && mine.filter((x) => seen.includes(x)).length / mine.length >= 0.75) return s;
+    seen.push(...mine);
+  }
+  return void 0;
+}
 function judge(w, j, last = false) {
   const news = told(j.summary), from = `${j.headline}. ${news}`, all = `${from}
 ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text = `${w.headline}. ${w.summary}`, out = [], n = wordCount(w.summary), h = wordCount(w.headline), long = wordCount(news);
@@ -2045,16 +2079,21 @@ ${j.countries.filter(Boolean).map(countryName).join(" ")}`, text = `${w.headline
   const big = (x) => plain2(x).match(/[\p{L}\p{N}]{4,}/gu) ?? [], head = big(w.headline), first = big(sentences(w.summary)[0] ?? "");
   if (!last && first.length && first.every((x) => head.some((y) => y.slice(0, 5) === x.slice(0, 5)))) out.push("The first sentence only says the headline again. Tell more in it.");
   if (/\bthe (?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(w.summary) && !/\b(?:text|reports?|articles?|papers?|outlets?|sources?|news)\b/i.test(from)) out.push("Do not speak of the text or the report.");
+  if (/\bU\.[SKN](?![.\p{L}])/u.test(text)) out.push("Write U.S. with both dots.");
+  if (/(?:^|[\s“])(?:[Ww]e|[Oo]ur|[Oo]urs|us)\b(?![^“]*”)/.test(w.summary)) out.push('Do not write "we", "our" or "us". Say who it is.');
+  if (/\b(?:wrote|writes|reported|shared) this (?:news|story)\b|\b(?:list|guide|details?) .{0,40}\b(?:is|are) available\b|\bhere (?:is|are) (?:what|some|the)\b/i.test(w.summary)) out.push("Leave out the sentence that only speaks of the article or its list.");
+  const twice = last ? void 0 : again(w.summary);
+  if (twice) out.push(`This sentence says nothing new: "${twice}". Leave it out.`);
   if (/^(?:he|she|it|they|this|these|those|his|her|their)\b/i.test(w.summary)) out.push("The first sentence has to say who or what it is about.");
   return out;
 }
 var SURE = 0.72;
 var PRONOUN = /^(?:he|she|it|they|this|these|those|that|his|her|their|its|both|such|there)\b/i;
-async function tell(server, j, check, note) {
+async function tell(writer, j, check, note) {
   let more = [], why = "";
   if (wordCount(told(j.summary)) < 9) return { why: "The text was cut off." };
   for (let i = 0; i < 2; i++) {
-    const w = await write(server, j, more), bad = judge(w, j, i > 0);
+    const w = typeof writer === "string" ? await write(writer, j, more) : await writeWith(writer, j, more), bad = judge(w, j, i > 0);
     let p = [];
     if (!bad.length) {
       const parts = sentences(w.summary);
@@ -2096,16 +2135,21 @@ function put(s, w) {
   s.keyline = keyOf(w);
   s.words = hardWords([s.headline, s.summary, s.known?.why?.text, ...(s.known?.context ?? []).map((x) => x.text), ...(s.known?.facts ?? []).map((x) => x.text), ...s.points].filter(Boolean).join(" "));
 }
-async function ownWords(stories, at, log) {
+async function ownWords(stories, at, log, claude) {
   const { writer: server, penMinutes: minutes } = settings, file = join2(settings.cache, "pen.json"), list = stories.filter((s) => !s.ours);
-  if (!server || !list.length) return;
+  if (!server && !claude || !list.length) return;
   const began = Date.now();
-  for (let i = 0; ; i++) {
-    const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok, () => false);
-    if (up) break;
-    if (i > 45) return log("Own words: the writer does not answer, so the stories keep the words of their papers");
-    await new Promise((go) => setTimeout(go, 2e3));
-  }
+  let ready;
+  const free = () => ready ??= (async () => {
+    if (server) for (let i = 0; i < 45; i++) {
+      const up = await fetch(`${server}/health`, { signal: AbortSignal.timeout(5e3) }).then((r) => r.ok, () => false);
+      if (up) return true;
+      await new Promise((go) => setTimeout(go, 2e3));
+    }
+    log("Own words: the free writer does not answer");
+    return false;
+  })();
+  if (!claude && !await free()) return;
   const checker = await openChecker(log);
   if (!checker) return log("Own words: nobody can check them, so the stories keep the words of their papers");
   let kept = {};
@@ -2113,28 +2157,60 @@ async function ownWords(stories, at, log) {
     kept = JSON.parse(readFileSync2(file, "utf8"));
   } catch {
   }
-  const show = [], n = { old: 0, made: 0, not: 0, late: 0, broken: 0 };
+  const show = [], n = { old: 0, made: 0, claude: 0, not: 0, late: 0, broken: 0 };
+  let last = Promise.resolve();
+  const turn = (work) => {
+    const mine = last.then(work, work);
+    last = mine.catch(() => {
+    });
+    return mine;
+  };
   const one = async (s) => {
     const key = hash(`1 ${s.headline}
 ${s.summary}`), k = kept[key], j = { id: s.id, at, reports: [], headline: s.headline, summary: s.summary, countries: s.countries };
-    if (k && !k.w && k.rule === RULE) {
+    const paid = () => claude && !claude.reasonStopped ? claude : void 0, better = paid() && k?.by !== "claude";
+    if (k && !k.w && k.rule === RULE && !better) {
       k.at = at;
       n.not++;
       return;
     }
-    if (k?.w && !judge(k.w, j, true).length && (k.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k.w.headline}.`, ...sentences(k.w.summary)]).catch(() => [0]))) >= SURE) {
-      k.at = at;
-      put(s, k.w);
-      n.old++;
-      return;
-    }
+    const old = async () => {
+      if (k?.w && !judge(k.w, j, true).length && (k.low ??= Math.min(...await checker.ask(`${j.headline}. ${told(j.summary)}`, [`${k.w.headline}.`, ...sentences(k.w.summary)]).catch(() => [0]))) >= SURE) {
+        k.at = at;
+        put(s, k.w);
+        n.old++;
+        return true;
+      }
+      return false;
+    };
+    if (!better && await old()) return;
     if (Date.now() - began > minutes * 6e4 || n.broken > 4) {
-      n.late++;
+      if (!better || !await old()) n.late++;
       return;
     }
     try {
-      const { w, low, why } = await tell(server, j, checker.ask);
-      kept[key] = { at, rule: RULE, ...w ? { w, low } : {} };
+      let by = paid(), r;
+      if (by) try {
+        r = await tell(by, j, checker.ask);
+      } catch (e) {
+        if (!(e instanceof StopWriting)) throw e;
+        by = void 0;
+      }
+      if (!r) {
+        if (await old()) return;
+        if (!await free()) {
+          n.late++;
+          return;
+        }
+        r = await turn(() => tell(server, j, checker.ask));
+      }
+      const { w, low, why } = r;
+      if (!w && by && await old()) {
+        k.by = "claude";
+        return;
+      }
+      kept[key] = { at, rule: RULE, ...by ? { by: "claude" } : {}, ...w ? { w, low } : {} };
+      if (w && by) n.claude++;
       show.push(`PAPER | ${s.headline} | ${s.summary}
 ${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${why}`}`);
       if (w) {
@@ -2143,15 +2219,15 @@ ${w ? `OURS  | ${w.headline} | ${w.summary} | ${low?.toFixed(2)}` : `NOT   | ${w
       } else n.not++;
     } catch (e) {
       n.broken++;
-      n.late++;
+      if (!await old()) n.late++;
       if (n.broken < 4) log(`Own words: ${e.message}`);
     }
   };
-  for (const s of list) await one(s);
+  await inParallel(list, claude ? 5 : 1, one);
   checker.stop();
   for (const [k, v] of Object.entries(kept)) if (at - v.at > 5 * 864e5) delete kept[k];
   writeFileSync(file, JSON.stringify(kept));
-  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
+  log(`Own words: ${n.old + n.made} of ${list.length} stories, ${n.made} of them new${claude ? ` and ${n.claude} by Claude` : ""}, in ${Math.round((Date.now() - began) / 1e3)} seconds. ${n.not} could not be told well enough, and for ${n.late} there was no time`);
   console.log(`::group::Told in our own words
 ${show.join("\n\n")}
 ::endgroup::`);
@@ -2170,10 +2246,10 @@ async function tryIt(server, from, many2) {
   const all = JSON.parse(readFileSync2(from, "utf8")), main = all.slice(0, 90), step = (l, n) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / n)) === 0).slice(0, n);
   const list = [...main.slice(0, Math.ceil(many2 * 0.35)), ...step(main.slice(Math.ceil(many2 * 0.35)), Math.ceil(many2 * 0.25)), ...step(all.slice(90), Math.floor(many2 * 0.4))], checker = await openChecker(console.log);
   if (!checker) throw new Error("No checker");
-  let fine = 0, tries = 0, asked = 0;
+  let fine = 0, tries = 0, asked2 = 0;
   const began = Date.now(), ask2 = async (a, b2) => {
     const t = Date.now(), r = await checker.ask(a, b2);
-    asked += Date.now() - t;
+    asked2 += Date.now() - t;
     return r;
   };
   for (const j of list) {
@@ -2191,7 +2267,7 @@ async function tryIt(server, from, many2) {
   }
   checker.stop();
   console.log(`
-== ${fine} of ${list.length} texts may go out, after ${tries} tries. ${((Date.now() - began) / 1e3 / Math.max(1, list.length)).toFixed(1)} seconds a story, ${(asked / 1e3 / Math.max(1, list.length)).toFixed(1)} of them for the checker.`);
+== ${fine} of ${list.length} texts may go out, after ${tries} tries. ${((Date.now() - began) / 1e3 / Math.max(1, list.length)).toFixed(1)} seconds a story, ${(asked2 / 1e3 / Math.max(1, list.length)).toFixed(1)} of them for the checker.`);
 }
 if (process.argv[2] === "--try" && existsSync2(process.argv[4] ?? "")) tryIt(process.argv[3], process.argv[4], Number(process.argv[5] ?? 12)).catch((e) => {
   console.error(`::error::${e.message}`);

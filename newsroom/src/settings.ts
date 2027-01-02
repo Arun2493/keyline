@@ -16,7 +16,9 @@ export const settings = {
   /** Which Claude model writes the stories. */
   model: env.WRITER_MODEL || 'claude-haiku-5-5',
   /** Writing stops for the day when it has cost this much, and starts again the next day. */
-  dailyUsd: num(env.DAILY_BUDGET_USD, 1),
+  dailyUsd: num(env.DAILY_BUDGET_USD, env.CLAUDE_MODE === 'full' ? 1 : 0.5),
+  /** Claude does everything: it chooses, combines reports and writes the editorials too. Without this it only retells the stories, which costs much less. */
+  fullClaude: env.CLAUDE_MODE === 'full',
   stories: num(env.STORIES, 84),
   /** Films, series, music and games, on top of the news. */
   entertainment: num(env.ENTERTAINMENT, 14),

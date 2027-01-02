@@ -90,7 +90,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   const gone = new Set(by.hide), english = <T extends { lang: string }>(l: T[]) => l.filter((a) => a.lang === 'en');
   let edition: Edition | undefined, apart: Set<string> | undefined;
   // A wrong key, no credit or a bad hour at Claude must not stop the news: then this hour comes in the papers' own words.
-  if (claude.client) try {
+  if (claude.client && settings.fullClaude) try {
     const events = await findEvents(reading.news, claude, state, at, log);
     const news = await pickEvents(events, claude, at, log);
     const picks = woven(news, await pickShow(events, news, claude, at, log));
@@ -166,7 +166,7 @@ async function work(state: State, at: number, started: number): Promise<Edition>
   if (settings.show) for (const [code, l] of homes) for (const s of l.slice(0, 8)) log(`Own | ${code} | ${s.countries[0]} | ${s.outlets} | ${s.sources[0].outlet} | ${s.headline} | ${s.summary.slice(0, 160)} | ${s.points.length}`);
   const sites = sitesOf([...reading.news, ...reading.opinion, ...reading.facts, ...(towns.news ?? [])], at);
   log(`Sites that readers can add: ${sites.index.length}`);
-  if (edition.mode !== 'newsroom') await finish(edition, state, at);
+  if (edition.mode !== 'newsroom') await finish(edition, state, at, claude);
   edition.big = addBigNews(edition.stories, state, at);
   edition.game = gameFor([...edition.stories, ...(edition.lands ?? [])], state, at, log);
   await publish(edition, state, reading.reports, at, lands, towns.files, homes, sites);
@@ -183,10 +183,10 @@ async function work(state: State, at: number, started: number): Promise<Edition>
  * Everything that compares stories with the reports needs the words of the papers, so this comes last: the small free writer tells the
  * stories in our own words. Without it, or when it fails, they keep the words of their papers. The recap and the alerts then take what stands there.
  */
-async function finish(edition: Edition, state: State, at: number) {
+async function finish(edition: Edition, state: State, at: number, claude: Claude) {
   const all = [...edition.stories, ...(edition.good ?? []).filter((s) => !edition.stories.includes(s) && !edition.lands?.includes(s)), ...(edition.lands ?? [])];
   writeFileSync(join(settings.cache, 'pen-jobs.json'), JSON.stringify(jobsFor(all, at)));
-  try { await ownWords(all, at, log); } catch (e) { log(`Own words: ${(e as Error).message}`); }
+  try { await ownWords(all, at, log, claude.client ? claude : undefined); if (claude.client) log(`Claude retold stories: ${claude.calls} calls, ${Math.round(claude.read / 1000)}k tokens read, ${Math.round(claude.wrote / 1000)}k written, $${claude.usd.toFixed(4)} this time, $${state.spent.usd.toFixed(4)} today${claude.reasonStopped ? `. It stopped: ${claude.reasonStopped}` : ''}`); } catch (e) { log(`Own words: ${(e as Error).message}`); }
   for (const s of edition.stories) {
     // What the same story said on another day is a step of its own in the week.
     const was = state.briefs[s.id], on = (x: Story) => x.toldAt ?? x.updatedAt ?? x.publishedAt;

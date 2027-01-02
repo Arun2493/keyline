@@ -161,6 +161,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           WRITER_MODEL: ${{ vars.WRITER_MODEL }}
+          CLAUDE_MODE: ${{ vars.CLAUDE_MODE }}
           DAILY_BUDGET_USD: ${{ vars.DAILY_BUDGET_USD }}
           STORIES: ${{ vars.STORIES }}
           STORIES_PER_REGION: ${{ vars.STORIES_PER_REGION }}
